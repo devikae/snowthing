@@ -44,8 +44,7 @@ public class AvatarComposer {
         iconGraphics.dispose();
 
         BufferedImage full =
-                new BufferedImage(
-                        AvatarCatalog.BG_W, AvatarCatalog.BG_H, BufferedImage.TYPE_INT_ARGB);
+                new BufferedImage(catalog.bgW(), catalog.bgH(), BufferedImage.TYPE_INT_ARGB);
         Graphics2D fullGraphics = full.createGraphics();
         fullGraphics.drawImage(catalog.image(outfit.get(AvatarSlot.BACKGROUND)), 0, 0, null);
         fullGraphics.drawImage(character, catalog.anchorX(), catalog.anchorY(), null);
@@ -56,8 +55,7 @@ public class AvatarComposer {
 
     BufferedImage character(AvatarOutfit outfit) {
         BufferedImage character =
-                new BufferedImage(
-                        AvatarCatalog.CHAR_W, AvatarCatalog.CHAR_H, BufferedImage.TYPE_INT_ARGB);
+                new BufferedImage(catalog.charW(), catalog.charH(), BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = character.createGraphics();
         AvatarCatalog.SkinTone tone = catalog.skinTone(outfit.get(AvatarSlot.SKIN));
         for (AvatarSlot slot : catalog.layers()) {
@@ -90,9 +88,8 @@ public class AvatarComposer {
                 int rgb = pixel & 0xFFFFFF;
                 int alpha = pixel & 0xFF000000;
                 if (alpha != 0) {
-                    if (rgb == base.light()) rgb = tone.light();
-                    else if (rgb == base.shade()) rgb = tone.shade();
-                    else if (rgb == base.blush()) rgb = tone.blush();
+                    int index = base.colors().indexOf(rgb);
+                    if (index >= 0) rgb = tone.colors().get(index);
                 }
                 copy.setRGB(x, y, alpha | rgb);
             }

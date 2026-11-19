@@ -36,18 +36,20 @@
     "GOGGLES"
   ],
   "outline": "#2b2235",
-  "baseSkin": {
-    "light": "#ffd9bf",
-    "shade": "#f0b597",
-    "blush": "#f59a9a"
-  },
+  "baseSkin": [
+    "#ffd9bf",
+    "#f0b597",
+    "#f59a9a"
+  ],
   "skinTones": [
     {
       "code": "skin/1",
       "name": "t",
-      "light": "#ffd9bf",
-      "shade": "#f0b597",
-      "blush": "#f59a9a"
+      "colors": [
+        "#ffd9bf",
+        "#f0b597",
+        "#f59a9a"
+      ]
     }
   ],
   "defaults": {},

@@ -36,39 +36,47 @@
     "GOGGLES"
   ],
   "outline": "#2b2235",
-  "baseSkin": {
-    "light": "#ffd9bf",
-    "shade": "#f0b597",
-    "blush": "#f59a9a"
-  },
+  "baseSkin": [
+    "#ffd9bf",
+    "#f0b597",
+    "#f59a9a"
+  ],
   "skinTones": [
     {
       "code": "skin/1",
       "name": "밝은 톤",
-      "light": "#ffd9bf",
-      "shade": "#f0b597",
-      "blush": "#f59a9a"
+      "colors": [
+        "#ffd9bf",
+        "#f0b597",
+        "#f59a9a"
+      ]
     },
     {
       "code": "skin/2",
       "name": "웜 톤",
-      "light": "#f5c39b",
-      "shade": "#e0a079",
-      "blush": "#ec8f86"
+      "colors": [
+        "#f5c39b",
+        "#e0a079",
+        "#ec8f86"
+      ]
     },
     {
       "code": "skin/3",
       "name": "구릿빛",
-      "light": "#d9a074",
-      "shade": "#bf8259",
-      "blush": "#d97f72"
+      "colors": [
+        "#d9a074",
+        "#bf8259",
+        "#d97f72"
+      ]
     },
     {
       "code": "skin/4",
       "name": "짙은 톤",
-      "light": "#9c6644",
-      "shade": "#7f4f33",
-      "blush": "#b5655a"
+      "colors": [
+        "#9c6644",
+        "#7f4f33",
+        "#b5655a"
+      ]
     }
   ],
   "defaults": {

@@ -30,17 +30,18 @@ import tools.jackson.databind.ObjectMapper;
  */
 @Component
 public class AvatarCatalog {
-    public static final int CHAR_W = 48;
-    public static final int CHAR_H = 64;
-    public static final int BG_W = 72;
-    public static final int BG_H = 72;
 
     private static final Set<AvatarSlot> SKIN_SLOTS = Set.of(AvatarSlot.FACE);
 
-    public record SkinTone(String code, int light, int shade, int blush) {}
+    /** 피부 기준색 목록과 같은 순서의 톤별 색 목록. 몸과 얼굴 레이어의 기준색을 이 색으로 바꿔 끼운다. */
+    public record SkinTone(String code, List<Integer> colors) {}
 
     private final String root;
     private final int version;
+    private final int charW;
+    private final int charH;
+    private final int bgW;
+    private final int bgH;
     private final int anchorX;
     private final int anchorY;
     private final int scale;
@@ -69,6 +70,11 @@ public class AvatarCatalog {
         }
         version = json.get("version").asInt();
         JsonNode canvas = json.get("canvas");
+        // 캔버스 크기는 목록 파일이 정한다. 에셋 화풍이 바뀌어도 코드는 그대로 둔다.
+        charW = canvas.get("character").get(0).asInt();
+        charH = canvas.get("character").get(1).asInt();
+        bgW = canvas.get("background").get(0).asInt();
+        bgH = canvas.get("background").get(1).asInt();
         anchorX = canvas.get("anchor").get(0).asInt();
         anchorY = canvas.get("anchor").get(1).asInt();
         scale = canvas.get("scale").asInt();
@@ -80,25 +86,16 @@ public class AvatarCatalog {
         json.get("layers").forEach(node -> order.add(layerSlot(node.asString())));
         layers = Collections.unmodifiableList(order);
 
-        JsonNode base = json.get("baseSkin");
-        baseSkin =
-                new SkinTone(
-                        "base",
-                        rgb(base.get("light").asString()),
-                        rgb(base.get("shade").asString()),
-                        rgb(base.get("blush").asString()));
+        baseSkin = new SkinTone("base", colors(json.get("baseSkin")));
 
         Map<String, SkinTone> tones = new LinkedHashMap<>();
         Map<String, AvatarItem> all = new LinkedHashMap<>();
         for (JsonNode tone : json.get("skinTones")) {
             String code = tone.get("code").asString();
-            tones.put(
-                    code,
-                    new SkinTone(
-                            code,
-                            rgb(tone.get("light").asString()),
-                            rgb(tone.get("shade").asString()),
-                            rgb(tone.get("blush").asString())));
+            List<Integer> toneColors = colors(tone.get("colors"));
+            if (toneColors.size() != baseSkin.colors().size())
+                throw new IllegalStateException("skin tone color count mismatch: " + code);
+            tones.put(code, new SkinTone(code, toneColors));
             all.put(
                     code,
                     new AvatarItem(
@@ -142,7 +139,7 @@ public class AvatarCatalog {
                                         AvatarSlot.valueOf(entry.getKey()),
                                         entry.getValue().asString()));
         defaults = Collections.unmodifiableMap(defaultCodes);
-        body = load("body/base", CHAR_W, CHAR_H, true);
+        body = load("body/base", charW, charH, true);
         // 기본 조합 자체가 유효해야 처음 옷장을 여는 회원이 막히지 않는다.
         validate(defaults);
     }
@@ -150,13 +147,13 @@ public class AvatarCatalog {
     private void loadItemImages(String code, AvatarSlot slot) {
         if (slot == AvatarSlot.SKIN) return;
         if (slot == AvatarSlot.BACKGROUND) {
-            images.put(code, load(code, BG_W, BG_H, false));
+            images.put(code, load(code, bgW, bgH, false));
             return;
         }
         boolean skinAllowed = SKIN_SLOTS.contains(slot);
-        images.put(code, load(code, CHAR_W, CHAR_H, skinAllowed));
+        images.put(code, load(code, charW, charH, skinAllowed));
         if (slot == AvatarSlot.HAIR)
-            images.put(code + ".hat", load(code + ".hat", CHAR_W, CHAR_H, false));
+            images.put(code + ".hat", load(code + ".hat", charW, charH, false));
     }
 
     private BufferedImage load(String path, int width, int height, boolean skinAllowed) {
@@ -184,12 +181,17 @@ public class AvatarCatalog {
     }
 
     private boolean isBaseSkin(int rgb) {
-        return baseSkin != null
-                && (rgb == baseSkin.light() || rgb == baseSkin.shade() || rgb == baseSkin.blush());
+        return baseSkin != null && baseSkin.colors().contains(rgb);
     }
 
     private static AvatarSlot layerSlot(String name) {
         return "BODY".equals(name) ? null : AvatarSlot.valueOf(name);
+    }
+
+    private static List<Integer> colors(JsonNode array) {
+        List<Integer> colors = new ArrayList<>();
+        array.forEach(node -> colors.add(rgb(node.asString())));
+        return List.copyOf(colors);
     }
 
     private static int rgb(String hex) {
@@ -231,6 +233,22 @@ public class AvatarCatalog {
 
     public int version() {
         return version;
+    }
+
+    public int charW() {
+        return charW;
+    }
+
+    public int charH() {
+        return charH;
+    }
+
+    public int bgW() {
+        return bgW;
+    }
+
+    public int bgH() {
+        return bgH;
     }
 
     int anchorX() {

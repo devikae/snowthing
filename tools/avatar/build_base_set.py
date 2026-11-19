@@ -500,11 +500,13 @@ def bg_night():
 
 # ---------------------------------------------------------------- 아이템
 
+# 피부 기준색 목록(BASE_SKIN)과 같은 순서로 톤별 색을 둔다. 몸과 얼굴 레이어의 기준색을 이 색으로 바꿔 끼운다.
+BASE_SKIN = ["#ffd9bf", "#f0b597", "#f59a9a"]
 SKIN_TONES = [
-    {"code": "skin/1", "name": "밝은 톤", "light": "#ffd9bf", "shade": "#f0b597", "blush": "#f59a9a"},
-    {"code": "skin/2", "name": "웜 톤", "light": "#f5c39b", "shade": "#e0a079", "blush": "#ec8f86"},
-    {"code": "skin/3", "name": "구릿빛", "light": "#d9a074", "shade": "#bf8259", "blush": "#d97f72"},
-    {"code": "skin/4", "name": "짙은 톤", "light": "#9c6644", "shade": "#7f4f33", "blush": "#b5655a"},
+    {"code": "skin/1", "name": "밝은 톤", "colors": ["#ffd9bf", "#f0b597", "#f59a9a"]},
+    {"code": "skin/2", "name": "웜 톤", "colors": ["#f5c39b", "#e0a079", "#ec8f86"]},
+    {"code": "skin/3", "name": "구릿빛", "colors": ["#d9a074", "#bf8259", "#d97f72"]},
+    {"code": "skin/4", "name": "짙은 톤", "colors": ["#9c6644", "#7f4f33", "#b5655a"]},
 ]
 
 HAIR_COLORS = {
@@ -638,7 +640,7 @@ def main():
                    "iconCrop": [2, 0, 32, 32], "iconBackground": "#cfe6f5"},
         "layers": ["BACKGROUND", "BOARD", "PANTS", "BOOTS", "JACKET", "GLOVES", "BODY", "FACE", "HAIR", "BEANIE", "GOGGLES"],
         "outline": PAL["k"],
-        "baseSkin": {"light": "#ffd9bf", "shade": "#f0b597", "blush": "#f59a9a"},
+        "baseSkin": BASE_SKIN,
         "skinTones": SKIN_TONES,
         "defaults": DEFAULTS,
         "items": items,

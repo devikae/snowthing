@@ -64,8 +64,8 @@ const hex = (value: string) => parseInt(value.slice(1), 16);
 
 function recolorSkin(image: HTMLImageElement, skinCode: string) {
   const tone = catalog.skinTones.find(t => t.code === skinCode) ?? catalog.skinTones[0];
-  const base = catalog.baseSkin;
-  const swap = new Map([[hex(base.light), hex(tone.light)], [hex(base.shade), hex(tone.shade)], [hex(base.blush), hex(tone.blush)]]);
+  // 기준 피부색 목록과 톤별 색 목록은 같은 순서다(서버 AvatarComposer와 같은 규칙).
+  const swap = new Map(catalog.baseSkin.map((color, i) => [hex(color), hex(tone.colors[i])]));
   const canvas = document.createElement("canvas");
   canvas.width = image.width; canvas.height = image.height;
   const context = canvas.getContext("2d")!;
