@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Footer, TopNav } from "../../components/SiteChrome";
 import { CommentProfileAvatar } from "../../components/CommentProfileAvatar";
+import { AvatarCardTrigger } from "../../components/AvatarCardPopup";
 import { AuthorMenu } from "../../components/AuthorMenu";
 import { DeleteConfirmModal } from "../../components/DeleteConfirmModal";
 import dynamic from "next/dynamic";
@@ -642,12 +643,14 @@ export default function PostDetailPage({ params }: { params: Promise<{ publicId:
 
             <div className="post-detail-author">
                 {isAnonymousPost ? null : (
-                <CommentProfileAvatar
-                  className="post-detail-author-avatar"
-                  nickname={post.writer.nickname}
-                  profileImageUrl={post.writer.profileImageUrl}
-                  size={32}
-                />
+                <AvatarCardTrigger publicId={post.writer.publicId} nickname={post.writer.nickname} profileImageUrl={post.writer.profileImageUrl}>
+                  <CommentProfileAvatar
+                    className="post-detail-author-avatar"
+                    nickname={post.writer.nickname}
+                    profileImageUrl={post.writer.profileImageUrl}
+                    size={32}
+                  />
+                </AvatarCardTrigger>
               )}
               <div><AuthorMenu publicId={isAnonymousPost ? null : post.writer.publicId} nickname={post.writer.nickname} /><small>{formatPostDateTime(post.createdAt)}</small></div>
               {(() => {
@@ -922,7 +925,7 @@ function CommentRow({
   return (
     <div className="post-comment-item">
       <div className={`comment-youtube-row ${isAnonymousPost ? "anonymous-comment-row" : ""}`}>
-        {!isAnonymousPost && <CommentProfileAvatar nickname={getWriterName(item)} profileImageUrl={item.writer?.profileImageUrl} />}
+        {!isAnonymousPost && <AvatarCardTrigger publicId={item.isAnonymous || item.isDeleted ? null : item.writer?.publicId} nickname={getWriterName(item)} profileImageUrl={item.writer?.profileImageUrl}><CommentProfileAvatar nickname={getWriterName(item)} profileImageUrl={item.writer?.profileImageUrl} /></AvatarCardTrigger>}
         <div className="comment-youtube-body">
           <header>
             <AuthorMenu
@@ -1102,7 +1105,7 @@ function ReplyRow({
     <div className="post-comment-reply">
       <div className={`comment-youtube-row ${isAnonymousPost ? "anonymous-comment-row" : ""}`}>
         <span className="material-symbols-outlined comment-reply-arrow" aria-hidden="true">subdirectory_arrow_right</span>
-        {!isAnonymousPost && <CommentProfileAvatar nickname={getWriterName(item)} profileImageUrl={item.writer?.profileImageUrl} />}
+        {!isAnonymousPost && <AvatarCardTrigger publicId={item.isAnonymous || item.isDeleted ? null : item.writer?.publicId} nickname={getWriterName(item)} profileImageUrl={item.writer?.profileImageUrl}><CommentProfileAvatar nickname={getWriterName(item)} profileImageUrl={item.writer?.profileImageUrl} /></AvatarCardTrigger>}
         <div className="comment-youtube-body">
           <header>
             <AuthorMenu

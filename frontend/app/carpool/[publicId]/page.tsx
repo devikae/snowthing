@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AuthorMenu } from "../../components/AuthorMenu";
 import { CommentProfileAvatar } from "../../components/CommentProfileAvatar";
+import { AvatarCardTrigger } from "../../components/AvatarCardPopup";
 import PostComments from "../../components/PostComments";
 import { Footer, TopNav } from "../../components/SiteChrome";
 import { API_ENDPOINTS } from "../../lib/api";
@@ -116,12 +117,14 @@ export default function CarpoolDetailPage() {
                 </div>
                 <h1>{item.title}</h1>
                 <div className="post-detail-author">
-                  <CommentProfileAvatar
-                    className="post-detail-author-avatar"
-                    nickname={item.writerName}
-                    profileImageUrl={item.writerProfileImageUrl}
-                    size={32}
-                  />
+                  <AvatarCardTrigger publicId={item.writerPublicId} nickname={item.writerName} profileImageUrl={item.writerProfileImageUrl}>
+                    <CommentProfileAvatar
+                      className="post-detail-author-avatar"
+                      nickname={item.writerName}
+                      profileImageUrl={item.writerProfileImageUrl}
+                      size={32}
+                    />
+                  </AvatarCardTrigger>
                   <div>
                     <AuthorMenu publicId={item.writerPublicId} nickname={item.writerName} />
                     <small>{formatCarpoolDateTime(item.createdAt)}</small>

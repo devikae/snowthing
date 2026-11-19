@@ -9,6 +9,7 @@ import { RESORT_MAP } from "../lib/resortTags";
 import { API_ENDPOINTS, OffsetPage, ResortReportItem } from "../lib/api";
 import { csrfFetch } from "../lib/csrfFetch";
 import { CompactSelect } from "../components/CompactSelect";
+import { AvatarCardTrigger } from "../components/AvatarCardPopup";
 
 interface ResortMaster {
   id: number;
@@ -162,7 +163,7 @@ export default function ResortReportsPage() {
                       {getResortReportDisplayName(report.resortName)}
                     </span>
                     <strong className="snow-report-content">{report.content}</strong>
-                    <span className="snow-report-author">{report.authorNickname}</span>
+                    <AvatarCardTrigger publicId={report.authorPublicId} nickname={report.authorNickname}><span className="snow-report-author">{report.authorNickname}</span></AvatarCardTrigger>
                     <time className="snow-report-time">{formatReportTime(report.createdAt)}</time>
                     {report.canDelete && (
                       <button className="snow-report-delete" type="button" onClick={() => void deleteReport(report.reportId)}>

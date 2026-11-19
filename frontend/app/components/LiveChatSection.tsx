@@ -7,6 +7,7 @@ import { Client } from "@stomp/stompjs";
 import { API_BASE_URL, API_ENDPOINTS } from "../lib/api";
 import { RESORT_MAP, RESORT_OPTIONS } from "../lib/resortTags";
 import { localChatCommand, type LocalChatCommand } from "../lib/chatCommands";
+import { AvatarCardTrigger } from "./AvatarCardPopup";
 
 export interface MemberProfile {
   publicId: string;
@@ -303,7 +304,7 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
               return (
                 <div key={msg.messageId} className={`live-chat-message ${isMine ? "mine" : "other"}`}>
                   <div className="live-chat-message-meta">
-                    {!isMine && <strong>{msg.sender.nickname}</strong>}
+                    {!isMine && <AvatarCardTrigger publicId={msg.sender.publicId} nickname={msg.sender.nickname}><strong>{msg.sender.nickname}</strong></AvatarCardTrigger>}
                     <span className="live-chat-message-tag">
                       <i className={`rounded-full ${resort ? resort.markerClass : "bg-slate-400"}`} />
                       {resort ? resort.koreanName : "일반"}

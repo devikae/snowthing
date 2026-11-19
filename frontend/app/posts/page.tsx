@@ -15,6 +15,7 @@ interface PostItem {
   title: string;
   writerNickname: string;
   writerProfileImageUrl?: string | null;
+  writerPublicId?: string | null;
   thumbnailImageUrl: string | null;
   hasImage: boolean;
   viewCount: number;
@@ -349,7 +350,7 @@ function PostListContent() {
                         {post.hasImage && <PostImageIcon />}
                       </div>
                       <div className="m-row-right">
-                        <PostListAuthor nickname={post.writerNickname} profileImageUrl={post.writerProfileImageUrl} />
+                        <PostListAuthor nickname={post.writerNickname} profileImageUrl={post.writerProfileImageUrl} publicId={post.writerPublicId} />
                         <span className="m-stats">
                           {post.commentCount > 0 && (
                             <span className="m-stat hot" title={`댓글 ${post.commentCount}`}>

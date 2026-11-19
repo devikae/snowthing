@@ -15,6 +15,7 @@ import { RESORT_MAP } from "./lib/resortTags";
 import { formatKoreanCalendarDate, formatReportTime, getResortReportDisplayName, isResortReportSeason } from "./lib/resortReports";
 import { csrfFetch } from "./lib/csrfFetch";
 import { IDEMPOTENCY_HEADER, useIdempotencyKey } from "./lib/idempotencyKey";
+import { AvatarCardTrigger } from "./components/AvatarCardPopup";
 
 interface HomePost {
   publicId: string;
@@ -23,6 +24,7 @@ interface HomePost {
   title: string;
   writerNickname: string;
   writerProfileImageUrl?: string | null;
+  writerPublicId?: string | null;
   thumbnailImageUrl: string | null;
   hasImage: boolean;
   viewCount: number;
@@ -386,7 +388,7 @@ export default function HomePageClient() {
                           {post.hasImage && <PostImageIcon />}
                         </div>
                         <div className="m-row-right">
-                          <PostListAuthor nickname={post.writerNickname} profileImageUrl={post.writerProfileImageUrl} />
+                          <PostListAuthor nickname={post.writerNickname} profileImageUrl={post.writerProfileImageUrl} publicId={post.writerPublicId} />
                           <span className="m-stats">
                             {post.commentCount > 0 ? (
                               <span className="m-stat m-stat-comment hot" title={`댓글 ${post.commentCount}`}>
@@ -501,7 +503,7 @@ export default function HomePageClient() {
                     <strong className="snow-report-content" title={report.content}>
                       {report.content}
                     </strong>
-                    <span className="snow-report-author">{report.authorNickname}</span>
+                    <AvatarCardTrigger publicId={report.authorPublicId} nickname={report.authorNickname}><span className="snow-report-author">{report.authorNickname}</span></AvatarCardTrigger>
                     <time className="snow-report-time">{formatReportTime(report.createdAt)}</time>
                   </article>
                 );

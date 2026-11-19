@@ -2164,6 +2164,16 @@ svg.m-avatar {
 
 .author-zoom-close:hover, .author-zoom-close:focus-visible { background: var(--snow-surface-mid); color: var(--snow-ink); }
 
+/* 전신 아바타 카드(IKA-97). 사진 확대 카드와 같은 틀을 쓴다. */
+.author-zoom-card.avatar-card { width: min(320px, 100%); padding-top: 40px; }
+.avatar-card-full { width: 100%; max-width: 288px; height: auto; aspect-ratio: 1; border-radius: 10px; image-rendering: pixelated; background: var(--snow-surface-mid); }
+.avatar-card-note { margin: 0; color: var(--snow-muted); font-size: 12px; }
+.avatar-card-message { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; width: 100%; border-radius: 8px; background: var(--snow-ink); color: var(--snow-canvas); font-size: 14px; font-weight: 600; text-decoration: none; }
+.avatar-card-message:hover { background: var(--snow-ink-soft); }
+.avatar-card-trigger { display: inline-flex; flex: none; border-radius: 50%; cursor: pointer; }
+.avatar-card-trigger:focus-visible { outline: 2px solid var(--community-accent, #0f6fbd); outline-offset: 2px; }
+.avatar-card-trigger:has(strong), .avatar-card-trigger:has(.snow-report-author) { border-radius: 4px; }
+
 .m-stats {
   display: inline-flex;
   min-width: 88px;

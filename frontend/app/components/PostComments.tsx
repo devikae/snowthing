@@ -6,6 +6,7 @@ import { API_ENDPOINTS } from "../lib/api";
 import { csrfFetch } from "../lib/csrfFetch";
 import { IDEMPOTENCY_HEADER, useIdempotencyKey } from "../lib/idempotencyKey";
 import { CommentProfileAvatar } from "./CommentProfileAvatar";
+import { AvatarCardTrigger } from "./AvatarCardPopup";
 import { AuthorMenu } from "./AuthorMenu";
 
 interface WriterInfo {
@@ -47,7 +48,8 @@ const COMMENT_PAGE_SIZE = 20;
 
 function ProfileAvatar({ writer }: { writer: WriterInfo | null }) {
   const nickname = writer?.nickname || "탈퇴한 회원";
-  return <CommentProfileAvatar nickname={nickname} profileImageUrl={writer?.profileImageUrl} />;
+  // 익명 댓글은 writer가 null이라 카드를 열 수 없다.
+  return <AvatarCardTrigger publicId={writer?.publicId} nickname={nickname} profileImageUrl={writer?.profileImageUrl}><CommentProfileAvatar nickname={nickname} profileImageUrl={writer?.profileImageUrl} /></AvatarCardTrigger>;
 }
 
 function mergeUnique(current: CommentItem[], added: CommentItem[]) {
