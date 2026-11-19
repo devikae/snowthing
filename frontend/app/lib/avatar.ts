@@ -2,7 +2,7 @@
 // 저장된 이미지는 서버가 만들고, 여기서는 옷을 고르는 동안의 미리보기만 그린다.
 import catalog from "../../../shared/avatar/items.json";
 
-export const AVATAR_SLOTS = ["SKIN", "HAIR", "FACE", "BEANIE", "GOGGLES", "JACKET", "PANTS", "GLOVES", "BOOTS", "BOARD", "BACKGROUND"] as const;
+export const AVATAR_SLOTS = ["SKIN", "HAIR", "FACE", "BEANIE", "GOGGLES", "JACKET", "PANTS", "GLOVES", "BOOTS", "BOARD", "BINDING", "BACKGROUND"] as const;
 export type AvatarSlot = (typeof AVATAR_SLOTS)[number];
 export type AvatarOutfit = Partial<Record<AvatarSlot, string | null>>;
 export type UnlockType = "POST_WRITTEN" | "COMMENT_WRITTEN" | "CARPOOL_POSTED" | "MARKET_TRADE_COMPLETED" | "RESORT_REPORT_WRITTEN";
@@ -13,13 +13,15 @@ export interface AvatarItem {
   name: string;
   unlock: { type: UnlockType; count: number } | null;
   hidden?: boolean;
+  // 비니를 썼을 때 쓰는 헤어 변형(.hat.png)이 있으면 true
+  hat?: boolean;
 }
 
 export const OPTIONAL_SLOTS: AvatarSlot[] = ["BEANIE", "GOGGLES"];
 
 export const SLOT_LABELS: Record<AvatarSlot, string> = {
   SKIN: "피부", HAIR: "헤어", FACE: "얼굴", BEANIE: "비니", GOGGLES: "고글", JACKET: "자켓",
-  PANTS: "바지", GLOVES: "장갑", BOOTS: "부츠", BOARD: "보드", BACKGROUND: "배경",
+  PANTS: "바지", GLOVES: "장갑", BOOTS: "부츠", BOARD: "데크", BINDING: "바인딩", BACKGROUND: "배경",
 };
 
 const UNLOCK_TEXT: Record<UnlockType, (count: number) => string> = {
@@ -35,6 +37,12 @@ export const unlockText = (item: AvatarItem) => (item.unlock ? UNLOCK_TEXT[item.
 const SKIN_ITEMS: AvatarItem[] = catalog.skinTones.map(tone => ({ code: tone.code, slot: "SKIN", name: tone.name, unlock: null }));
 export const AVATAR_ITEMS: AvatarItem[] = [...SKIN_ITEMS, ...(catalog.items as AvatarItem[])].filter(item => !item.hidden);
 export const DEFAULT_OUTFIT = catalog.defaults as AvatarOutfit;
+
+/** 고를 게 없는 칸은 탭을 숨긴다(필수 칸은 선택지가 2개 이상, 선택 칸은 1개 이상일 때만 보여준다). */
+export const VISIBLE_SLOTS = AVATAR_SLOTS.filter(slot => {
+  const count = AVATAR_ITEMS.filter(item => item.slot === slot).length;
+  return OPTIONAL_SLOTS.includes(slot) ? count > 0 : count > 1;
+});
 
 const CHAR_W = catalog.canvas.character[0];
 const CHAR_H = catalog.canvas.character[1];
@@ -64,6 +72,7 @@ function loadImage(src: string) {
 const hex = (value: string) => parseInt(value.slice(1), 16);
 
 function recolorSkin(image: HTMLImageElement, skinCode: string) {
+  if (catalog.baseSkin.length === 0) return image;
   const tone = catalog.skinTones.find(t => t.code === skinCode) ?? catalog.skinTones[0];
   // 기준 피부색 목록과 톤별 색 목록은 같은 순서다(서버 AvatarComposer와 같은 규칙).
   const swap = new Map(catalog.baseSkin.map((color, i) => [hex(color), hex(tone.colors[i])]));
@@ -94,7 +103,7 @@ async function drawCharacter(outfit: AvatarOutfit) {
     }
     let code = outfit[layer as AvatarSlot];
     if (!code) continue;
-    if (layer === "HAIR" && outfit.BEANIE) code += ".hat";
+    if (layer === "HAIR" && outfit.BEANIE && AVATAR_ITEMS.some(item => item.code === code && item.hat)) code += ".hat";
     const image = await loadImage(assetUrl(code));
     context.drawImage(layer === "FACE" ? recolorSkin(image, outfit.SKIN ?? "skin/1") : image, 0, 0);
   }
@@ -127,9 +136,10 @@ export async function drawItemThumb(target: HTMLCanvasElement, base: AvatarOutfi
   const character = await drawCharacter(outfit);
   // 부위가 잘 보이는 영역을 캔버스 비율로 정한다(캔버스 크기가 바뀌어도 그대로 맞는다).
   const region = (x: number, y: number, w: number, h: number) => [x * CHAR_W, y * CHAR_H, w * CHAR_W, h * CHAR_H].map(Math.round);
-  const focus = item.slot === "PANTS" || item.slot === "BOOTS" ? region(0.1, 0.62, 0.62, 0.38)
-    : item.slot === "BOARD" ? region(0.7, 0.2, 0.3, 0.8)
-    : item.slot === "JACKET" || item.slot === "GLOVES" ? region(0.04, 0.44, 0.76, 0.42)
+  const focus = item.slot === "PANTS" ? region(0.3, 0.44, 0.48, 0.5)
+    : item.slot === "BOOTS" ? region(0.33, 0.7, 0.42, 0.26)
+    : item.slot === "BOARD" || item.slot === "BINDING" ? region(0.2, 0.38, 0.32, 0.56)
+    : item.slot === "JACKET" || item.slot === "GLOVES" ? region(0.26, 0.26, 0.5, 0.42)
     : [CROP_X, CROP_Y, CROP_W, CROP_H];
   target.width = focus[2]; target.height = focus[3];
   const context = target.getContext("2d")!;

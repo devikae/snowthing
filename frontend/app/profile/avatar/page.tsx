@@ -7,7 +7,7 @@ import { Footer, TopNav } from "../../components/SiteChrome";
 import { API_ENDPOINTS } from "../../lib/api";
 import { csrfFetch } from "../../lib/csrfFetch";
 import {
-  AVATAR_ITEMS, AVATAR_SLOTS, DEFAULT_OUTFIT, OPTIONAL_SLOTS, SLOT_LABELS,
+  AVATAR_ITEMS, AVATAR_SLOTS, DEFAULT_OUTFIT, VISIBLE_SLOTS, OPTIONAL_SLOTS, SLOT_LABELS,
   buildShareCard, drawAvatarScene, drawItemThumb, unlockText,
   type AvatarItem, type AvatarOutfit, type AvatarSlot, type UnlockType,
 } from "../../lib/avatar";
@@ -160,7 +160,7 @@ export default function AvatarStudioPage() {
 
         <section className="avatar-closet" aria-label="옷장">
           <div className="avatar-tabs" role="tablist" aria-label="꾸밀 부위">
-            {AVATAR_SLOTS.map(slot => {
+            {VISIBLE_SLOTS.map(slot => {
               const hasNew = AVATAR_ITEMS.some(item => item.slot === slot && fresh.has(item.code));
               return <button key={slot} type="button" role="tab" aria-selected={tab === slot} className={tab === slot ? "active" : ""} onClick={() => setTab(slot)}>
                 {SLOT_LABELS[slot]}{hasNew && <span className="avatar-dot" aria-label="새 아이템" />}

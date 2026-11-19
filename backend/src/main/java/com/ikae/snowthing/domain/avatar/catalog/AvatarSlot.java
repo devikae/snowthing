@@ -12,6 +12,7 @@ public enum AvatarSlot {
     GLOVES(false),
     BOOTS(false),
     BOARD(false),
+    BINDING(false),
     BACKGROUND(false);
 
     private final boolean optional;

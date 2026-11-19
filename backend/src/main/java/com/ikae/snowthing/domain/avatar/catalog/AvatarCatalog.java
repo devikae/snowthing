@@ -152,7 +152,9 @@ public class AvatarCatalog {
         }
         boolean skinAllowed = SKIN_SLOTS.contains(slot);
         images.put(code, load(code, charW, charH, skinAllowed));
-        if (slot == AvatarSlot.HAIR)
+        // 비니 아래 변형은 있을 때만 쓴다. 없으면 기본 헤어를 그대로 그린다(모자가 위에 덮이는 순서).
+        if (slot == AvatarSlot.HAIR
+                && new ClassPathResource(root + "/" + code + ".hat.png").exists())
             images.put(code + ".hat", load(code + ".hat", charW, charH, false));
     }
 

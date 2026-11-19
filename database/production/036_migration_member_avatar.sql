@@ -1,5 +1,5 @@
 -- IKA-97 도트 아바타 꾸미기.
--- 1) member_avatar: 회원당 한 줄. 11칸 아이템 코드와 합성 이미지 S3 키를 저장한다.
+-- 1) member_avatar: 회원당 한 줄. 12칸 아이템 코드와 합성 이미지 S3 키를 저장한다.
 --    아이템 코드는 shared/avatar/items.json 기준이라 외래 키가 없다. 서버가 저장 전에 목록과 보유 여부를 검증한다.
 --    비니와 고글만 NULL(안 씀)을 허용한다.
 --    이미지 키는 옷 조합 해시 파일(public/avatars/i-*.png, f-*.png)이라 같은 조합의 회원끼리 파일을 같이 쓴다.
@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS member_avatar (
     gloves_code VARCHAR(60) NOT NULL,
     boots_code VARCHAR(60) NOT NULL,
     board_code VARCHAR(60) NOT NULL,
+    binding_code VARCHAR(60) NOT NULL,
     background_code VARCHAR(60) NOT NULL,
     icon_image_key VARCHAR(200) NOT NULL COMMENT '얼굴 아이콘 S3 키',
     full_image_key VARCHAR(200) NOT NULL COMMENT '전신 S3 키',

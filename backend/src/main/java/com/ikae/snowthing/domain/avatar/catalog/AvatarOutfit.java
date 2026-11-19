@@ -5,7 +5,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.StringJoiner;
 
-/** 11칸의 아이템 코드. 비운 칸은 null이다. 목록 검증을 통과한 값만 만든다. */
+/** 칸별 아이템 코드. 비운 칸은 null이다. 목록 검증을 통과한 값만 만든다. */
 public final class AvatarOutfit {
     private final Map<AvatarSlot, String> codes;
 

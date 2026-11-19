@@ -66,9 +66,12 @@ public class AvatarComposer {
             } else {
                 String code = outfit.get(slot);
                 if (code == null) continue;
-                if (slot == AvatarSlot.HAIR && outfit.get(AvatarSlot.BEANIE) != null)
-                    code += ".hat";
                 layer = catalog.image(code);
+                // 비니 아래 변형이 있는 헤어만 바꿔 그린다.
+                if (slot == AvatarSlot.HAIR && outfit.get(AvatarSlot.BEANIE) != null) {
+                    BufferedImage hat = catalog.image(code + ".hat");
+                    if (hat != null) layer = hat;
+                }
                 if (slot == AvatarSlot.FACE) layer = recolorSkin(layer, tone);
             }
             graphics.drawImage(layer, 0, 0, null);

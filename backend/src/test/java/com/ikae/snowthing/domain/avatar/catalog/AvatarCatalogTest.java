@@ -28,10 +28,11 @@ class AvatarCatalogTest {
 
     @Test
     void shippedAssetsPassSpecAndDefaultOutfitIsValid() {
-        assertThat(catalog.items()).hasSizeGreaterThan(40);
+        assertThat(catalog.items()).hasSizeGreaterThan(30);
         assertThat(catalog.defaultOutfit().get(AvatarSlot.JACKET)).isNotBlank();
-        // 칸마다 무료 아이템이 하나 이상 있어야 처음 온 회원이 고를 수 있다.
+        // 필수 칸마다 무료 아이템이 하나 이상 있어야 처음 온 회원이 고를 수 있다.
         for (AvatarSlot slot : AvatarSlot.values()) {
+            if (slot.optional()) continue;
             assertThat(catalog.items())
                     .anyMatch(item -> item.slot() == slot && item.free() && !item.hidden());
         }
@@ -40,7 +41,7 @@ class AvatarCatalogTest {
     @Test
     void rejectsWrongSlotUnknownCodeAndMissingRequiredSlot() {
         Map<AvatarSlot, String> wrongSlot = defaults();
-        wrongSlot.put(AvatarSlot.JACKET, "pants/baggy-navy");
+        wrongSlot.put(AvatarSlot.JACKET, catalog.defaultOutfit().get(AvatarSlot.PANTS));
         Map<AvatarSlot, String> unknown = defaults();
         unknown.put(AvatarSlot.BOARD, "board/does-not-exist");
         Map<AvatarSlot, String> missing = defaults();
@@ -82,33 +83,22 @@ class AvatarCatalogTest {
         AvatarComposer.Composed composed = composer.compose(catalog.defaultOutfit());
         BufferedImage icon = ImageIO.read(new ByteArrayInputStream(composed.icon()));
         BufferedImage full = ImageIO.read(new ByteArrayInputStream(composed.full()));
-        // 크기는 목록 파일(items.json)의 캔버스 값을 따른다: 아이콘 48x48, 배경 120x120을 4배.
-        assertThat(icon.getWidth()).isEqualTo(192);
-        assertThat(icon.getHeight()).isEqualTo(192);
-        assertThat(full.getWidth()).isEqualTo(480);
-        assertThat(full.getHeight()).isEqualTo(480);
-        // 최근접 보간이라 4x4 블록이 한 색이어야 한다.
-        assertThat(full.getRGB(4 * 30, 4 * 40)).isEqualTo(full.getRGB(4 * 30 + 3, 4 * 40 + 3));
+        // 크기는 목록 파일(items.json)의 캔버스 값을 따른다: 키트는 512x512를 확대 없이 쓰고, 아이콘은 240x240 크롭이다.
+        assertThat(icon.getWidth()).isEqualTo(240);
+        assertThat(icon.getHeight()).isEqualTo(240);
+        assertThat(full.getWidth()).isEqualTo(512);
+        assertThat(full.getHeight()).isEqualTo(512);
     }
 
     @Test
     void beanieCoversHairCrownAndBareHeadShowsHair() {
         Map<AvatarSlot, String> bare = defaults();
         bare.remove(AvatarSlot.BEANIE);
-        bare.remove(AvatarSlot.GOGGLES);
-        int crownBare = composer.character(catalog.validate(bare)).getRGB(32, 22);
-        int crownWorn = composer.character(catalog.defaultOutfit()).getRGB(32, 22);
-        // 비니를 벗으면 정수리에 머리카락이, 쓰면 비니(고글)가 보인다.
+        int crownBare = composer.character(catalog.validate(bare)).getRGB(280, 90);
+        int crownWorn = composer.character(catalog.defaultOutfit()).getRGB(280, 90);
+        // 비니를 벗으면 정수리에 머리카락이, 쓰면 비니가 보인다.
         assertThat(crownBare >>> 24).isEqualTo(255);
         assertThat(crownBare).isNotEqualTo(crownWorn);
-    }
-
-    @Test
-    void skinToneRecolorsFaceSkin() {
-        Map<AvatarSlot, String> codes = defaults();
-        codes.put(AvatarSlot.SKIN, "skin/4");
-        int cheek = composer.character(catalog.validate(codes)).getRGB(33, 40) & 0xFFFFFF;
-        assertThat(cheek).isEqualTo(0xa8704f);
     }
 
     @Test

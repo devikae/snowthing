@@ -63,6 +63,9 @@ public class MemberAvatar extends BaseTimeEntity {
     @Column(name = "board_code", nullable = false, length = 60)
     private String boardCode;
 
+    @Column(name = "binding_code", nullable = false, length = 60)
+    private String bindingCode;
+
     @Column(name = "background_code", nullable = false, length = 60)
     private String backgroundCode;
 
@@ -90,6 +93,7 @@ public class MemberAvatar extends BaseTimeEntity {
         glovesCode = outfit.get(AvatarSlot.GLOVES);
         bootsCode = outfit.get(AvatarSlot.BOOTS);
         boardCode = outfit.get(AvatarSlot.BOARD);
+        bindingCode = outfit.get(AvatarSlot.BINDING);
         backgroundCode = outfit.get(AvatarSlot.BACKGROUND);
         this.iconImageKey = iconImageKey;
         this.fullImageKey = fullImageKey;
@@ -111,6 +115,7 @@ public class MemberAvatar extends BaseTimeEntity {
         codes.put(AvatarSlot.GLOVES, glovesCode);
         codes.put(AvatarSlot.BOOTS, bootsCode);
         codes.put(AvatarSlot.BOARD, boardCode);
+        codes.put(AvatarSlot.BINDING, bindingCode);
         codes.put(AvatarSlot.BACKGROUND, backgroundCode);
         return codes;
     }
