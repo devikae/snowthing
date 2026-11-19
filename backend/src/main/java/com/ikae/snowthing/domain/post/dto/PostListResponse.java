@@ -13,6 +13,8 @@ public record PostListResponse(
         String title,
         String writerNickname,
         String writerProfileImageUrl,
+        // 전신 카드 팝업용. 익명 글이면 null이라 작성자를 특정할 수 없다.
+        String writerPublicId,
         String thumbnailImageUrl,
         boolean hasImage,
         int viewCount,
@@ -40,6 +42,9 @@ public record PostListResponse(
                 !post.isAnonymous() && post.getMember() != null
                         ? post.getMember().getProfileImageUrl()
                         : null,
+                !post.isAnonymous() && post.getMember() != null
+                        ? post.getMember().getPublicId()
+                        : null,
                 thumbnailUrl,
                 post.isHasImage(),
                 post.getViewCount(),
@@ -60,6 +65,7 @@ public record PostListResponse(
                 title,
                 writerNickname,
                 writerProfileImageUrl,
+                writerPublicId,
                 resolvedThumbnailImageUrl,
                 hasImage,
                 viewCount,
@@ -81,6 +87,7 @@ public record PostListResponse(
                 title,
                 writerNickname,
                 writerProfileImageUrl,
+                writerPublicId,
                 thumbnailImageUrl,
                 hasImage,
                 viewCount,

@@ -14,6 +14,7 @@ class PostListProfileImageTest {
     void onlyNonAnonymousAuthorsExposeCurrentProfileImage() {
         Member member =
                 Member.builder()
+                        .publicId("writer-public-id")
                         .nickname("writer")
                         .profileImageUrl("https://images.example/first.jpg")
                         .build();
@@ -30,6 +31,11 @@ class PostListProfileImageTest {
         assertThat(PostListResponse.from(named).writerProfileImageUrl())
                 .isEqualTo("https://images.example/first.jpg");
         assertThat(PostListResponse.from(anonymous).writerProfileImageUrl()).isNull();
+        // 전신 카드 팝업은 작성자 공개 ID로 연다. 익명 글은 작성자를 특정할 수 없어야 한다.
+        assertThat(PostListResponse.from(named).writerPublicId()).isEqualTo("writer-public-id");
+        assertThat(PostListResponse.from(anonymous).writerPublicId()).isNull();
+        assertThat(PostListResponse.from(named).withAnswered(true).writerPublicId())
+                .isEqualTo("writer-public-id");
         member.updateProfile(member.getNickname(), null, null, "https://images.example/second.jpg");
         assertThat(
                         PostListResponse.from(named)

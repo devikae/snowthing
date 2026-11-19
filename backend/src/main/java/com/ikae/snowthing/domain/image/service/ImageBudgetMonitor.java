@@ -17,7 +17,13 @@ public class ImageBudgetMonitor {
     private final Clock clock;
     private final ObjectMapper mapper;
     private final Map<Action, AtomicLong> rejected =
-            Map.of(Action.PHOTO, new AtomicLong(), Action.POST_IMAGE, new AtomicLong());
+            Map.of(
+                    Action.PHOTO,
+                    new AtomicLong(),
+                    Action.POST_IMAGE,
+                    new AtomicLong(),
+                    Action.AVATAR,
+                    new AtomicLong());
 
     public ImageBudgetMonitor(Clock clock, ObjectMapper mapper) {
         this.clock = clock;

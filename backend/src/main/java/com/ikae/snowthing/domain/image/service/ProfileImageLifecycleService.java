@@ -12,6 +12,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.ikae.snowthing.domain.avatar.repository.MemberAvatarRepository;
 import com.ikae.snowthing.domain.image.dto.ImageUploadResponse;
 import com.ikae.snowthing.domain.image.entity.ProfileImageCleanup;
 import com.ikae.snowthing.domain.image.repository.ProfileImageCleanupRepository;
@@ -32,6 +33,7 @@ public class ProfileImageLifecycleService {
     private final EmailNormalizer normalizer;
     private final Clock clock;
     private final TransactionTemplate transactions;
+    private final MemberAvatarRepository avatars;
 
     public ProfileImageLifecycleService(
             ImageService images,
@@ -39,12 +41,14 @@ public class ProfileImageLifecycleService {
             ProfileImageCleanupRepository jobs,
             EmailNormalizer normalizer,
             Clock clock,
-            PlatformTransactionManager manager) {
+            PlatformTransactionManager manager,
+            MemberAvatarRepository avatars) {
         this.images = images;
         this.members = members;
         this.jobs = jobs;
         this.normalizer = normalizer;
         this.clock = clock;
+        this.avatars = avatars;
         transactions = new TransactionTemplate(manager);
         transactions.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -114,6 +118,30 @@ public class ProfileImageLifecycleService {
     private void queuePrevious(String url) {
         images.profileKey(url)
                 .ifPresent(key -> jobs.save(new ProfileImageCleanup(key, url, clock.instant())));
+        images.avatarKeyOf(url).ifPresent(this::queueAvatarRelease);
+    }
+
+    /**
+     * 아바타 저장 트랜잭션 안에서 프로필 아이콘을 바꾼다. 호출자가 회원 행을 잠근 상태여야 한다. 이전 사진은 기존 규칙대로, 이전 아바타 아이콘은 하루 뒤 참조를 다시
+     * 확인하고 정리한다.
+     */
+    public void replaceProfileImage(Member member, String url) {
+        if (url.equals(member.getProfileImageUrl())) return;
+        queuePrevious(member.getProfileImageUrl());
+        member.updateProfile(
+                member.getNickname(), member.getBio(), member.getDepartureRegion(), url);
+    }
+
+    /** 같은 조합 파일을 다른 회원이 곧 다시 입을 수 있어 하루 유예한다. 삭제 직전에 참조를 다시 확인한다. */
+    public void queueAvatarRelease(String key) {
+        jobs.save(
+                new ProfileImageCleanup(
+                        key, images.avatarUrl(key), clock.instant().plus(Duration.ofDays(1))));
+    }
+
+    /** 새로 입은 파일에 걸린 정리 예약을 지운다. */
+    public void cancelAvatarRelease(String key) {
+        jobs.findById(key).ifPresent(jobs::delete);
     }
 
     @Scheduled(fixedDelayString = "${snowthing.profile-images.cleanup-delay-ms:60000}")
@@ -147,7 +175,11 @@ public class ProfileImageLifecycleService {
                                                             // object, even
                                                             // after recovery races.
                                                             if (members.existsByProfileImageUrl(
-                                                                    job.getUrl())) {
+                                                                            job.getUrl())
+                                                                    || (images.isAvatarKey(key)
+                                                                            && avatars
+                                                                                    .isImageKeyInUse(
+                                                                                            key))) {
                                                                 jobs.delete(job);
                                                                 return false;
                                                             }
@@ -166,7 +198,8 @@ public class ProfileImageLifecycleService {
         }
 
         try {
-            images.deleteProfileImage(key);
+            if (images.isAvatarKey(key)) images.deleteAvatarImage(key);
+            else images.deleteProfileImage(key);
             transactions.executeWithoutResult(status -> jobs.deleteById(key));
         } catch (RuntimeException failure) {
             transactions.executeWithoutResult(

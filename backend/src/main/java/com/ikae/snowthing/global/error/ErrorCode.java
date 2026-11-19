@@ -221,6 +221,11 @@ public enum ErrorCode {
             "IDEMPOTENCY_002",
             "같은 요청 키로 다른 내용이 이미 등록됐습니다. 새로고침 후 다시 작성해 주세요."),
 
+    // 도트 아바타 (036)
+    AVATAR_ITEM_INVALID(HttpStatus.BAD_REQUEST, "AVATAR_001", "선택할 수 없는 아바타 아이템이 있습니다."),
+    AVATAR_ITEM_LOCKED(HttpStatus.BAD_REQUEST, "AVATAR_002", "아직 해금하지 않은 아바타 아이템이 있습니다."),
+    AVATAR_NOT_FOUND(HttpStatus.NOT_FOUND, "AVATAR_003", "저장된 아바타가 없습니다."),
+
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "SERVER_001", "서버 내부 오류가 발생했습니다.");
 
     private final HttpStatus status;

@@ -25,7 +25,9 @@ public class ProfileActionRateLimiter {
         NICKNAME(30, Duration.ofMinutes(1)),
         PHOTO(5, Duration.ofDays(1)),
         POST_IMAGE(30, Duration.ofHours(1)),
-        IMAGE_LEASE(60, Duration.ofHours(1));
+        IMAGE_LEASE(60, Duration.ofHours(1)),
+        // 아바타는 조합 해시 파일이라 CDN 무효화 비용이 없어 사진 한도와 분리한다.
+        AVATAR(30, Duration.ofDays(1));
 
         final int limit;
         final Duration window;
@@ -93,6 +95,11 @@ public class ProfileActionRateLimiter {
                 budgets.add(
                         new SharedRequestLimiter.Limit(
                                 "snowthing:limits:images:global:day", 1000, Duration.ofDays(1)));
+            }
+            if (action == Action.AVATAR) {
+                budgets.add(
+                        new SharedRequestLimiter.Limit(
+                                "snowthing:limits:avatars:global:day", 3000, Duration.ofDays(1)));
             }
             if (action == Action.PHOTO) {
                 budgets.add(

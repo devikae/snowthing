@@ -86,6 +86,7 @@ tasks.named('test') {
 
 tasks.named('processResources') {
     from('../shared/registration-policies') { into 'registration-policies' }
+    from('../shared/avatar') { into 'avatar' }
 }
 
 spotless {

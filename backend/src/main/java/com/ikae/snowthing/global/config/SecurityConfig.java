@@ -222,7 +222,8 @@ public class SecurityConfig {
                                                 "/api/v1/market-listings/preview",
                                                 "/api/v1/carpools/**",
                                                 "/api/carpools/**",
-                                                "/api/v1/resort-reports/**")
+                                                "/api/v1/resort-reports/**",
+                                                "/api/v1/members/*/avatar-card")
                                         .permitAll()
                                         .requestMatchers(
                                                 HttpMethod.POST,

@@ -17,6 +17,8 @@ public class ResortReportResponse {
     private final String resortName;
     private final String resortCode;
     private final String authorNickname;
+    // 전신 카드 팝업용 작성자 공개 ID
+    private final String authorPublicId;
     private final String content;
     private final OffsetDateTime createdAt;
     private final boolean canDelete;
@@ -28,6 +30,7 @@ public class ResortReportResponse {
                 .resortName(report.getResort().getName())
                 .resortCode(report.getResort().getCode())
                 .authorNickname(report.getAuthor().getNickname())
+                .authorPublicId(report.getAuthor().getPublicId())
                 .content(report.getContent())
                 .createdAt(report.getCreatedAt().atZone(ZoneId.of("Asia/Seoul")).toOffsetDateTime())
                 .canDelete(canDelete)
