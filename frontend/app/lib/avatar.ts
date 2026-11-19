@@ -124,7 +124,12 @@ export async function drawItemThumb(target: HTMLCanvasElement, base: AvatarOutfi
     return;
   }
   const character = await drawCharacter(outfit);
-  const focus = item.slot === "PANTS" || item.slot === "BOOTS" ? [6, 32, 32, 32] : item.slot === "BOARD" ? [24, 4, 32, 60] : item.slot === "JACKET" || item.slot === "GLOVES" ? [1, 20, 34, 30] : [CROP_X, CROP_Y, CROP_W, CROP_H];
+  // 부위가 잘 보이는 영역을 캔버스 비율로 정한다(캔버스 크기가 바뀌어도 그대로 맞는다).
+  const region = (x: number, y: number, w: number, h: number) => [x * CHAR_W, y * CHAR_H, w * CHAR_W, h * CHAR_H].map(Math.round);
+  const focus = item.slot === "PANTS" || item.slot === "BOOTS" ? region(0.1, 0.62, 0.62, 0.38)
+    : item.slot === "BOARD" ? region(0.7, 0.2, 0.3, 0.8)
+    : item.slot === "JACKET" || item.slot === "GLOVES" ? region(0.04, 0.44, 0.76, 0.42)
+    : [CROP_X, CROP_Y, CROP_W, CROP_H];
   target.width = focus[2]; target.height = focus[3];
   const context = target.getContext("2d")!;
   context.imageSmoothingEnabled = false;

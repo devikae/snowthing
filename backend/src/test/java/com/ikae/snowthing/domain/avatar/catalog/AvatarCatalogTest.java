@@ -82,31 +82,33 @@ class AvatarCatalogTest {
         AvatarComposer.Composed composed = composer.compose(catalog.defaultOutfit());
         BufferedImage icon = ImageIO.read(new ByteArrayInputStream(composed.icon()));
         BufferedImage full = ImageIO.read(new ByteArrayInputStream(composed.full()));
-        assertThat(icon.getWidth()).isEqualTo(128);
-        assertThat(icon.getHeight()).isEqualTo(128);
-        assertThat(full.getWidth()).isEqualTo(288);
-        assertThat(full.getHeight()).isEqualTo(288);
+        // 크기는 목록 파일(items.json)의 캔버스 값을 따른다: 아이콘 48x48, 배경 120x120을 4배.
+        assertThat(icon.getWidth()).isEqualTo(192);
+        assertThat(icon.getHeight()).isEqualTo(192);
+        assertThat(full.getWidth()).isEqualTo(480);
+        assertThat(full.getHeight()).isEqualTo(480);
         // 최근접 보간이라 4x4 블록이 한 색이어야 한다.
         assertThat(full.getRGB(4 * 30, 4 * 40)).isEqualTo(full.getRGB(4 * 30 + 3, 4 * 40 + 3));
     }
 
     @Test
-    void hairSwitchesToHatVariantUnderBeanie() {
+    void beanieCoversHairCrownAndBareHeadShowsHair() {
         Map<AvatarSlot, String> bare = defaults();
         bare.remove(AvatarSlot.BEANIE);
         bare.remove(AvatarSlot.GOGGLES);
-        BufferedImage withoutBeanie = composer.character(catalog.validate(bare));
-        // 비니를 벗으면 정수리(5행)에 머리카락이 보인다. 비니 아래 변형에는 정수리가 없다.
-        assertThat(withoutBeanie.getRGB(17, 5) >>> 24).isEqualTo(255);
-        assertThat(catalog.image("hair/short-brown.hat").getRGB(17, 5) >>> 24).isZero();
+        int crownBare = composer.character(catalog.validate(bare)).getRGB(32, 22);
+        int crownWorn = composer.character(catalog.defaultOutfit()).getRGB(32, 22);
+        // 비니를 벗으면 정수리에 머리카락이, 쓰면 비니(고글)가 보인다.
+        assertThat(crownBare >>> 24).isEqualTo(255);
+        assertThat(crownBare).isNotEqualTo(crownWorn);
     }
 
     @Test
     void skinToneRecolorsFaceSkin() {
         Map<AvatarSlot, String> codes = defaults();
         codes.put(AvatarSlot.SKIN, "skin/4");
-        int cheek = composer.character(catalog.validate(codes)).getRGB(14, 18) & 0xFFFFFF;
-        assertThat(cheek).isEqualTo(0x9c6644);
+        int cheek = composer.character(catalog.validate(codes)).getRGB(33, 40) & 0xFFFFFF;
+        assertThat(cheek).isEqualTo(0xa8704f);
     }
 
     @Test

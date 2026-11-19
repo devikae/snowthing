@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>avatar layers</title></head><body>
+<!--
+  도트 아바타 기준 레이어 원본(IKA-97 초안). 부위마다 5배 크기 SVG로 그리고 5x5칸마다 가장 많은 색을 골라
+  80x100 도트 레이어로 만든다. export_layers.mjs가 헤드리스 Chrome으로 이 페이지를 열어 window.exportAll() 결과를
+  tools/avatar/layers/*.png로 저장한다. 색 조합 변형은 build_base_set.py가 팔레트 치환으로 만든다.
+-->
+<script>
+const W=80,H=100,S=5;
+const OUT='#2a1f2e';
+// 부위별 SVG(400x500 좌표). 순서대로 겹친다.
+const LAYERS={
+board:`<g stroke="${OUT}" stroke-width="5" stroke-linejoin="round">
+ <rect x="318" y="150" width="58" height="335" rx="29" fill="#f7efe2"/>
+ <path d="M326 178 Q347 160 368 178" fill="none" stroke="#e86a6a" stroke-width="9"/>
+ <circle cx="347" cy="214" r="13" fill="#ffd36b" stroke="none"/>
+ <path d="M326 330 L347 276 L368 330Z" fill="#3e4c7e" stroke="none"/><path d="M340 294 L347 276 L354 294 L347 289Z" fill="#fff" stroke="none"/>
+ <rect x="312" y="232" width="70" height="30" rx="9" fill="#2a2633"/><rect x="312" y="386" width="70" height="30" rx="9" fill="#2a2633"/>
+ <path d="M322 247 L372 247 M322 401 L372 401" stroke="#4b4558" stroke-width="5"/>
+ <rect x="326" y="440" width="42" height="9" fill="#8fd3c4" stroke="none"/></g>`,
+pants:`<g stroke="${OUT}" stroke-width="5" stroke-linejoin="round">
+ <path d="M86 388 L250 388 L262 470 Q236 482 182 474 L172 412 L164 474 Q112 482 78 470Z" fill="#3e4c7e"/>
+ <path d="M96 400 L120 400 L112 470 Q98 472 84 468Z" fill="#53639a" stroke="none"/>
+ <path d="M126 420 Q132 444 124 466 M228 418 Q222 446 232 468" fill="none" stroke="#2b3560" stroke-width="4"/></g>`,
+boots:`<g stroke="${OUT}" stroke-width="5" stroke-linejoin="round">
+ <path d="M76 462 L166 462 L168 486 Q168 496 156 496 L82 496 Q70 496 70 486Z" fill="#f5f3f6"/>
+ <path d="M176 462 L262 462 L266 486 Q266 496 254 496 L186 496 Q176 496 176 486Z" fill="#f5f3f6"/>
+ <path d="M74 484 L166 484 M178 484 L264 484" stroke="#c4c0cc" stroke-width="5"/></g>`,
+jacket:`<g stroke="${OUT}" stroke-width="5" stroke-linejoin="round">
+ <path d="M70 282 Q36 330 40 392 L80 396 Q84 344 100 300Z" fill="#9edbcc"/>
+ <path d="M66 280 Q68 258 100 252 L236 252 Q266 258 268 282 L278 404 Q170 418 58 404Z" fill="#9edbcc"/>
+ <path d="M66 280 Q68 258 100 252 L120 252 L108 404 Q84 404 58 404Z" fill="#bde9de" stroke="none"/>
+ <path d="M228 254 Q262 260 266 282 L276 402 Q258 404 244 404Z" fill="#79c2b2" stroke="none"/>
+ <path d="M68 296 L268 296 L270 334 L64 334Z" fill="#fff4e2" stroke="none"/>
+ <path d="M68 296 L268 296 M64 334 L270 334" stroke="#f07c7c" stroke-width="7"/>
+ <path d="M60 388 Q170 402 276 388 L278 404 Q170 418 58 404Z" fill="#79c2b2"/>
+ <path d="M168 262 L168 410" stroke-width="4"/>
+ <rect x="84" y="356" width="48" height="12" rx="4" fill="#79c2b2" stroke-width="4"/><rect x="200" y="356" width="48" height="12" rx="4" fill="#79c2b2" stroke-width="4"/>
+ <rect x="206" y="306" width="22" height="12" rx="3" fill="#f07c7c" stroke="none"/>
+ <path d="M110 258 Q168 226 228 258 Q168 286 110 258Z" fill="#79c2b2"/>
+ <path d="M266 284 Q302 304 314 356 L286 368 Q278 330 254 306Z" fill="#9edbcc"/></g>`,
+gloves:`<g stroke="${OUT}" stroke-width="5"><circle cx="58" cy="402" r="19" fill="#f07c7c"/><circle cx="314" cy="364" r="19" fill="#f07c7c"/>
+ <path d="M50 396 Q56 390 64 394 M306 358 Q312 352 320 356" fill="none" stroke="#ffb0a8" stroke-width="4"/></g>`,
+body:`<g stroke="${OUT}" stroke-width="5" stroke-linejoin="round">
+ <rect x="152" y="230" width="34" height="30" fill="#f2c2ae" stroke="none"/>
+ <path d="M64 168 Q64 96 160 90 Q246 94 254 166 Q258 222 212 252 Q172 274 134 262 Q82 244 68 200Z" fill="#ffe4d6"/>
+ <path d="M212 250 Q240 228 252 190 Q250 226 222 252Z" fill="#f6cdbd" stroke="none"/></g>`,
+face:`<g>
+ <ellipse cx="114" cy="240" rx="19" ry="8" fill="#ff9fa8"/><ellipse cx="222" cy="240" rx="19" ry="8" fill="#ff9fa8"/>
+ <ellipse cx="122" cy="210" rx="19" ry="25" fill="#2a1f2e"/>
+ <ellipse cx="122" cy="215" rx="15" ry="18" fill="#56405f"/>
+ <ellipse cx="122" cy="223" rx="12" ry="9" fill="#9a7aa3"/>
+ <ellipse cx="122" cy="228" rx="8" ry="4" fill="#d6b8d6"/>
+ <circle cx="116" cy="201" r="7" fill="#ffffff"/><circle cx="129" cy="219" r="3.5" fill="#ffffff"/>
+ <path d="M100 195 Q122 177 144 193 L136 186 L143 201 Q122 185 101 200Z" fill="#2a1f2e"/>
+ <ellipse cx="206" cy="210" rx="22" ry="26" fill="#2a1f2e"/>
+ <ellipse cx="206" cy="215" rx="18" ry="19" fill="#56405f"/>
+ <ellipse cx="206" cy="223" rx="15" ry="10" fill="#9a7aa3"/>
+ <ellipse cx="206" cy="228" rx="11" ry="5" fill="#d6b8d6"/>
+ <circle cx="200" cy="201" r="7" fill="#ffffff"/><circle cx="213" cy="219" r="3.5" fill="#ffffff"/>
+ <path d="M181 194 Q206 176 231 192 L239 185 L230 200 Q206 184 182 199Z" fill="#2a1f2e"/>
+ <path d="M98 238 L106 241 M234 238 L226 241" stroke="${OUT}" stroke-width="3"/>
+ <circle cx="168" cy="240" r="2.5" fill="#e3a596"/>
+ <path d="M158 252 Q168 262 178 252 Q168 258 158 252Z" fill="#d9566a" stroke="${OUT}" stroke-width="3" stroke-linejoin="round"/></g>`,
+hair:`<g stroke="${OUT}" stroke-width="5" stroke-linejoin="round">
+ <path d="M238 150 Q266 220 260 290 Q272 330 258 362 Q248 340 242 320 Q236 344 226 356 Q232 316 230 284 Q236 230 226 186Z" fill="#33283b"/>
+ <path d="M244 212 Q256 256 250 308" fill="none" stroke="#5b4a66" stroke-width="5"/>
+ <path d="M70 150 Q58 206 66 250 Q76 236 80 222 Q88 240 94 248 Q92 206 90 180Z" fill="#33283b"/>
+ <path d="M62 150 Q70 104 160 98 Q250 102 258 152 L252 170 Q240 156 226 150 Q222 164 206 168 Q206 154 194 148 Q186 164 166 168 Q170 152 154 146 Q144 162 124 166 Q128 152 112 150 Q98 160 74 172Z" fill="#33283b"/>
+ <path d="M112 116 Q160 98 212 116 Q160 110 112 124Z" fill="#6c5a78" stroke="none"/>
+ <path d="M150 150 Q154 158 152 164 M196 150 Q200 158 198 164" fill="none" stroke="#5b4a66" stroke-width="4"/></g>`,
+beanie:`<g stroke="${OUT}" stroke-width="5" stroke-linejoin="round">
+ <path d="M58 140 Q56 46 158 34 Q258 44 262 140 Q160 124 58 140Z" fill="#f4ece0"/>
+ <path d="M76 70 Q120 44 170 42" fill="none" stroke="#fffaf2" stroke-width="10"/>
+ <path d="M232 64 Q254 96 256 132" fill="none" stroke="#e1d5c3" stroke-width="10"/>
+ <path d="M52 136 Q160 116 268 136 L264 166 Q160 146 56 166Z" fill="#e4d8c6"/>
+ <path d="M70 136 L70 160 M88 132 L88 156 M106 129 L106 154 M124 127 L124 152 M142 126 L142 151 M160 125 L160 150 M178 126 L178 151 M196 127 L196 152 M214 129 L214 154 M232 132 L232 156 M250 135 L250 160" stroke="#c9b9a2" stroke-width="4"/>
+ <circle cx="160" cy="28" r="22" fill="#ffffff"/><path d="M146 18 Q156 10 168 14" fill="none" stroke="#e9e3ee" stroke-width="5"/></g>`,
+goggles:`<g stroke="${OUT}" stroke-width="5" stroke-linejoin="round">
+ <path d="M56 104 Q160 80 264 104" fill="none" stroke="#f07c7c" stroke-width="12"/>
+ <rect x="100" y="72" width="122" height="50" rx="24" fill="#ffffff"/>
+ <rect x="110" y="80" width="102" height="34" rx="17" fill="#ff9a7a" stroke-width="3"/>
+ <path d="M112 86 Q160 76 210 86 L212 96 Q160 86 110 96Z" fill="#ffe08a" stroke="none"/>
+ <path d="M110 104 Q160 114 212 104 L210 112 Q160 120 112 112Z" fill="#b57ce8" stroke="none"/>
+ <path d="M124 88 L144 86" stroke="#ffffff" stroke-width="5"/></g>`,
+};
+const ORDER=['board','pants','boots','jacket','gloves','body','face','hair','beanie','goggles'];
+const svgOf=(inner,w=400,h=500)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inner}</svg>`;
+const load=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);});
+const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+
+// 레이어 하나를 도트로: 5x5 칸마다 가장 많은 색(외곽선이 5칸 이상이면 외곽선), 투명이 절반 이상이면 투명.
+async function pixelLayer(svg){
+ const colors=[...new Set((svg.match(/#[0-9a-f]{6}/gi)||[]).map(c=>c.toLowerCase()))].map(hex);
+ const img=await load(svgOf(svg));const c=document.createElement('canvas');c.width=W*S;c.height=H*S;const x=c.getContext('2d');x.drawImage(img,0,0);
+ const d=x.getImageData(0,0,W*S,H*S).data;const out=document.createElement('canvas');out.width=W;out.height=H;const o=out.getContext('2d');const od=o.createImageData(W,H);
+ const oc=hex(OUT);
+ for(let cy=0;cy<H;cy++)for(let cx=0;cx<W;cx++){const cnt=new Map();let clear=0;
+  for(let dy=0;dy<S;dy++)for(let dx=0;dx<S;dx++){const i=((cy*S+dy)*W*S+cx*S+dx)*4;if(d[i+3]<128){clear++;continue;}
+   let best=0,bd=1e9;for(let k=0;k<colors.length;k++){const q=colors[k];const dd=(d[i]-q[0])**2+(d[i+1]-q[1])**2+(d[i+2]-q[2])**2;if(dd<bd){bd=dd;best=k}}cnt.set(best,(cnt.get(best)||0)+1);}
+  const p=(cy*W+cx)*4;if(clear>12){od.data[p+3]=0;continue;}
+  let pick=-1,max=-1;const oi=colors.findIndex(q=>q[0]===oc[0]&&q[1]===oc[1]&&q[2]===oc[2]);
+  if(oi>=0&&(cnt.get(oi)||0)>=5)pick=oi;else for(const [k,v] of cnt)if(v>max){max=v;pick=k;}
+  const q=colors[pick];od.data[p]=q[0];od.data[p+1]=q[1];od.data[p+2]=q[2];od.data[p+3]=255;}
+ o.putImageData(od,0,0);return out;
+}
+
+function background(){const c=document.createElement('canvas');c.width=120;c.height=120;const x=c.getContext('2d');
+ const BY=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]],sky=['#8fcaf0','#b3dbf6','#d6ecfa','#f3e6f0','#fde3cc'];
+ for(let y=0;y<76;y++){const t=y/76*(sky.length-1),i=Math.min(Math.floor(t),sky.length-2),f=t-i;for(let X=0;X<120;X++){x.fillStyle=f*16>BY[y%4][X%4]?sky[i+1]:sky[i];x.fillRect(X,y,1,1);}}
+ x.fillStyle='#fff6d6';x.beginPath();x.arc(96,18,8,0,7);x.fill();
+ for(let X=0;X<120;X++){const h=Math.round(50+Math.abs(((X+10)%46)-23)*0.9-8);x.fillStyle='#a9bfdf';x.fillRect(X,h,1,90);x.fillStyle='#f4f8fd';x.fillRect(X,h,1,2);}
+ for(let X=0;X<120;X++){const h=Math.round(64+Math.sin(X*0.08)*3);x.fillStyle='#7f9cc6';x.fillRect(X,h,1,40);}
+ for(let y=86;y<120;y++){x.fillStyle=y%3===0?'#e6eef8':'#f8fbff';x.fillRect(0,y,120,1);}
+ x.fillStyle='#d6e3f0';for(let X=22;X<102;X++)if(Math.abs(X-60)<36){x.fillRect(X,115,1,1);if(Math.abs(X-60)<26)x.fillRect(X,114,1,1);}
+ return c;}
+
+
+// 얼굴 변형: 활짝 웃음, 윙크
+const FACE_GRIN=LAYERS.face.replace(/<path d="M158 252[^>]*\/>/,'<path d="M154 248 Q168 268 182 248Z" fill="#d9566a" stroke="#2a1f2e" stroke-width="3" stroke-linejoin="round"/><path d="M162 256 Q168 262 174 256Z" fill="#ff9fb0"/>');
+const FACE_WINK=LAYERS.face.replace(/<ellipse cx="206"[\s\S]*?Z" fill="#2a1f2e"\/>/,'<path d="M184 214 Q206 196 230 212" fill="none" stroke="#2a1f2e" stroke-width="7" stroke-linecap="round"/>');
+// 짧은 머리: 등 뒤로 내린 긴 가닥을 빼고 옆머리를 줄인다
+const HAIR_SHORT=LAYERS.hair
+  .replace(/<path d="M238 150[^>]*\/>/,'').replace(/<path d="M244 212[^>]*\/>/,'')
+  .replace(/<path d="M70 150[^>]*\/>/,'<path d="M70 150 Q60 196 70 226 Q80 212 86 198 Q90 184 90 176Z" fill="#33283b"/><path d="M250 150 Q262 196 252 226 Q242 212 238 198 Q234 184 236 176Z" fill="#33283b"/>');
+
+function solidBg(base,flake,shade){const c=document.createElement('canvas');c.width=120;c.height=120;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,120,120);x.fillStyle=flake;
+ for(let y=4;y<120;y+=12)for(let X=(y/12)%2?9:3;X<120;X+=13){x.fillRect(X,y,1,1);x.fillRect(X-1,y,1,1);x.fillRect(X+1,y,1,1);x.fillRect(X,y-1,1,1);x.fillRect(X,y+1,1,1);}
+ x.fillStyle=shade;for(let X=22;X<102;X++)if(Math.abs(X-60)<36){x.fillRect(X,115,1,1);if(Math.abs(X-60)<26)x.fillRect(X,114,1,1);}return c;}
+
+window.exportAll=async()=>{
+ const out={};const png=c=>c.toDataURL('image/png');
+ for(const k of ORDER)out[k]=png(await pixelLayer(LAYERS[k]));
+ out.face_grin=png(await pixelLayer(FACE_GRIN));
+ out.face_wink=png(await pixelLayer(FACE_WINK));
+ out.hair_short=png(await pixelLayer(HAIR_SHORT));
+ out.bg_morning=png(background());
+ out.bg_solid=png(solidBg('#cfe6f5','#e8f4fb','#b2d3e8'));
+ return out;
+};
+</script></body></html>

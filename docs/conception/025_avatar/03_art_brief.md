@@ -60,5 +60,5 @@ crisp pixels, no anti-aliasing, transparent background, game avatar sprite
 ## 그림이 들어오면 바꿀 것
 
 - `items.json`의 `canvas`(character 80x100, background 120x120, anchor, iconCrop, scale)와 `baseSkin`, `skinTones`.
-- 기준 세트 생성 스크립트(`tools/avatar/build_base_set.py`)는 임시 에셋용이라, 실제 세트가 들어오면 목록 작성용으로 바꾸거나 지운다.
+- 지금 에셋은 제가 그린 80x100 초안이다(`tools/avatar/draft-layers.html` → `export_layers.mjs` → `build_base_set.py`). 실제 세트가 들어오면 `tools/avatar/layers`의 기준 레이어를 교체하고 팔레트 치환 표를 새 색에 맞춘다.
 - 저장 이미지 크기: 확대 배수 4 기준 전신 480px, 아이콘은 크롭 크기에 따라 정한다.
