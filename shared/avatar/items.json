@@ -1,0 +1,359 @@
+{
+  "version": 1,
+  "canvas": {
+    "character": [
+      48,
+      64
+    ],
+    "background": [
+      72,
+      72
+    ],
+    "anchor": [
+      12,
+      6
+    ],
+    "scale": 4,
+    "iconCrop": [
+      2,
+      0,
+      32,
+      32
+    ],
+    "iconBackground": "#cfe6f5"
+  },
+  "layers": [
+    "BACKGROUND",
+    "BOARD",
+    "PANTS",
+    "BOOTS",
+    "JACKET",
+    "GLOVES",
+    "BODY",
+    "FACE",
+    "HAIR",
+    "BEANIE",
+    "GOGGLES"
+  ],
+  "outline": "#2b2235",
+  "baseSkin": {
+    "light": "#ffd9bf",
+    "shade": "#f0b597",
+    "blush": "#f59a9a"
+  },
+  "skinTones": [
+    {
+      "code": "skin/1",
+      "name": "밝은 톤",
+      "light": "#ffd9bf",
+      "shade": "#f0b597",
+      "blush": "#f59a9a"
+    },
+    {
+      "code": "skin/2",
+      "name": "웜 톤",
+      "light": "#f5c39b",
+      "shade": "#e0a079",
+      "blush": "#ec8f86"
+    },
+    {
+      "code": "skin/3",
+      "name": "구릿빛",
+      "light": "#d9a074",
+      "shade": "#bf8259",
+      "blush": "#d97f72"
+    },
+    {
+      "code": "skin/4",
+      "name": "짙은 톤",
+      "light": "#9c6644",
+      "shade": "#7f4f33",
+      "blush": "#b5655a"
+    }
+  ],
+  "defaults": {
+    "SKIN": "skin/1",
+    "HAIR": "hair/short-brown",
+    "FACE": "face/smile",
+    "BEANIE": "beanie/red",
+    "GOGGLES": "goggles/sunset-mirror",
+    "JACKET": "jacket/retro-band-green",
+    "PANTS": "pants/baggy-navy",
+    "GLOVES": "gloves/black",
+    "BOOTS": "boots/brown",
+    "BOARD": "board/sun-mountain",
+    "BACKGROUND": "background/solid-sky"
+  },
+  "items": [
+    {
+      "code": "face/smile",
+      "slot": "FACE",
+      "name": "방긋",
+      "unlock": null
+    },
+    {
+      "code": "face/grin",
+      "slot": "FACE",
+      "name": "활짝",
+      "unlock": null
+    },
+    {
+      "code": "face/wink",
+      "slot": "FACE",
+      "name": "윙크",
+      "unlock": null
+    },
+    {
+      "code": "face/calm",
+      "slot": "FACE",
+      "name": "덤덤",
+      "unlock": null
+    },
+    {
+      "code": "hair/short-brown",
+      "slot": "HAIR",
+      "name": "짧은 머리 갈색",
+      "unlock": null
+    },
+    {
+      "code": "hair/short-black",
+      "slot": "HAIR",
+      "name": "짧은 머리 검정",
+      "unlock": null
+    },
+    {
+      "code": "hair/short-blonde",
+      "slot": "HAIR",
+      "name": "짧은 머리 금발",
+      "unlock": null
+    },
+    {
+      "code": "hair/short-pink",
+      "slot": "HAIR",
+      "name": "짧은 머리 핑크",
+      "unlock": null
+    },
+    {
+      "code": "hair/long-brown",
+      "slot": "HAIR",
+      "name": "긴 머리 갈색",
+      "unlock": null
+    },
+    {
+      "code": "hair/long-black",
+      "slot": "HAIR",
+      "name": "긴 머리 검정",
+      "unlock": null
+    },
+    {
+      "code": "hair/long-blonde",
+      "slot": "HAIR",
+      "name": "긴 머리 금발",
+      "unlock": null
+    },
+    {
+      "code": "hair/long-pink",
+      "slot": "HAIR",
+      "name": "긴 머리 핑크",
+      "unlock": null
+    },
+    {
+      "code": "beanie/red",
+      "slot": "BEANIE",
+      "name": "빨강 골지 비니",
+      "unlock": null
+    },
+    {
+      "code": "beanie/charcoal",
+      "slot": "BEANIE",
+      "name": "차콜 골지 비니",
+      "unlock": null
+    },
+    {
+      "code": "beanie/pink",
+      "slot": "BEANIE",
+      "name": "핑크 골지 비니",
+      "unlock": null
+    },
+    {
+      "code": "beanie/mustard",
+      "slot": "BEANIE",
+      "name": "머스타드 골지 비니",
+      "unlock": {
+        "type": "POST_WRITTEN",
+        "count": 1
+      }
+    },
+    {
+      "code": "goggles/sunset-mirror",
+      "slot": "GOGGLES",
+      "name": "선셋 미러 고글",
+      "unlock": null
+    },
+    {
+      "code": "goggles/ice-mirror",
+      "slot": "GOGGLES",
+      "name": "아이스 미러 고글",
+      "unlock": null
+    },
+    {
+      "code": "goggles/smoke",
+      "slot": "GOGGLES",
+      "name": "스모크 고글",
+      "unlock": null
+    },
+    {
+      "code": "goggles/white-frame",
+      "slot": "GOGGLES",
+      "name": "화이트 프레임 고글",
+      "unlock": null
+    },
+    {
+      "code": "jacket/retro-band-green",
+      "slot": "JACKET",
+      "name": "레트로 밴드 자켓 그린",
+      "unlock": null
+    },
+    {
+      "code": "jacket/retro-band-black",
+      "slot": "JACKET",
+      "name": "레트로 밴드 자켓 블랙",
+      "unlock": {
+        "type": "CARPOOL_POSTED",
+        "count": 3
+      }
+    },
+    {
+      "code": "jacket/retro-band-lavender",
+      "slot": "JACKET",
+      "name": "레트로 밴드 자켓 라벤더",
+      "unlock": null
+    },
+    {
+      "code": "jacket/retro-band-red",
+      "slot": "JACKET",
+      "name": "레트로 밴드 자켓 레드",
+      "unlock": null
+    },
+    {
+      "code": "pants/baggy-navy",
+      "slot": "PANTS",
+      "name": "배기 팬츠 네이비",
+      "unlock": null
+    },
+    {
+      "code": "pants/baggy-khaki",
+      "slot": "PANTS",
+      "name": "배기 팬츠 카키",
+      "unlock": null
+    },
+    {
+      "code": "pants/baggy-white",
+      "slot": "PANTS",
+      "name": "배기 팬츠 화이트",
+      "unlock": null
+    },
+    {
+      "code": "pants/baggy-black",
+      "slot": "PANTS",
+      "name": "배기 팬츠 블랙",
+      "unlock": null
+    },
+    {
+      "code": "gloves/black",
+      "slot": "GLOVES",
+      "name": "블랙 장갑",
+      "unlock": null
+    },
+    {
+      "code": "gloves/red",
+      "slot": "GLOVES",
+      "name": "레드 장갑",
+      "unlock": {
+        "type": "COMMENT_WRITTEN",
+        "count": 10
+      }
+    },
+    {
+      "code": "gloves/mustard",
+      "slot": "GLOVES",
+      "name": "머스타드 장갑",
+      "unlock": null
+    },
+    {
+      "code": "boots/brown",
+      "slot": "BOOTS",
+      "name": "브라운 부츠",
+      "unlock": null
+    },
+    {
+      "code": "boots/black",
+      "slot": "BOOTS",
+      "name": "블랙 부츠",
+      "unlock": null
+    },
+    {
+      "code": "boots/white",
+      "slot": "BOOTS",
+      "name": "화이트 부츠",
+      "unlock": null
+    },
+    {
+      "code": "board/sun-mountain",
+      "slot": "BOARD",
+      "name": "해와 산 보드",
+      "unlock": null
+    },
+    {
+      "code": "board/night-stripe",
+      "slot": "BOARD",
+      "name": "나이트 스트라이프 보드",
+      "unlock": null
+    },
+    {
+      "code": "board/mint-pink",
+      "slot": "BOARD",
+      "name": "민트 핑크 보드",
+      "unlock": {
+        "type": "MARKET_TRADE_COMPLETED",
+        "count": 1
+      }
+    },
+    {
+      "code": "background/solid-sky",
+      "slot": "BACKGROUND",
+      "name": "단색 하늘",
+      "unlock": null
+    },
+    {
+      "code": "background/solid-mint",
+      "slot": "BACKGROUND",
+      "name": "단색 민트",
+      "unlock": null
+    },
+    {
+      "code": "background/solid-peach",
+      "slot": "BACKGROUND",
+      "name": "단색 피치",
+      "unlock": null
+    },
+    {
+      "code": "background/morning-slope",
+      "slot": "BACKGROUND",
+      "name": "아침 슬로프",
+      "unlock": null
+    },
+    {
+      "code": "background/sunset-slope",
+      "slot": "BACKGROUND",
+      "name": "저녁 노을 슬로프",
+      "unlock": null
+    },
+    {
+      "code": "background/night-slope",
+      "slot": "BACKGROUND",
+      "name": "야간 슬로프",
+      "unlock": null
+    }
+  ]
+}
