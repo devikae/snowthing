@@ -44,7 +44,8 @@ const [ANCHOR_X, ANCHOR_Y] = catalog.canvas.anchor;
 const [CROP_X, CROP_Y, CROP_W, CROP_H] = catalog.canvas.iconCrop;
 
 const imageCache = new Map<string, Promise<HTMLImageElement>>();
-export const assetUrl = (code: string) => `/avatar/${code}.png`;
+// 목록 버전을 붙여 에셋을 바꾸면 브라우저가 예전 그림을 캐시에서 섞어 쓰지 않게 한다.
+export const assetUrl = (code: string) => `/avatar/${code}.png?v=${catalog.version}`;
 
 function loadImage(src: string) {
   let cached = imageCache.get(src);
@@ -88,7 +89,7 @@ async function drawCharacter(outfit: AvatarOutfit) {
   for (const layer of catalog.layers) {
     if (layer === "BACKGROUND") continue;
     if (layer === "BODY") {
-      context.drawImage(recolorSkin(await loadImage("/avatar/body/base.png"), outfit.SKIN ?? "skin/1"), 0, 0);
+      context.drawImage(recolorSkin(await loadImage(assetUrl("body/base")), outfit.SKIN ?? "skin/1"), 0, 0);
       continue;
     }
     let code = outfit[layer as AvatarSlot];

@@ -1,7 +1,8 @@
 import Image from "next/image";
+import { version as avatarCatalogVersion } from "../../../shared/avatar/items.json";
 
 // 사진도 아바타도 없는 회원의 기본 도트 아바타. shared/avatar에서 빌드 전에 복사된다.
-export const DEFAULT_AVATAR_ICON = "/avatar/default-icon.png";
+export const DEFAULT_AVATAR_ICON = `/avatar/default-icon.png?v=${avatarCatalogVersion}`;
 
 interface CommentProfileAvatarProps {
   nickname: string;
