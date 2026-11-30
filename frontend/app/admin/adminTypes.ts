@@ -261,6 +261,12 @@ export const ACTION_LABEL: Record<string, string> = {
   BOARD_MOVE: "게시판 순서 변경",
   BOARD_DELETE: "게시판 삭제",
   BOARD_RESTORE: "게시판 복구",
+  PRACTICE_SKILL_CREATE: "연습 기술 추가",
+  PRACTICE_SKILL_UPDATE: "연습 기술 수정",
+  PRACTICE_SKILL_STATUS: "연습 기술 열기, 닫기",
+  PRACTICE_SKILL_MOVE: "연습 기술 순서 변경",
+  PRACTICE_SKILL_DELETE: "연습 기술 삭제",
+  PRACTICE_SKILL_RESTORE: "연습 기술 복구",
 };
 
 export const TARGET_LABEL: Record<string, string> = {
@@ -277,6 +283,7 @@ export const TARGET_LABEL: Record<string, string> = {
   BANNED_WORD: "금칙어",
   CONTENT_MODERATION: "자동 검열",
   BOARD: "게시판",
+  PRACTICE_SKILL: "연습 기술",
 };
 
 /** 자동 검열 검토 대기 항목 (IKA-80). 숨김(HIDE)과 검토 대기(REVIEW) 판정만 온다. */

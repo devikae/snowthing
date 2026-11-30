@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { blockMember, composeMessageHref, fetchViewerPublicId } from "../lib/messageApi";
+import { API_ENDPOINTS } from "../lib/api";
 import styles from "./messages.module.css";
 import { errorText } from "../lib/errorText";
 import { confirm, toast } from "../lib/feedback";
@@ -13,15 +14,27 @@ interface AuthorMenuProps {
   className?: string;
 }
 
+interface PracticeSummary {
+  shareToken: string;
+  ridingFilled: number;
+  ridingTotal: number;
+  trickFilled: number;
+  trickTotal: number;
+  topSkillName: string | null;
+  topSkillDays: number;
+}
+
 /**
  * 게시글과 댓글 작성자 닉네임. 로그인한 회원이 다른 회원의 닉네임을 누르면 "쪽지 보내기", "차단" 메뉴를 연다.
  * 비로그인, 본인, 익명 글처럼 작성자 publicId가 없는 경우에는 닉네임만 보여 준다.
+ * 연습 스티커북 공유를 켠 회원이면 메뉴 맨 위에 스티커북 한 줄을 붙인다(IKA-124). 닉네임마다 부르지 않게 메뉴를 열 때만 부른다.
  */
 export function AuthorMenu({ publicId, nickname, className }: AuthorMenuProps) {
   const [viewer, setViewer] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [practice, setPractice] = useState<PracticeSummary | null | undefined>(undefined);
   const menuRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -49,6 +62,15 @@ export function AuthorMenu({ publicId, nickname, className }: AuthorMenuProps) {
     return <strong className={className}>{nickname}</strong>;
   }
 
+  const loadPractice = () => {
+    if (practice !== undefined || !menuRef.current?.open) return;
+    setPractice(null);
+    void fetch(API_ENDPOINTS.practice.summary(publicId), { credentials: "include", cache: "no-store" })
+      .then((response) => (response.ok ? (response.json() as Promise<PracticeSummary>) : null))
+      .then((summary) => setPractice(summary))
+      .catch(() => setPractice(null));
+  };
+
   const handleBlock = async () => {
     if (busy || blocked) return;
     if (!(await confirm({ title: `${nickname}님을 차단할까요?`, description: "이 회원의 글, 댓글, 라이브톡 메시지가 보이지 않고 서로 쪽지를 보낼 수 없게 됩니다. 차단은 내 정보 수정 화면에서 풀 수 있습니다.", confirmLabel: "차단", danger: true }))) return;
@@ -68,9 +90,15 @@ export function AuthorMenu({ publicId, nickname, className }: AuthorMenuProps) {
   };
 
   return (
-    <details ref={menuRef} className={styles.authorMenu}>
+    <details ref={menuRef} className={styles.authorMenu} onToggle={loadPractice}>
       <summary aria-label={`${nickname} 회원 메뉴`}><strong className={className}>{nickname}</strong></summary>
       <div className={styles.authorMenuList} role="menu">
+        {practice && (
+          <Link role="menuitem" className={styles.authorMenuPractice} href={`/practice/s/${encodeURIComponent(practice.shareToken)}`} onClick={() => menuRef.current?.removeAttribute("open")}>
+            <span>연습 스티커북 라이딩 {practice.ridingFilled}/{practice.ridingTotal}, 트릭 {practice.trickFilled}/{practice.trickTotal}</span>
+            {practice.topSkillName && <small>가장 많이 연습한 기술 {practice.topSkillName} {practice.topSkillDays}일</small>}
+          </Link>
+        )}
         <Link role="menuitem" href={composeMessageHref({ publicId, nickname })} onClick={() => menuRef.current?.removeAttribute("open")}>
           쪽지 보내기
         </Link>

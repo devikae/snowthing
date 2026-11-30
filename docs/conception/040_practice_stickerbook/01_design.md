@@ -65,7 +65,7 @@
 
 - 공유 카드: 9:16 한 장. 닉네임, 아바타, 갈래 하나의 스티커 격자, 연습한 날 합계, 대표 칭호와 칭호 개수, 눈팅 주소.
 - 공유 링크 `/practice/s/{token}`: 라이딩과 트릭 스티커북, 칭호 목록(연습한 날 많은 순, 대표 칭호 맨 앞), "나도 연습 시작하기" 버튼. 링크 미리보기 이미지를 서버에서 그린다.
-- 프로필: 닉네임을 눌렀을 때 뜨는 프로필에 "연습 스티커북" 한 줄(갈래별 칠해진 스티커 수, 가장 많이 연습한 기술).
+- 프로필: 닉네임을 눌렀을 때 뜨는 메뉴(`AuthorMenu`) 맨 위에 "연습 스티커북" 한 줄(갈래별 칠해진 스티커 수, 가장 많이 연습한 기술). 누르면 공유 페이지로 간다. 프로필 API가 따로 없어 요약 API를 새로 두고, 메뉴를 열 때만 부른다.
 - 칭호: 게시글 상세 닉네임 앞에 작은 알약 모양.
 
 ### 관리자
@@ -84,8 +84,8 @@ practice_skill (
   tip_2             VARCHAR(200) NULL,
   tip_3             VARCHAR(200) NULL,
   sticker_image_url VARCHAR(500) NULL,         -- 비면 임시 배지
-  display_order     INT NOT NULL,
-  open              BOOLEAN NOT NULL,
+  sort_order        INT NOT NULL,                -- 037 게시판과 같은 이름
+  status            VARCHAR(10) NOT NULL,        -- OPEN, HIDDEN (037과 같은 값)
   deleted_at        DATETIME NULL,
   created_at, updated_at
 )
@@ -119,6 +119,7 @@ practice_profile (
 |---|---|
 | `GET /api/v1/practice/skills` | 열린 기술 목록, 갈래별 순서. 1분 캐시 |
 | `GET /api/v1/practice-shares/{token}` | 공유된 스티커북. 날짜 없음. 공유 꺼짐, 정지, 탈퇴는 404 |
+| `GET /api/v1/practice/members/{publicId}/summary` | 닉네임 메뉴 요약. 공유를 켠 활성 회원만, 나머지는 404 |
 
 ### 본인
 
@@ -134,7 +135,7 @@ practice_profile (
 ### 기존 응답에 추가
 
 - 게시글 상세 작성자에 `practiceTitle` (기술 이름, 연습한 날 수). 조건을 못 채우면 null.
-- 프로필 응답에 스티커북 요약. 공유를 켠 회원만.
+- 프로필 응답이 없어 위 요약 API로 대신한다(구현 계획 승인 2026-11-30).
 
 ### 어드민 (`/api/v1/admin/practice/skills`, 게시판 관리 037과 같은 모양)
 
@@ -148,7 +149,7 @@ practice_profile (
 | `DELETE /{code}` | 소프트 삭제 |
 | `POST /{code}/restore` | 복구 |
 
-스티커 그림은 기존 이미지 업로드(`ImageController`)로 올리고 받은 URL을 저장한다. 배너(`imageUrl`)와 같은 방식이다.
+스티커 그림은 배너처럼 주소를 입력받는다(구현 계획 승인 2026-11-30). 기존 이미지 업로드(`ImageController`)는 JPEG(품질 0.82)로 바꿔 투명 배경과 도트를 망가뜨리고, 게시글이 쓰지 않는 업로드를 약 1시간 뒤 지우므로 쓸 수 없다. 그림 파일은 정적 파일로 올리고 주소를 넣는다. 전용 PNG 업로드는 필요해지면 S3 경로와 IAM 권한을 함께 정한다.
 
 ## 시즌 방문 기록 연결
 
@@ -182,5 +183,5 @@ practice_profile (
 
 ## 주의
 
-- 마이그레이션 번호: MSA 작업 계획이 071을 포인트 아웃박스로 잡아 두었다. 먼저 main에 들어가는 쪽이 071을 쓴다. 새 마이그레이션은 두 번 실행해도 안전해야 한다(`verify-production-migration-rerun.sh`).
+- 마이그레이션 번호: MSA 작업 계획이 071을 포인트 아웃박스로 잡아 두었다. 먼저 main에 들어가는 쪽이 071을 쓴다. 이 작업은 `071_migration_practice_stickerbook.sql`로 만들었다(2026-11-30 MSA 쪽에는 071 파일이 아직 없다). 새 마이그레이션은 두 번 실행해도 안전해야 한다(`verify-production-migration-rerun.sh`).
 - 설계 폴더 번호 040도 MSA 계획과 겹칠 수 있다. 나중에 만드는 쪽이 041을 쓴다.

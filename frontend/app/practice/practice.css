@@ -1,0 +1,95 @@
+/* 연습 스티커북 (IKA-124) */
+.practice, .practice-sheet { --practice-riding: #38bdf8; --practice-trick: #fb923c; }
+
+.practice-tabs { display: flex; gap: 8px; margin: 0 0 16px; }
+.practice .practice-tabs button { display: inline-flex; align-items: baseline; gap: 6px; min-height: 40px; padding: 8px 18px; border: 1px solid var(--snow-border); border-radius: 999px; background: var(--snow-canvas); color: var(--snow-ink); font-weight: 700; }
+.practice .practice-tabs button.active { border-color: var(--snow-ink); background: var(--snow-ink); color: var(--snow-canvas); }
+.practice-tabs small { font-size: 12px; font-weight: 600; opacity: .8; font-variant-numeric: tabular-nums; }
+
+.practice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.practice-cell { display: grid; justify-items: center; gap: 6px; width: 100%; padding: 14px 8px 10px; border: 1px solid var(--snow-border); border-radius: 12px; background: var(--snow-canvas); color: var(--snow-ink); text-align: center; }
+.practice button.practice-cell:hover { border-color: var(--snow-border-strong); }
+.practice-cell strong { font-size: 14px; line-height: 1.3; word-break: keep-all; }
+.practice-cell small { color: var(--snow-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* 스티커. 그림이 없으면 계단 모서리 도트 배지에 기술 이름을 쓴다. */
+.practice-sticker { --sticker-color: var(--practice-riding); display: grid; justify-items: center; gap: 6px; }
+.practice-sticker-trick { --sticker-color: var(--practice-trick); }
+.practice-sticker img { width: 88px; height: 88px; object-fit: contain; image-rendering: pixelated; }
+.practice-badge { display: grid; place-items: center; width: 88px; height: 88px; padding: 8px; background: var(--sticker-color); color: #0f2942; font-size: 13px; font-weight: 800; line-height: 1.2; word-break: keep-all; text-align: center;
+  clip-path: polygon(0 12px, 6px 12px, 6px 6px, 12px 6px, 12px 0, calc(100% - 12px) 0, calc(100% - 12px) 6px, calc(100% - 6px) 6px, calc(100% - 6px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 6px) calc(100% - 12px), calc(100% - 6px) calc(100% - 6px), calc(100% - 12px) calc(100% - 6px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 6px), 6px calc(100% - 6px), 6px calc(100% - 12px), 0 calc(100% - 12px)); }
+.practice-sticker.empty .practice-badge { background: var(--snow-surface-mid); color: var(--snow-muted); }
+.practice-sticker.empty img { filter: grayscale(1); opacity: .35; }
+.practice-pips { display: flex; gap: 3px; }
+.practice-pips i { width: 12px; height: 6px; background: var(--snow-border); }
+.practice-pips i.on { background: var(--sticker-color); }
+.practice-sticker.leveled-up .practice-badge,
+.practice-sticker.leveled-up img { animation: practice-stick .9s steps(6) both; }
+@keyframes practice-stick { 0% { transform: scale(.6) rotate(-8deg); filter: brightness(1.6); } 60% { transform: scale(1.12) rotate(3deg); } 100% { transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .practice-sticker.leveled-up .practice-badge, .practice-sticker.leveled-up img { animation: none; } }
+
+.practice-login { margin-top: 24px; border: 1px solid var(--snow-border); border-radius: 12px; background: var(--snow-canvas); padding: 24px; }
+.practice-login > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+/* 기술 카드 */
+.practice-sheet { width: min(92vw, 440px); max-height: 90vh; margin: auto; padding: 0; border: 1px solid var(--snow-border); border-radius: 16px; background: var(--snow-panel, var(--snow-canvas)); color: var(--snow-ink); }
+.practice-sheet::backdrop { background: rgba(15, 41, 66, .45); }
+.practice-sheet-body { display: grid; gap: 16px; padding: 20px; }
+.practice-sheet-head { display: flex; gap: 16px; align-items: center; }
+.practice-sheet h2 { margin: 0; font-size: 20px; }
+.practice-sheet-head p { margin: 4px 0 0; color: var(--snow-muted); font-size: 13px; }
+.practice-tips { display: grid; gap: 8px; margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.5; }
+.practice-dates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.practice-sheet .practice-dates button { display: grid; gap: 2px; min-height: 56px; padding: 6px 4px; border: 1px dashed var(--snow-border-strong); border-radius: 10px; background: transparent; color: var(--snow-ink); font-size: 13px; font-weight: 700; }
+.practice-sheet .practice-dates button small { color: var(--snow-muted); font-size: 11px; font-weight: 600; }
+.practice-sheet .practice-dates button.done { border-style: solid; border-color: var(--snow-accent); background: var(--snow-accent); color: #fff; }
+.practice-sheet .practice-dates button.done small { color: #fff; }
+.practice-hint { margin: 0; color: var(--snow-muted); font-size: 12px; }
+.practice-notice { margin: 0; font-size: 13px; font-weight: 600; }
+.practice .practice-login-cta, .practice-sheet .practice-login-cta { display: block; margin-top: 0; text-align: center; }
+.practice-sheet .practice-sheet-close { justify-self: end; padding: 6px 12px; border: 1px solid var(--snow-border); border-radius: 8px; background: transparent; color: var(--snow-ink); }
+.practice-resort label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.practice-resort select { min-height: 40px; }
+.practice-resort-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.practice-resort-actions .tool-primary { width: auto; margin-top: 0; }
+.practice-resort-actions button:not(.tool-primary) { padding: 8px 14px; border: 1px solid var(--snow-border); border-radius: 8px; background: transparent; color: var(--snow-ink); }
+
+/* 내 스티커북과 자랑 */
+.practice-mine { display: grid; gap: 12px; margin-top: 24px; border: 1px solid var(--snow-border); border-radius: 12px; background: var(--snow-canvas); padding: 24px; }
+.practice-mine h2 { margin: 0; font-size: 18px; }
+.practice-title-select { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.practice-title-select select { min-height: 40px; }
+.practice-share { display: grid; gap: 12px; margin-top: 8px; border-top: 1px solid var(--snow-border); padding-top: 16px; }
+.practice-share h3 { margin: 0; font-size: 15px; }
+.practice .practice-share p { margin: 0; font-size: 13px; }
+.practice .practice-share .tool-primary { margin-top: 0; }
+.practice-share-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+.practice-share-actions a { text-decoration: underline; text-underline-offset: 4px; }
+
+/* 공유 페이지 */
+.practice-shared { display: grid; gap: 24px; max-width: 720px; margin-inline: auto; }
+.practice-shared-head { border-radius: 16px; background: var(--alpine-navy, #0f2942); color: #fff; padding: 28px; }
+.practice-shared-head > span { color: #cbd5e1; font-size: 14px; }
+.practice-shared-head h2 { margin: 6px 0 10px; color: #fff; font-size: 26px; }
+.practice-shared-head strong { display: block; margin-top: 12px; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.practice-shared h3 { margin: 0 0 12px; font-size: 17px; }
+.practice-shared h3 small { color: var(--snow-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.practice-title-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.practice-title-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--snow-border); }
+.practice-title-list li span:last-child { color: var(--snow-muted); font-variant-numeric: tabular-nums; }
+.practice-shared-cta { display: flex; justify-content: center; }
+
+/* 칭호 알약. 공유 머리와 게시글 상세 닉네임 앞에 쓴다. */
+.practice-title-pill { display: inline-block; margin: 0; padding: 2px 10px; border-radius: 999px; background: #fb923c; color: #0f2942; font-size: 12px; font-weight: 800; }
+
+@media (max-width: 520px) {
+  .practice-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .practice-cell { padding: 10px 4px 8px; }
+  .practice-badge, .practice-sticker img { width: 72px; height: 72px; font-size: 12px; }
+  .practice-mine, .practice-login { padding: 16px; }
+}
+
+/* 대화창은 body에 그려져 .rider-tools 밖이다. 기본 버튼 모양을 여기서 다시 준다. */
+.practice-sheet .tool-primary { width: 100%; min-height: 44px; padding: 10px 16px; border: 1px solid var(--snow-ink); border-radius: 10px; background: var(--snow-ink); color: var(--snow-canvas); font-weight: 700; }
+.practice-sheet .tool-primary:hover { opacity: .85; }
+.practice-sheet .tool-error { margin: 0; border-left: 3px solid var(--snow-error); padding-left: 12px; font-size: 13px; }
