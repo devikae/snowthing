@@ -63,6 +63,7 @@ public class PostService {
     private final ContentFilterService contentFilter;
     private final ModerationEnqueuer moderation;
     private final ApplicationEventPublisher eventPublisher;
+    private final com.ikae.snowthing.domain.practice.service.PracticeService practiceService;
 
     @Transactional
     public PostResponse createPost(
@@ -238,8 +239,21 @@ public class PostService {
             postRepository.increaseViewCount(post.getId());
             viewCount++;
         }
-        return PostDetailResponse.from(
-                post, viewCount, imageUrls, userDetails == null ? null : userDetails.getPublicId());
+        PostDetailResponse response =
+                PostDetailResponse.from(
+                        post,
+                        viewCount,
+                        imageUrls,
+                        userDetails == null ? null : userDetails.getPublicId());
+        // 익명 글에 칭호가 붙으면 작성자를 짐작할 수 있어 회원 글에만 붙인다 (IKA-124).
+        Member writer = post.getMember();
+        if (post.isAnonymous() || writer == null || writer.isWithdrawn()) {
+            return response;
+        }
+        return practiceService
+                .findTitle(writer.getId())
+                .map(response::withPracticeTitle)
+                .orElse(response);
     }
 
     public Page<PostListResponse> getPostList(String categoryCode, int page, int size) {

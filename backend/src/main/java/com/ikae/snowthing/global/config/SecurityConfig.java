@@ -364,6 +364,14 @@ public class SecurityConfig {
                                         // IKA-64 공유를 켠 시즌 결산만 공개한다. 내 기록 API는 아래 인증 규칙을 따른다.
                                         .requestMatchers(HttpMethod.GET, "/api/v1/season-shares/*")
                                         .permitAll()
+                                        // IKA-124 연습 스티커북 구경, 공유한 스티커북, 닉네임 메뉴 요약. /practice/me는 아래
+                                        // 인증 규칙을 따른다.
+                                        .requestMatchers(
+                                                HttpMethod.GET,
+                                                "/api/v1/practice/skills",
+                                                "/api/v1/practice-shares/*",
+                                                "/api/v1/practice/members/*/summary")
+                                        .permitAll()
                                         // IKA-98 슬로프 제원 비교는 읽기 전용 공개 API다.
                                         .requestMatchers(HttpMethod.GET, "/api/v1/slopes/**")
                                         .permitAll()
