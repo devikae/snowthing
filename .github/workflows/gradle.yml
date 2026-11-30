@@ -3,7 +3,7 @@ name: Java CI with Gradle
 # PR 검사 전용이다. main push 때는 deploy-backend.yml의 ci-backend가 같은 검사를 돌린다.
 on:
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "msa-integration" ]
     paths: [ 'backend/**', 'database/**', 'shared/**', 'scripts/run-production-migrations.sh', 'scripts/verify-production-migration-*.sh', '.github/workflows/gradle.yml' ]
 
 permissions:

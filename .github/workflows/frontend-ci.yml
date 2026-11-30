@@ -3,7 +3,7 @@ name: Frontend CI
 # PR 검사 전용이다. main push 때는 deploy-frontend.yml의 ci-frontend가 빌드를 돌린다.
 on:
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "msa-integration" ]
     paths: [ 'frontend/**', 'shared/**', '.github/workflows/frontend-ci.yml' ]
 
 permissions:

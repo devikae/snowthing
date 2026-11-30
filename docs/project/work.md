@@ -1,3 +1,12 @@
+## MSA 통합 브랜치에 PR CI 연결 (티켓 없음, 2026-11-30)
+
+- 상태: PR 생성, CI 결과 확인 후 사용자 확인을 받아 msa-integration에 머지.
+- 배경: MSA 전환 티켓 PR은 운영 배포를 피하려고 main이 아닌 msa-integration으로 보낸다. 그런데 `gradle.yml`과 `frontend-ci.yml`이 main 대상 PR에만 걸려 있어 통합 브랜치 PR에서는 spotless, 테스트, lint, build가 돌지 않았다.
+- 완료: 두 워크플로의 `pull_request.branches`에 `msa-integration` 추가. 원격에 `msa-integration` 브랜치 생성(origin/main a543f70 기준).
+- 결정: 배포 워크플로는 건드리지 않았다. main push에만 걸려 있어 통합 브랜치 머지는 운영에 영향이 없다. point-service용 PR CI는 서비스 폴더가 생기는 P3에서 함께 만든다.
+- 검증: 이 PR 자체에서 두 CI가 도는지로 확인한다.
+- 남은 항목: MSA 전환이 끝나 통합 브랜치를 지울 때 두 줄을 되돌린다.
+
 ## 받은 쪽지에서 보낸 회원 차단과 신고 (IKA-123, 2026-11-25)
 
 - 상태: 구현과 로컬 검증 완료, PR 생성. 머지(운영 배포와 070 적용)는 사용자 확인 대기.
