@@ -1,6 +1,6 @@
 name: Point Service CI
 
-# PR 검사 전용이다. point-service 배포 워크플로는 P8에서 따로 만든다.
+# PR 검사 전용이다. main push 때는 deploy-point-service.yml의 ci-point-service가 같은 검사를 돌린다.
 on:
   pull_request:
     branches: [ "main", "msa-integration" ]

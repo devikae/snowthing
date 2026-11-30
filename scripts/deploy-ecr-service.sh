@@ -70,6 +70,13 @@ case "$SERVICE" in
     EXPECTED_STATUS=''
     HEALTH_KIND='container'
     ;;
+  point-service)
+    IMAGE_VARIABLE="POINT_SERVICE_IMAGE_URI"
+    CONTAINER_NAME="snowthing-point-service"
+    HEALTH_URL="http://127.0.0.1:8081/actuator/health"
+    EXPECTED_STATUS='200'
+    HEALTH_KIND='http'
+    ;;
   *)
     echo "지원하지 않는 서비스입니다: $SERVICE" >&2
     exit 2
@@ -111,7 +118,7 @@ record_image() {
 # 다른 서비스 줄이 비어 있으면 손으로 다시 띄울 때 그 서비스가 존재하지 않는 기본 태그를 찾게 된다.
 seed_image_records() {
   local entry variable container image
-  for entry in BACKEND_IMAGE_URI:snowthing-backend FRONTEND_IMAGE_URI:snowthing-frontend MCP_BOT_IMAGE_URI:snowthing-mcp-bot; do
+  for entry in BACKEND_IMAGE_URI:snowthing-backend FRONTEND_IMAGE_URI:snowthing-frontend MCP_BOT_IMAGE_URI:snowthing-mcp-bot POINT_SERVICE_IMAGE_URI:snowthing-point-service; do
     variable="${entry%%:*}"
     container="${entry#*:}"
     if [[ -f "$IMAGE_RECORD_PATH" ]] && grep -q "^${variable}=" "$IMAGE_RECORD_PATH"; then

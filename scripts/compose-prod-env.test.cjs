@@ -42,8 +42,7 @@ const CODE_DEFAULT_ONLY = new Set([
   'SNOWTHING_SEARCH_SEMANTIC_RRF_K',
 ]);
 
-function applicationVariables() {
-  const directory = 'backend/src/main/resources';
+function applicationVariables(directory = 'backend/src/main/resources') {
   const names = new Set();
   for (const file of fs.readdirSync(path.join(root, directory))) {
     if (!/^application.*\.ya?ml$/.test(file)) continue;
@@ -54,11 +53,32 @@ function applicationVariables() {
   return names;
 }
 
+// compose.prod.yml에서 한 서비스 블록(두 칸 들여쓴 이름부터 다음 서비스 이름 전까지)을 잘라 온다.
+function serviceSection(name) {
+  const lines = read('compose.prod.yml').split(/\r?\n/);
+  const start = lines.indexOf(`  ${name}:`);
+  assert.ok(start >= 0, `compose.prod.yml에서 ${name} 서비스를 찾지 못했다`);
+  let end = lines.findIndex((line, index) => index > start && /^ {2}[a-z][a-z0-9-]*:$/.test(line));
+  if (end < 0) end = lines.length;
+  return lines.slice(start, end).join('\n');
+}
+
+function composeVariables(service) {
+  return new Set([...serviceSection(service).matchAll(/^\s+- ([A-Z][A-Z0-9_]+)=/gm)].map((match) => match[1]));
+}
+
 function backendComposeVariables() {
-  const compose = read('compose.prod.yml');
-  const backend = compose.slice(compose.indexOf('\n  backend:'), compose.indexOf('\n  frontend:'));
-  assert.ok(backend.length > 0, 'compose.prod.yml에서 backend 서비스를 찾지 못했다');
-  return new Set([...backend.matchAll(/^\s+- ([A-Z][A-Z0-9_]+)=/gm)].map((match) => match[1]));
+  return composeVariables('backend');
+}
+
+function composeServices() {
+  const lines = read('compose.prod.yml').split(/\r?\n/);
+  const start = lines.indexOf('services:');
+  return lines
+    .slice(start + 1)
+    .map((line) => line.match(/^ {2}([a-z][a-z0-9-]*):$/))
+    .filter(Boolean)
+    .map((match) => match[1]);
 }
 
 test('application.yml의 환경 변수는 compose.prod.yml로 전달되거나 코드 기본값 목록에 있다', () => {
@@ -81,4 +101,47 @@ test('운영에서 켜는 슬로프 현황 리조트 목록은 컨테이너로 �
 test('로컬 개발 DB 포트는 이 PC(127.0.0.1)에서만 연다', () => {
   const ports = [...read('docker-compose.yml').matchAll(/^\s+- "([^"]*:3306)"$/gm)].map((match) => match[1]);
   assert.deepEqual(ports, ['127.0.0.1:3306:3306']);
+});
+
+// point-service(IKA-128). 아직 DB 없는 뼈대라 값이 없어도 떠야 하고, 다른 서비스 배포를 막으면 안 된다.
+test('point-service application.yml의 환경 변수는 compose.prod.yml로 전달된다', () => {
+  const passed = composeVariables('point-service');
+  const missing = [...applicationVariables('point-service/src/main/resources')].filter((name) => !passed.has(name));
+  assert.deepEqual(missing, [], `compose.prod.yml point-service environment에 없는 변수: ${missing.join(', ')}`);
+});
+
+test('point-service는 필수값(:?) 없이 보간되어 값이 비어도 compose 검사가 통과한다', () => {
+  const required = [...serviceSection('point-service').matchAll(/\$\{([A-Z][A-Z0-9_]*):?\?/g)].map((match) => match[1]);
+  assert.deepEqual(required, []);
+});
+
+test('point-service는 메모리 제한, 힙 비율 상한, 헬스체크를 함께 둔다', () => {
+  const section = serviceSection('point-service');
+  assert.match(section, /^ {4}mem_limit: \d+m$/m);
+  assert.match(section, /JAVA_TOOL_OPTIONS=.*-XX:MaxRAMPercentage=\d+(\.\d+)?/);
+  assert.match(section, /^ {4}healthcheck:$/m);
+});
+
+test('운영 컨테이너의 호스트 포트는 127.0.0.1에만 연다', () => {
+  const ports = [...read('compose.prod.yml').matchAll(/^\s+- "([^"]*:\d+)"\r?$/gm)].map((match) => match[1]);
+  assert.ok(ports.length > 0);
+  assert.deepEqual(ports.filter((port) => !port.startsWith('127.0.0.1:')), []);
+});
+
+test('배포 스크립트는 compose의 모든 서비스를 분기하고 실행 이미지 기록 목록에 넣는다', () => {
+  const script = read('scripts/deploy-ecr-service.sh').replace(/\r\n/g, '\n');
+  const seedList = script.match(/for entry in ([^;]+); do/)[1].split(/\s+/);
+  const services = composeServices();
+  assert.ok(services.includes('point-service'));
+  for (const service of services) {
+    const section = serviceSection(service);
+    const variable = section.match(/image: \$\{([A-Z_]+_IMAGE_URI):-/)[1];
+    const container = section.match(/container_name: (\S+)/)[1];
+    const branch = script.split(`\n  ${service})\n`)[1];
+    assert.ok(branch, `deploy-ecr-service.sh에 ${service} 분기가 없다`);
+    const body = branch.slice(0, branch.indexOf(';;'));
+    assert.ok(body.includes(`IMAGE_VARIABLE="${variable}"`), `${service} 분기의 이미지 변수가 ${variable}가 아니다`);
+    assert.ok(body.includes(`CONTAINER_NAME="${container}"`), `${service} 분기의 컨테이너 이름이 ${container}가 아니다`);
+    assert.ok(seedList.includes(`${variable}:${container}`), `실행 이미지 기록 목록에 ${variable}:${container}가 없다`);
+  }
 });
