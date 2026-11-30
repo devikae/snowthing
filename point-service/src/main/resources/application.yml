@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: point-service
+
+  jpa:
+    open-in-view: false
+
+  # 포인트 스키마와 DB 계정은 아직 정하지 않았다(MSA 계획 P2). 그때까지 DB 없이 뜨도록
+  # DataSource와 JPA 자동 설정을 끈다. P4에서 이 exclude 목록을 지우고 datasource 설정을 넣는다.
+  # 프로필로 나누지 않은 이유: 설정이 한 곳에 있어야 P4에서 지울 곳이 분명하고, 테스트도 같은 설정으로 뜬다.
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
+      - org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration
+
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+# 백엔드가 8080을 쓰므로 로컬에서 함께 띄울 수 있게 8081을 기본값으로 둔다.
+server:
+  port: ${POINT_SERVICE_PORT:8081}
+  shutdown: graceful
+
+# 헬스체크만 연다. 다른 actuator 엔드포인트는 내부 정보를 드러내므로 열지 않는다.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

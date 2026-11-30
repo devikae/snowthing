@@ -1,3 +1,24 @@
+## point-service 뼈대와 PR CI (IKA-126, 2026-11-30)
+
+- 상태: 구현과 로컬 검증 완료, msa-integration 대상 PR 생성. 머지는 사용자 확인 후.
+- 배경: MSA 전환 계획 [040](../conception/040_msa_transition/00_plan.md)의 P3. 적립 로직(P4)과 배포 파일(P8)이 올라갈 빈 Spring Boot 앱과 PR CI가 필요하다.
+- 완료
+  - `point-service/`: Java 21, Spring Boot 4.1.3, web, actuator, data-jpa, MySQL 드라이버 9.7.0(백엔드와 같은 고정 버전), Spotless는 백엔드 설정 그대로. 패키지 `com.ikae.snowthing.point`. Gradle 래퍼는 백엔드 것을 복사(9.5.1).
+  - `application.yml`: 포트 8081(`POINT_SERVICE_PORT`로 바꿀 수 있음), actuator는 health만 노출.
+  - 테스트: 기동 테스트, `/actuator/health` 200과 UP, `/actuator/env` 404.
+  - `point-service/Dockerfile`: 백엔드와 같은 다단계 빌드, 같은 고정 digest 베이스 이미지, uid 1001 비root 사용자, 컨텍스트는 저장소 루트.
+  - `.github/workflows/point-service-ci.yml`: main, msa-integration 대상 PR에서 `point-service/**`나 워크플로 파일이 바뀌면 spotlessCheck와 test. gradle.yml과 같은 고정 SHA 액션.
+- 결정
+  - DB 없이 뜨게 하는 방법: `spring.autoconfigure.exclude`로 DataSource, Hibernate JPA, JPA 리포지토리 자동 설정을 끈다. 백엔드가 Redis를 같은 방식으로 끄고 있고, P4에서 세 줄만 지우면 된다. 다른 안은 프로필 분리(설정이 두 곳으로 갈라짐), H2 추가(새 라이브러리라 범위 밖).
+  - Dockerfile은 백엔드의 `docker-entrypoint.sh`를 쓰지 않고 java를 바로 실행한다. 그 스크립트는 운영 DB 주소 검사용인데 point-service는 아직 DB가 없다. P4나 P8에서 DB가 붙을 때 같은 검사를 둘지 정한다.
+  - 루트 `.dockerignore`는 건드리지 않았다. 이미 `**/build`, `**/.gradle`을 빼고 있어 point-service 빌드에 문제가 없고, 바꾸면 main에서 두 배포 워크플로가 함께 돈다.
+  - `point-service/.gitattributes`로 `gradlew`를 LF로 고정했다. 루트 `.gitattributes`는 `/backend/gradlew`만 지정한다.
+- 검증
+  - `./gradlew.bat test` 통과(3건). `spotlessCheck`는 작업 폴더에서 ratchet이 git을 못 찾아 실패하므로, 임시 복사본에서 `ratchetFrom`을 빼고 `lineEndings 'UNIX'`를 더해 실행해 통과. 새 파일뿐이라 ratchet 대상과 전체 대상이 같다. PR CI는 원래 설정 그대로 돈다.
+  - bootJar 실행 후 `/actuator/health` 200(`{"status":"UP"}`), `/actuator/env` 404 확인 후 종료.
+  - `docker build -f point-service/Dockerfile .` 성공, 컨테이너에서 health 200과 uid 1001 확인 후 컨테이너와 이미지 삭제.
+- 남은 항목: PR CI 통과 확인, 사용자 확인 후 msa-integration 머지. P4에서 exclude 목록 삭제와 datasource 설정.
+
 ## MSA 통합 브랜치에 PR CI 연결 (티켓 없음, 2026-11-30)
 
 - 상태: PR 생성, CI 결과 확인 후 사용자 확인을 받아 msa-integration에 머지.
