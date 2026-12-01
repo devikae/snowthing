@@ -48,3 +48,25 @@ MSYS_NO_PATHCONV=1 docker run --rm \
   -e SNOWTHING_MIGRATION_PRINT_FULL_ERROR=true \
   --entrypoint bash "$MYSQL_IMAGE" \
   scripts/run-production-migrations.sh point-service/database
+
+# 3) 권한 점검. 포인트 계정은 snowthing_point에서 DML만 되고, 표를 만들거나 바꿀 수 없고, 메인 스키마(snowthing)를 읽을 수 없어야 한다.
+point_sql() {
+  docker exec -i -e SNOWTHING_POINT_DB_USERNAME -e SNOWTHING_POINT_DB_PASSWORD "$CONTAINER" \
+    sh -c 'MYSQL_PWD="$SNOWTHING_POINT_DB_PASSWORD" mysql --user="$SNOWTHING_POINT_DB_USERNAME" --batch --skip-column-names' 2>&1
+}
+expect_denied() {
+  local description="$1" sql="$2" output
+  if output="$(echo "$sql" | point_sql)"; then
+    echo "Privilege check failed: point user could ${description}" >&2
+    exit 1
+  fi
+  if ! grep -q "denied" <<< "$output"; then
+    echo "Privilege check failed: unexpected error while checking ${description}: ${output}" >&2
+    exit 1
+  fi
+}
+echo "SELECT COUNT(*) FROM snowthing_point.point_account" | point_sql >/dev/null
+expect_denied "read the main schema" "SELECT COUNT(*) FROM snowthing.member"
+expect_denied "create a table in snowthing_point" "CREATE TABLE snowthing_point.privilege_probe (id INT)"
+expect_denied "alter a point table" "ALTER TABLE snowthing_point.point_account ADD COLUMN privilege_probe INT"
+echo "Privilege check passed: point user has DML on snowthing_point only and cannot read snowthing."

@@ -3,6 +3,8 @@ package com.ikae.snowthing.point.account;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.Objects;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -31,9 +33,16 @@ public class PointLedger {
 
     @Transactional
     public AccrualOutcome accrueComment(CommentAccrual request) {
-        LocalDateTime occurredAt = request.occurredAt().atZoneSameInstant(KST).toLocalDateTime();
+        Objects.requireNonNull(request, "request");
+        // DATETIME(6)은 마이크로초까지 저장하고 그 아래 자릿수는 MySQL이 반올림한다. 23:59:59.9999995 같은 값이 다음 날 0시로
+        // 저장되면 accrual_date(전날)와 occurred_at(다음 날)이 어긋나므로, 날짜를 정하기 전에 마이크로초에서 버린다.
+        LocalDateTime occurredAt =
+                request.occurredAt()
+                        .atZoneSameInstant(KST)
+                        .toLocalDateTime()
+                        .truncatedTo(ChronoUnit.MICROS);
         LocalDate accrualDate = occurredAt.toLocalDate();
-        LocalDateTime now = LocalDateTime.now(KST);
+        LocalDateTime now = LocalDateTime.now(KST).truncatedTo(ChronoUnit.MICROS);
         String eventId = request.eventId().toString();
 
         // 1. 내역 먼저. 같은 event_id가 있으면 값이 바뀌지 않아 영향 행이 0이다.

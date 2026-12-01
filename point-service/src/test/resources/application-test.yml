@@ -1,5 +1,6 @@
 # 테스트 전용 설정. build.gradle의 test 태스크가 test 프로필을 켠다. main application.yml 위에 덮어쓴다.
 # 시험 스키마(로컬은 snowthing_point_test)는 미리 있어야 한다. 로컬은 scripts/local-point-db.sh가 만든다.
+# 계정은 포인트 계정(로컬 snowpoint)을 쓴다. root로 돌리면 PointDbPrivilegeTest가 실패한다.
 spring:
   datasource:
     url: ${SNOWTHING_POINT_TEST_DB_URL}

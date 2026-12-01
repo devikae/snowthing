@@ -84,6 +84,14 @@ jobs:
           done
           scripts/run-production-migrations.sh point-service/database
 
+      # PointDbPrivilegeTest가 "포인트 계정은 메인 스키마를 못 읽는다"를 실제 표로 확인하도록 메인 스키마 자리에 빈 표를 하나 둔다.
+      - name: Create a stand-in main schema
+        env:
+          MYSQL_ROOT_PASSWORD: point_test_root_2026
+        run: |
+          MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -P 3306 -uroot --ssl-mode=REQUIRED \
+            -e "CREATE DATABASE IF NOT EXISTS snowthing; CREATE TABLE IF NOT EXISTS snowthing.member (member_id BIGINT PRIMARY KEY)"
+
       # 테스트는 시험 스키마(snowthing_point_test)에 같은 마이그레이션 파일을 적용하고 돈다(application-test.yml).
       - name: Spotless check and test
         run: ./gradlew spotlessCheck test
