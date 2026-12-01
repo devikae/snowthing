@@ -93,6 +93,10 @@ class CommentCommandService {
                 throw new CustomAuthException(ErrorCode.COMMENT_REPLY_LIMIT_EXCEEDED);
             }
         }
+        // 댓글 INSERT의 외래 키 검사는 글 줄에 공유 잠금을 걸고, 끝의 댓글 수 UPDATE는 배타 잠금을 원한다. 같은 글에 동시에 쓰면 서로의 공유
+        // 잠금을 기다리는 교착이 났다 (IKA-130 동시성 테스트에서 50건 중 수 건). 글 줄을 먼저 배타 잠금해 같은 글의 댓글 작성을 줄 세운다.
+        // 답글은 부모 댓글을 먼저 잠근 뒤 글을 잠가, 댓글 → 글 순서인 수정, 보류 공개 경로와 잠금 순서를 맞춘다.
+        postRepository.findByIdForUpdate(post.getId());
         Comment comment =
                 Comment.create(
                         post,

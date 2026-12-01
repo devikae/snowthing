@@ -3,6 +3,7 @@ package com.ikae.snowthing.domain.point.service;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
@@ -30,6 +31,12 @@ public class PointOutboxWriter {
 
     public static final String COMMENT_CREATED = "COMMENT_CREATED";
     public static final int PAYLOAD_VERSION = 1;
+
+    /**
+     * occurredAt은 소비자가 KST 날짜로 하루 상한을 셀 때 쓰므로 JVM 기본 시간대에 기대지 않는다. 운영 컨테이너는 TZ=Asia/Seoul이지만 CI 같은
+     * UTC JVM에서는 9시간 어긋난 값이 들어간다.
+     */
+    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
     private final PointOutboxRepository outbox;
     private final Clock clock;
@@ -59,7 +66,7 @@ public class PointOutboxWriter {
                 member.getId(),
                 comment.getId(),
                 PAYLOAD_VERSION,
-                LocalDateTime.now(clock).truncatedTo(ChronoUnit.MICROS));
+                LocalDateTime.now(clock.withZone(KST)).truncatedTo(ChronoUnit.MICROS));
     }
 
     /** 같은 댓글의 적립 사건은 항상 같은 ID가 된다. 무작위 UUID면 다시 공개될 때마다 새 사건이 되어 두 번 적립된다. */

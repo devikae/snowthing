@@ -272,6 +272,10 @@ public class CommentService {
         validateMarketAccess(comment.getPost(), userDetails, false);
 
         validateUpdatePermission(comment, request.anonymousPassword(), userDetails);
+        if (comment.isFilterHeld()) {
+            // 관리자 공개와 같은 순서(보류 줄 → 댓글)로 잠근다. 댓글을 바꾸기 전에 불러야 한다.
+            contentFilter.lockCommentHold(comment.getId());
+        }
 
         comment.updateContent(request.content());
         // 아래 보류 처리의 벌크 갱신이 영속성 컨텍스트를 비우므로 글과 회원을 읽는 적재를 먼저 한다.
@@ -349,6 +353,8 @@ public class CommentService {
 
         if (comment.isFilterHeld()) {
             // 이미 삭제 상태로 숨겨 둔 댓글이라 보류만 끝낸다. 검색에는 처음부터 없다.
+            // 관리자 공개와 같은 순서(보류 줄 → 댓글)로 잠근다.
+            contentFilter.lockCommentHold(comment.getId());
             comment.rejectFilterHold();
             contentFilter.clearHold(FilterTargetType.COMMENT, comment.getId());
             return;
