@@ -1,3 +1,12 @@
+## point-service 검증 기간 운영으로 전환 (IKA-128 후속, 2026-12-01)
+
+- 상태: PR 생성, CI 확인 후 사용자 확인을 받아 msa-integration에 머지.
+- 배경: P9 측정에서 운영 서버 사용 가능 메모리가 472MB, 스왑 678MB 사용 중이었다. point-service(384MB)를 상시로 띄울 여유가 없어 방식 C(검증 기간에만 띄우고 내림)로 정했다.
+- 완료: `compose.prod.yml` point-service에 `profiles: ["point"]`. `deploy-point-service.yml`은 수동 실행만 받음. `compose-prod-env.test.cjs`에 두 조건을 보는 테스트 추가. 계획서 040에 과제 세 가지, 방식 C, P13 제외, 토큰 단계의 포인트 서비스 직접 검증(ES256) 반영.
+- 결정: 대안은 백엔드 1GB 제한, 4GB 서버, 로컬만 검증, 프론트 Vercel 이전. 근거는 계획서 3단계에 적었다.
+- 검증: `node --test scripts/compose-prod-env.test.cjs` 10건 통과. 프로필을 다른 이름으로 바꾸면 새 테스트가 실패하는 것 확인. `docker compose config --services`에서 기본은 point-service가 빠지고 `--profile point`에서만 나옴. 이름 없는 `up --dry-run`에는 point-service가 없고, 이름을 지정한 `up --dry-run point-service`는 point-service 이미지를 찾으러 감(로컬 Docker 엔진이 꺼져 있어 거기서 멈춤). 운영 compose 버전에서의 실제 기동은 P11에서 확인.
+- 남은 항목: P11 검증 기간에 손으로 배포.
+
 ## point-service 운영 배포 구성 (IKA-128, 2026-11-30)
 
 - 상태: 구현과 로컬 검증 완료, msa-integration 대상 PR 생성. 머지는 사용자 확인 후. 운영 반영은 P11.

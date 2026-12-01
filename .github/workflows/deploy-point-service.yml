@@ -1,13 +1,10 @@
 name: Deploy Point Service
 
 # 포인트 서비스(MSA 전환 P8, IKA-128) 운영 배포. 백엔드, 프론트와 같은 방식이다.
-# main push에만 배포한다. msa-integration 머지는 여기 걸리지 않고, 통합 브랜치 PR 검사는 point-service-ci.yml이 한다.
-# compose.prod.yml과 배포 스크립트도 경로에 넣는다. point-service 환경변수나 배포 절차가 바뀌면 다시 띄워야 반영되기 때문이다.
+# 2GB 서버에 상시로 띄울 여유가 없어 검증 기간에만 손으로 실행한다(040 계획서 결정 6, 방식 C).
+# 그래서 main push로는 돌지 않는다. 검증이 끝나면 적재 플래그를 끄고 컨테이너를 내린다.
 # 되돌리기와 stable 지정은 manage-ecr-release.yml에서 service=point-service로 한다.
 on:
-  push:
-    branches: [ "main" ]
-    paths: [ 'point-service/**', '.dockerignore', 'compose.prod.yml', 'scripts/deploy-ecr-service.sh', 'scripts/lib/prod-secrets.sh', '.github/workflows/deploy-point-service.yml' ]
   workflow_dispatch:
 
 # 같은 서버에 SSM으로 배포하는 모든 워크플로와 한 줄로 선다.

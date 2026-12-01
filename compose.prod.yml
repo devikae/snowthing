@@ -156,6 +156,10 @@ services:
   point-service:
     image: ${POINT_SERVICE_IMAGE_URI:-snowthing-point-service:not-recorded-pass-etc-snowthing-images-env}
     container_name: snowthing-point-service
+    # 2GB 서버에 상시로 띄울 여유가 없어 검증 기간에만 띄운다(040 계획서 결정 6, 방식 C).
+    # 프로필이 걸린 서비스는 이름 없는 `up`에서 빠지고, 배포 스크립트처럼 서비스 이름을 지정하면 뜬다.
+    # 내릴 때는 적재 플래그를 먼저 끄고 `scripts/compose-prod.sh rm -sf point-service`로 지운다.
+    profiles: ["point"]
     restart: unless-stopped
     # 처리 중인 요청을 최대 20초 기다린다(point-service application.yml timeout-per-shutdown-phase). 백엔드와 같은 30초.
     stop_grace_period: 30s

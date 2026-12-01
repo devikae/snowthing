@@ -145,3 +145,12 @@ test('배포 스크립트는 compose의 모든 서비스를 분기하고 실행 
     assert.ok(seedList.includes(`${variable}:${container}`), `실행 이미지 기록 목록에 ${variable}:${container}가 없다`);
   }
 });
+
+// 방식 C(040 계획서 결정 6): point-service는 검증 기간에만 손으로 띄운다.
+test('point-service는 프로필로 묶여 기본 up에서 빠지고, 배포 워크플로는 수동 실행만 받는다', () => {
+  assert.match(serviceSection('point-service'), /^\s+profiles: \["point"\]\r?$/m);
+  const workflow = read('.github/workflows/deploy-point-service.yml').replace(/\r\n/g, '\n');
+  const on = workflow.slice(workflow.indexOf('\non:'), workflow.indexOf('\nconcurrency:'));
+  assert.ok(on.includes('workflow_dispatch'));
+  assert.ok(!/\bpush:/.test(on), 'point-service 배포가 push에 걸려 있다');
+});
