@@ -35,5 +35,5 @@ USER spring:spring
 EXPOSE 8081
 ENV TZ=Asia/Seoul
 
-# 백엔드의 docker-entrypoint.sh는 운영 DB 주소를 검사한다. point-service는 아직 DB를 쓰지 않아(P4) 바로 java를 실행한다.
+# 백엔드의 docker-entrypoint.sh는 운영 DB 주소를 검사한다. point-service는 P4(IKA-129)부터 DB를 쓰지만 운영 주소 검사는 운영 DB 연결(P8, P10) 때 정한다. 지금은 바로 java를 실행한다.
 ENTRYPOINT ["java", "-Djava.security.egd=file:/dev/./urandom", "-jar", "/app/app.jar"]

@@ -33,6 +33,10 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    // 시험 DB 주소는 src/test/resources/application-test.yml에 있다. 값은 SNOWTHING_POINT_TEST_DB_* 환경변수로 넣는다.
+    systemProperty 'spring.profiles.active', 'test'
+    // 마이그레이션 파일이 바뀌면 테스트를 다시 돌린다(테스트가 이 파일로 표를 만든다).
+    inputs.dir('database')
 }
 
 spotless {
