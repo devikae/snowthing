@@ -20,6 +20,7 @@ import com.ikae.snowthing.domain.market.repository.MarketListingRepository;
 import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.domain.moderation.service.ModerationEnqueuer;
+import com.ikae.snowthing.domain.point.service.PointOutboxWriter;
 import com.ikae.snowthing.domain.post.entity.Post;
 import com.ikae.snowthing.domain.post.entity.PostStatus;
 import com.ikae.snowthing.domain.post.repository.PostRepository;
@@ -51,6 +52,7 @@ public class CommentService {
     private final ChatIpBanService chatIpBanService;
     private final ContentFilterService contentFilter;
     private final ModerationEnqueuer moderation;
+    private final PointOutboxWriter pointOutbox;
 
     public CommentResponse createComment(
             String postPublicId,
@@ -303,6 +305,8 @@ public class CommentService {
         }
         if (comment.isFilterHeld()) {
             comment.releaseFilterHold();
+            // 공개되는 순간 적립한다. 다시 보류됐다 풀려도 eventId가 같아 한 번만 남는다.
+            pointOutbox.commentCreated(comment);
             contentFilter.clearHold(FilterTargetType.COMMENT, comment.getId());
             postRepository.increaseCommentCount(comment.getPost().getId());
         }

@@ -15,6 +15,7 @@ import com.ikae.snowthing.domain.contentfilter.service.ContentFilterService;
 import com.ikae.snowthing.domain.market.repository.MarketListingRepository;
 import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.moderation.service.ModerationEnqueuer;
+import com.ikae.snowthing.domain.point.service.PointOutboxWriter;
 import com.ikae.snowthing.domain.post.entity.Post;
 import com.ikae.snowthing.domain.post.entity.PostCategoryCodes;
 import com.ikae.snowthing.domain.post.entity.PostStatus;
@@ -37,6 +38,7 @@ class CommentCommandService {
     private final ApplicationEventPublisher eventPublisher;
     private final ContentFilterService contentFilter;
     private final ModerationEnqueuer moderation;
+    private final PointOutboxWriter pointOutbox;
 
     @Transactional
     CommentResponse createComment(
@@ -116,6 +118,7 @@ class CommentCommandService {
             return response;
         }
         searchOutbox.commentChanged(saved, false);
+        pointOutbox.commentCreated(saved);
         eventPublisher.publishEvent(CommentCreatedEvent.from(saved));
         postRepository.increaseCommentCount(post.getId());
         return response;

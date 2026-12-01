@@ -55,6 +55,8 @@ services:
       # IKA-88 쪽지 도착 메일. 기본 꺼짐. 적재를 먼저 켜고, 발송은 테스트 수신자로 확인한 뒤 켠다.
       - SNOWTHING_DM_MAIL_ENQUEUE_ENABLED=${SNOWTHING_DM_MAIL_ENQUEUE_ENABLED:-false}
       - SNOWTHING_DM_MAIL_SEND_ENABLED=${SNOWTHING_DM_MAIL_SEND_ENABLED:-false}
+      # IKA-130 댓글 포인트 적립 요청 적재. 기본 꺼짐. 릴레이를 켜기 전에 행이 쌓이는지 먼저 본다.
+      - SNOWTHING_POINT_ENQUEUE_ENABLED=${SNOWTHING_POINT_ENQUEUE_ENABLED:-false}
       - SNOWTHING_CHAT_AUDIT_LOG_PATH=/var/log/snowthing-chat/chat_audit.log
       - SNOWTHING_IMAGE_BUDGET_LOG_PATH=/var/log/snowthing-chat/image_budget.jsonl
       - SNOWTHING_CHAT_MAX_CONNECTIONS=${SNOWTHING_CHAT_MAX_CONNECTIONS:-500}

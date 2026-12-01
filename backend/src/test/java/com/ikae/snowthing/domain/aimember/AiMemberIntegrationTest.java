@@ -44,6 +44,8 @@ import com.ikae.snowthing.global.security.SharedRequestLimiter.Decision;
         properties = {
             "snowthing.ai-members.enabled=true",
             "snowthing.ai-members.persona-file=",
+            // AI 회원 댓글도 사람과 똑같이 포인트 적립 요청을 남기는지 본다 (IKA-130).
+            "snowthing.point.enqueue-enabled=true",
             "spring.datasource.hikari.maximum-pool-size=2",
             // 클래스가 끝나면 컨텍스트를 닫는다. create-drop이면 닫힐 때 공유 테스트 스키마를 지워 다른 컨텍스트가 깨진다.
             "spring.jpa.hibernate.ddl-auto=update"
@@ -113,6 +115,7 @@ class AiMemberIntegrationTest {
     void tearDown() {
         for (Long memberId : List.of(aiMember.memberId(), userId)) {
             jdbc.update("DELETE FROM notification WHERE receiver_id = ?", memberId);
+            jdbc.update("DELETE FROM point_outbox WHERE member_id = ?", memberId);
             jdbc.update("DELETE FROM comment WHERE member_id = ?", memberId);
             jdbc.update(
                     "DELETE FROM comment WHERE post_id IN (SELECT post_id FROM post WHERE member_id = ?)",
@@ -191,6 +194,12 @@ class AiMemberIntegrationTest {
         assertThat(row.get("writer_ip")).isEqualTo(WRITER_IP);
         assertThat(row.get("is_anonymous")).isIn(true, 1, 1L);
         assertThat(queryRepository.findComments(List.of(post.postId()))).hasSize(1);
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM point_outbox WHERE member_id = ?",
+                                Integer.class,
+                                aiMember.memberId()))
+                .isEqualTo(1);
         assertThat(queryRepository.ipPrefixUsedByOthers(WRITER_IP, aiMember.memberId())).isFalse();
         assertThat(queryRepository.ipPrefixUsedByOthers("58.120.9.9", aiMember.memberId()))
                 .isTrue();
