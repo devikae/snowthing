@@ -1,3 +1,32 @@
+## point-service 운영 배포 구성 (IKA-128, 2026-11-30)
+
+- 상태: 구현과 로컬 검증 완료, msa-integration 대상 PR 생성. 머지는 사용자 확인 후. 운영 반영은 P11.
+- 배경: MSA 전환 계획 [040](../conception/040_msa_transition/00_plan.md) 3단계의 P8. point-service를 기존 배포 경로(GitHub Actions, ECR, SSM)에 네 번째 서비스로 올릴 파일을 준비한다.
+- 완료
+  - `compose.prod.yml`: point-service 추가. 이미지 `POINT_SERVICE_IMAGE_URI`, 포트 `127.0.0.1:8081`, `/actuator/health` 헬스체크(curl), `mem_limit 384m`, `cpus 1.00`, `MaxRAMPercentage=50`(힙 약 192MB), `ExitOnOutOfMemoryError`, 읽기 전용 루트와 `/tmp` tmpfs, `cap_drop ALL`, `no-new-privileges`. 환경변수는 이름만(포인트 DB URL, 계정, 비밀번호, 서비스 토큰 비밀값, 큐 주소, 소비자 플래그, 리전) 두고 기본값은 빈 값이나 false.
+  - `scripts/deploy-ecr-service.sh`: `point-service` 분기(HTTP 헬스체크 `127.0.0.1:8081/actuator/health`), 실행 이미지 기록 목록에 추가. 기존 세 분기는 그대로.
+  - `scripts/lib/prod-secrets.sh`: 동작 변경 없음. point-service 값도 같은 허용 규칙(compose에 이름이 있으면 읽음)으로 들어간다는 주석만.
+  - `scripts/compose-prod-env.test.cjs`: 서비스 블록 자르기를 일반화하고 5건 추가(point-service 환경변수 전달, `:?` 없음, 메모리 제한과 힙 비율과 헬스체크, 모든 호스트 포트 127.0.0.1, compose 서비스마다 배포 스크립트 분기와 이미지 기록 목록 존재).
+  - `.github/workflows/deploy-point-service.yml`: main push(`point-service/**`, `.dockerignore`, `compose.prod.yml`, 배포 스크립트, 자기 파일)와 수동 실행. spotlessCheck와 test, 커밋 SHA 이미지 빌드(candidate, 성공 후 release), digest로 SSM 배포, 같은 동시성 그룹. 배포 작업은 `refs/heads/main`에서만.
+  - `.github/workflows/manage-ecr-release.yml`: 되돌리기와 stable 지정 대상에 point-service 추가.
+  - `.github/workflows/deploy-config-ci.yml`: compose와 배포 스크립트만 바뀐 PR을 검사하는 PR 전용 워크플로(compose 테스트, bash -n, shellcheck 경고 이상, 가짜 필수값으로 compose config).
+- 결정
+  - 메모리 384MB와 힙 50%: 로컬에서 같은 설정으로 띄워 유휴 143MiB, 헬스 요청 3000건 뒤 190MiB(49%)였다. 256MB(mcp-bot과 같은 값)는 힙 128MB와 비힙 약 130MB로 P4 이후 JPA와 SQS 클라이언트가 붙으면 빠듯하다. 512MB는 2GB 서버에서 백엔드 몫을 더 줄인다. P9 측정 뒤 다시 본다.
+  - 저장소 이름은 `vars.ECR_POINT_SERVICE_REPOSITORY`가 있으면 그 값, 없으면 `snowthing-point-service`. 다른 서비스처럼 변수로 두되 P10 전에 변수를 만들지 않아도 이름이 정해져 있게 했다.
+  - 배포 작업에 `production-migration` 환경을 걸지 않았다. 마이그레이션이 없는 프론트와 같다. P4에서 포인트 마이그레이션을 배포 워크플로에 넣으면 그때 건다.
+  - 리전 변수는 compose 쪽 이름을 `SNOWTHING_POINT_AWS_REGION`으로 두고 컨테이너에는 `AWS_REGION`으로 넣는다. SSM 배포 셸이 `AWS_REGION`을 export하므로 같은 이름이면 셸 값이 끼어든다.
+  - 백엔드 `mem_limit`는 걸지 않았다. 걸면 `MaxRAMPercentage=50`의 기준이 호스트 2GB에서 컨테이너 제한으로 바뀌어 힙이 함께 줄어든다. 권고안은 PR 본문에 적고 P9 측정 뒤 정한다.
+  - actionlint는 PR 검사에 넣지 않았다. 1.7.7이 기존 워크플로의 `concurrency.queue`를 모르는 키로 보고 실패한다.
+- 영향: `compose.prod.yml`, `deploy-ecr-service.sh`, `prod-secrets.sh`는 `deploy-backend.yml`, `deploy-frontend.yml` 경로에도 있어 msa-integration이 main에 올라가면 백엔드와 프론트도 다시 배포된다. ECR 저장소와 IAM(P10) 전에 main에 올리면 point-service 배포 작업은 실패한다.
+- 검증
+  - `node --test scripts/compose-prod-env.test.cjs` 9건 통과. 기록 목록에서 point-service를 빼고 포트를 0.0.0.0으로 바꾸면 2건 실패하는 것도 확인 후 되돌림.
+  - 가짜 필수값으로 `docker compose config` 통과, 변경 전후 backend, frontend, mcp-bot 해석 결과(JSON) 동일.
+  - `bash -n` 세 스크립트, shellcheck 0.10.0 `-S warning` 통과. actionlint 1.7.7은 `concurrency.queue` 1건씩(기존 파일과 같음) 외 지적 없음.
+  - 로컬 이미지 빌드 후 운영 compose 설정 그대로(포트만 18081로 바꿔) 기동: 3초 만에 시작, healthy, health 200, `/actuator/env` 404, uid 1001, 힙 최대 192MB, 루트 쓰기 거부, OOM과 재시작 없음.
+  - ubuntu 24.04 컨테이너에서 가짜 docker, aws, curl로 `deploy-ecr-service.sh point-service` 실행: nginx를 건드리지 않고 `up -d --no-build point-service`, 8081 헬스체크, images.env 기록까지 성공. 모르는 서비스 이름과 태그 주소는 종료 코드 2.
+  - 미실행: 실제 ECR 푸시와 SSM 배포(P10, P11), 운영 서버 8081 포트 사용 여부 확인.
+- 남은 항목: PR CI 확인, 사용자 확인 후 머지. P10 ECR 저장소와 Parameter Store, P11 운영 반영.
+
 ## point-service 뼈대와 PR CI (IKA-126, 2026-11-30)
 
 - 상태: 구현과 로컬 검증 완료, msa-integration 대상 PR 생성. 머지는 사용자 확인 후.
