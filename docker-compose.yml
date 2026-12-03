@@ -62,7 +62,8 @@ services:
       SNOWTHING_POINT_DB_URL: jdbc:mysql://mysql:3306/snowthing_point?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
       SNOWTHING_POINT_DB_USERNAME: ${SNOWTHING_POINT_DB_USERNAME:-snowpoint}
       SNOWTHING_POINT_DB_PASSWORD: ${SNOWTHING_POINT_DB_PASSWORD:-}
-      # 아직 앱이 읽지 않는다(소비자는 P7). 이름은 설계 6장과 compose.prod.yml에 맞춘다.
+      # 적립 큐 소비자(IKA-131). 앱 기본값은 꺼짐이지만 msa 프로필은 큐까지 확인하려고 띄우는 것이라 여기서는 켠다.
+      SNOWTHING_POINT_CONSUMER_ENABLED: ${SNOWTHING_POINT_CONSUMER_ENABLED:-true}
       SNOWTHING_POINT_SQS_ENDPOINT: http://elasticmq:9324
       SNOWTHING_POINT_QUEUE_URL: http://elasticmq:9324/000000000000/snowthing-point-events
       TZ: Asia/Seoul

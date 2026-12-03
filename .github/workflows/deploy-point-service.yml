@@ -35,7 +35,12 @@ jobs:
         ports:
           - 3306:3306
         options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
+      elasticmq:
+        image: softwaremill/elasticmq-native:1.7.1@sha256:e4580ab9ad1bd5cd37b4ba04911bc5ccc8cd2d9ab4de56ece65acee71c24e05c
+        ports:
+          - 9324:9324
     env:
+      SNOWTHING_POINT_TEST_SQS_ENDPOINT: http://localhost:9324
       SNOWTHING_POINT_TEST_DB_URL: jdbc:mysql://localhost:3306/snowthing_point_test?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
       SNOWTHING_POINT_TEST_DB_USERNAME: snowpoint
       SNOWTHING_POINT_TEST_DB_PASSWORD: point_test_pass_2026
@@ -54,6 +59,9 @@ jobs:
           distribution: 'temurin'
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
       - run: chmod +x gradlew
+      # 소비자, 릴레이 통합 테스트용 SQS 호환 서버(IKA-131). 헬스체크 도구가 없어 큐 API가 답할 때까지 기다린다.
+      - name: Wait for ElasticMQ
+        run: for attempt in $(seq 1 30); do curl -fsS -o /dev/null "http://localhost:9324/?Action=ListQueues" && exit 0; sleep 1; done; exit 1
       - run: ./gradlew spotlessCheck test
 
   deploy-point-service:

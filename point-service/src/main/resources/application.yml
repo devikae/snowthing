@@ -38,3 +38,13 @@ management:
     web:
       exposure:
         include: health
+
+# 적립 큐 소비자(IKA-131, 설계 01_point_sqs.md 7장). 기본 꺼짐. 큐 주소가 비어 있으면 켜도 읽지 않는다.
+# endpoint는 로컬 ElasticMQ용이고 운영은 비워 실제 SQS를 쓴다. 리전은 compose가 넣는 AWS_REGION을 그대로 쓴다.
+snowthing:
+  point:
+    consumer:
+      enabled: ${SNOWTHING_POINT_CONSUMER_ENABLED:false}
+      queue-url: ${SNOWTHING_POINT_QUEUE_URL:}
+      sqs-endpoint: ${SNOWTHING_POINT_SQS_ENDPOINT:}
+      region: ${AWS_REGION:ap-northeast-2}

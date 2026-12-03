@@ -25,6 +25,8 @@ const CODE_DEFAULT_ONLY = new Set([
   'SNOWTHING_AI_MEMBERS_FIRST_OPENING_DATE',
   // 쪽지 메일 SES 주소. 로컬 시험용이고 운영은 SDK 기본 주소를 쓴다.
   'SNOWTHING_DM_MAIL_SES_ENDPOINT',
+  // 포인트 릴레이 SQS 주소. 로컬 ElasticMQ용이고 운영은 SDK 기본 주소를 쓴다.
+  'SNOWTHING_POINT_SQS_ENDPOINT',
   // AI 답변 초안 공개와 검색 색인, 의미 검색(IKA-5). 운영에서는 꺼 두거나 코드 기본값으로 돈다.
   'SNOWTHING_ANSWER_DRAFT_PUBLISH_ENABLED',
   'SNOWTHING_SEARCH_BOOTSTRAP_ON_EMPTY',
