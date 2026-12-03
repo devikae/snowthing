@@ -20,6 +20,7 @@ import com.ikae.snowthing.domain.market.repository.MarketListingRepository;
 import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.domain.moderation.service.ModerationEnqueuer;
+import com.ikae.snowthing.domain.point.service.PointOutboxWriter;
 import com.ikae.snowthing.domain.post.entity.Post;
 import com.ikae.snowthing.domain.post.entity.PostStatus;
 import com.ikae.snowthing.domain.post.repository.PostRepository;
@@ -51,6 +52,7 @@ public class CommentService {
     private final ChatIpBanService chatIpBanService;
     private final ContentFilterService contentFilter;
     private final ModerationEnqueuer moderation;
+    private final PointOutboxWriter pointOutbox;
 
     public CommentResponse createComment(
             String postPublicId,
@@ -270,6 +272,10 @@ public class CommentService {
         validateMarketAccess(comment.getPost(), userDetails, false);
 
         validateUpdatePermission(comment, request.anonymousPassword(), userDetails);
+        if (comment.isFilterHeld()) {
+            // 관리자 공개와 같은 순서(보류 줄 → 댓글)로 잠근다. 댓글을 바꾸기 전에 불러야 한다.
+            contentFilter.lockCommentHold(comment.getId());
+        }
 
         comment.updateContent(request.content());
         // 아래 보류 처리의 벌크 갱신이 영속성 컨텍스트를 비우므로 글과 회원을 읽는 적재를 먼저 한다.
@@ -303,6 +309,8 @@ public class CommentService {
         }
         if (comment.isFilterHeld()) {
             comment.releaseFilterHold();
+            // 공개되는 순간 적립한다. 다시 보류됐다 풀려도 eventId가 같아 한 번만 남는다.
+            pointOutbox.commentCreated(comment);
             contentFilter.clearHold(FilterTargetType.COMMENT, comment.getId());
             postRepository.increaseCommentCount(comment.getPost().getId());
         }
@@ -345,6 +353,8 @@ public class CommentService {
 
         if (comment.isFilterHeld()) {
             // 이미 삭제 상태로 숨겨 둔 댓글이라 보류만 끝낸다. 검색에는 처음부터 없다.
+            // 관리자 공개와 같은 순서(보류 줄 → 댓글)로 잠근다.
+            contentFilter.lockCommentHold(comment.getId());
             comment.rejectFilterHold();
             contentFilter.clearHold(FilterTargetType.COMMENT, comment.getId());
             return;

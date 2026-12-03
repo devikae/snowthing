@@ -79,6 +79,10 @@ snowthing:
       attempt-timeout: 3s
       call-timeout: 5s
       endpoint: ${SNOWTHING_DM_MAIL_SES_ENDPOINT:}
+  # IKA-130 댓글 포인트 적립 요청 outbox 적재. 꺼져 있으면 point_outbox에 아무것도 쓰지 않고 댓글 경로는 예전과 같다.
+  # 릴레이(SQS 전송)는 P7에서 따로 켠다. 설계: docs/conception/040_msa_transition/01_point_sqs.md 10장
+  point:
+    enqueue-enabled: ${SNOWTHING_POINT_ENQUEUE_ENABLED:false}
   chat:
     max-connections: ${SNOWTHING_CHAT_MAX_CONNECTIONS:500}
   bot:
