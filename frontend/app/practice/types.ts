@@ -1,14 +1,38 @@
 // 연습 스티커북 (IKA-124). 설계: docs/conception/040_practice_stickerbook/01_design.md
 
-export type PracticeCategory = "RIDING" | "TRICK";
+export type PracticeSport = "BOARD" | "SKI";
+export type PracticeCategory = "RIDING" | "TRICK" | "PARK";
+
+export const SPORTS: { value: PracticeSport; label: string }[] = [
+  { value: "BOARD", label: "보드" },
+  { value: "SKI", label: "스키" },
+];
 
 export const CATEGORIES: { value: PracticeCategory; label: string }[] = [
   { value: "RIDING", label: "라이딩" },
   { value: "TRICK", label: "트릭" },
+  { value: "PARK", label: "파크" },
 ];
+
+/** 스티커북 한 권. 종목과 갈래로 정한다. */
+export interface PracticeBook {
+  sport: PracticeSport;
+  category: PracticeCategory;
+}
+
+export function bookLabel(book: PracticeBook) {
+  const sport = SPORTS.find((item) => item.value === book.sport)?.label ?? "";
+  const category = CATEGORIES.find((item) => item.value === book.category)?.label ?? "";
+  return `${sport} ${category}`;
+}
+
+export function inBook(skill: PracticeSkill, book: PracticeBook) {
+  return skill.sport === book.sport && skill.category === book.category;
+}
 
 export interface PracticeSkill {
   code: string;
+  sport: PracticeSport;
   category: PracticeCategory;
   name: string;
   tips: string[];
@@ -48,10 +72,10 @@ export interface SharedPractice {
 
 export interface PracticeSummary {
   shareToken: string;
-  ridingFilled: number;
-  ridingTotal: number;
-  trickFilled: number;
-  trickTotal: number;
+  boardFilled: number;
+  boardTotal: number;
+  skiFilled: number;
+  skiTotal: number;
   topSkillName: string | null;
   topSkillDays: number;
 }

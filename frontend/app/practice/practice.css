@@ -1,5 +1,9 @@
 /* 연습 스티커북 (IKA-124) */
-.practice, .practice-sheet { --practice-riding: #38bdf8; --practice-trick: #fb923c; }
+.practice, .practice-sheet { --practice-riding: #38bdf8; --practice-trick: #fb923c; --practice-park: #a78bfa; }
+
+.practice-sports { display: inline-flex; gap: 0; margin: 0 0 12px; border: 1px solid var(--snow-border); border-radius: 10px; overflow: hidden; }
+.practice .practice-sports button { min-height: 40px; padding: 8px 22px; border: 0; border-radius: 0; background: var(--snow-canvas); color: var(--snow-ink-soft); font-weight: 700; }
+.practice .practice-sports button.active { background: var(--snow-accent); color: #fff; }
 
 .practice-tabs { display: flex; gap: 8px; margin: 0 0 16px; }
 .practice .practice-tabs button { display: inline-flex; align-items: baseline; gap: 6px; min-height: 40px; padding: 8px 18px; border: 1px solid var(--snow-border); border-radius: 999px; background: var(--snow-canvas); color: var(--snow-ink); font-weight: 700; }
@@ -15,6 +19,7 @@
 /* 스티커. 그림이 없으면 계단 모서리 도트 배지에 기술 이름을 쓴다. */
 .practice-sticker { --sticker-color: var(--practice-riding); display: grid; justify-items: center; gap: 6px; }
 .practice-sticker-trick { --sticker-color: var(--practice-trick); }
+.practice-sticker-park { --sticker-color: var(--practice-park); }
 .practice-sticker img { width: 88px; height: 88px; object-fit: contain; image-rendering: pixelated; }
 .practice-badge { display: grid; place-items: center; width: 88px; height: 88px; padding: 8px; background: var(--sticker-color); color: #0f2942; font-size: 13px; font-weight: 800; line-height: 1.2; word-break: keep-all; text-align: center;
   clip-path: polygon(0 12px, 6px 12px, 6px 6px, 12px 6px, 12px 0, calc(100% - 12px) 0, calc(100% - 12px) 6px, calc(100% - 6px) 6px, calc(100% - 6px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 6px) calc(100% - 12px), calc(100% - 6px) calc(100% - 6px), calc(100% - 12px) calc(100% - 6px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 6px), 6px calc(100% - 6px), 6px calc(100% - 12px), 0 calc(100% - 12px)); }

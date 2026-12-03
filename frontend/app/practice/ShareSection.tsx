@@ -11,15 +11,15 @@ import { confirm } from "../lib/feedback";
 import { readErrorMessage } from "../lib/http";
 import type { Viewer } from "../lib/viewer";
 import { renderPracticeCard } from "./cardImage";
-import { CATEGORIES, progressMap, sharePath, type MyPractice, type PracticeCategory, type PracticeSkill } from "./types";
+import { bookLabel, progressMap, sharePath, type MyPractice, type PracticeBook, type PracticeSkill } from "./types";
 
 // 대표 칭호, 공유 링크, 공유 카드. 공유는 기본 꺼짐이고 켜야 링크와 닉네임 메뉴 요약이 보인다.
-export function ShareSection({ skills, mine, viewer, totalDays, tab, busy, setBusy, onChange }: {
+export function ShareSection({ skills, mine, viewer, totalDays, book, busy, setBusy, onChange }: {
   skills: PracticeSkill[];
   mine: MyPractice;
   viewer: Viewer;
   totalDays: number;
-  tab: PracticeCategory;
+  book: PracticeBook;
   busy: boolean;
   setBusy: (busy: boolean) => void;
   onChange: (next: MyPractice) => void;
@@ -29,7 +29,7 @@ export function ShareSection({ skills, mine, viewer, totalDays, tab, busy, setBu
   const byCode = new Map(skills.map((skill) => [skill.code, skill]));
   const practiced = mine.progress.filter((item) => byCode.has(item.code));
   const titleName = mine.titleSkillCode ? byCode.get(mine.titleSkillCode)?.name ?? null : null;
-  const tabLabel = CATEGORIES.find((category) => category.value === tab)?.label ?? "";
+  const tabLabel = bookLabel(book);
 
   const run = async (action: () => Promise<void>, failure: string) => {
     setBusy(true);
@@ -79,7 +79,7 @@ export function ShareSection({ skills, mine, viewer, totalDays, tab, busy, setBu
 
   const shareCard = () => run(async () => {
     const blob = await renderPracticeCard({
-      category: tab,
+      book,
       skills,
       progress: progressMap(mine.progress),
       nickname: viewer.nickname,
@@ -89,7 +89,7 @@ export function ShareSection({ skills, mine, viewer, totalDays, tab, busy, setBu
       titleCount: practiced.length,
     });
     const url = mine.shareToken ? new URL(sharePath(mine.shareToken), window.location.origin).toString() : new URL("/practice", window.location.origin).toString();
-    const outcome = await shareOrSaveImage(blob, `snowthing-practice-${tab.toLowerCase()}.png`, "연습 스티커북", { text: "나도 연습 스티커북 채우는 중", url });
+    const outcome = await shareOrSaveImage(blob, `snowthing-practice-${book.sport.toLowerCase()}-${book.category.toLowerCase()}.png`, "연습 스티커북", { text: "나도 연습 스티커북 채우는 중", url });
     if (outcome === "inapp") {
       setSheetImage(await blobToDataUrl(blob));
       return;

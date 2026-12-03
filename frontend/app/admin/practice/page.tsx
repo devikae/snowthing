@@ -5,7 +5,7 @@ import { PageHeading } from "../../components/PageHeading";
 import { API_ENDPOINTS } from "../../lib/api";
 import { csrfFetch } from "../../lib/csrfFetch";
 import { confirm } from "../../lib/feedback";
-import { CATEGORIES, type PracticeCategory } from "../../practice/types";
+import { CATEGORIES, SPORTS, bookLabel, type PracticeCategory, type PracticeSport } from "../../practice/types";
 import { ask } from "../adminConfirm";
 import { readErrorMessage } from "../adminTypes";
 import { useAdminFetch } from "../useAdminFetch";
@@ -18,6 +18,7 @@ import { useAdminFetch } from "../useAdminFetch";
 
 interface AdminSkill {
   code: string;
+  sport: PracticeSport;
   category: PracticeCategory;
   name: string;
   tip1: string;
@@ -31,6 +32,7 @@ interface AdminSkill {
 
 interface SkillForm {
   code: string;
+  sport: PracticeSport;
   category: PracticeCategory;
   name: string;
   tip1: string;
@@ -39,12 +41,13 @@ interface SkillForm {
   stickerImageUrl: string;
 }
 
-const EMPTY_FORM: SkillForm = { code: "", category: "RIDING", name: "", tip1: "", tip2: "", tip3: "", stickerImageUrl: "" };
+const EMPTY_FORM: SkillForm = { code: "", sport: "BOARD", category: "RIDING", name: "", tip1: "", tip2: "", tip3: "", stickerImageUrl: "" };
 const CHANGED_NOTICE = "반영했습니다. 사이트에는 1분 안에 보입니다.";
 
 function toForm(skill: AdminSkill): SkillForm {
   return {
     code: skill.code,
+    sport: skill.sport,
     category: skill.category,
     name: skill.name,
     tip1: skill.tip1,
@@ -57,6 +60,12 @@ function toForm(skill: AdminSkill): SkillForm {
 function SkillFields({ form, onChange }: { form: SkillForm; onChange: (next: SkillForm) => void }) {
   return (
     <>
+      <label>
+        종목
+        <select value={form.sport} onChange={(event) => onChange({ ...form, sport: event.target.value as PracticeSport })}>
+          {SPORTS.map((sport) => <option key={sport.value} value={sport.value}>{sport.label}</option>)}
+        </select>
+      </label>
       <label>
         갈래
         <select value={form.category} onChange={(event) => onChange({ ...form, category: event.target.value as PracticeCategory })}>
@@ -122,7 +131,7 @@ export default function AdminPracticePage() {
 
   function create(event: FormEvent) {
     event.preventDefault();
-    void run(API_ENDPOINTS.admin.practiceSkills, body({ ...draft, code: draft.code.trim().toUpperCase() }, "POST"), "기술을 추가하지 못했습니다.", () => setDraft({ ...EMPTY_FORM, category: draft.category }));
+    void run(API_ENDPOINTS.admin.practiceSkills, body({ ...draft, code: draft.code.trim().toUpperCase() }, "POST"), "기술을 추가하지 못했습니다.", () => setDraft({ ...EMPTY_FORM, sport: draft.sport, category: draft.category }));
   }
 
   function saveEdit(event: FormEvent) {
@@ -144,18 +153,19 @@ export default function AdminPracticePage() {
 
   return (
     <>
-      <PageHeading title="연습 스티커북" description="갈래별 기술 순서가 스티커북 칸 순서입니다. 바꾼 내용은 1분 안에 사이트에 반영됩니다." />
+      <PageHeading title="연습 스티커북" description="종목과 갈래별 기술 순서가 스티커북 칸 순서입니다. 바꾼 내용은 1분 안에 사이트에 반영됩니다." />
 
       {loaded.error && <p className="admin-error" role="alert">{loaded.error}</p>}
       {error && <p className="admin-error" role="alert">{error}</p>}
       {notice && <p className="admin-meta" role="status">{notice}</p>}
       {loaded.loading && !loaded.data && <p className="admin-meta">불러오는 중...</p>}
 
-      {loaded.data && CATEGORIES.map((category) => {
-        const active = skills.filter((skill) => skill.category === category.value && !skill.deletedAt);
+      {loaded.data && SPORTS.flatMap((sport) => CATEGORIES.map((category) => ({ sport: sport.value, category: category.value }))).map((book) => {
+        const active = skills.filter((skill) => skill.sport === book.sport && skill.category === book.category && !skill.deletedAt);
+        const label = bookLabel(book);
         return (
-          <section key={category.value} className="panel admin-section" aria-label={`${category.label} 기술`}>
-            <h2>{category.label} ({active.length})</h2>
+          <section key={label} className="panel admin-section" aria-label={`${label} 기술`}>
+            <h2>{label} ({active.length})</h2>
             <div className="admin-board-scroll">
               <table className="admin-board-table">
                 <thead>

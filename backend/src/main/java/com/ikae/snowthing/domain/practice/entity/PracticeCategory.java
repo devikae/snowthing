@@ -1,7 +1,8 @@
 package com.ikae.snowthing.domain.practice.entity;
 
-/** 스티커북 갈래. 스키를 더하면 값만 늘린다. */
+/** 종목 안의 갈래. 라이딩, 평지 트릭, 파크(점프, 지빙, 그랩). */
 public enum PracticeCategory {
     RIDING,
-    TRICK
+    TRICK,
+    PARK
 }

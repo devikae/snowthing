@@ -27,9 +27,9 @@ import com.ikae.snowthing.domain.practice.dto.PracticeSummaryResponse;
 import com.ikae.snowthing.domain.practice.dto.PracticeTitle;
 import com.ikae.snowthing.domain.practice.dto.PracticeTitleItem;
 import com.ikae.snowthing.domain.practice.dto.SharedPracticeResponse;
-import com.ikae.snowthing.domain.practice.entity.PracticeCategory;
 import com.ikae.snowthing.domain.practice.entity.PracticeProfile;
 import com.ikae.snowthing.domain.practice.entity.PracticeSkill;
+import com.ikae.snowthing.domain.practice.entity.PracticeSport;
 import com.ikae.snowthing.domain.practice.model.PracticeDays;
 import com.ikae.snowthing.domain.practice.model.PracticeLevel;
 import com.ikae.snowthing.domain.practice.repository.PracticeProfileRepository;
@@ -190,10 +190,10 @@ public class PracticeService {
                         .max(Comparator.comparingLong(skill -> days.get(skill.getId())));
         return new PracticeSummaryResponse(
                 profile.getShareToken(),
-                filled(skills, days, PracticeCategory.RIDING),
-                total(skills, PracticeCategory.RIDING),
-                filled(skills, days, PracticeCategory.TRICK),
-                total(skills, PracticeCategory.TRICK),
+                filled(skills, days, PracticeSport.BOARD),
+                total(skills, PracticeSport.BOARD),
+                filled(skills, days, PracticeSport.SKI),
+                total(skills, PracticeSport.SKI),
                 top.map(PracticeSkill::getName).orElse(null),
                 top.map(skill -> days.get(skill.getId())).orElse(0L));
     }
@@ -214,7 +214,7 @@ public class PracticeService {
     }
 
     private List<PracticeSkill> openSkills() {
-        return skillRepository.findAllByOrderByCategoryAscSortOrderAscIdAsc().stream()
+        return skillRepository.findAllByOrderBySportAscCategoryAscSortOrderAscIdAsc().stream()
                 .filter(PracticeSkill::isOpen)
                 .toList();
     }
@@ -254,16 +254,16 @@ public class PracticeService {
     }
 
     private static int filled(
-            List<PracticeSkill> skills, Map<Long, Long> days, PracticeCategory category) {
+            List<PracticeSkill> skills, Map<Long, Long> days, PracticeSport sport) {
         return (int)
                 skills.stream()
-                        .filter(skill -> skill.getCategory() == category)
+                        .filter(skill -> skill.getSport() == sport)
                         .filter(skill -> days.getOrDefault(skill.getId(), 0L) > 0)
                         .count();
     }
 
-    private static int total(List<PracticeSkill> skills, PracticeCategory category) {
-        return (int) skills.stream().filter(skill -> skill.getCategory() == category).count();
+    private static int total(List<PracticeSkill> skills, PracticeSport sport) {
+        return (int) skills.stream().filter(skill -> skill.getSport() == sport).count();
     }
 
     private PracticeProfile lockProfile(Long memberId) {

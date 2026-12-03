@@ -16,10 +16,10 @@ interface AuthorMenuProps {
 
 interface PracticeSummary {
   shareToken: string;
-  ridingFilled: number;
-  ridingTotal: number;
-  trickFilled: number;
-  trickTotal: number;
+  boardFilled: number;
+  boardTotal: number;
+  skiFilled: number;
+  skiTotal: number;
   topSkillName: string | null;
   topSkillDays: number;
 }
@@ -95,7 +95,7 @@ export function AuthorMenu({ publicId, nickname, className }: AuthorMenuProps) {
       <div className={styles.authorMenuList} role="menu">
         {practice && (
           <Link role="menuitem" className={styles.authorMenuPractice} href={`/practice/s/${encodeURIComponent(practice.shareToken)}`} onClick={() => menuRef.current?.removeAttribute("open")}>
-            <span>연습 스티커북 라이딩 {practice.ridingFilled}/{practice.ridingTotal}, 트릭 {practice.trickFilled}/{practice.trickTotal}</span>
+            <span>연습 스티커북 {[practice.boardFilled > 0 && `보드 ${practice.boardFilled}/${practice.boardTotal}`, practice.skiFilled > 0 && `스키 ${practice.skiFilled}/${practice.skiTotal}`].filter(Boolean).join(", ") || "아직 빈 스티커북"}</span>
             {practice.topSkillName && <small>가장 많이 연습한 기술 {practice.topSkillName} {practice.topSkillDays}일</small>}
           </Link>
         )}

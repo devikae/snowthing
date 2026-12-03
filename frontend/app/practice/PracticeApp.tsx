@@ -14,14 +14,19 @@ import { ShareSection } from "./ShareSection";
 import { Sticker } from "./Sticker";
 import {
   CATEGORIES,
+  SPORTS,
+  bookLabel,
+  inBook,
   daysToNextLevel,
   datesBetween,
   inSeason,
   koreanDate,
   progressMap,
   type MyPractice,
+  type PracticeBook,
   type PracticeCategory,
   type PracticeSkill,
+  type PracticeSport,
 } from "./types";
 
 interface SeasonLogLite {
@@ -34,6 +39,7 @@ const NO_SKILLS = "기술 목록을 불러오지 못했어요. 잠시 후 새로
 // 비로그인도 스티커북과 팁을 본다. 도장을 누르면 로그인으로 보내고, 돌아오면 ?skill= 로 그 기술 카드를 다시 연다.
 export function PracticeApp({ skills }: { skills: PracticeSkill[] }) {
   const [viewer, setViewer] = useState<Viewer | null | undefined>(undefined);
+  const [sport, setSport] = useState<PracticeSport>("BOARD");
   const [tab, setTab] = useState<PracticeCategory>("RIDING");
   const [openCode, setOpenCode] = useState<string | null>(null);
   const [mine, setMine] = useState<MyPractice | null>(null);
@@ -46,15 +52,18 @@ export function PracticeApp({ skills }: { skills: PracticeSkill[] }) {
   const byCode = useMemo(() => new Map(skills.map((skill) => [skill.code, skill])), [skills]);
   const progress = useMemo(() => progressMap(mine?.progress ?? []), [mine]);
 
-  // 로그인에서 돌아온 경우 그 기술의 갈래와 카드를 연다.
+  // 로그인에서 돌아온 경우 그 기술의 종목, 갈래와 카드를 연다. ?sport=SKI&tab=PARK 로 스티커북 한 권을 바로 열 수도 있다.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const code = params.get("skill");
     const skill = code ? byCode.get(code) : undefined;
     // 주소에서 처음 한 번만 읽는다. 서버가 그린 화면은 기본 갈래로 시작하므로 효과 안에서 바꾼다.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (skill) { setTab(skill.category); setOpenCode(skill.code); }
-    else if (params.get("tab") === "TRICK") setTab("TRICK");
+    if (skill) { setSport(skill.sport); setTab(skill.category); setOpenCode(skill.code); return; }
+    const sportParam = SPORTS.find((item) => item.value === params.get("sport"));
+    const tabParam = CATEGORIES.find((item) => item.value === params.get("tab"));
+    if (sportParam) setSport(sportParam.value);
+    if (tabParam) setTab(tabParam.value);
   }, [byCode]);
 
   useEffect(() => {
@@ -76,10 +85,12 @@ export function PracticeApp({ skills }: { skills: PracticeSkill[] }) {
     return () => { cancelled = true; };
   }, [viewer, load]);
 
-  const tabSkills = skills.filter((skill) => skill.category === tab);
+  const book: PracticeBook = { sport, category: tab };
+  const tabSkills = skills.filter((skill) => inBook(skill, book));
+  const bookSize = (category: PracticeCategory) => skills.filter((skill) => inBook(skill, { sport, category })).length;
   const openSkill = openCode ? byCode.get(openCode) ?? null : null;
   const totalDays = (mine?.progress ?? []).reduce((sum, item) => sum + item.days, 0);
-  const filledCount = (category: PracticeCategory) => skills.filter((skill) => skill.category === category && (progress.get(skill.code)?.level ?? 0) > 0).length;
+  const filledCount = (category: PracticeCategory) => skills.filter((skill) => inBook(skill, { sport, category }) && (progress.get(skill.code)?.level ?? 0) > 0).length;
 
   // 도장이 찍힌 날 시즌 방문 기록이 없으면 리조트를 한 번 묻는다. 방문 기록 저장이 실패해도 도장은 남는다.
   const askResortIfNeeded = async (date: string) => {
@@ -148,19 +159,24 @@ export function PracticeApp({ skills }: { skills: PracticeSkill[] }) {
   };
 
   return <>
-    <PageHeading title="연습 스티커북" description="보드 기술을 연습한 날마다 도장을 찍어요. 1, 3, 7, 15, 30일에 스티커가 한 칸씩 칠해져요." />
+    <PageHeading title="연습 스티커북" description="보드와 스키 기술을 연습한 날마다 도장을 찍어요. 1, 3, 7, 15, 30일에 스티커가 한 칸씩 칠해져요." />
 
     {skills.length === 0 && <p className="tool-error" role="alert">{NO_SKILLS}</p>}
     {loadError && <p className="tool-error" role="alert">{loadError}</p>}
 
+    <div className="practice-sports" role="group" aria-label="종목">
+      {SPORTS.map((item) => <button key={item.value} type="button" aria-pressed={sport === item.value} className={sport === item.value ? "active" : ""} onClick={() => setSport(item.value)}>{item.label}</button>)}
+    </div>
+
     <div className="practice-tabs" role="tablist" aria-label="갈래">
-      {CATEGORIES.map((category) => <button key={category.value} type="button" role="tab" aria-selected={tab === category.value} className={tab === category.value ? "active" : ""} onClick={() => setTab(category.value)}>
+      {CATEGORIES.filter((category) => bookSize(category.value) > 0).map((category) => <button key={category.value} type="button" role="tab" aria-selected={tab === category.value} className={tab === category.value ? "active" : ""} onClick={() => setTab(category.value)}>
         {category.label}
-        {mine && <small>{filledCount(category.value)}/{skills.filter((skill) => skill.category === category.value).length}</small>}
+        {mine && <small>{filledCount(category.value)}/{bookSize(category.value)}</small>}
       </button>)}
     </div>
 
-    <ul className="practice-grid" role="tabpanel" aria-label={`${CATEGORIES.find((category) => category.value === tab)?.label} 스티커북`}>
+    {skills.length > 0 && tabSkills.length === 0 && <p className="practice-hint">이 스티커북은 준비 중이에요.</p>}
+    <ul className="practice-grid" role="tabpanel" aria-label={`${bookLabel(book)} 스티커북`}>
       {tabSkills.map((skill) => {
         const item = progress.get(skill.code);
         return <li key={skill.code}>
@@ -183,7 +199,7 @@ export function PracticeApp({ skills }: { skills: PracticeSkill[] }) {
       mine={mine}
       viewer={viewer}
       totalDays={totalDays}
-      tab={tab}
+      book={book}
       busy={busy}
       setBusy={setBusy}
       onChange={setMine}

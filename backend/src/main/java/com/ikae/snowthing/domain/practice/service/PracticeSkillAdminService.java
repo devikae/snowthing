@@ -18,6 +18,7 @@ import com.ikae.snowthing.domain.practice.dto.AdminPracticeSkillResponse;
 import com.ikae.snowthing.domain.practice.entity.PracticeCategory;
 import com.ikae.snowthing.domain.practice.entity.PracticeSkill;
 import com.ikae.snowthing.domain.practice.entity.PracticeSkillStatus;
+import com.ikae.snowthing.domain.practice.entity.PracticeSport;
 import com.ikae.snowthing.domain.practice.repository.PracticeSkillRepository;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomAuthException;
@@ -54,6 +55,7 @@ public class PracticeSkillAdminService {
         }
         PracticeSkill skill =
                 PracticeSkill.builder()
+                        .sport(request.sport())
                         .category(request.category())
                         .code(code)
                         .name(request.name().strip())
@@ -61,7 +63,7 @@ public class PracticeSkillAdminService {
                         .tip2(blankToNull(request.tip2()))
                         .tip3(blankToNull(request.tip3()))
                         .stickerImageUrl(blankToNull(request.stickerImageUrl()))
-                        .sortOrder(lastOrder(request.category()) + SORT_GAP)
+                        .sortOrder(lastOrder(request.sport(), request.category()) + SORT_GAP)
                         .status(PracticeSkillStatus.OPEN)
                         .build();
         try {
@@ -75,14 +77,15 @@ public class PracticeSkillAdminService {
         return AdminPracticeSkillResponse.from(skill);
     }
 
-    /** 갈래를 바꾸면 새 갈래의 맨 뒤로 보낸다. */
+    /** 종목이나 갈래를 바꾸면 새 스티커북의 맨 뒤로 보낸다. */
     @Transactional
     public AdminPracticeSkillResponse update(String code, AdminPracticeSkillRequest request) {
         PracticeSkill skill = findSkill(code);
-        if (skill.getCategory() != request.category()) {
-            skill.changeSortOrder(lastOrder(request.category()) + SORT_GAP);
+        if (skill.getSport() != request.sport() || skill.getCategory() != request.category()) {
+            skill.changeSortOrder(lastOrder(request.sport(), request.category()) + SORT_GAP);
         }
         skill.update(
+                request.sport(),
                 request.category(),
                 request.name().strip(),
                 request.tip1().strip(),
@@ -112,13 +115,13 @@ public class PracticeSkillAdminService {
         return AdminPracticeSkillResponse.from(skill);
     }
 
-    /** 같은 갈래에서 바로 위나 아래 기술(삭제한 기술 제외)과 순서를 맞바꾼다. 끝에 있으면 그대로 둔다. */
+    /** 같은 스티커북(종목과 갈래)에서 바로 위나 아래 기술(삭제한 기술 제외)과 순서를 맞바꾼다. 끝에 있으면 그대로 둔다. */
     @Transactional
     public List<AdminPracticeSkillResponse> move(String code, boolean up) {
         PracticeSkill skill = findSkill(code);
         List<PracticeSkill> active =
                 allSkills().stream()
-                        .filter(found -> found.getCategory() == skill.getCategory())
+                        .filter(found -> found.sameBook(skill))
                         .filter(found -> !found.isDeleted())
                         .toList();
         int index = active.indexOf(skill);
@@ -173,12 +176,12 @@ public class PracticeSkillAdminService {
     }
 
     private List<PracticeSkill> allSkills() {
-        return skillRepository.findAllByOrderByCategoryAscSortOrderAscIdAsc();
+        return skillRepository.findAllByOrderBySportAscCategoryAscSortOrderAscIdAsc();
     }
 
-    private int lastOrder(PracticeCategory category) {
+    private int lastOrder(PracticeSport sport, PracticeCategory category) {
         return allSkills().stream()
-                .filter(skill -> skill.getCategory() == category)
+                .filter(skill -> skill.getSport() == sport && skill.getCategory() == category)
                 .mapToInt(PracticeSkill::getSortOrder)
                 .max()
                 .orElse(0);

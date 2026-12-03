@@ -30,6 +30,10 @@ public class PracticeSkill extends BaseTimeEntity {
     private Long id;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10, columnDefinition = "VARCHAR(10)")
+    private PracticeSport sport;
+
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20, columnDefinition = "VARCHAR(20)")
     private PracticeCategory category;
 
@@ -63,6 +67,7 @@ public class PracticeSkill extends BaseTimeEntity {
 
     @Builder
     private PracticeSkill(
+            PracticeSport sport,
             PracticeCategory category,
             String code,
             String name,
@@ -72,6 +77,7 @@ public class PracticeSkill extends BaseTimeEntity {
             String stickerImageUrl,
             int sortOrder,
             PracticeSkillStatus status) {
+        this.sport = sport != null ? sport : PracticeSport.BOARD;
         this.category = category;
         this.code = code;
         this.name = name;
@@ -102,13 +108,20 @@ public class PracticeSkill extends BaseTimeEntity {
         return List.copyOf(tips);
     }
 
+    /** 같은 종목, 같은 갈래(한 권의 스티커북)에 있는지. 순서 이동의 범위다. */
+    public boolean sameBook(PracticeSkill other) {
+        return sport == other.sport && category == other.category;
+    }
+
     public void update(
+            PracticeSport sport,
             PracticeCategory category,
             String name,
             String tip1,
             String tip2,
             String tip3,
             String stickerImageUrl) {
+        this.sport = sport;
         this.category = category;
         this.name = name;
         this.tip1 = tip1;

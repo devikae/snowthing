@@ -49,6 +49,7 @@ import com.ikae.snowthing.domain.post.repository.PostRepository;
 import com.ikae.snowthing.domain.practice.entity.PracticeCategory;
 import com.ikae.snowthing.domain.practice.entity.PracticeSkill;
 import com.ikae.snowthing.domain.practice.entity.PracticeSkillStatus;
+import com.ikae.snowthing.domain.practice.entity.PracticeSport;
 import com.ikae.snowthing.domain.practice.repository.PracticeSkillRepository;
 import com.ikae.snowthing.global.security.CustomUserDetails;
 
@@ -289,6 +290,8 @@ class PracticeApiIntegrationTest {
         mvc.perform(get("/api/v1/practice/members/" + owner.getPublicId() + "/summary"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.shareToken").value(token))
+                .andExpect(jsonPath("$.boardFilled").value(2))
+                .andExpect(jsonPath("$.skiFilled").value(0))
                 .andExpect(jsonPath("$.topSkillName").value(ollie.getName()))
                 .andExpect(jsonPath("$.topSkillDays").value(2));
 
@@ -351,7 +354,8 @@ class PracticeApiIntegrationTest {
                 objectMapper.writeValueAsString(
                         Map.of(
                                 "code", code,
-                                "category", "TRICK",
+                                "sport", "SKI",
+                                "category", "PARK",
                                 "name", "새 기술",
                                 "tip1", "첫 팁",
                                 "stickerImageUrl", "/images/practice/new.png"));
@@ -370,6 +374,8 @@ class PracticeApiIntegrationTest {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(request))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sport").value("SKI"))
+                .andExpect(jsonPath("$.category").value("PARK"))
                 .andExpect(jsonPath("$.status").value("OPEN"));
         mvc.perform(
                         post(ADMIN)
@@ -380,6 +386,20 @@ class PracticeApiIntegrationTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ADMIN_019"));
 
+        // 같은 스티커북(스키 파크)의 이웃. 다른 종목, 다른 갈래 기술과는 순서를 바꾸지 않는다.
+        String neighbor =
+                "T_" + UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
+        skillCodes.add(neighbor);
+        skills.save(
+                PracticeSkill.builder()
+                        .sport(PracticeSport.SKI)
+                        .category(PracticeCategory.PARK)
+                        .code(neighbor)
+                        .name("이웃 기술")
+                        .tip1("첫 팁")
+                        .sortOrder(-100)
+                        .status(PracticeSkillStatus.OPEN)
+                        .build());
         int before = skills.findByCode(code).orElseThrow().getSortOrder();
         mvc.perform(
                         post(ADMIN + "/" + code + "/move")

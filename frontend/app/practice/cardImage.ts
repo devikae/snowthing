@@ -1,21 +1,23 @@
 import { canvasToBlob, pageFontFamily } from "../character-test/shareFile";
 import { SITE_URL } from "../lib/siteMetadata";
-import { CATEGORIES, MAX_LEVEL, type PracticeCategory, type PracticeProgress, type PracticeSkill } from "./types";
+import { MAX_LEVEL, bookLabel, inBook, type PracticeBook, type PracticeCategory, type PracticeProgress, type PracticeSkill } from "./types";
 
 const WIDTH = 1080;
 const HEIGHT = 1920;
-const COLUMNS = 3;
-const CELL = 260;
-const GAP = 40;
 const GRID_TOP = 520;
-const STICKER = 170;
-// 한 줄 높이. 4줄(12칸)이 아래 합계 글자(1580)보다 위에서 끝나게 한다.
-const ROW = 250;
+// 12칸까지는 3열, 넘으면(파크처럼 기술이 많은 권) 4열로 16칸까지 그린다.
+const MAX_CELLS = 16;
+// 한 줄 높이는 4줄이 아래 합계 글자(1580)보다 위에서 끝나게 정한다.
+function gridLayout(count: number) {
+  return count > 12
+    ? { columns: 4, cell: 200, gap: 20, sticker: 140, row: 210 }
+    : { columns: 3, cell: 260, gap: 40, sticker: 170, row: 250 };
+}
 const NAVY = "#0f2942";
-const COLORS: Record<PracticeCategory, string> = { RIDING: "#38bdf8", TRICK: "#fb923c" };
+const COLORS: Record<PracticeCategory, string> = { RIDING: "#38bdf8", TRICK: "#fb923c", PARK: "#a78bfa" };
 
 export interface PracticeCardInput {
-  category: PracticeCategory;
+  book: PracticeBook;
   skills: PracticeSkill[];
   progress: Map<string, PracticeProgress>;
   nickname: string;
@@ -51,7 +53,7 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, 
   }
 }
 
-/** 인스타 스토리 비율(9:16) 카드. 갈래 하나의 스티커 격자를 그린다. 위아래 250px은 스토리 화면 요소에 가려질 수 있어 핵심 내용을 안쪽에 둔다. */
+/** 인스타 스토리 비율(9:16) 카드. 스티커북 한 권(종목과 갈래)의 격자를 그린다. 16칸까지 그린다. 위아래 250px은 스토리 화면 요소에 가려질 수 있어 핵심 내용을 안쪽에 둔다. */
 export async function renderPracticeCard(input: PracticeCardInput): Promise<Blob> {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
@@ -59,8 +61,8 @@ export async function renderPracticeCard(input: PracticeCardInput): Promise<Blob
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("이 브라우저에서는 이미지를 만들 수 없어요.");
   const family = await pageFontFamily();
-  const accent = COLORS[input.category];
-  const label = CATEGORIES.find((category) => category.value === input.category)?.label ?? "";
+  const accent = COLORS[input.book.category];
+  const label = bookLabel(input.book);
 
   const background = ctx.createLinearGradient(0, 0, 0, HEIGHT);
   background.addColorStop(0, NAVY);
@@ -91,7 +93,8 @@ export async function renderPracticeCard(input: PracticeCardInput): Promise<Blob
     ctx.fillText(`대표 칭호 ${input.titleName}`, headerX, 450);
   }
 
-  const skills = input.skills.filter((skill) => skill.category === input.category).slice(0, 12);
+  const skills = input.skills.filter((skill) => inBook(skill, input.book)).slice(0, MAX_CELLS);
+  const { columns: COLUMNS, cell: CELL, gap: GAP, sticker: STICKER, row: ROW } = gridLayout(skills.length);
   const stickerImages = await Promise.all(skills.map((skill) => tryLoad(skill.stickerImageUrl)));
   const left = (WIDTH - (COLUMNS * CELL + (COLUMNS - 1) * GAP)) / 2;
   skills.forEach((skill, index) => {
@@ -111,8 +114,17 @@ export async function renderPracticeCard(input: PracticeCardInput): Promise<Blob
       ctx.fillRect(sx, y + step, STICKER, STICKER - step * 2);
       ctx.fillStyle = NAVY;
       ctx.textAlign = "center";
-      fitText(ctx, skill.name, STICKER - 20, 30, family);
-      ctx.fillText(skill.name, x + CELL / 2, y + STICKER / 2 + 10);
+      // 한 줄에 안 들어가는 이름(백사이드 보드슬라이드 등)은 띄어쓰기에서 두 줄로 나눈다.
+      ctx.font = `700 26px ${family}`;
+      const words = skill.name.split(" ");
+      const lines = ctx.measureText(skill.name).width > STICKER - 20 && words.length > 1
+        ? [words.slice(0, Math.ceil(words.length / 2)).join(" "), words.slice(Math.ceil(words.length / 2)).join(" ")]
+        : [skill.name];
+      const size = Math.min(26, ...lines.map((line) => { fitText(ctx, line, STICKER - 20, 26, family); return Number(ctx.font.match(/(\d+)px/)?.[1] ?? 26); }));
+      ctx.font = `700 ${size}px ${family}`;
+      lines.forEach((line, lineIndex) => {
+        ctx.fillText(line, x + CELL / 2, y + STICKER / 2 + 9 + (lineIndex - (lines.length - 1) / 2) * (size + 6));
+      });
       ctx.textAlign = "left";
     }
     ctx.globalAlpha = 1;
