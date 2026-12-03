@@ -4,7 +4,7 @@ name: Point Service CI
 on:
   pull_request:
     branches: [ "main", "msa-integration" ]
-    paths: [ 'point-service/**', '.github/workflows/point-service-ci.yml' ]
+    paths: [ 'point-service/**', 'scripts/run-production-migrations.sh', '.github/workflows/point-service-ci.yml' ]
 
 permissions:
   contents: read
@@ -13,6 +13,25 @@ jobs:
   build:
     name: Spotless and Test
     runs-on: ubuntu-latest
+
+    # 운영 RDS와 같은 8.4 계열로 띄운다. 적립 SQL의 INSERT ... AS new 문법과 영향 행 수 판정을 같은 계열에서 확인한다.
+    # 계정과 비밀번호는 이 작업 안에서만 쓰는 시험 값이다.
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: snowthing_point_test
+          MYSQL_USER: snowpoint
+          MYSQL_PASSWORD: point_test_pass_2026
+          MYSQL_ROOT_PASSWORD: point_test_root_2026
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
+
+    env:
+      SNOWTHING_POINT_TEST_DB_URL: jdbc:mysql://localhost:3306/snowthing_point_test?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+      SNOWTHING_POINT_TEST_DB_USERNAME: snowpoint
+      SNOWTHING_POINT_TEST_DB_PASSWORD: point_test_pass_2026
 
     defaults:
       run:
@@ -38,6 +57,41 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      # 아직 DB를 쓰지 않아(P4 전) MySQL 서비스 없이 돈다.
+      # 운영과 같은 러너로 포인트 마이그레이션을 적용하고(결정 D-4), 같은 파일을 직접 한 번 더 실행해 다시 실행해도 안전한지 본다.
+      # 마지막 러너 실행은 이미 적용한 파일의 체크섬이 그대로인지 확인한다.
+      - name: Verify point migrations with the production runner
+        working-directory: ${{ github.workspace }}
+        env:
+          MYSQL_ROOT_PASSWORD: point_test_root_2026
+          SNOWTHING_MIGRATION_DB_HOST: 127.0.0.1
+          SNOWTHING_MIGRATION_DB_NAME: snowthing_point
+          SNOWTHING_MIGRATION_DB_USERNAME: root
+          SNOWTHING_MIGRATION_DB_PASSWORD: point_test_root_2026
+          SNOWTHING_MIGRATION_DB_AUTH_MODE: password
+          SNOWTHING_MIGRATION_DB_SSL_MODE: REQUIRED
+          SNOWTHING_MIGRATION_LOG_DIR: ${{ runner.temp }}/migration-logs
+          SNOWTHING_MIGRATION_PRINT_FULL_ERROR: 'true'
+        run: |
+          set -euo pipefail
+          chmod +x scripts/run-production-migrations.sh
+          MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -P 3306 -uroot --ssl-mode=REQUIRED \
+            -e "CREATE DATABASE IF NOT EXISTS snowthing_point CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          scripts/run-production-migrations.sh point-service/database
+          for migration_file in point-service/database/[0-9][0-9][0-9]_migration_*.sql; do
+            MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -P 3306 -uroot --ssl-mode=REQUIRED \
+              --database=snowthing_point < "$migration_file"
+            echo "Rerun passed: ${migration_file}"
+          done
+          scripts/run-production-migrations.sh point-service/database
+
+      # PointDbPrivilegeTest가 "포인트 계정은 메인 스키마를 못 읽는다"를 실제 표로 확인하도록 메인 스키마 자리에 빈 표를 하나 둔다.
+      - name: Create a stand-in main schema
+        env:
+          MYSQL_ROOT_PASSWORD: point_test_root_2026
+        run: |
+          MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -P 3306 -uroot --ssl-mode=REQUIRED \
+            -e "CREATE DATABASE IF NOT EXISTS snowthing; CREATE TABLE IF NOT EXISTS snowthing.member (member_id BIGINT PRIMARY KEY)"
+
+      # 테스트는 시험 스키마(snowthing_point_test)에 같은 마이그레이션 파일을 적용하고 돈다(application-test.yml).
       - name: Spotless check and test
         run: ./gradlew spotlessCheck test

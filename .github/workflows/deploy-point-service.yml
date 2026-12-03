@@ -23,6 +23,22 @@ jobs:
   ci-point-service:
     name: Point Service CI (Spotless & Test)
     runs-on: ubuntu-latest
+    # 적립 테스트가 실제 MySQL 시험 스키마에서 돈다(IKA-129). point-service-ci.yml과 같은 시험 DB다.
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: snowthing_point_test
+          MYSQL_USER: snowpoint
+          MYSQL_PASSWORD: point_test_pass_2026
+          MYSQL_ROOT_PASSWORD: point_test_root_2026
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
+    env:
+      SNOWTHING_POINT_TEST_DB_URL: jdbc:mysql://localhost:3306/snowthing_point_test?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+      SNOWTHING_POINT_TEST_DB_USERNAME: snowpoint
+      SNOWTHING_POINT_TEST_DB_PASSWORD: point_test_pass_2026
     defaults:
       run:
         working-directory: ./point-service
@@ -38,7 +54,6 @@ jobs:
           distribution: 'temurin'
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
       - run: chmod +x gradlew
-      # 아직 DB를 쓰지 않아(P4 전) MySQL 서비스 없이 돈다.
       - run: ./gradlew spotlessCheck test
 
   deploy-point-service:

@@ -8,6 +8,10 @@ services:
       MYSQL_ROOT_PASSWORD: ${SNOWTHING_DB_ROOT_PASSWORD:?SNOWTHING_DB_ROOT_PASSWORD must be set}
       MYSQL_USER: ${SNOWTHING_DB_USERNAME:-snowuser}
       MYSQL_PASSWORD: ${SNOWTHING_DB_PASSWORD:?SNOWTHING_DB_PASSWORD must be set}
+      # 포인트 스키마 계정(MSA 전환 P4). 새 볼륨 초기화 스크립트(10-init-point-db.sh)만 읽는다.
+      # 비어 있으면 스키마만 만들고 계정은 건너뛴다. 프로필 밖 서비스도 값 검사를 받기 때문에 :?로 막지 않는다.
+      SNOWTHING_POINT_DB_USERNAME: ${SNOWTHING_POINT_DB_USERNAME:-snowpoint}
+      SNOWTHING_POINT_DB_PASSWORD: ${SNOWTHING_POINT_DB_PASSWORD:-}
       TZ: Asia/Seoul
     # 같은 네트워크의 다른 기기에서 DB에 붙지 못하게 이 PC에서만 연다.
     ports:
@@ -15,12 +19,53 @@ services:
     volumes:
       # 컨테이너 최초 생성 시 database/ddl.sql 자동 실행
       - ./database/ddl.sql:/docker-entrypoint-initdb.d/01-ddl.sql
+      # 새 볼륨이면 포인트 스키마(snowthing_point, snowthing_point_test)와 계정을 만들고 포인트 마이그레이션을 적용한다.
+      # 이미 있는 볼륨에서는 돌지 않는다. 그때는 scripts/local-point-db.sh를 한 번 실행한다.
+      - ./point-service/database/local/init-point-db.sh:/docker-entrypoint-initdb.d/10-init-point-db.sh:ro
+      - ./point-service/database:/docker-entrypoint-initdb.d/point-ddl:ro
       # MySQL 물리 데이터 영속성 보존용 볼륨
       - mysql-data:/var/lib/mysql
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
       - --default-time-zone=+09:00
+
+  # 아래 두 서비스는 msa 프로필에서만 뜬다. 그냥 docker compose up 하면 지금처럼 MySQL만 뜬다.
+  #   docker compose --profile msa up -d
+  # SQS 대신 쓰는 로컬 큐(결정 D-5). 큐 이름과 DLQ 설정은 docker/elasticmq/elasticmq.conf에 있다.
+  elasticmq:
+    # 1.7.1 다중 아키텍처 이미지. 태그가 옮겨져도 같은 이미지를 받도록 digest로 고정한다.
+    image: softwaremill/elasticmq-native:1.7.1@sha256:e4580ab9ad1bd5cd37b4ba04911bc5ccc8cd2d9ab4de56ece65acee71c24e05c
+    container_name: snowthing-elasticmq
+    profiles: ["msa"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9324:9324"
+    volumes:
+      - ./docker/elasticmq/elasticmq.conf:/opt/elasticmq.conf:ro
+
+  point-service:
+    build:
+      context: .
+      dockerfile: point-service/Dockerfile
+    image: snowthing-point-service:local
+    container_name: snowthing-point-service
+    profiles: ["msa"]
+    restart: unless-stopped
+    depends_on:
+      - mysql
+      - elasticmq
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      POINT_SERVICE_PORT: 8081
+      SNOWTHING_POINT_DB_URL: jdbc:mysql://mysql:3306/snowthing_point?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+      SNOWTHING_POINT_DB_USERNAME: ${SNOWTHING_POINT_DB_USERNAME:-snowpoint}
+      SNOWTHING_POINT_DB_PASSWORD: ${SNOWTHING_POINT_DB_PASSWORD:-}
+      # 아직 앱이 읽지 않는다(소비자는 P7). 이름은 설계 6장과 compose.prod.yml에 맞춘다.
+      SNOWTHING_POINT_SQS_ENDPOINT: http://elasticmq:9324
+      SNOWTHING_POINT_QUEUE_URL: http://elasticmq:9324/000000000000/snowthing-point-events
+      TZ: Asia/Seoul
 
 volumes:
   mysql-data:

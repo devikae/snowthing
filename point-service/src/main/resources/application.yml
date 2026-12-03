@@ -2,17 +2,26 @@ spring:
   application:
     name: point-service
 
+  # 포인트 DB(snowthing_point 스키마, 전용 계정). 기본값은 로컬 docker-compose의 MySQL이다.
+  # 운영 값(IAM 인증 주소와 계정)은 P8, P10에서 SNOWTHING_POINT_DB_* 환경변수로 넣는다.
+  datasource:
+    url: ${SNOWTHING_POINT_DB_URL:jdbc:mysql://localhost:3306/snowthing_point?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul}
+    username: ${SNOWTHING_POINT_DB_USERNAME:snowpoint}
+    password: ${SNOWTHING_POINT_DB_PASSWORD:}
+    hikari:
+      # 소비자 스레드 하나(설계 7장)와 조회 API만 쓴다. 운영 메모리가 빠듯해 작게 둔다.
+      maximum-pool-size: 5
+      minimum-idle: 1
+      # 적립의 중복과 하루 상한 판정이 영향 행 수에 기댄다(PointLedger). 주소에 빠뜨려도 늘 켜지게 연결 속성으로 넣는다.
+      # 꺼져 있으면 값이 안 바뀐 중복 INSERT도 1행으로 세어져 같은 이벤트가 두 번 적립된다.
+      data-source-properties:
+        useAffectedRows: true
+
   jpa:
     open-in-view: false
-
-  # 포인트 스키마와 DB 계정은 아직 정하지 않았다(MSA 계획 P2). 그때까지 DB 없이 뜨도록
-  # DataSource와 JPA 자동 설정을 끈다. P4에서 이 exclude 목록을 지우고 datasource 설정을 넣는다.
-  # 프로필로 나누지 않은 이유: 설정이 한 곳에 있어야 P4에서 지울 곳이 분명하고, 테스트도 같은 설정으로 뜬다.
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
-      - org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration
-      - org.springframework.boot.data.jpa.autoconfigure.DataJpaRepositoriesAutoConfiguration
+    # 표는 point-service/database/의 마이그레이션 파일이 만든다. 앱 계정은 DDL 권한이 없다.
+    hibernate:
+      ddl-auto: none
 
   lifecycle:
     timeout-per-shutdown-phase: 20s
@@ -23,6 +32,7 @@ server:
   shutdown: graceful
 
 # 헬스체크만 연다. 다른 actuator 엔드포인트는 내부 정보를 드러내므로 열지 않는다.
+# health는 DB 연결 확인을 포함한다(db 지표). 세부 항목은 내보내지 않는다.
 management:
   endpoints:
     web:
