@@ -62,6 +62,8 @@ services:
       SNOWTHING_POINT_DB_URL: jdbc:mysql://mysql:3306/snowthing_point?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
       SNOWTHING_POINT_DB_USERNAME: ${SNOWTHING_POINT_DB_USERNAME:-snowpoint}
       SNOWTHING_POINT_DB_PASSWORD: ${SNOWTHING_POINT_DB_PASSWORD:-}
+      # 내 포인트 조회 토큰 비밀값(IKA-132). 로컬 백엔드에도 같은 값을 넣는다. 비어 있으면 /internal/**이 모두 401이다.
+      SNOWTHING_POINT_SERVICE_TOKEN_SECRET: ${SNOWTHING_POINT_SERVICE_TOKEN_SECRET:-}
       # 아직 앱이 읽지 않는다(소비자는 P7). 이름은 설계 6장과 compose.prod.yml에 맞춘다.
       SNOWTHING_POINT_SQS_ENDPOINT: http://elasticmq:9324
       SNOWTHING_POINT_QUEUE_URL: http://elasticmq:9324/000000000000/snowthing-point-events

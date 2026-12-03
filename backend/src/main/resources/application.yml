@@ -83,6 +83,11 @@ snowthing:
   # 릴레이(SQS 전송)는 P7에서 따로 켠다. 설계: docs/conception/040_msa_transition/01_point_sqs.md 10장
   point:
     enqueue-enabled: ${SNOWTHING_POINT_ENQUEUE_ENABLED:false}
+    # IKA-132 내 포인트 조회. 주소나 비밀값(32바이트 이상, point-service와 같은 값)이 비어 있으면 조회만 끄고
+    # GET /api/v1/members/me/points가 { balance: null, available: false }를 돌려준다. 설계 01_point_sqs.md 4장
+    lookup:
+      base-url: ${SNOWTHING_POINT_SERVICE_BASE_URL:}
+      token-secret: ${SNOWTHING_POINT_SERVICE_TOKEN_SECRET:}
   chat:
     max-connections: ${SNOWTHING_CHAT_MAX_CONNECTIONS:500}
   bot:
