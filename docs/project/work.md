@@ -1,3 +1,16 @@
+## 포인트 전체 흐름 로컬 확인 (IKA-131 + IKA-132, 2026-12-04)
+
+- 상태: 로컬 확인 완료, msa-integration 대상 PR 생성(#221, #222에 의존). 머지는 사용자 확인 후.
+- 배경: 조회(#221)와 릴레이, 소비자(#222)가 따로 검증됐다. 둘을 함께 올렸을 때 댓글 작성부터 내 포인트 조회까지 한 번에 지나가는지 본다.
+- 완료
+  - `scripts/local-msa-e2e.sh`: seed(실험 회원), run(회원 댓글 19 + 비회원 1, 하루 상한, 조회, point-service 일시정지와 정지, 재기동), cleanup.
+  - `docs/conception/040_msa_transition/03_verification.md` 8장에 결과 기록.
+- 결정
+  - 문서를 #222가 만드는 `03_verification.md`에 이어 쓰려고 브랜치를 `ika-131-point-relay-rebased`(msa-integration + #221 + #222 충돌 해결) 위에 만들었다. msa-integration에서 새로 만들면 같은 파일을 양쪽이 추가해 충돌한다.
+- 발견된 이슈: 소비자 정지 직후 큐에 들어온 메시지가 가시성 제한(30초)만큼 늦게 처리됐다(receiveCount 2). 끊긴 롱 폴링 요청에 ElasticMQ가 메시지를 내준 것으로 보인다. 유실은 없다. 실제 SQS에서 같은지는 P10 뒤 확인.
+- 검증: 세 번 실행 모두 PASS. 작성부터 적립까지 57건 중앙값 580ms, p90 951ms, 최대 1,043ms. point-service 응답 없음 때 조회 약 1.01초, 연결 거부 때 3 ~ 5ms로 `available: false`.
+- 남은 항목: #221, #222 머지 뒤 이 PR 머지(사용자 확인).
+
 ## point-service 운영 배포 구성 (IKA-128, 2026-11-30)
 
 - 상태: 구현과 로컬 검증 완료, msa-integration 대상 PR 생성. 머지는 사용자 확인 후. 운영 반영은 P11.

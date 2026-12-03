@@ -235,3 +235,93 @@ SNOWTHING_POINT_DB_PASSWORD=... docker compose -p snowthing --profile msa up -d 
 - 실험 2-b는 프로세스 단위가 아니라 자동 테스트다(4장).
 - 운영 SQS 권한 오류(AccessDenied)는 연결 실패와 같은 재시도 경로를 탄다(호출 전체 예외는 모두 PENDING). 실제 IAM에서의 응답은 P10 이후 확인한다.
 - 소비자 지표(`point.consumer.messages`, outcome 태그)는 Micrometer에 쌓지만 actuator로 내보내지 않는다. 지금은 배치마다 남기는 로그 한 줄(`totals:`)이 근거다.
+
+## 8. 전체 흐름 로컬 확인 (IKA-131 + IKA-132)
+
+- 측정일: 2026-12-04 04:04 ~ 04:09 (KST)
+- 코드: msa-integration에 #221(IKA-132 조회)과 #222(IKA-131 릴레이, 소비자)를 함께 올린 상태. #222를 #221 위로 다시 올린 `ika-131-point-relay-rebased`와 같은 트리다.
+- 스크립트: `scripts/local-msa-e2e.sh` (`seed`, `run`, `cleanup`). 실행할 때마다 회원 하나로 아래 시나리오를 돈다.
+- 목적: 댓글 작성, 아웃박스 적재, 릴레이, ElasticMQ, 소비자, 하루 상한, 내 포인트 조회까지 실제 HTTP와 실제 프로세스로 한 번에 지나가는지 본다. 6장은 적립까지였고, 여기서는 조회 API와 point-service 장애 때의 조회 응답을 더했다.
+
+### 환경
+
+| 항목 | 값 |
+|---|---|
+| MySQL | 기존 `snowthing-mysql` 컨테이너. 볼륨과 컨테이너는 다시 만들지 않았다 |
+| ElasticMQ, point-service | `docker compose -p snowthing --profile msa up -d --no-deps --build elasticmq point-service`. point-service는 이 트리로 다시 빌드한 이미지, 소비자 켜짐, 포인트 DB `snowthing_point`, 큐 `snowthing-point-events`(가시성 제한 30초, maxReceiveCount 5), 조회 비밀값 설정 |
+| 백엔드 | 이 트리의 bootJar를 호스트에서 실행. local 프로필, 포트 18140(18080은 다른 프로세스가 쓰고 있었다). 메인 DB는 실험 스키마 `snowthing_ika131_exp` |
+| 백엔드 플래그 | `SNOWTHING_POINT_ENQUEUE_ENABLED=true`, `SNOWTHING_POINT_RELAY_ENABLED=true`, 큐 주소와 `SNOWTHING_POINT_SQS_ENDPOINT=http://localhost:9324`, `SNOWTHING_POINT_SERVICE_BASE_URL=http://localhost:8081`, point-service와 같은 `SNOWTHING_POINT_SERVICE_TOKEN_SECRET`(실행 때만 만든 임의값, 어디에도 저장하지 않음) |
+| 회원 | 실행마다 새 회원 한 명(member_id 913200001, 913200002, 913200003). `seed`가 BCrypt 해시를 백엔드와 같은 라이브러리로 만들어 넣는다. 그날 받은 점수가 0인 상태에서 시작 |
+| 대상 글 | 작성자가 없는 자유게시판 시드 글 하나(다른 회원에게 알림이 가지 않게) |
+
+백엔드는 기동 뒤 15초 넘게 기다렸다가 시작했다. 릴레이 첫 폴링이 기동 10초 뒤라 6장의 앞 두 건처럼 기동 직후 지연이 섞이지 않게 했다.
+
+### 시나리오
+
+1. 로그인하고 `GET /api/v1/members/me/points`로 시작 잔액을 본다(`available: true`, 0).
+2. 회원 댓글 19개를 3.2초 간격으로 쓴다(회원 쓰기 제한 3초). 1번째 일반, 2번째는 1번째의 대댓글, 3번째는 회원 익명, 나머지 일반. 상한 안쪽 10개는 쓸 때마다 조회 API를 100ms 간격으로 불러 잔액이 10점 오르는 시점을 잰다.
+3. 로그인하지 않은 세션으로 비회원 익명 댓글 1개를 쓴다. 합계 20개.
+4. 조회 잔액, 아웃박스, 포인트 내역, 하루 합계를 확인한다.
+5. point-service를 `docker pause`(프로세스는 있고 응답 없음)로 만든 채 조회 3번, `docker stop`(연결 거부)으로 만든 채 조회 5번. 멈춘 동안 회원 댓글 1개를 더 쓴다.
+6. `docker start` 뒤 조회가 돌아오는 시간과, 멈춘 동안 쓴 댓글의 처리 여부를 본다.
+
+기대값: 하루 상한 100점(결정 P-2)이라 회원 댓글 19개 중 10개만 10점, 9개는 0점(CAPPED)으로 내역에 남는다. 잔액 100. 익명 댓글도 회원이면 적립(P-4), 비회원 댓글은 적재하지 않음(P-5).
+
+### 결과 (세 번 실행, 모두 PASS)
+
+| 항목 | 1회 | 2회 | 3회 |
+|---|---|---|---|
+| 댓글 201 응답 (회원 19 + 비회원 1 + 정지 중 1) | 21 | 21 | 21 |
+| 조회 잔액 (작성 뒤) | 100, available true | 100, available true | 100, available true |
+| point_outbox (회원) | SENT 19 | SENT 19 | SENT 19 |
+| point_outbox (비회원 댓글) | 0 | 0 | 0 |
+| point_history | 10점 10, 0점 9 | 10점 10, 0점 9 | 10점 10, 0점 9 |
+| point_daily_accrual | 100 | 100 | 100 |
+| 대댓글, 회원 익명 댓글 | 둘 다 10점 | 둘 다 10점 | 둘 다 10점 |
+
+작성부터 적립까지 지연(ms). DB는 6장과 같은 방법으로 point_outbox.occurred_at(댓글 트랜잭션 안)부터 point_history.created_at(적립 트랜잭션 안)까지 eventId로 이어 계산했다. 조회 API는 댓글 요청을 보내기 직전(CSRF 토큰 받기 포함)부터 조회 응답의 잔액이 10점 오른 것을 본 순간까지이고, 100ms 간격으로 확인했으므로 최대 100ms 정도 크게 나온다.
+
+| 구간 | 건수 | 최소 | 중앙값 | p90 | 최대 | 평균 |
+|---|---|---|---|---|---|---|
+| DB: 사건 시각부터 적립까지 | 57 (19 x 3) | 46 | 580 | 951 | 1,043 | 547 |
+| 조회 API: 댓글 요청부터 잔액 반영까지 | 30 (상한 안쪽 10 x 3) | 460 | 1,123 | 1,472 | 1,561 | 1,048 |
+
+- 지연은 0초에서 1초 사이에 고르게 퍼졌다. 릴레이 폴링 간격(1초, fixedDelay) 때문이다. 같은 행의 SENT 기록 시각과 적립 시각의 차이는 최대 18ms, 평균 1.5ms였다. 큐에서 적립까지는 롱 폴링 덕분에 거의 0이고, 지연은 거의 전부 릴레이가 행을 집어 가기까지 기다리는 시간이다. 6장 결과(앞 두 건을 뺀 8건 평균 650ms)와 같은 모양이다.
+- 상한에 걸린 9건도 지연은 같다. 상한 판정은 조건부 UPDATE 한 번이라 처리 시간에 차이가 없다.
+
+point-service 장애 때 조회
+
+| 상태 | 조회 횟수 | 응답 | 걸린 시간 |
+|---|---|---|---|
+| 일시정지(응답 없음) | 3 x 3회 | 200 `{"balance":null,"available":false}` | 1,010 ~ 1,013ms (응답 제한 1초) |
+| 정지(연결 거부) | 5 x 3회 | 200 `{"balance":null,"available":false}` | 3 ~ 5ms |
+| 재기동 뒤 조회 복구 | 3회 | `{"balance":100,"available":true}` | `docker start`부터 3.68 ~ 3.72초 (point-service 기동 약 2.8초 포함) |
+
+- 응답 없음은 설계 4장대로 응답 제한 1초에서 끊고, 연결 거부는 바로 끊는다. 두 경우 모두 화면이 깨지지 않는 200 응답이다.
+- 정지 중에 쓴 댓글은 세 번 모두 201이었고 아웃박스는 바로 SENT(큐는 살아 있으므로)가 됐다. 재기동 뒤 처리됐고(하루 상한이 차 있어 CAPPED, 0점) 잔액은 100으로 그대로였다.
+
+### 새로 본 것: 정지 직후에 들어온 메시지는 가시성 제한만큼 늦는다
+
+정지 중에 쓴 댓글의 적립 지연이 세 번 모두 30.1 ~ 30.9초였다. point-service는 재기동 후 3초 안에 떠 있었는데도 그렇다. 소비자 로그에 `receiveCount=2`로 찍혔다.
+
+```text
+04:05:15.456 point consumer stopped: alive=false, totals: accrued=10 duplicate=0 capped=9 ...
+04:05:17     (정지 중 댓글 작성, 릴레이가 큐로 보냄)
+04:05:23.693 point consumer started: waitTimeSeconds=20, maxMessages=10
+04:05:47.135 point accrual processed: eventId=eb45337c-..., memberId=913200001, outcome=CAPPED, receiveCount=2, lagMs=30104
+```
+
+- 원인: 종료 처리는 받기 중이면 SQS 클라이언트를 닫아 연결을 끊는다(1장). 그런데 ElasticMQ 쪽에서는 끊기기 전에 받은 롱 폴링 요청(최대 20초)이 아직 살아 있다고 보고, 그 사이에 들어온 메시지를 그 요청에 내주었다. 메시지는 받은 것으로 처리되어 가시성 제한(30초) 동안 보이지 않다가 다시 나타났고, 새 소비자가 두 번째로 받아 처리했다.
+- 영향: 유실은 없다. 받은 뒤 지우지 않았으므로 최소 한 번 전달 규칙(설계 9장)대로 다시 온다. 대가는 배포나 재기동 직후 최대 가시성 제한(30초)만큼의 지연이고, receiveCount가 1 늘어 DLQ까지 남은 횟수가 하나 준다. 포인트는 늦게 들어와도 되는 값이라 지금은 받아들인다.
+- 확인하지 못한 것: 실제 SQS가 끊긴 롱 폴링 요청에 메시지를 내주는지는 ElasticMQ와 다를 수 있다. P10 큐를 만든 뒤 같은 절차(소비자 정지, 메시지 한 건, 재기동)로 receiveCount를 본다. 문제가 되면 종료 때 받기 대기 시간을 짧게 하는 방법이 있지만 지금 바꾸지는 않는다.
+
+### 정리
+
+- 실행 뒤 `cleanup`으로 실험 회원 세 명과 그 댓글 63개(정지 중 댓글 포함), 아웃박스, 포인트 내역, 하루 합계, 계정을 지웠다. 대상 글의 댓글 수도 되돌렸다. 큐는 visible 0, notVisible 0.
+- 백엔드 프로세스와 point-service, ElasticMQ 컨테이너는 멈춰 두었다. MySQL은 그대로 두었다.
+
+### 이 장에서 확인하지 않은 것
+
+- 실제 SQS, 운영 IAM, 운영 포인트 DB. 모두 P10 이후다.
+- 프론트 화면(P13). 조회 API 응답까지만 봤다.
+- 자정을 넘기는 경우의 하루 상한 날짜 경계. 세 번 모두 같은 날(KST) 안에서 돌렸다.
