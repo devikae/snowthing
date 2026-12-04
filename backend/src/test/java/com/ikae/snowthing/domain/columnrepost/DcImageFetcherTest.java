@@ -108,6 +108,27 @@ class DcImageFetcherTest {
     }
 
     @Test
+    @DisplayName("550x350 작은 GIF만 디시의 지워진 사진 로고로 본다")
+    void detectsDeletedPlaceholder() throws IOException {
+        byte[] logo = {'G', 'I', 'F', '8', '9', 'a', 0x26, 0x02, 0x5E, 0x01, 0, 0};
+        byte[] otherSize = {'G', 'I', 'F', '8', '9', 'a', 0x27, 0x02, 0x5E, 0x01, 0, 0};
+        byte[] bigLogoSized = new byte[30 * 1024];
+        System.arraycopy(logo, 0, bigLogoSized, 0, logo.length);
+
+        assertThat(DcImageFetcher.isDeletedPlaceholder(saved(logo))).isTrue();
+        assertThat(DcImageFetcher.isDeletedPlaceholder(saved(otherSize))).isFalse();
+        assertThat(DcImageFetcher.isDeletedPlaceholder(saved(bigLogoSized))).isFalse();
+        assertThat(
+                        DcImageFetcher.isDeletedPlaceholder(
+                                saved(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF})))
+                .isFalse();
+    }
+
+    private static DcImageFetcher.Downloaded saved(byte[] bytes) throws IOException {
+        return DcImageFetcher.save(new ByteArrayInputStream(bytes), 1024 * 1024);
+    }
+
+    @Test
     @DisplayName("파일 앞부분으로 jpg, png, webp, gif, mp4를 알아본다")
     void detectsFormatBySignature() {
         assertThat(DcImageFetcher.detect(bytes(0xFF, 0xD8, 0xFF, 0xE0)))
