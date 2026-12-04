@@ -40,6 +40,10 @@ class ColumnRepostImagesTest {
     private static final byte[] JPG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1};
     private static final byte[] GIF = "GIF89a....".getBytes();
     private static final byte[] MP4 = {0, 0, 0, 0x20, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm'};
+    // 디시 로고 GIF의 머리: GIF89a, 가로 550(0x0226), 세로 350(0x015E)
+    private static final byte[] PLACEHOLDER = {
+        'G', 'I', 'F', '8', '9', 'a', 0x26, 0x02, 0x5E, 0x01, 0, 0
+    };
 
     private DcImageFetcher fetcher;
     private ImageService imageService;
@@ -139,12 +143,24 @@ class ColumnRepostImagesTest {
     }
 
     @Test
-    @DisplayName("지워진 동영상처럼 페이지에 영상이 없으면 영상 원문 링크로 바꾼다")
-    void missingMovieBecomesVideoLink() throws IOException {
+    @DisplayName("원문에서 지워진 동영상은 링크 없이 자리를 뺀다")
+    void deletedMovieIsDropped() throws IOException {
         given(fetcher.movieFileUrl(MOVIE_PAGE, SOURCE)).willReturn(Optional.empty());
 
-        assertThat(images.replace("![](" + MOVIE_PAGE + ")", SOURCE, OWNER))
-                .isEqualTo("[▶ 영상은 원문에서 보기](" + SOURCE + ")");
+        assertThat(
+                        images.replace(
+                                "한 중급자의 영상을 보자\n\n![](" + MOVIE_PAGE + ")\n\n다음 문단", SOURCE, OWNER))
+                .isEqualTo("한 중급자의 영상을 보자\n\n다음 문단");
+    }
+
+    @Test
+    @DisplayName("디시가 지워진 사진 자리에 주는 로고 GIF는 올리지 않고 자리를 뺀다")
+    void deletedPhotoPlaceholderIsDropped() throws IOException {
+        given(fetcher.download(eq(DC), eq(SOURCE), anyLong())).willReturn(file(PLACEHOLDER));
+
+        assertThat(images.replace("![](" + DC + ")\n\nKSIA\n\n![](" + DC + ")\n\n끝", SOURCE, OWNER))
+                .isEqualTo("KSIA\n\n끝");
+        verify(storage, never()).upload(any(), any(), any());
     }
 
     @Test

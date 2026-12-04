@@ -36,6 +36,10 @@ public class ColumnRepostImages {
 
     static final String ORIGINAL_LINK_TEXT = "사진은 원문에서 보기";
     static final String ORIGINAL_VIDEO_LINK_TEXT = "▶ 영상은 원문에서 보기";
+
+    /** 원문에서도 지워진 미디어. 본문에서 그 자리를 뺀다. 업로드 주소와 겹치지 않는 값이다. */
+    private static final String DELETED = "deleted:";
+
     private static final Pattern MARKDOWN_IMAGE =
             Pattern.compile("!\\[([^\\]]*)\\]\\(([^)\\s]+)\\)");
 
@@ -53,6 +57,7 @@ public class ColumnRepostImages {
         Map<String, String> replaced = new LinkedHashMap<>();
         Matcher matcher = MARKDOWN_IMAGE.matcher(content);
         StringBuilder result = new StringBuilder();
+        boolean dropped = false;
         while (matcher.find()) {
             String url = matcher.group(2);
             boolean movie = DcImageFetcher.isMoviePage(url);
@@ -66,24 +71,32 @@ public class ColumnRepostImages {
                     replaced.put(url, uploaded);
                 }
                 String linkText = movie ? ORIGINAL_VIDEO_LINK_TEXT : ORIGINAL_LINK_TEXT;
-                replacement =
-                        uploaded.isEmpty()
-                                ? "[" + linkText + "](" + sourceUrl + ")"
-                                : "![" + matcher.group(1) + "](" + uploaded + ")";
+                if (DELETED.equals(uploaded)) {
+                    // 원문에서도 지워진 미디어. 원문 링크를 남겨도 거기에 없으므로 자리를 뺀다.
+                    replacement = "";
+                    dropped = true;
+                } else {
+                    replacement =
+                            uploaded.isEmpty()
+                                    ? "[" + linkText + "](" + sourceUrl + ")"
+                                    : "![" + matcher.group(1) + "](" + uploaded + ")";
+                }
             }
             matcher.appendReplacement(result, Matcher.quoteReplacement(replacement));
         }
         matcher.appendTail(result);
-        return result.toString();
+        String text = result.toString();
+        return dropped ? text.replaceAll("\n{3,}", "\n\n").replaceFirst("^\n+", "") : text;
     }
 
     /**
-     * @return 눈팅 주소. 옮기지 못하는 파일(알 수 없는 형식, 상한 초과, 사진 검사 실패)이면 빈 문자열
+     * @return 눈팅 주소. 원문에서 지워진 사진(디시 로고)이면 DELETED, 옮기지 못하는 파일(알 수 없는 형식, 상한 초과, 사진 검사 실패)이면 빈 문자열
      */
     private String upload(String url, String sourceUrl, String owner) throws IOException {
         try (DcImageFetcher.Downloaded media =
                 fetcher.download(url, sourceUrl, DcImageFetcher.MAX_MEDIA_BYTES)) {
             if (media.tooLarge()) return "";
+            if (DcImageFetcher.isDeletedPlaceholder(media)) return DELETED;
             DcImageFetcher.Kind kind = media.kind();
             if (kind == DcImageFetcher.Kind.GIF) {
                 return storage.upload(media.file(), ColumnMediaStorage.Use.GIF, kind);
@@ -103,11 +116,11 @@ public class ColumnRepostImages {
     }
 
     /**
-     * @return 눈팅 영상 주소. 페이지에 영상이 없거나 mp4가 아니거나 상한을 넘으면 빈 문자열
+     * @return 눈팅 영상 주소. 페이지에 영상이 없으면(원문에서 지워짐) DELETED, mp4가 아니거나 상한을 넘으면 빈 문자열
      */
     private String uploadMovie(String pageUrl, String sourceUrl) throws IOException {
         Optional<String> fileUrl = fetcher.movieFileUrl(pageUrl, sourceUrl);
-        if (fileUrl.isEmpty()) return "";
+        if (fileUrl.isEmpty()) return DELETED;
         try (DcImageFetcher.Downloaded movie =
                 fetcher.download(fileUrl.get(), pageUrl, DcImageFetcher.MAX_MEDIA_BYTES)) {
             if (movie.tooLarge() || movie.kind() != DcImageFetcher.Kind.MP4) return "";
