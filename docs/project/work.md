@@ -1,3 +1,19 @@
+## 백엔드 Pinpoint 에이전트 제거와 4GB 서버 메모리 설정 (2026-12-04)
+
+- 상태: PR 준비 완료(main 대상). 머지하지 않는다. 인스턴스를 4GB로 바꾸는 날, Pinpoint 증거를 모은 뒤 사용자가 머지한다.
+- 배경: 성능 측정에 쓰던 Pinpoint 에이전트를 운영 백엔드에서 뺀다. 같은 날 서버를 4GB로 올리면서 point-service(MSA 전환)가 같은 호스트에 들어올 자리를 만든다.
+- 완료
+  - `compose.prod.yml` backend: `JAVA_TOOL_OPTIONS`에서 `-javaagent`와 `-Dpinpoint.*` 세 개 삭제, Pinpoint 볼륨 두 줄 삭제, `MaxRAMPercentage` 50 → 60, `mem_limit: 2g` 추가.
+  - `scripts/compose-prod-env.test.cjs`: 백엔드 메모리 제한, 힙 비율, OOM 종료 옵션이 있고 설정에 pinpoint가 없는지 보는 테스트 1건 추가.
+  - `docs/conception/036_secrets_parameter_store/01_secrets-inventory.md`: `PINPOINT_AGENT_ID`, `PINPOINT_APPLICATION_NAME` 정리, 에이전트 디렉터리 행 갱신.
+- 결정
+  - 백엔드에 `mem_limit`을 건다. 제한이 없으면 `MaxRAMPercentage`가 호스트 RAM 기준이라 4GB에서 50%면 힙이 2GB까지 커지고, 힙 밖 메모리까지 합치면 point-service, mcp-bot, frontend와 OS 몫을 침범할 수 있다. 제한을 걸면 넘쳤을 때 백엔드만 종료되고 다시 뜬다.
+  - 2GB와 60%: 힙 상한 약 1.2GB(로컬에서 같은 JRE 이미지, `--memory 2g`로 MaxHeapSize 1,289,748,480 바이트 확인). 지금(2GB 서버, 약 1GB)보다 조금 크고, 힙 밖에 약 0.8GB를 남긴다. 제한 합계는 백엔드 2GB + point-service 384MB + mcp-bot 256MB = 약 2.6GB.
+  - 다른 선택지: 제한 없이 40%(힙 약 1.6GB)는 힙은 크지만 힙 밖 메모리에 상한이 없다. 1.5GB와 65%(힙 약 1GB)는 지금과 같은 힙이지만 4GB로 올린 이점이 없다. `memswap_limit`은 걸지 않았다(지금처럼 스왑을 완충으로 남김).
+- 영향: main 머지 시 `deploy-backend.yml`, `deploy-frontend.yml`이 모두 돌아 백엔드와 프론트가 다시 배포된다. 2GB 서버에 먼저 올리면 힙 1.2GB가 호스트 기준으로 빠듯하다. 서버의 `/opt/pinpoint-agent-3.1.0`, `/var/log/pinpoint-agent`는 그대로 남으므로 증거를 모은 뒤 따로 지운다.
+- 검증: `node --test scripts/compose-prod-env.test.cjs` 5건 통과(바꾸기 전 compose로 돌리면 새 테스트만 실패). 가짜 필수값으로 `docker compose -f compose.prod.yml config` 통과, 해석 결과에서 backend만 바뀌고(frontend, mcp-bot 같음) 바뀐 키는 `JAVA_TOOL_OPTIONS`, `mem_limit`, 볼륨 두 개.
+- 남은 항목: 인스턴스 크기 변경, Pinpoint 증거 수집, 사용자 머지 뒤 운영 확인(`docker stats`, 힙 상한, 헬스). msa-integration에 main을 머지할 때 이 테스트 파일이 충돌할 수 있다(통합 브랜치도 끝에 테스트를 더했다).
+
 ## 휘구리 칼럼 디시 로고 빼기와 미반영 갱신 (IKA-112 후속, 2026-12-04)
 
 - 상태: 코드 수정과 테스트 완료. PR, 배포, 운영 대기열 갱신, 문제 글 8개 갱신 진행 중.

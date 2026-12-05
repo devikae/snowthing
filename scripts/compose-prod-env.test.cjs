@@ -82,3 +82,20 @@ test('로컬 개발 DB 포트는 이 PC(127.0.0.1)에서만 연다', () => {
   const ports = [...read('docker-compose.yml').matchAll(/^\s+- "([^"]*:3306)"$/gm)].map((match) => match[1]);
   assert.deepEqual(ports, ['127.0.0.1:3306:3306']);
 });
+
+test('백엔드는 메모리 제한과 힙 비율 상한을 함께 두고 Pinpoint 에이전트를 싣지 않는다', () => {
+  const compose = read('compose.prod.yml');
+  const backend = compose.slice(compose.indexOf('\n  backend:'), compose.indexOf('\n  frontend:'));
+  // 힙 비율의 기준이 컨테이너 제한이 되도록 둘을 함께 둔다. 제한이 없으면 힙이 호스트 RAM 기준으로 잡힌다.
+  assert.match(backend, /^\s+mem_limit: \d+[mg]$/m);
+  const options = backend.match(/^\s+- JAVA_TOOL_OPTIONS=(.*)$/m);
+  assert.ok(options, 'backend JAVA_TOOL_OPTIONS가 없다');
+  assert.match(options[1], /-XX:\+ExitOnOutOfMemoryError/);
+  assert.match(options[1], /-XX:MaxRAMPercentage=\d+(\.\d+)?/);
+  // 주석은 빼고 실제 설정(옵션, 볼륨)만 본다.
+  const settings = backend
+    .split(/\r?\n/)
+    .filter((line) => !/^\s*#/.test(line))
+    .join('\n');
+  assert.doesNotMatch(settings, /pinpoint/i);
+});
