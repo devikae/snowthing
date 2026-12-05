@@ -12,7 +12,7 @@ on:
         description: 대상 서비스
         required: true
         type: choice
-        options: [backend, frontend]
+        options: [backend, frontend, point-service]
       source_tag:
         description: release/stable-<전체 SHA>[-<12자리 설정지문>]
         required: true
@@ -66,6 +66,8 @@ jobs:
           set -euo pipefail
           if [[ "$SERVICE" == "backend" ]]; then
             REPOSITORY="${{ vars.ECR_BACKEND_REPOSITORY }}"
+          elif [[ "$SERVICE" == "point-service" ]]; then
+            REPOSITORY="${{ vars.ECR_POINT_SERVICE_REPOSITORY || 'snowthing-point-service' }}"
           else
             REPOSITORY="${{ vars.ECR_FRONTEND_REPOSITORY }}"
           fi

@@ -36,6 +36,8 @@ prod_secrets_config_value() {
 }
 
 # compose 파일이 실제로 보간하는 변수 이름만 받는다. 이미지 주소는 배포 스크립트만 정한다.
+# 서비스 구분은 없다. point-service 값(SNOWTHING_POINT_*, IKA-128)도 compose에 이름이 있어 같은 경로에서 읽히고,
+# 각 컨테이너에는 compose의 그 서비스 environment 목록에 적힌 이름만 들어간다.
 prod_secrets_allowed_name() {
   local name="$1"
   [[ "$name" != *_IMAGE_URI ]] || return 1

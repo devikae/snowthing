@@ -516,7 +516,7 @@ snowthing/
 ├── scripts/                     # 운영 마이그레이션, 배포, 데이터 생성, 점검 스크립트
 │   └── slope-data/              # 슬로프 제원과 코스 맵 생성기 (README 참고)
 ├── compose.prod.yml             # 운영 Docker Compose (backend, frontend, mcp-bot)
-└── docker-compose.yml           # 로컬 MySQL
+└── docker-compose.yml           # 로컬 MySQL, msa 프로필(ElasticMQ, point-service)
 ```
 
 ---
@@ -526,6 +526,15 @@ snowthing/
 ### 로컬 DB
 ```bash
 docker compose up -d             # 로컬 MySQL 8.0
+```
+
+### 포인트 서비스 (MSA 전환, 로컬)
+`.env`에 `SNOWTHING_POINT_DB_PASSWORD`를 넣습니다. 새 볼륨이면 MySQL 첫 기동 때 포인트 스키마와 계정이 만들어지고, 이미 있는 볼륨이면 아래 스크립트를 한 번 실행합니다(여러 번 실행해도 안전).
+```bash
+SNOWTHING_POINT_DB_PASSWORD=로컬비밀번호 scripts/local-point-db.sh   # snowthing_point(+_test), 계정, 마이그레이션
+docker compose --profile msa up -d --build   # MySQL + ElasticMQ(127.0.0.1:9324) + point-service(127.0.0.1:8081)
+docker compose --profile msa stop elasticmq point-service
+cd point-service && ./gradlew spotlessCheck test   # SNOWTHING_POINT_TEST_DB_URL, _USERNAME, _PASSWORD 필요
 ```
 
 ### Backend (Spring Boot)

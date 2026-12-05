@@ -55,6 +55,14 @@ services:
       # IKA-88 쪽지 도착 메일. 기본 꺼짐. 적재를 먼저 켜고, 발송은 테스트 수신자로 확인한 뒤 켠다.
       - SNOWTHING_DM_MAIL_ENQUEUE_ENABLED=${SNOWTHING_DM_MAIL_ENQUEUE_ENABLED:-false}
       - SNOWTHING_DM_MAIL_SEND_ENABLED=${SNOWTHING_DM_MAIL_SEND_ENABLED:-false}
+      # IKA-130 댓글 포인트 적립 요청 적재. 기본 꺼짐. 릴레이를 켜기 전에 행이 쌓이는지 먼저 본다.
+      - SNOWTHING_POINT_ENQUEUE_ENABLED=${SNOWTHING_POINT_ENQUEUE_ENABLED:-false}
+      # IKA-132 내 포인트 조회. 비밀값은 point-service와 같은 값이다. 비어 있으면 조회만 꺼지고(available: false) 기동은 막지 않는다.
+      - SNOWTHING_POINT_SERVICE_BASE_URL=${SNOWTHING_POINT_SERVICE_BASE_URL:-http://point-service:8081}
+      - SNOWTHING_POINT_SERVICE_TOKEN_SECRET=${SNOWTHING_POINT_SERVICE_TOKEN_SECRET:-}
+      # IKA-131 point_outbox를 SQS로 보내는 릴레이. 기본 꺼짐. 큐 주소가 비어 있으면 켜도 보내지 않는다.
+      - SNOWTHING_POINT_RELAY_ENABLED=${SNOWTHING_POINT_RELAY_ENABLED:-false}
+      - SNOWTHING_POINT_QUEUE_URL=${SNOWTHING_POINT_QUEUE_URL:-}
       - SNOWTHING_CHAT_AUDIT_LOG_PATH=/var/log/snowthing-chat/chat_audit.log
       - SNOWTHING_IMAGE_BUDGET_LOG_PATH=/var/log/snowthing-chat/image_budget.jsonl
       - SNOWTHING_CHAT_MAX_CONNECTIONS=${SNOWTHING_CHAT_MAX_CONNECTIONS:-500}
@@ -154,3 +162,54 @@ services:
       - no-new-privileges:true
     mem_limit: 256m
     cpus: 0.50
+
+  # 포인트 서비스(MSA 전환 P8, IKA-128). 배포는 .github/workflows/deploy-point-service.yml이 한다.
+  # 백엔드는 컴포즈 네트워크의 http://point-service:8081로 부르고, 호스트 포트는 배포 스크립트 헬스체크용으로 127.0.0.1에만 연다.
+  point-service:
+    image: ${POINT_SERVICE_IMAGE_URI:-snowthing-point-service:not-recorded-pass-etc-snowthing-images-env}
+    container_name: snowthing-point-service
+    restart: unless-stopped
+    # 처리 중인 요청을 최대 20초 기다린다(point-service application.yml timeout-per-shutdown-phase). 백엔드와 같은 30초.
+    stop_grace_period: 30s
+    logging: *default-logging
+    ports:
+      - "127.0.0.1:8081:8081"
+    # 아래 값은 아직 앱이 읽지 않는다(DB와 큐는 P4, P7). 이름만 먼저 두고 기본값을 비워 둬서
+    # 값이 없어도 지금의 DB 없는 뼈대가 그대로 뜨고, 다른 서비스 배포의 compose 검사도 실패하지 않는다(:? 금지).
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      - POINT_SERVICE_PORT=8081
+      # 포인트 DB(같은 RDS의 snowthing_point 스키마, 전용 계정). 값은 P10에서 Parameter Store에 넣는다.
+      - SNOWTHING_POINT_DB_URL=${SNOWTHING_POINT_DB_URL:-}
+      - SNOWTHING_POINT_DB_USERNAME=${SNOWTHING_POINT_DB_USERNAME:-}
+      - SNOWTHING_POINT_DB_PASSWORD=${SNOWTHING_POINT_DB_PASSWORD:-}
+      # 백엔드가 포인트 조회에 붙이는 단기 서명 토큰의 비밀값. 백엔드에도 같은 값을 넣는다(P5).
+      - SNOWTHING_POINT_SERVICE_TOKEN_SECRET=${SNOWTHING_POINT_SERVICE_TOKEN_SECRET:-}
+      # 적립 큐. 소비자는 기본 꺼짐이고, 큐 주소가 비어 있으면 켜도 읽지 않는다(P7).
+      - SNOWTHING_POINT_QUEUE_URL=${SNOWTHING_POINT_QUEUE_URL:-}
+      - SNOWTHING_POINT_CONSUMER_ENABLED=${SNOWTHING_POINT_CONSUMER_ENABLED:-false}
+      # 비어 있으면 실제 SQS. 로컬 ElasticMQ 주소를 넣을 때만 쓴다.
+      - SNOWTHING_POINT_SQS_ENDPOINT=${SNOWTHING_POINT_SQS_ENDPOINT:-}
+      # AWS SDK가 그대로 읽는 리전. 배포 셸의 AWS_REGION과 섞이지 않게 compose 쪽 이름을 따로 둔다.
+      - AWS_REGION=${SNOWTHING_POINT_AWS_REGION:-ap-northeast-2}
+      # 힙 상한은 컨테이너 제한(384MB)의 50%, 약 192MB다. 나머지는 메타스페이스, 코드 캐시, 스레드 스택 몫이다.
+      # 힙이 차면 멈춘 채 남지 않고 종료되어 restart 정책으로 다시 뜬다.
+      - JAVA_TOOL_OPTIONS=-XX:+ExitOnOutOfMemoryError -XX:MaxRAMPercentage=50.0
+      - TZ=Asia/Seoul
+    # 실행 이미지(eclipse-temurin jammy)에 curl이 있다. 배포 스크립트도 같은 주소를 본다.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8081/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    # 쓰기는 /tmp(Tomcat 작업 폴더, JVM 성능 파일)만 허용한다.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 384m
+    cpus: 1.00
