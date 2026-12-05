@@ -49,6 +49,8 @@ dependencies {
     implementation 'software.amazon.awssdk:s3'
     implementation 'software.amazon.awssdk:cloudfront'
     implementation 'software.amazon.awssdk:sesv2'
+    // 포인트 적립 이벤트 릴레이(IKA-131). point_outbox 행을 SQS로 보낸다.
+    implementation 'software.amazon.awssdk:sqs'
 
     // Image thumbnail generation (WebP decoding + resize/JPEG encoding)
     implementation 'net.coobird:thumbnailator:0.4.21'

@@ -56,8 +56,14 @@ jobs:
         ports:
           - 3306:3306
         options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
+      # 포인트 릴레이 통합 테스트용 SQS 호환 서버(IKA-131, 결정 D-5). 로컬 docker-compose.yml msa 프로필과 같은 이미지다.
+      elasticmq:
+        image: softwaremill/elasticmq-native:1.7.1@sha256:e4580ab9ad1bd5cd37b4ba04911bc5ccc8cd2d9ab4de56ece65acee71c24e05c
+        ports:
+          - 9324:9324
 
     env:
+      SNOWTHING_TEST_SQS_ENDPOINT: http://localhost:9324
       SNOWTHING_DB_USERNAME: snowuser
       SNOWTHING_DB_PASSWORD: snowthing_pass_2026!
       SNOWTHING_TEST_DB_URL: jdbc:mysql://localhost:3306/snowthing_test?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul&useAffectedRows=true
@@ -130,6 +136,16 @@ jobs:
       # 위 단계가 001부터 최신까지 적용한 스키마에서 ddl-auto=validate로 기동해 엔티티와 대조한다. 일반 test는 create-drop이라 먼저 돌린다.
       - name: Validate JPA entities against migrated schema
         run: ./gradlew schemaValidate -x spotlessCheck
+
+      # 이미지에 헬스체크 도구가 없어 큐 API가 답할 때까지 여기서 기다린다.
+      - name: Wait for ElasticMQ
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl -fsS -o /dev/null "http://localhost:9324/?Action=ListQueues"; then exit 0; fi
+            sleep 1
+          done
+          echo "ElasticMQ did not start" >&2
+          exit 1
 
       - name: Build and Test with Gradle
         run: ./gradlew test build -x spotlessCheck
