@@ -96,15 +96,19 @@ services:
       - WEB_PUSH_VAPID_PRIVATE_KEY=${WEB_PUSH_VAPID_PRIVATE_KEY:-}
       - WEB_PUSH_VAPID_SUBJECT=${WEB_PUSH_VAPID_SUBJECT:-}
       # OOM 뒤 멈춘 채 남지 않고 종료되어 restart 정책으로 다시 뜨게 한다.
-      # 힙 상한은 호스트 RAM(2GB)의 50%, 약 1GB다. 지정하지 않으면 JVM 기본값 25%(약 512MB)라 사진 디코딩 2건(약 300MB)과 라이브톡이 겹칠 때 빠듯하다.
-      # 나머지 절반은 JVM 힙 밖 메모리(메타스페이스, 스레드 스택, Pinpoint), frontend, mcp-bot(256MB 제한), nginx, OS 몫이다.
-      - JAVA_TOOL_OPTIONS=-XX:+ExitOnOutOfMemoryError -XX:MaxRAMPercentage=50.0 -javaagent:/opt/pinpoint-agent/pinpoint-bootstrap.jar -Dpinpoint.agentId=${PINPOINT_AGENT_ID:-snowthing-prod-01} -Dpinpoint.applicationName=${PINPOINT_APPLICATION_NAME:-snowthing-backend-prod} -Dpinpoint.config=/opt/pinpoint-agent/snowthing-pinpoint.config
+      # 힙 비율의 기준은 아래 mem_limit(2GB)다. 60%면 힙 상한 약 1.2GB로, 2GB 서버 시절(호스트 50%, 약 1GB)보다 조금 넉넉하다.
+      # 사진 디코딩 2건(약 300MB)과 라이브톡이 겹쳐도 여유가 있다. 나머지 약 0.8GB는 JVM 힙 밖 메모리(메타스페이스, 코드 캐시,
+      # 스레드 스택, GC 자료구조, 직접 버퍼) 몫이다. Pinpoint 에이전트는 싣지 않는다(2026-12 제거).
+      - JAVA_TOOL_OPTIONS=-XX:+ExitOnOutOfMemoryError -XX:MaxRAMPercentage=60.0
       - TZ=Asia/Seoul
     volumes:
       - /var/log/snowthing-chat:/var/log/snowthing-chat
-      - /opt/pinpoint-agent-3.1.0:/opt/pinpoint-agent:ro
-      - /var/log/pinpoint-agent:/opt/pinpoint-agent/logs
       - /opt/snowthing-ai:/etc/snowthing-ai:ro
+    # 4GB 서버 기준 몫. 백엔드 2GB + point-service 384MB(MSA 전환 뒤) + mcp-bot 256MB = 약 2.6GB를 제한으로 묶고,
+    # 나머지 약 1.4GB를 frontend(제한 없음, 보통 수백 MB), 호스트 nginx, OS와 에이전트, 페이지 캐시에 남긴다.
+    # 제한이 없으면 백엔드 힙 밖 메모리가 늘 때 다른 프로세스가 커널 OOM에 걸릴 수 있다. 제한이 있으면 백엔드만 종료되고 restart 정책으로 다시 뜬다.
+    # 2GB 서버에서는 이 값으로 띄우지 않는다(인스턴스 크기를 바꾼 뒤에 머지한다).
+    mem_limit: 2g
 
   frontend:
     image: ${FRONTEND_IMAGE_URI:-snowthing-frontend:not-recorded-pass-etc-snowthing-images-env}
