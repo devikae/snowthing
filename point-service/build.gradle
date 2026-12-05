@@ -25,6 +25,9 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     // 백엔드와 같은 드라이버 버전에 맞춘다(backend/build.gradle, IKA-120).
     runtimeOnly 'com.mysql:mysql-connector-j:9.7.0'
+    // 적립 큐 소비자(IKA-131). 백엔드와 같은 BOM 버전을 쓴다.
+    implementation platform('software.amazon.awssdk:bom:2.46.7')
+    implementation 'software.amazon.awssdk:sqs'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'

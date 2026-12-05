@@ -83,6 +83,17 @@ snowthing:
   # 릴레이(SQS 전송)는 P7에서 따로 켠다. 설계: docs/conception/040_msa_transition/01_point_sqs.md 10장
   point:
     enqueue-enabled: ${SNOWTHING_POINT_ENQUEUE_ENABLED:false}
+    # IKA-132 내 포인트 조회. 주소나 비밀값(32바이트 이상, point-service와 같은 값)이 비어 있으면 조회만 끄고
+    # GET /api/v1/members/me/points가 { balance: null, available: false }를 돌려준다. 설계 01_point_sqs.md 4장
+    lookup:
+      base-url: ${SNOWTHING_POINT_SERVICE_BASE_URL:}
+      token-secret: ${SNOWTHING_POINT_SERVICE_TOKEN_SECRET:}
+    # IKA-131 point_outbox를 SQS로 보내는 릴레이. 꺼져 있으면 워커가 DB를 건드리지 않고 행은 PENDING으로 쌓인다.
+    # 큐 주소가 비어 있으면 켜져 있어도 보내지 않는다. endpoint는 로컬 ElasticMQ용이고 운영은 비워 실제 SQS를 쓴다.
+    relay:
+      enabled: ${SNOWTHING_POINT_RELAY_ENABLED:false}
+      queue-url: ${SNOWTHING_POINT_QUEUE_URL:}
+      sqs-endpoint: ${SNOWTHING_POINT_SQS_ENDPOINT:}
   chat:
     max-connections: ${SNOWTHING_CHAT_MAX_CONNECTIONS:500}
   bot:
