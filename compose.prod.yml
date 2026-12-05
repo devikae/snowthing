@@ -57,6 +57,9 @@ services:
       - SNOWTHING_DM_MAIL_SEND_ENABLED=${SNOWTHING_DM_MAIL_SEND_ENABLED:-false}
       # IKA-130 댓글 포인트 적립 요청 적재. 기본 꺼짐. 릴레이를 켜기 전에 행이 쌓이는지 먼저 본다.
       - SNOWTHING_POINT_ENQUEUE_ENABLED=${SNOWTHING_POINT_ENQUEUE_ENABLED:-false}
+      # IKA-132 내 포인트 조회. 비밀값은 point-service와 같은 값이다. 비어 있으면 조회만 꺼지고(available: false) 기동은 막지 않는다.
+      - SNOWTHING_POINT_SERVICE_BASE_URL=${SNOWTHING_POINT_SERVICE_BASE_URL:-http://point-service:8081}
+      - SNOWTHING_POINT_SERVICE_TOKEN_SECRET=${SNOWTHING_POINT_SERVICE_TOKEN_SECRET:-}
       # IKA-131 point_outbox를 SQS로 보내는 릴레이. 기본 꺼짐. 큐 주소가 비어 있으면 켜도 보내지 않는다.
       - SNOWTHING_POINT_RELAY_ENABLED=${SNOWTHING_POINT_RELAY_ENABLED:-false}
       - SNOWTHING_POINT_QUEUE_URL=${SNOWTHING_POINT_QUEUE_URL:-}
