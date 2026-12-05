@@ -53,6 +53,7 @@ flowchart LR
 - 올리기: jpg, png, webp(5MB 이하)는 지금처럼 회원 업로드 경로. GIF와 mp4는 고치지 않고 S3 `public/posts/clips/{gif|clip|movie}-{UUID}.{확장자}`에 올린다(`ColumnMediaStorage`). 수명 규칙은 정리 태그가 붙은 객체만 지우고, 사진 정리 작업은 `originals`의 UUID 사진만 다루므로 이 파일은 글을 지워도 남는다.
 - 화면: 정화가 끝난 뒤 브라우저에서 `images.snowthing.org/public/posts/clips/clip-UUID.mp4`는 소리 없이 자동 반복하는 영상, `movie-UUID.mp4`는 재생 버튼 영상으로 바꾼다(`clipEmbed.ts`). GIF는 사진처럼 보인다. 다른 주소는 바꾸지 않는다.
 - 이미 올라간 글: 관리자 API `POST /api/v1/admin/column-repost/{순번}/refresh`가 대기열의 지금 본문으로 미디어를 옮기고 같은 글을 고친다(글 주소, 댓글, 작성 시각 유지). 남은 대기 글은 수집 스크립트가 만든 `queue-update.sql`로 본문만 바꾼다.
+- 원문에서 지워진 미디어(2026-12-04 추가): 디시는 지워진 사진 주소에도 200과 함께 550x350 로고 GIF(8,094바이트)를 준다. 이 로고가 12/3, 12/4 글 3개에 33장 들어갔다. 550x350이고 20KB 이하인 GIF는 지워진 사진으로 보고 본문에서 자리를 뺀다. 동영상 페이지에 영상이 없으면(지워짐) 원문 링크 대신 자리를 뺀다. 원문에도 없는 것을 링크로 남기지 않는다.
 - 비용: 전부 옮기면 S3에 약 250MB. 큰 GIF는 볼 때마다 3~16MB 전송이라 조회가 늘면 CloudFront 전송비가 는다(사용자 확인함).
 - 고르지 않은 안: GIF를 서버에서 mp4로 바꾸기(ffmpeg를 이미지에 넣어야 함), 원문 링크 유지(사용자가 원하지 않음).
 
