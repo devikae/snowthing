@@ -61,9 +61,19 @@ jobs:
         image: softwaremill/elasticmq-native:1.7.1@sha256:e4580ab9ad1bd5cd37b4ba04911bc5ccc8cd2d9ab4de56ece65acee71c24e05c
         ports:
           - 9324:9324
+      # 속도 제한 Redis 저장소 테스트(IKA-133). 운영 compose.prod.yml redis와 같은 이미지다.
+      # 서비스 컨테이너는 명령 인자를 받지 못해 비밀번호는 아래 단계에서 CONFIG SET으로 건다.
+      redis:
+        image: redis:8.8.5-alpine@sha256:32fb980644407920ae4a8879ae4a92146b118f8efe9f512647f6700bfca01ca4
+        ports:
+          - 6379:6379
+        options: --health-cmd="redis-cli ping" --health-interval=5s --health-timeout=3s --health-retries=10
 
     env:
       SNOWTHING_TEST_SQS_ENDPOINT: http://localhost:9324
+      SNOWTHING_TEST_REDIS_HOST: localhost
+      SNOWTHING_TEST_REDIS_PORT: '6379'
+      SNOWTHING_TEST_REDIS_PASSWORD: snowthing_redis_ci
       SNOWTHING_DB_USERNAME: snowuser
       SNOWTHING_DB_PASSWORD: snowthing_pass_2026!
       SNOWTHING_TEST_DB_URL: jdbc:mysql://localhost:3306/snowthing_test?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul&useAffectedRows=true
@@ -146,6 +156,13 @@ jobs:
           done
           echo "ElasticMQ did not start" >&2
           exit 1
+
+      # 운영처럼 비밀번호가 걸린 Redis로 테스트한다. 비밀번호 없이 붙는 설정 실수를 테스트가 잡게 한다.
+      - name: Require Redis password
+        working-directory: ${{ github.workspace }}
+        run: |
+          docker exec ${{ job.services.redis.id }} redis-cli CONFIG SET requirepass "$SNOWTHING_TEST_REDIS_PASSWORD"
+          docker exec -e REDISCLI_AUTH="$SNOWTHING_TEST_REDIS_PASSWORD" ${{ job.services.redis.id }} redis-cli ping | grep -q PONG
 
       - name: Build and Test with Gradle
         run: ./gradlew test build -x spotlessCheck

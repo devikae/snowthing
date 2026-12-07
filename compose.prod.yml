@@ -63,6 +63,12 @@ services:
       # IKA-131 point_outbox를 SQS로 보내는 릴레이. 기본 꺼짐. 큐 주소가 비어 있으면 켜도 보내지 않는다.
       - SNOWTHING_POINT_RELAY_ENABLED=${SNOWTHING_POINT_RELAY_ENABLED:-false}
       - SNOWTHING_POINT_QUEUE_URL=${SNOWTHING_POINT_QUEUE_URL:-}
+      # IKA-133 속도 제한 저장소. 기본 mysql(지금과 같음). redis로 바꾸면 Redis가 실패한 호출만 MySQL로 간다.
+      # Redis는 아래 redis 서비스(컴포즈 네트워크 안, 호스트 포트 없음)다. 비밀번호가 비면 redis 컨테이너가 뜨지 않고, 백엔드는 mysql로 그대로 돈다.
+      - SNOWTHING_RATE_LIMIT_STORE=${SNOWTHING_RATE_LIMIT_STORE:-mysql}
+      - SNOWTHING_REDIS_HOST=${SNOWTHING_REDIS_HOST:-redis}
+      - SNOWTHING_REDIS_PORT=${SNOWTHING_REDIS_PORT:-6379}
+      - SNOWTHING_REDIS_PASSWORD=${SNOWTHING_REDIS_PASSWORD:-}
       - SNOWTHING_CHAT_AUDIT_LOG_PATH=/var/log/snowthing-chat/chat_audit.log
       - SNOWTHING_IMAGE_BUDGET_LOG_PATH=/var/log/snowthing-chat/image_budget.jsonl
       - SNOWTHING_CHAT_MAX_CONNECTIONS=${SNOWTHING_CHAT_MAX_CONNECTIONS:-500}
@@ -104,8 +110,8 @@ services:
     volumes:
       - /var/log/snowthing-chat:/var/log/snowthing-chat
       - /opt/snowthing-ai:/etc/snowthing-ai:ro
-    # 4GB 서버 기준 몫. 백엔드 2GB + point-service 384MB(MSA 전환 뒤) + mcp-bot 256MB = 약 2.6GB를 제한으로 묶고,
-    # 나머지 약 1.4GB를 frontend(제한 없음, 보통 수백 MB), 호스트 nginx, OS와 에이전트, 페이지 캐시에 남긴다.
+    # 4GB 서버 기준 몫. 백엔드 2GB + point-service 384MB(MSA 전환 뒤) + mcp-bot 256MB + redis 160MB(IKA-133) = 약 2.8GB를 제한으로 묶고,
+    # 나머지 약 1.2GB를 frontend(제한 없음, 보통 수백 MB), 호스트 nginx, OS와 에이전트, 페이지 캐시에 남긴다.
     # 제한이 없으면 백엔드 힙 밖 메모리가 늘 때 다른 프로세스가 커널 OOM에 걸릴 수 있다. 제한이 있으면 백엔드만 종료되고 restart 정책으로 다시 뜬다.
     # 2GB 서버에서는 이 값으로 띄우지 않는다(인스턴스 크기를 바꾼 뒤에 머지한다).
     mem_limit: 2g
@@ -213,3 +219,50 @@ services:
       - no-new-privileges:true
     mem_limit: 384m
     cpus: 1.00
+
+  # 속도 제한 저장소(IKA-133). 나중에 리프레시 토큰도 여기에 둔다. 설계: docs/conception/041_redis_rate_limit/01_design.md
+  # ECR 이미지가 아니라 공식 이미지를 digest로 고정해 쓴다. 따로 배포하지 않고, 백엔드 배포 스크립트가 백엔드보다 먼저 띄운다(이미 같은 설정으로 떠 있으면 그대로 둔다).
+  # 손으로 띄울 때: sudo AWS_REGION=ap-northeast-2 scripts/compose-prod.sh up -d redis
+  redis:
+    image: redis:8.8.5-alpine@sha256:32fb980644407920ae4a8879ae4a92146b118f8efe9f512647f6700bfca01ca4
+    container_name: snowthing-redis
+    restart: unless-stopped
+    logging: *default-logging
+    # 위 sleep이 종료 신호를 받게 한다(PID 1로 두면 신호를 무시해 멈출 때 10초를 기다린다).
+    init: true
+    # 이미지 진입 스크립트는 root로 시작해 redis 사용자로 바꾸는데, 그러려면 커널 권한이 필요하다. 처음부터 redis 사용자(999:1000)로 띄워 권한을 모두 뺀다.
+    user: "999:1000"
+    # 컴포즈 네트워크 안에서만 연다. 호스트 포트를 열지 않는다.
+    expose:
+      - "6379"
+    # 비밀번호는 환경 변수로 넘기고 명령줄에는 이름만 둔다. 비어 있으면 인증 없는 Redis를 띄우지 않는다.
+    # 이때 바로 끝내면 restart 정책으로 재시작을 되풀이하므로, 메시지를 남기고 잠든다(헬스체크가 unhealthy로 보여 준다).
+    # appendonly + everysec: 재시작해도 창이 남고, 잃어도 최대 1초 몫이다. RDB 주기 저장은 끈다(fork를 줄인다).
+    # maxmemory 100mb + noeviction: 차면 조용히 지우지 않고 쓰기를 거절한다. 속도 제한은 그때 MySQL로 넘어간다.
+    # 나중에 둘 리프레시 토큰이 메모리 압박으로 지워져 사용자가 로그아웃되는 일을 막기 위해서다(설계 문서 4장).
+    environment:
+      - REDIS_PASSWORD=${SNOWTHING_REDIS_PASSWORD:-}
+    command:
+      - sh
+      - -c
+      - '[ -n "$$REDIS_PASSWORD" ] || { echo "SNOWTHING_REDIS_PASSWORD is empty, redis is not started" >&2; exec sleep 2147483647; }; exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes --appendfsync everysec --save "" --maxmemory 100mb --maxmemory-policy noeviction'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    # 쓰기는 /data(AOF) 볼륨만 허용한다.
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # maxmemory 100MB + 연결 버퍼, AOF 재작성 때 fork 복사분 여유. 4GB 서버 몫은 설계 문서 4장.
+    mem_limit: 160m
+    cpus: 0.50
+
+volumes:
+  redis-data:

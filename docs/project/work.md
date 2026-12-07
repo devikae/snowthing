@@ -1,3 +1,32 @@
+## Redis 도입과 속도 제한 저장소 이전 (IKA-133, 2026-12-08)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)와 플래그 전환은 사용자 확인 후.
+- 계획: Redis 컨테이너를 로컬, 운영 compose에 추가하고 `SharedRequestLimiter` 저장소를 플래그(`SNOWTHING_RATE_LIMIT_STORE`, 기본 mysql)로 고르게 한다. Redis 실패 시 그 호출만 MySQL로. 설계 [041](../conception/041_redis_rate_limit/01_design.md).
+- 완료
+  - `RequestBudgetStore` 인터페이스, `MysqlRequestBudgetStore`(기존 코드 이동, 정리 작업 포함), `RedisRequestBudgetStore`(Lua 스크립트 acquire, DEL reset, DECR refund, 키 접두사 `rate-limit:`, 만료는 Redis TTL)
+  - `SharedRequestLimiter`: 플래그로 저장소 선택, Redis 실패 시 MySQL, 30초 동안 Redis 건너뜀, WARN 1분에 한 번, 복구 INFO
+  - `application.yml`: Redis 연결(호스트, 포트, 비밀번호 환경 변수, 시간 제한 200ms, 리포지터리 끔), 세션 자동 설정 제외를 Boot 4 이름으로
+  - `compose.prod.yml` redis 서비스(8.8.5-alpine digest, 비밀번호, AOF everysec, maxmemory 100mb noeviction, mem_limit 160m, 호스트 포트 없음, 읽기 전용, cap_drop ALL, 헬스체크), backend 환경 변수 4개
+  - `docker-compose.yml` redis 프로필, `deploy-ecr-service.sh` 백엔드 배포 전에 redis up(실패해도 계속), compose 테스트 3건 추가와 ECR 아닌 서비스 처리
+  - CI(gradle.yml, deploy-backend.yml)에 redis 서비스 컨테이너와 비밀번호 설정 단계
+  - 테스트: 저장소 매개변수화 통합 테스트, 장애 전환 단위 테스트, Redis 없는 주소 기동 테스트, 로그인과 글쓰기 HTTP 통합 테스트의 Redis 판
+- 결정
+  - eviction noeviction: 꽉 차면 조용히 지우지 않고 실패한다. 속도 제한은 MySQL로 넘어가고, 나중 리프레시 토큰이 지워져 로그아웃되는 일을 막는다. 대안 volatile-lru, volatile-ttl
+  - Redis 기동은 배포 스크립트가 한다. 대안 backend `depends_on`은 redis 실패가 백엔드 배포를 막고, `up backend` 때 redis를 다시 만들 수 있다
+  - 비밀번호가 비면 redis 컨테이너는 메시지를 남기고 잠든다. 바로 끝내면 재시작을 되풀이한다
+  - CI는 서비스 컨테이너가 명령 인자를 받지 못해 `CONFIG SET requirepass`로 비밀번호를 건다. 대안 `docker run` 단계
+  - 로컬 compose는 redis 프로필. 백엔드 기본값이 mysql이라 그냥 `docker compose up`은 지금처럼 MySQL만 띄운다
+- 발견된 이슈: `application.yml`의 Redis, 세션 자동 설정 제외가 Boot 3 클래스 이름이라 Boot 4에서는 아무것도 막지 않았다. Redis 자동 설정은 이미 켜져 있었고(쓰는 곳이 없어 연결은 없었음) 세션 자동 설정은 모듈이 없어 꺼져 있었다. Boot 4 이름으로 바꾸고 테스트로 세션 저장소 빈이 없음을 확인한다.
+- 사용자 결정: 머지 시점, 운영 `SNOWTHING_REDIS_PASSWORD` 등록, 플래그 전환 시점
+- 검증
+  - `./gradlew test` 전체 1983건 통과(실패 0, 건너뜀 1). spotless는 워크트리에서 ratchet(origin/main)이 git 저장소를 찾지 못해 ratchet 없는 임시 복사본으로 바뀐 파일에 `spotlessApply`
+  - `node --test scripts/compose-prod-env.test.cjs` 13건 통과, 가짜 필수값으로 운영 `docker compose config` 통과, shellcheck 0.10 경고 이상 없음
+  - 로컬 앱(store=redis)으로 틀린 로그인 5번 401, 6번째부터 429, Redis 키 4개 생성, MySQL 새 행 없음. Redis 정지 뒤 첫 요청 약 0.3초, 이후 MySQL로 401 5번과 429, WARN 1건. Redis 재시작 30초 뒤 `redis recovered`
+  - acquire 지연(상한 4개, 2,000번): MySQL p50 8.45ms, p99 11.82ms / Redis p50 0.36ms, p99 0.69ms
+  - 운영 설정 redis 컨테이너를 로컬에 따로 띄움: 비밀번호 없으면 잠들고 재시작 없음, 있으면 healthy, 인증 없는 ping 거부, 루트 쓰기 거부, 메모리 5.4MiB
+  - 미실행: 운영 배포, 운영 Redis, 실제 Docker Hub pull이 운영 서버에서 되는지
+- 남은 항목: PR CI, 사용자 확인 후 머지와 운영 반영(설계 6장 순서)
+
 ## MSA 계획서 갱신, 운영 전환 체크리스트, 면접 정리 (티켓 없음, 2026-12-04)
 - 상태: PR 생성(msa-integration 대상), 머지 전
 - 계획: 멘토링 두 번의 요구사항을 계획서에 반영하고, 사용자가 직접 할 AWS와 운영 작업 순서, 면접용 3-Why 정리를 문서로 만든다. 토큰 설계(PR #216)의 리프레시 저장 제안을 DB가 아닌 두 안으로 바꾼다.
