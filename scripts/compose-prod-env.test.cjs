@@ -76,11 +76,19 @@ function backendComposeVariables() {
 function composeServices() {
   const lines = read('compose.prod.yml').split(/\r?\n/);
   const start = lines.indexOf('services:');
+  // services 다음 최상위 키(volumes 등) 앞까지만 본다.
+  let end = lines.findIndex((line, index) => index > start && /^[a-z]/.test(line));
+  if (end < 0) end = lines.length;
   return lines
-    .slice(start + 1)
+    .slice(start + 1, end)
     .map((line) => line.match(/^ {2}([a-z][a-z0-9-]*):$/))
     .filter(Boolean)
     .map((match) => match[1]);
+}
+
+// ECR에서 배포하는 서비스(이미지 주소가 *_IMAGE_URI 변수). redis처럼 공식 이미지를 digest로 고정한 서비스는 빠진다.
+function ecrServices() {
+  return composeServices().filter((service) => /image: \$\{[A-Z_]+_IMAGE_URI:-/.test(serviceSection(service)));
 }
 
 test('application.yml의 환경 변수는 compose.prod.yml로 전달되거나 코드 기본값 목록에 있다', () => {
@@ -133,8 +141,9 @@ test('운영 컨테이너의 호스트 포트는 127.0.0.1에만 연다', () => 
 test('배포 스크립트는 compose의 모든 서비스를 분기하고 실행 이미지 기록 목록에 넣는다', () => {
   const script = read('scripts/deploy-ecr-service.sh').replace(/\r\n/g, '\n');
   const seedList = script.match(/for entry in ([^;]+); do/)[1].split(/\s+/);
-  const services = composeServices();
+  const services = ecrServices();
   assert.ok(services.includes('point-service'));
+  assert.ok(!services.includes('redis'));
   for (const service of services) {
     const section = serviceSection(service);
     const variable = section.match(/image: \$\{([A-Z_]+_IMAGE_URI):-/)[1];
@@ -163,4 +172,37 @@ test('백엔드는 메모리 제한과 힙 비율 상한을 함께 두고 Pinpoi
     .filter((line) => !/^\s*#/.test(line))
     .join('\n');
   assert.doesNotMatch(settings, /pinpoint/i);
+});
+
+// IKA-133 Redis. ECR 이미지가 아니라서 배포 분기가 없고, 백엔드 배포가 먼저 띄운다.
+test('ECR이 아닌 서비스는 공식 이미지를 버전과 digest로 고정한다', () => {
+  const ecr = ecrServices();
+  const others = composeServices().filter((service) => !ecr.includes(service));
+  assert.deepEqual(others, ['redis']);
+  for (const service of others) {
+    assert.match(serviceSection(service), /^ {4}image: [a-z0-9./-]+:\d+\.\d+\.\d+[a-z0-9.-]*@sha256:[0-9a-f]{64}$/m);
+  }
+});
+
+test('redis는 호스트 포트 없이 비밀번호, AOF, 메모리 상한, 헬스체크를 둔다', () => {
+  const section = serviceSection('redis');
+  assert.doesNotMatch(section, /^ {4}ports:/m);
+  assert.match(section, /--requirepass "\$\$REDIS_PASSWORD"/);
+  assert.match(section, /--appendonly yes --appendfsync everysec/);
+  assert.match(section, /--maxmemory 100mb --maxmemory-policy noeviction/);
+  assert.match(section, /^ {4}mem_limit: \d+m$/m);
+  assert.match(section, /^ {4}healthcheck:$/m);
+  assert.match(section, /^ {4}read_only: true$/m);
+  assert.match(section, /^ {6}- ALL$/m);
+  // 비밀번호 기본값이 비어 있어도 다른 서비스 배포의 compose 검사가 실패하지 않아야 한다(:? 금지).
+  assert.deepEqual([...section.matchAll(/\$\{([A-Z][A-Z0-9_]*):?\?/g)].map((match) => match[1]), []);
+});
+
+test('백엔드 배포는 백엔드보다 먼저 redis를 띄우고, 실패해도 배포를 계속한다', () => {
+  const script = read('scripts/deploy-ecr-service.sh').replace(/\r\n/g, '\n');
+  assert.match(script, /if prod_compose "" up -d --no-build redis; then/);
+  const call = script.indexOf('\n  ensure_redis_up\n');
+  const up = script.indexOf('\nif compose_service_up "$IMAGE_URI" && check_health; then');
+  assert.ok(call > 0 && call < up, 'ensure_redis_up이 백엔드 교체보다 먼저 와야 한다');
+  assert.ok(script.slice(script.lastIndexOf('\nif [[', call), call).includes('"$SERVICE" == "backend"'));
 });

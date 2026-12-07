@@ -131,6 +131,17 @@ seed_image_records() {
   done
 }
 
+# Redis(IKA-133)는 ECR이 아닌 공식 이미지를 digest로 고정해 쓰므로 따로 배포하지 않는다. 백엔드를 바꾸기 전에 띄운다.
+# 이미 같은 설정으로 떠 있으면 compose가 그대로 둔다. 실패해도 백엔드 배포는 계속한다.
+# 백엔드는 Redis 없이도 뜨고(지연 연결), 저장소가 redis여도 실패한 호출은 MySQL로 간다.
+ensure_redis_up() {
+  if prod_compose "" up -d --no-build redis; then
+    echo "redis 컨테이너 확인: $(docker inspect --format '{{.State.Status}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' snowthing-redis 2>/dev/null || echo unknown)"
+  else
+    echo "redis 컨테이너를 띄우지 못했지만 백엔드 배포는 계속합니다(속도 제한은 MySQL로 동작)." >&2
+  fi
+}
+
 compose_service_up() {
   local image="$1"
   # 셸 환경변수가 --env-file 값보다 우선하므로 대상 서비스만 새 digest로 바뀐다.
@@ -538,6 +549,9 @@ docker pull "$IMAGE_URI"
 
 echo "$SERVICE 컨테이너를 새 digest로 교체"
 seed_image_records
+if [[ "$SERVICE" == "backend" ]]; then
+  ensure_redis_up
+fi
 if compose_service_up "$IMAGE_URI" && check_health; then
   echo "$SERVICE 배포 성공: $IMAGE_URI"
   if record_image "$IMAGE_VARIABLE" "$IMAGE_URI"; then

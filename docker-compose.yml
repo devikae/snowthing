@@ -70,6 +70,39 @@ services:
       SNOWTHING_POINT_QUEUE_URL: http://elasticmq:9324/000000000000/snowthing-point-events
       TZ: Asia/Seoul
 
+  # 속도 제한 저장소(IKA-133). redis 프로필에서만 뜬다. 백엔드 기본값(SNOWTHING_RATE_LIMIT_STORE=mysql)은 Redis 없이 돈다.
+  #   docker compose --profile redis up -d redis
+  # 백엔드 테스트(./gradlew test)의 Redis 저장소 테스트도 이 컨테이너를 쓴다. 설정은 compose.prod.yml redis와 같다.
+  redis:
+    image: redis:8.8.5-alpine@sha256:32fb980644407920ae4a8879ae4a92146b118f8efe9f512647f6700bfca01ca4
+    container_name: snowthing-redis
+    profiles: ["redis"]
+    restart: unless-stopped
+    user: "999:1000"
+    environment:
+      REDIS_PASSWORD: ${SNOWTHING_REDIS_PASSWORD:-snowthing_redis_local}
+    command:
+      - sh
+      - -c
+      - exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes --appendfsync everysec --save "" --maxmemory 100mb --maxmemory-policy noeviction
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 160m
+
 volumes:
   mysql-data:
+    driver: local
+  redis-data:
     driver: local
