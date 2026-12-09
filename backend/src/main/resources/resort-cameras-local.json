@@ -451,12 +451,48 @@
   },
   {
     "resortCode": "YONGPYONG",
+    "code": "CAM_08",
+    "name": "골드 베이스",
+    "sourceType": "HLS",
+    "sourceUrl": "https://live.yongpyong.co.kr/cam09/index.m3u8",
+    "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
+    "displayOrder": 5
+  },
+  {
+    "resortCode": "YONGPYONG",
+    "code": "CAM_09",
+    "name": "골드 정상",
+    "sourceType": "HLS",
+    "sourceUrl": "https://live.yongpyong.co.kr/cam03/index.m3u8",
+    "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
+    "displayOrder": 6
+  },
+  {
+    "resortCode": "YONGPYONG",
+    "code": "CAM_10",
+    "name": "레인보우 전경",
+    "sourceType": "HLS",
+    "sourceUrl": "https://live.yongpyong.co.kr/cam07/index.m3u8",
+    "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
+    "displayOrder": 7
+  },
+  {
+    "resortCode": "YONGPYONG",
+    "code": "CAM_11",
+    "name": "레인보우 파라다이스 입구",
+    "sourceType": "HLS",
+    "sourceUrl": "https://live.yongpyong.co.kr/cam06/index.m3u8",
+    "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
+    "displayOrder": 8
+  },
+  {
+    "resortCode": "YONGPYONG",
     "code": "CAM_01",
     "name": "발왕산 氣 스카이워크",
     "sourceType": "HLS",
     "sourceUrl": "https://live.yongpyong.co.kr/cam01/index.m3u8",
     "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
-    "displayOrder": 5
+    "displayOrder": 9
   },
   {
     "resortCode": "YONGPYONG",
@@ -465,7 +501,7 @@
     "sourceType": "HLS",
     "sourceUrl": "https://live.yongpyong.co.kr/cam02/index.m3u8",
     "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
-    "displayOrder": 6
+    "displayOrder": 10
   },
   {
     "resortCode": "YONGPYONG",
@@ -474,7 +510,7 @@
     "sourceType": "HLS",
     "sourceUrl": "https://live.yongpyong.co.kr/cam05/index.m3u8",
     "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
-    "displayOrder": 7
+    "displayOrder": 11
   },
   {
     "resortCode": "HIGH1",

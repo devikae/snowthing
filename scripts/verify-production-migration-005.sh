@@ -34,9 +34,9 @@ grep -q 'Migration already applied: 005_migration_resort_cam' <<< "$second_run_o
 
 [[ "$(mysql_test --execute="SELECT COUNT(*) FROM schema_migration WHERE version = '005_migration_resort_cam'")" == "1" ]]
 [[ "$(mysql_test --execute="SELECT COUNT(*) FROM resort WHERE code IS NOT NULL AND is_active = TRUE")" == "13" ]]
-# 이 검사는 모든 마이그레이션을 적용한 뒤에 돈다. 072가 모나용평 캠 2개(HLS)를 더해 87 -> 89가 됐다.
-[[ "$(mysql_test --execute="SELECT COUNT(*) FROM resort_camera WHERE is_active = TRUE")" == "89" ]]
-[[ "$(mysql_test --execute="SELECT GROUP_CONCAT(rc.code ORDER BY rc.display_order, rc.resort_camera_id) FROM resort_camera rc JOIN resort r ON rc.resort_id = r.resort_id WHERE r.code = 'YONGPYONG'")" == "CAM_04,CAM_06,CAM_03,CAM_07,CAM_01,CAM_02,CAM_05" ]]
+# 이 검사는 모든 마이그레이션을 적용한 뒤에 돈다. 072, 073이 모나용평 캠 2개, 4개(HLS)를 더해 87 -> 93이 됐다.
+[[ "$(mysql_test --execute="SELECT COUNT(*) FROM resort_camera WHERE is_active = TRUE")" == "93" ]]
+[[ "$(mysql_test --execute="SELECT GROUP_CONCAT(rc.code ORDER BY rc.display_order, rc.resort_camera_id) FROM resort_camera rc JOIN resort r ON rc.resort_id = r.resort_id WHERE r.code = 'YONGPYONG'")" == "CAM_04,CAM_06,CAM_03,CAM_07,CAM_08,CAM_09,CAM_10,CAM_11,CAM_01,CAM_02,CAM_05" ]]
 
 assert_source_count() {
   local source_type="$1"
@@ -49,7 +49,7 @@ assert_source_count() {
   fi
 }
 
-assert_source_count HLS 69
+assert_source_count HLS 73
 assert_source_count IFRAME 18
 assert_source_count YOUTUBE 2
 assert_source_count EXTERNAL_LINK 0
