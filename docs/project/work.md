@@ -1,3 +1,30 @@
+## 토큰 발급과 검증, 세션과 병행 (IKA-134, T3, 2026-12-09)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)와 플래그 켜기는 사용자 확인 후.
+- 계획: 설계 `docs/conception/040_msa_transition/02_token.md`(PR #216, 확정)의 T3. 로그인 때 세션과 함께 액세스(JWT ES256, 15분), 리프레시(Redis) 쿠키를 내리고, 액세스 쿠키로도 인증한다. 플래그 `SNOWTHING_TOKEN_AUTH_ENABLED` 기본 꺼짐.
+- 완료
+  - `AccessTokenService`: spring-security-oauth2-jose의 `NimbusJwtEncoder`, `NimbusJwtDecoder`. ES256 고정, `kid`로 키 선택, typ=JWT, iss, aud, 필수 클레임(sub, sid, jti, auth_time), 앱 Clock으로 만료 검사(30초 허용). 만료만 건너뛰는 읽기(`readIgnoringExpiry`)는 로그아웃의 sid와 401 코드 구분에만 쓴다
+  - `RefreshTokenStore`: 쿠키 값 `{familyId}.{secret}`, Redis `auth:rt:fam:{familyId}`(해시, secret은 SHA-256만), `auth:rt:member:{publicId}`(family 집합). TTL 일반 30일, 관리자 60분, 관리자 쿠키 8시간
+  - `TokenCookieIssuer`: 두 쿠키 HttpOnly, SameSite=Lax, Secure는 `snowthing.web.secure-cookies`. 액세스 Path=/, 리프레시 Path=`/api/v1/auth/refresh`, 두 쿠키 Max-Age는 리프레시 수명. Redis 실패 시 액세스만 발급하고 WARN. 로그아웃은 액세스 쿠키의 sid로 family 삭제와 두 쿠키 삭제
+  - `AccessTokenAuthenticationFilter`: 봇 위임 필터 뒤, 로그인 유지 필터 앞. 세션 인증이 있으면 그대로 두고, 없으면 액세스 쿠키 검증 후 공개 ID로 회원을 읽어 `CustomUserDetails`. 정지, 탈퇴, 비활성은 인증하지 않음. Bearer 헤더 요청은 건드리지 않음. 세션 사용자에게 토큰을 한 번 발급
+  - 로그인 두 곳(`AuthController`, `OAuth2AuthController`)에서 세션 처리 뒤 쿠키 발급. `ErrorCode.TOKEN_EXPIRED`(AUTH_022). `RecentAuthentication`과 `SocialLinkReauthService`가 토큰의 auth_time도 본다
+  - `application.yml`, `compose.prod.yml` 환경 변수 3개, compose 테스트, 키 생성 스크립트 `scripts/generate-token-signing-key.cjs`
+- 결정
+  - 인증을 요청 속성 저장소(`RequestAttributeSecurityContextRepository`)에만 저장하고 `securityContextRepository` 빈을 세션 + 요청 속성 위임으로 바꿨다. 이유: 세션 고정 설정 때문에 `SessionManagementFilter`가 있고, 이 필터가 토큰 인증을 보고 세션을 만들어 저장했다(토큰만 요청에 JSESSIONID가 생김). 대안: 세션 고정 설정 제거(세션 동작이 바뀜), 필터 적용 표시 속성 직접 설정(내부 이름 의존). 영향: 로그인 컨트롤러 저장은 세션과 요청 속성 둘 다에 들어가고 세션 동작은 같다(전체 테스트 통과)
+  - 서명 키는 JWK(JSON) 환경 변수. PEM은 JDK만으로 공개키를 다시 만들 수 없어 개인키와 공개키를 따로 받아야 한다. 대안 PEM 두 개
+  - 토큰 role 클레임은 넣지 않았다(설계 2장). 권한은 요청마다 DB에서 읽는다
+  - 만료된 액세스만 있으면 401 코드를 AUTH_022로 나눴다(설계 T3 목록). 토큰이 없거나 위조면 지금처럼 AUTH_020
+  - 로그아웃 때 쿠키 삭제와 sid의 family 삭제를 T3에 넣었다. 빼면 플래그를 켰을 때 로그아웃해도 액세스 쿠키로 계속 로그인된다
+  - `auth_time`: 세션 로그인 시각이 없으면(로그인 유지 쿠키로 다시 만든 세션) 0으로 둬 최근 로그인 아님
+- 발견된 이슈: 비로그인 401 응답이 JSESSIONID를 만든다(요청 캐시, 기존 동작). 이번 범위에서 바꾸지 않았다
+- 사용자 결정: 머지 시점, 운영 서명 키 등록, 플래그 켜는 시점
+- 검증
+  - `./gradlew test` 전체 2023건 통과(실패 0, 건너뜀 1). spotless는 워크트리에서 ratchet이 git 저장소를 찾지 못해 ratchet 없는 임시 복사본에서 바뀐 파일만 `spotlessApply` 후 `spotlessCheck` 통과
+  - `node --test scripts/compose-prod-env.test.cjs` 14건 통과
+  - 로컬 앱(플래그 켬, 스크립트로 만든 키): 로그인 200과 쿠키 4개(세션, 로그인 유지, 리프레시, 액세스), 액세스 쿠키만으로 보호 API 200(새 세션 쿠키 없음), 쿠키 없음 401, 서명 위조 401, 헤더 ES256과 kid, 클레임 8개, exp-iat 900초, Redis 키 형식 확인, 세션만 요청에 두 쿠키 발급, 액세스 쿠키만으로 로그아웃 200과 쿠키 삭제, 그 family 삭제
+  - 미실행: 운영 배포, 운영 Redis, 실제 브라우저
+- 남은 항목: PR CI, 사용자 확인 후 머지, 운영 키 등록과 플래그 켜기, T4(재발급, 회전, 강제 로그아웃)
+
 ## Redis 도입과 속도 제한 저장소 이전 (IKA-133, 2026-12-08)
 
 - 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)와 플래그 전환은 사용자 확인 후.

@@ -57,6 +57,17 @@ snowthing:
   # 로그인 유지 쿠키(30일). 키를 비우면 이메일 인증 비밀값에 용도 접두사를 붙여 쓴다. 운영도 새 비밀값 없이 동작한다.
   remember-me:
     key: ${SNOWTHING_REMEMBER_ME_KEY:}
+  # IKA-134 액세스 토큰(JWT ES256, 15분)과 리프레시 토큰(Redis) 발급. 기본 꺼짐이고, 꺼져 있으면 세션만 쓰는 지금 동작 그대로다.
+  # 서명 키는 kid가 든 P-256 개인키 JWK(JSON 한 줄). scripts/generate-token-signing-key.cjs로 만든다. 비밀값이다.
+  # 검증 키 목록은 키를 바꿀 때 옛 공개키를 남기는 JWK Set이다. 서명 키의 공개키는 자동으로 들어간다.
+  # 켰는데 서명 키가 없으면 기동이 실패한다. 로컬과 테스트만 임시 키를 허용한다.
+  # 설계: docs/conception/040_msa_transition/02_token.md
+  auth:
+    token:
+      enabled: ${SNOWTHING_TOKEN_AUTH_ENABLED:false}
+      signing-jwk: ${SNOWTHING_TOKEN_SIGNING_JWK:}
+      verification-jwks: ${SNOWTHING_TOKEN_VERIFICATION_JWKS:}
+      allow-ephemeral-key: false
   email:
     verification:
       secret: ${SNOWTHING_EMAIL_VERIFICATION_SECRET:local-development-email-verification-secret}
@@ -307,6 +318,12 @@ spring:
       hibernate:
         format_sql: true
         dialect: org.hibernate.dialect.MySQLDialect
+
+# 로컬은 서명 키가 없으면 기동마다 임시 키를 만든다(재시작하면 토큰이 모두 무효).
+snowthing:
+  auth:
+    token:
+      allow-ephemeral-key: true
 
 ---
 # ==========================================
