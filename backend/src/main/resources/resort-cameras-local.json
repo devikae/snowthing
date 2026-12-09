@@ -415,19 +415,19 @@
   },
   {
     "resortCode": "YONGPYONG",
-    "code": "CAM_01",
-    "name": "발왕산 氣 스카이워크",
+    "code": "CAM_04",
+    "name": "베이스 전경 / 레드 슬로프",
     "sourceType": "HLS",
-    "sourceUrl": "https://live.yongpyong.co.kr/cam01/index.m3u8",
+    "sourceUrl": "https://live.yongpyong.co.kr/cam08/index.m3u8",
     "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
     "displayOrder": 1
   },
   {
     "resortCode": "YONGPYONG",
-    "code": "CAM_02",
-    "name": "발왕산 천년주목숲길",
+    "code": "CAM_06",
+    "name": "핑크 슬로프",
     "sourceType": "HLS",
-    "sourceUrl": "https://live.yongpyong.co.kr/cam02/index.m3u8",
+    "sourceUrl": "https://live.yongpyong.co.kr/cam10/index.m3u8",
     "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
     "displayOrder": 2
   },
@@ -442,12 +442,30 @@
   },
   {
     "resortCode": "YONGPYONG",
-    "code": "CAM_04",
-    "name": "베이스 전경 / 레드 슬로프",
+    "code": "CAM_07",
+    "name": "메가그린 슬로프",
     "sourceType": "HLS",
-    "sourceUrl": "https://live.yongpyong.co.kr/cam08/index.m3u8",
+    "sourceUrl": "https://live.yongpyong.co.kr/cam04/index.m3u8",
     "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
     "displayOrder": 4
+  },
+  {
+    "resortCode": "YONGPYONG",
+    "code": "CAM_01",
+    "name": "발왕산 氣 스카이워크",
+    "sourceType": "HLS",
+    "sourceUrl": "https://live.yongpyong.co.kr/cam01/index.m3u8",
+    "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
+    "displayOrder": 5
+  },
+  {
+    "resortCode": "YONGPYONG",
+    "code": "CAM_02",
+    "name": "발왕산 천년주목숲길",
+    "sourceType": "HLS",
+    "sourceUrl": "https://live.yongpyong.co.kr/cam02/index.m3u8",
+    "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
+    "displayOrder": 6
   },
   {
     "resortCode": "YONGPYONG",
@@ -456,7 +474,7 @@
     "sourceType": "HLS",
     "sourceUrl": "https://live.yongpyong.co.kr/cam05/index.m3u8",
     "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
-    "displayOrder": 5
+    "displayOrder": 7
   },
   {
     "resortCode": "HIGH1",
