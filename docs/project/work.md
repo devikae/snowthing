@@ -1,3 +1,110 @@
+## Redis 도입과 속도 제한 저장소 이전 (IKA-133, 2026-12-08)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)와 플래그 전환은 사용자 확인 후.
+- 계획: Redis 컨테이너를 로컬, 운영 compose에 추가하고 `SharedRequestLimiter` 저장소를 플래그(`SNOWTHING_RATE_LIMIT_STORE`, 기본 mysql)로 고르게 한다. Redis 실패 시 그 호출만 MySQL로. 설계 [041](../conception/041_redis_rate_limit/01_design.md).
+- 완료
+  - `RequestBudgetStore` 인터페이스, `MysqlRequestBudgetStore`(기존 코드 이동, 정리 작업 포함), `RedisRequestBudgetStore`(Lua 스크립트 acquire, DEL reset, DECR refund, 키 접두사 `rate-limit:`, 만료는 Redis TTL)
+  - `SharedRequestLimiter`: 플래그로 저장소 선택, Redis 실패 시 MySQL, 30초 동안 Redis 건너뜀, WARN 1분에 한 번, 복구 INFO
+  - `application.yml`: Redis 연결(호스트, 포트, 비밀번호 환경 변수, 시간 제한 200ms, 리포지터리 끔), 세션 자동 설정 제외를 Boot 4 이름으로
+  - `compose.prod.yml` redis 서비스(8.8.5-alpine digest, 비밀번호, AOF everysec, maxmemory 100mb noeviction, mem_limit 160m, 호스트 포트 없음, 읽기 전용, cap_drop ALL, 헬스체크), backend 환경 변수 4개
+  - `docker-compose.yml` redis 프로필, `deploy-ecr-service.sh` 백엔드 배포 전에 redis up(실패해도 계속), compose 테스트 3건 추가와 ECR 아닌 서비스 처리
+  - CI(gradle.yml, deploy-backend.yml)에 redis 서비스 컨테이너와 비밀번호 설정 단계
+  - 테스트: 저장소 매개변수화 통합 테스트, 장애 전환 단위 테스트, Redis 없는 주소 기동 테스트, 로그인과 글쓰기 HTTP 통합 테스트의 Redis 판
+- 결정
+  - eviction noeviction: 꽉 차면 조용히 지우지 않고 실패한다. 속도 제한은 MySQL로 넘어가고, 나중 리프레시 토큰이 지워져 로그아웃되는 일을 막는다. 대안 volatile-lru, volatile-ttl
+  - Redis 기동은 배포 스크립트가 한다. 대안 backend `depends_on`은 redis 실패가 백엔드 배포를 막고, `up backend` 때 redis를 다시 만들 수 있다
+  - 비밀번호가 비면 redis 컨테이너는 메시지를 남기고 잠든다. 바로 끝내면 재시작을 되풀이한다
+  - CI는 서비스 컨테이너가 명령 인자를 받지 못해 `CONFIG SET requirepass`로 비밀번호를 건다. 대안 `docker run` 단계
+  - 로컬 compose는 redis 프로필. 백엔드 기본값이 mysql이라 그냥 `docker compose up`은 지금처럼 MySQL만 띄운다
+- 발견된 이슈: `application.yml`의 Redis, 세션 자동 설정 제외가 Boot 3 클래스 이름이라 Boot 4에서는 아무것도 막지 않았다. Redis 자동 설정은 이미 켜져 있었고(쓰는 곳이 없어 연결은 없었음) 세션 자동 설정은 모듈이 없어 꺼져 있었다. Boot 4 이름으로 바꾸고 테스트로 세션 저장소 빈이 없음을 확인한다.
+- 사용자 결정: 머지 시점, 운영 `SNOWTHING_REDIS_PASSWORD` 등록, 플래그 전환 시점
+- 검증
+  - `./gradlew test` 전체 1983건 통과(실패 0, 건너뜀 1). spotless는 워크트리에서 ratchet(origin/main)이 git 저장소를 찾지 못해 ratchet 없는 임시 복사본으로 바뀐 파일에 `spotlessApply`
+  - `node --test scripts/compose-prod-env.test.cjs` 13건 통과, 가짜 필수값으로 운영 `docker compose config` 통과, shellcheck 0.10 경고 이상 없음
+  - 로컬 앱(store=redis)으로 틀린 로그인 5번 401, 6번째부터 429, Redis 키 4개 생성, MySQL 새 행 없음. Redis 정지 뒤 첫 요청 약 0.3초, 이후 MySQL로 401 5번과 429, WARN 1건. Redis 재시작 30초 뒤 `redis recovered`
+  - acquire 지연(상한 4개, 2,000번): MySQL p50 8.45ms, p99 11.82ms / Redis p50 0.36ms, p99 0.69ms
+  - 운영 설정 redis 컨테이너를 로컬에 따로 띄움: 비밀번호 없으면 잠들고 재시작 없음, 있으면 healthy, 인증 없는 ping 거부, 루트 쓰기 거부, 메모리 5.4MiB
+  - 미실행: 운영 배포, 운영 Redis, 실제 Docker Hub pull이 운영 서버에서 되는지
+- 남은 항목: PR CI, 사용자 확인 후 머지와 운영 반영(설계 6장 순서)
+
+## MSA 계획서 갱신, 운영 전환 체크리스트, 면접 정리 (티켓 없음, 2026-12-04)
+- 상태: PR 생성(msa-integration 대상), 머지 전
+- 계획: 멘토링 두 번의 요구사항을 계획서에 반영하고, 사용자가 직접 할 AWS와 운영 작업 순서, 면접용 3-Why 정리를 문서로 만든다. 토큰 설계(PR #216)의 리프레시 저장 제안을 DB가 아닌 두 안으로 바꾼다.
+- 완료:
+  - `00_plan.md`: 멘토링 요구사항 절, 결정 6(4GB 상향과 Pinpoint 제거, #218 방식 C는 닫음), 읽기는 API 유지 이유, 다음 단계(차감) 동기 API와 큐 비교, SNS 팬아웃 미채택, P11 증거 단계, 리프레시 저장 두 안(무상태 JWT, Redis), 티켓 번호와 상태
+  - `04_ops_checklist.md`: 탄력적 IP 확인부터 운영 증거 스크린샷까지 14단계, 단계마다 누가, 명령, 확인, 되돌리기
+  - `05_interview.md`: 구조도, 11개 3-Why, 문제 해결 5건, 핵심 수치, 쪽지 메일 전달 정책 불일치
+  - PR #216 브랜치에 `02_token.md` 수정 커밋(리프레시 DB 안 제거, ES256)
+- 발견된 이슈:
+  - point-service는 AWS JDBC Wrapper 없이 비밀번호로 접속한다. 설계 D-3의 IAM 인증과 다르다
+  - `deploy-point-service.yml`에 포인트 스키마 마이그레이션 단계가 없다. 첫 001은 손으로 적용한다
+  - 모의 면접의 "쪽지 메일을 최소 한 번으로 바꿨다"와 코드(ADR-3201, UNKNOWN 미재발송)가 다르다
+- 사용자 결정: 리프레시 저장 방식, 포인트 DB 인증 방식, JDBC SSL 옵션, 쪽지 메일 표현(코드 변경 또는 설명 수정)
+- 검증: 문서만 바꿨다. 가운뎃점, IP, 계정 식별자가 없는지 검색으로 확인했다. 코드와 테스트는 실행하지 않았다.
+
+## 포인트 전체 흐름 로컬 확인 (IKA-131 + IKA-132, 2026-12-04)
+
+- 상태: 로컬 확인 완료, msa-integration 대상 PR 생성(#221, #222에 의존). 머지는 사용자 확인 후.
+- 배경: 조회(#221)와 릴레이, 소비자(#222)가 따로 검증됐다. 둘을 함께 올렸을 때 댓글 작성부터 내 포인트 조회까지 한 번에 지나가는지 본다.
+- 완료
+  - `scripts/local-msa-e2e.sh`: seed(실험 회원), run(회원 댓글 19 + 비회원 1, 하루 상한, 조회, point-service 일시정지와 정지, 재기동), cleanup.
+  - `docs/conception/040_msa_transition/03_verification.md` 8장에 결과 기록.
+- 결정
+  - 문서를 #222가 만드는 `03_verification.md`에 이어 쓰려고 브랜치를 `ika-131-point-relay-rebased`(msa-integration + #221 + #222 충돌 해결) 위에 만들었다. msa-integration에서 새로 만들면 같은 파일을 양쪽이 추가해 충돌한다.
+- 발견된 이슈: 소비자 정지 직후 큐에 들어온 메시지가 가시성 제한(30초)만큼 늦게 처리됐다(receiveCount 2). 끊긴 롱 폴링 요청에 ElasticMQ가 메시지를 내준 것으로 보인다. 유실은 없다. 실제 SQS에서 같은지는 P10 뒤 확인.
+- 검증: 세 번 실행 모두 PASS. 작성부터 적립까지 57건 중앙값 580ms, p90 951ms, 최대 1,043ms. point-service 응답 없음 때 조회 약 1.01초, 연결 거부 때 3 ~ 5ms로 `available: false`.
+- 남은 항목: #221, #222 머지 뒤 이 PR 머지(사용자 확인).
+
+## point-service 운영 배포 구성 (IKA-128, 2026-11-30)
+
+- 상태: 구현과 로컬 검증 완료, msa-integration 대상 PR 생성. 머지는 사용자 확인 후. 운영 반영은 P11.
+- 배경: MSA 전환 계획 [040](../conception/040_msa_transition/00_plan.md) 3단계의 P8. point-service를 기존 배포 경로(GitHub Actions, ECR, SSM)에 네 번째 서비스로 올릴 파일을 준비한다.
+- 완료
+  - `compose.prod.yml`: point-service 추가. 이미지 `POINT_SERVICE_IMAGE_URI`, 포트 `127.0.0.1:8081`, `/actuator/health` 헬스체크(curl), `mem_limit 384m`, `cpus 1.00`, `MaxRAMPercentage=50`(힙 약 192MB), `ExitOnOutOfMemoryError`, 읽기 전용 루트와 `/tmp` tmpfs, `cap_drop ALL`, `no-new-privileges`. 환경변수는 이름만(포인트 DB URL, 계정, 비밀번호, 서비스 토큰 비밀값, 큐 주소, 소비자 플래그, 리전) 두고 기본값은 빈 값이나 false.
+  - `scripts/deploy-ecr-service.sh`: `point-service` 분기(HTTP 헬스체크 `127.0.0.1:8081/actuator/health`), 실행 이미지 기록 목록에 추가. 기존 세 분기는 그대로.
+  - `scripts/lib/prod-secrets.sh`: 동작 변경 없음. point-service 값도 같은 허용 규칙(compose에 이름이 있으면 읽음)으로 들어간다는 주석만.
+  - `scripts/compose-prod-env.test.cjs`: 서비스 블록 자르기를 일반화하고 5건 추가(point-service 환경변수 전달, `:?` 없음, 메모리 제한과 힙 비율과 헬스체크, 모든 호스트 포트 127.0.0.1, compose 서비스마다 배포 스크립트 분기와 이미지 기록 목록 존재).
+  - `.github/workflows/deploy-point-service.yml`: main push(`point-service/**`, `.dockerignore`, `compose.prod.yml`, 배포 스크립트, 자기 파일)와 수동 실행. spotlessCheck와 test, 커밋 SHA 이미지 빌드(candidate, 성공 후 release), digest로 SSM 배포, 같은 동시성 그룹. 배포 작업은 `refs/heads/main`에서만.
+  - `.github/workflows/manage-ecr-release.yml`: 되돌리기와 stable 지정 대상에 point-service 추가.
+  - `.github/workflows/deploy-config-ci.yml`: compose와 배포 스크립트만 바뀐 PR을 검사하는 PR 전용 워크플로(compose 테스트, bash -n, shellcheck 경고 이상, 가짜 필수값으로 compose config).
+- 결정
+  - 메모리 384MB와 힙 50%: 로컬에서 같은 설정으로 띄워 유휴 143MiB, 헬스 요청 3000건 뒤 190MiB(49%)였다. 256MB(mcp-bot과 같은 값)는 힙 128MB와 비힙 약 130MB로 P4 이후 JPA와 SQS 클라이언트가 붙으면 빠듯하다. 512MB는 2GB 서버에서 백엔드 몫을 더 줄인다. P9 측정 뒤 다시 본다.
+  - 저장소 이름은 `vars.ECR_POINT_SERVICE_REPOSITORY`가 있으면 그 값, 없으면 `snowthing-point-service`. 다른 서비스처럼 변수로 두되 P10 전에 변수를 만들지 않아도 이름이 정해져 있게 했다.
+  - 배포 작업에 `production-migration` 환경을 걸지 않았다. 마이그레이션이 없는 프론트와 같다. P4에서 포인트 마이그레이션을 배포 워크플로에 넣으면 그때 건다.
+  - 리전 변수는 compose 쪽 이름을 `SNOWTHING_POINT_AWS_REGION`으로 두고 컨테이너에는 `AWS_REGION`으로 넣는다. SSM 배포 셸이 `AWS_REGION`을 export하므로 같은 이름이면 셸 값이 끼어든다.
+  - 백엔드 `mem_limit`는 걸지 않았다. 걸면 `MaxRAMPercentage=50`의 기준이 호스트 2GB에서 컨테이너 제한으로 바뀌어 힙이 함께 줄어든다. 권고안은 PR 본문에 적고 P9 측정 뒤 정한다.
+  - actionlint는 PR 검사에 넣지 않았다. 1.7.7이 기존 워크플로의 `concurrency.queue`를 모르는 키로 보고 실패한다.
+- 영향: `compose.prod.yml`, `deploy-ecr-service.sh`, `prod-secrets.sh`는 `deploy-backend.yml`, `deploy-frontend.yml` 경로에도 있어 msa-integration이 main에 올라가면 백엔드와 프론트도 다시 배포된다. ECR 저장소와 IAM(P10) 전에 main에 올리면 point-service 배포 작업은 실패한다.
+- 검증
+  - `node --test scripts/compose-prod-env.test.cjs` 9건 통과. 기록 목록에서 point-service를 빼고 포트를 0.0.0.0으로 바꾸면 2건 실패하는 것도 확인 후 되돌림.
+  - 가짜 필수값으로 `docker compose config` 통과, 변경 전후 backend, frontend, mcp-bot 해석 결과(JSON) 동일.
+  - `bash -n` 세 스크립트, shellcheck 0.10.0 `-S warning` 통과. actionlint 1.7.7은 `concurrency.queue` 1건씩(기존 파일과 같음) 외 지적 없음.
+  - 로컬 이미지 빌드 후 운영 compose 설정 그대로(포트만 18081로 바꿔) 기동: 3초 만에 시작, healthy, health 200, `/actuator/env` 404, uid 1001, 힙 최대 192MB, 루트 쓰기 거부, OOM과 재시작 없음.
+  - ubuntu 24.04 컨테이너에서 가짜 docker, aws, curl로 `deploy-ecr-service.sh point-service` 실행: nginx를 건드리지 않고 `up -d --no-build point-service`, 8081 헬스체크, images.env 기록까지 성공. 모르는 서비스 이름과 태그 주소는 종료 코드 2.
+  - 미실행: 실제 ECR 푸시와 SSM 배포(P10, P11), 운영 서버 8081 포트 사용 여부 확인.
+- 남은 항목: PR CI 확인, 사용자 확인 후 머지. P10 ECR 저장소와 Parameter Store, P11 운영 반영.
+
+## point-service 뼈대와 PR CI (IKA-126, 2026-11-30)
+
+- 상태: 구현과 로컬 검증 완료, msa-integration 대상 PR 생성. 머지는 사용자 확인 후.
+- 배경: MSA 전환 계획 [040](../conception/040_msa_transition/00_plan.md)의 P3. 적립 로직(P4)과 배포 파일(P8)이 올라갈 빈 Spring Boot 앱과 PR CI가 필요하다.
+- 완료
+  - `point-service/`: Java 21, Spring Boot 4.1.3, web, actuator, data-jpa, MySQL 드라이버 9.7.0(백엔드와 같은 고정 버전), Spotless는 백엔드 설정 그대로. 패키지 `com.ikae.snowthing.point`. Gradle 래퍼는 백엔드 것을 복사(9.5.1).
+  - `application.yml`: 포트 8081(`POINT_SERVICE_PORT`로 바꿀 수 있음), actuator는 health만 노출.
+  - 테스트: 기동 테스트, `/actuator/health` 200과 UP, `/actuator/env` 404.
+  - `point-service/Dockerfile`: 백엔드와 같은 다단계 빌드, 같은 고정 digest 베이스 이미지, uid 1001 비root 사용자, 컨텍스트는 저장소 루트.
+  - `.github/workflows/point-service-ci.yml`: main, msa-integration 대상 PR에서 `point-service/**`나 워크플로 파일이 바뀌면 spotlessCheck와 test. gradle.yml과 같은 고정 SHA 액션.
+- 결정
+  - DB 없이 뜨게 하는 방법: `spring.autoconfigure.exclude`로 DataSource, Hibernate JPA, JPA 리포지토리 자동 설정을 끈다. 백엔드가 Redis를 같은 방식으로 끄고 있고, P4에서 세 줄만 지우면 된다. 다른 안은 프로필 분리(설정이 두 곳으로 갈라짐), H2 추가(새 라이브러리라 범위 밖).
+  - Dockerfile은 백엔드의 `docker-entrypoint.sh`를 쓰지 않고 java를 바로 실행한다. 그 스크립트는 운영 DB 주소 검사용인데 point-service는 아직 DB가 없다. P4나 P8에서 DB가 붙을 때 같은 검사를 둘지 정한다.
+  - 루트 `.dockerignore`는 건드리지 않았다. 이미 `**/build`, `**/.gradle`을 빼고 있어 point-service 빌드에 문제가 없고, 바꾸면 main에서 두 배포 워크플로가 함께 돈다.
+  - `point-service/.gitattributes`로 `gradlew`를 LF로 고정했다. 루트 `.gitattributes`는 `/backend/gradlew`만 지정한다.
+- 검증
+  - `./gradlew.bat test` 통과(3건). `spotlessCheck`는 작업 폴더에서 ratchet이 git을 못 찾아 실패하므로, 임시 복사본에서 `ratchetFrom`을 빼고 `lineEndings 'UNIX'`를 더해 실행해 통과. 새 파일뿐이라 ratchet 대상과 전체 대상이 같다. PR CI는 원래 설정 그대로 돈다.
+  - bootJar 실행 후 `/actuator/health` 200(`{"status":"UP"}`), `/actuator/env` 404 확인 후 종료.
+  - `docker build -f point-service/Dockerfile .` 성공, 컨테이너에서 health 200과 uid 1001 확인 후 컨테이너와 이미지 삭제.
+- 남은 항목: PR CI 통과 확인, 사용자 확인 후 msa-integration 머지. P4에서 exclude 목록 삭제와 datasource 설정.
+
 ## MSA 통합 브랜치에 PR CI 연결 (티켓 없음, 2026-11-30)
 
 - 상태: PR 생성, CI 결과 확인 후 사용자 확인을 받아 msa-integration에 머지.
@@ -6,6 +113,32 @@
 - 결정: 배포 워크플로는 건드리지 않았다. main push에만 걸려 있어 통합 브랜치 머지는 운영에 영향이 없다. point-service용 PR CI는 서비스 폴더가 생기는 P3에서 함께 만든다.
 - 검증: 이 PR 자체에서 두 CI가 도는지로 확인한다.
 - 남은 항목: MSA 전환이 끝나 통합 브랜치를 지울 때 두 줄을 되돌린다.
+
+## 백엔드 Pinpoint 에이전트 제거와 4GB 서버 메모리 설정 (2026-12-04)
+
+- 상태: PR 준비 완료(main 대상). 머지하지 않는다. 인스턴스를 4GB로 바꾸는 날, Pinpoint 증거를 모은 뒤 사용자가 머지한다.
+- 배경: 성능 측정에 쓰던 Pinpoint 에이전트를 운영 백엔드에서 뺀다. 같은 날 서버를 4GB로 올리면서 point-service(MSA 전환)가 같은 호스트에 들어올 자리를 만든다.
+- 완료
+  - `compose.prod.yml` backend: `JAVA_TOOL_OPTIONS`에서 `-javaagent`와 `-Dpinpoint.*` 세 개 삭제, Pinpoint 볼륨 두 줄 삭제, `MaxRAMPercentage` 50 → 60, `mem_limit: 2g` 추가.
+  - `scripts/compose-prod-env.test.cjs`: 백엔드 메모리 제한, 힙 비율, OOM 종료 옵션이 있고 설정에 pinpoint가 없는지 보는 테스트 1건 추가.
+  - `docs/conception/036_secrets_parameter_store/01_secrets-inventory.md`: `PINPOINT_AGENT_ID`, `PINPOINT_APPLICATION_NAME` 정리, 에이전트 디렉터리 행 갱신.
+- 결정
+  - 백엔드에 `mem_limit`을 건다. 제한이 없으면 `MaxRAMPercentage`가 호스트 RAM 기준이라 4GB에서 50%면 힙이 2GB까지 커지고, 힙 밖 메모리까지 합치면 point-service, mcp-bot, frontend와 OS 몫을 침범할 수 있다. 제한을 걸면 넘쳤을 때 백엔드만 종료되고 다시 뜬다.
+  - 2GB와 60%: 힙 상한 약 1.2GB(로컬에서 같은 JRE 이미지, `--memory 2g`로 MaxHeapSize 1,289,748,480 바이트 확인). 지금(2GB 서버, 약 1GB)보다 조금 크고, 힙 밖에 약 0.8GB를 남긴다. 제한 합계는 백엔드 2GB + point-service 384MB + mcp-bot 256MB = 약 2.6GB.
+  - 다른 선택지: 제한 없이 40%(힙 약 1.6GB)는 힙은 크지만 힙 밖 메모리에 상한이 없다. 1.5GB와 65%(힙 약 1GB)는 지금과 같은 힙이지만 4GB로 올린 이점이 없다. `memswap_limit`은 걸지 않았다(지금처럼 스왑을 완충으로 남김).
+- 영향: main 머지 시 `deploy-backend.yml`, `deploy-frontend.yml`이 모두 돌아 백엔드와 프론트가 다시 배포된다. 2GB 서버에 먼저 올리면 힙 1.2GB가 호스트 기준으로 빠듯하다. 서버의 `/opt/pinpoint-agent-3.1.0`, `/var/log/pinpoint-agent`는 그대로 남으므로 증거를 모은 뒤 따로 지운다.
+- 검증: `node --test scripts/compose-prod-env.test.cjs` 5건 통과(바꾸기 전 compose로 돌리면 새 테스트만 실패). 가짜 필수값으로 `docker compose -f compose.prod.yml config` 통과, 해석 결과에서 backend만 바뀌고(frontend, mcp-bot 같음) 바뀐 키는 `JAVA_TOOL_OPTIONS`, `mem_limit`, 볼륨 두 개.
+- 남은 항목: 인스턴스 크기 변경, Pinpoint 증거 수집, 사용자 머지 뒤 운영 확인(`docker stats`, 힙 상한, 헬스). msa-integration에 main을 머지할 때 이 테스트 파일이 충돌할 수 있다(통합 브랜치도 끝에 테스트를 더했다).
+
+## 휘구리 칼럼 디시 로고 빼기와 미반영 갱신 (IKA-112 후속, 2026-12-04)
+
+- 상태: 코드 수정과 테스트 완료. PR, 배포, 운영 대기열 갱신, 문제 글 8개 갱신 진행 중.
+- 발견한 이슈
+  - 12/3 10시, 12/3 15시, 12/4 10시 칼럼에 사진 대신 디시 로고 33장. 원문에서 지워진 사진 자리에 디시가 주는 로고 GIF를 그대로 옮겼다.
+  - #209(GIF와 영상 옮기기) 배포 뒤 해야 할 운영 대기열 본문 갱신과 3번 글 갱신을 하지 않아, 그 뒤 글 6개에 원문 링크가 남고 클립과 동영상은 하나도 옮겨지지 않았다.
+- 완료: `DcImageFetcher.isDeletedPlaceholder`(550x350, 20KB 이하 GIF), 지워진 사진과 동영상은 본문에서 자리를 빼고 빈 줄 정리. 테스트 3개 추가, 1개 기대값 변경(지워진 동영상: 원문 링크 → 자리 빼기, 사용자 지시).
+- 결정: 로고 판별은 파일 해시 대신 크기와 해상도로 한다. 디시가 로고 파일을 바꿔도 같은 크기면 잡히고, 같은 크기의 진짜 GIF가 20KB 이하일 가능성은 낮다.
+- 검증: columnrepost 테스트 37개 통과.
 
 ## 받은 쪽지에서 보낸 회원 차단과 신고 (IKA-123, 2026-11-25)
 

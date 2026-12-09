@@ -1,0 +1,56 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.1.3'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'com.diffplug.spotless' version '6.25.0'
+}
+
+group = 'com.ikae'
+version = '0.0.1-SNAPSHOT'
+description = 'snowthing point-service'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    // 백엔드와 같은 드라이버 버전에 맞춘다(backend/build.gradle, IKA-120).
+    runtimeOnly 'com.mysql:mysql-connector-j:9.7.0'
+    // 적립 큐 소비자(IKA-131). 백엔드와 같은 BOM 버전을 쓴다.
+    implementation platform('software.amazon.awssdk:bom:2.46.7')
+    implementation 'software.amazon.awssdk:sqs'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    // 시험 DB 주소는 src/test/resources/application-test.yml에 있다. 값은 SNOWTHING_POINT_TEST_DB_* 환경변수로 넣는다.
+    systemProperty 'spring.profiles.active', 'test'
+    // 마이그레이션 파일이 바뀌면 테스트를 다시 돌린다(테스트가 이 파일로 표를 만든다).
+    inputs.dir('database')
+}
+
+spotless {
+    ratchetFrom 'origin/main'
+
+    java {
+        target 'src/*/java/**/*.java'
+        googleJavaFormat('1.22.0').aosp()
+        removeUnusedImports()
+        importOrder('java', 'jakarta', 'org', 'com', '')
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}

@@ -22,6 +22,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -37,8 +38,11 @@ import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.entity.MemberStatus;
 import com.ikae.snowthing.domain.member.entity.Role;
 import com.ikae.snowthing.domain.member.repository.MemberRepository;
+import com.ikae.snowthing.global.security.BudgetWindowFixture;
+import com.ikae.snowthing.global.security.SharedRequestLimiter;
 
 // 속성을 바꿔 컨텍스트를 새로 만들면 로컬 MySQL 연결 수가 넘치므로, 공유 컨텍스트의 빈에서 이 테스트 동안만 켠다.
+// 같은 시나리오를 Redis 저장소로 돌리는 것은 LoginAttemptLimitRedisIntegrationTest다(IKA-133).
 @SpringBootTest
 @AutoConfigureMockMvc
 @ExtendWith(OutputCaptureExtension.class)
@@ -55,6 +59,18 @@ class LoginAttemptLimitIntegrationTest {
     @Autowired MemberRepository members;
     @Autowired PasswordEncoder passwordEncoder;
     @Autowired LoginAttemptLimiter limiter;
+    @Autowired SharedRequestLimiter sharedLimiter;
+    @Autowired StringRedisTemplate redis;
+    private static final String LOGIN_KEYS = "snowthing:limits:login:";
+    private static final String PAIR_KEYS = "snowthing:limits:login:pair:";
+    private static final String ACCOUNT_KEYS = "snowthing:limits:login:account:";
+    private static final String ACCOUNT_SHORT_KEYS = "snowthing:limits:login:account:short:";
+    private BudgetWindowFixture windows;
+
+    /** 속도 제한 창을 둘 저장소. Redis 하위 클래스가 바꾼다. */
+    protected SharedRequestLimiter.Store store() {
+        return SharedRequestLimiter.Store.MYSQL;
+    }
 
     private final List<Member> created = new ArrayList<>();
     private String email;
@@ -62,6 +78,8 @@ class LoginAttemptLimitIntegrationTest {
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(limiter, "enabled", true);
+        windows = new BudgetWindowFixture(store(), jdbc, redis);
+        BudgetWindowFixture.use(sharedLimiter, store());
         clearWindows();
         email = saveMember(MemberStatus.ACTIVE).getEmail();
     }
@@ -69,6 +87,7 @@ class LoginAttemptLimitIntegrationTest {
     @AfterEach
     void tearDown() {
         ReflectionTestUtils.setField(limiter, "enabled", false);
+        BudgetWindowFixture.use(sharedLimiter, SharedRequestLimiter.Store.MYSQL);
         clearWindows();
         members.deleteAll(created);
     }
@@ -90,8 +109,7 @@ class LoginAttemptLimitIntegrationTest {
         failFiveTimes(email, IP);
         assertBlocked(login(email, PASSWORD, IP));
 
-        jdbc.update(
-                "UPDATE request_budget_window SET expires_at_millis=1 WHERE budget_key LIKE 'snowthing:limits:login:%'");
+        windows.expire(LOGIN_KEYS);
 
         assertThat(login(email, PASSWORD, IP).getStatus()).isEqualTo(200);
     }
@@ -103,21 +121,17 @@ class LoginAttemptLimitIntegrationTest {
             assertUnauthorized(login(email, WRONG_PASSWORD, IP));
         }
         // 첫 실패에서 14분이 지나 만료가 1분 남은 상황을 만든다.
-        jdbc.update(
-                "UPDATE request_budget_window SET expires_at_millis=? WHERE budget_key LIKE 'snowthing:limits:login:pair:%'",
-                nowMillis() + 60_000);
+        windows.setRemainingMillis(PAIR_KEYS, 60_000);
 
         assertUnauthorized(login(email, WRONG_PASSWORD, IP));
 
-        long remaining = pairExpiresAt() - nowMillis();
+        long remaining = windows.remainingMillis(PAIR_KEYS);
         assertThat(remaining).isBetween(14 * 60_000L, 15 * 60_000L);
 
         // 만료를 앞당겨도 거절된 시도가 다시 미루지 않는지 본다.
-        jdbc.update(
-                "UPDATE request_budget_window SET expires_at_millis=? WHERE budget_key LIKE 'snowthing:limits:login:pair:%'",
-                nowMillis() + 60_000);
+        windows.setRemainingMillis(PAIR_KEYS, 60_000);
         assertBlocked(login(email, PASSWORD, IP));
-        assertThat(pairExpiresAt() - nowMillis()).isLessThanOrEqualTo(60_000L);
+        assertThat(windows.remainingMillis(PAIR_KEYS)).isLessThanOrEqualTo(60_000L);
     }
 
     @Test
@@ -353,15 +367,10 @@ class LoginAttemptLimitIntegrationTest {
         failAcrossIps(email, 10);
         assertBlocked(login(email, PASSWORD, "198.51.100.200"));
 
-        jdbc.update(
-                "UPDATE request_budget_window SET expires_at_millis=1 WHERE budget_key LIKE 'snowthing:limits:login:account:short:%'");
+        windows.expire(ACCOUNT_SHORT_KEYS);
         assertThat(login(email, PASSWORD, "198.51.100.200").getStatus()).isEqualTo(200);
 
-        assertThat(
-                        jdbc.queryForObject(
-                                "SELECT COUNT(*) FROM request_budget_window WHERE budget_key LIKE 'snowthing:limits:login:account:%'",
-                                Integer.class))
-                .isZero();
+        assertThat(windows.keys(ACCOUNT_KEYS)).isEmpty();
     }
 
     @Test
@@ -369,8 +378,7 @@ class LoginAttemptLimitIntegrationTest {
     void accountLongWindowEscalates() throws Exception {
         for (int round = 0; round < 3; round++) {
             failAcrossIps(email, 10, round * 2);
-            jdbc.update(
-                    "UPDATE request_budget_window SET expires_at_millis=1 WHERE budget_key LIKE 'snowthing:limits:login:account:short:%'");
+            windows.expire(ACCOUNT_SHORT_KEYS);
         }
 
         assertBlocked(login(email, PASSWORD, "198.51.100.200"));
@@ -383,10 +391,7 @@ class LoginAttemptLimitIntegrationTest {
         assertBlocked(login(email, WRONG_PASSWORD, IP));
 
         assertThat(output.getAll()).contains("로그인 시도 제한 발동").doesNotContain(email, WRONG_PASSWORD);
-        List<String> keys =
-                jdbc.queryForList(
-                        "SELECT budget_key FROM request_budget_window WHERE budget_key LIKE 'snowthing:limits:login:%'",
-                        String.class);
+        List<String> keys = windows.keys(LOGIN_KEYS);
         assertThat(keys).isNotEmpty().noneMatch(key -> key.contains(email) || key.contains(IP));
         assertThat(keys).allMatch(key -> key.length() <= 100);
     }
@@ -477,20 +482,8 @@ class LoginAttemptLimitIntegrationTest {
         return response.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
     }
 
-    private long nowMillis() {
-        return jdbc.queryForObject(
-                "SELECT FLOOR(UNIX_TIMESTAMP(CURRENT_TIMESTAMP(6))*1000)", Long.class);
-    }
-
-    private long pairExpiresAt() {
-        return jdbc.queryForObject(
-                "SELECT expires_at_millis FROM request_budget_window WHERE budget_key LIKE 'snowthing:limits:login:pair:%'",
-                Long.class);
-    }
-
     private void clearWindows() {
-        jdbc.update(
-                "DELETE FROM request_budget_window WHERE budget_key LIKE 'snowthing:limits:login:%'");
+        windows.clear(LOGIN_KEYS);
     }
 
     private Member saveMember(MemberStatus status) {

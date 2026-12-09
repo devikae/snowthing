@@ -70,6 +70,13 @@ case "$SERVICE" in
     EXPECTED_STATUS=''
     HEALTH_KIND='container'
     ;;
+  point-service)
+    IMAGE_VARIABLE="POINT_SERVICE_IMAGE_URI"
+    CONTAINER_NAME="snowthing-point-service"
+    HEALTH_URL="http://127.0.0.1:8081/actuator/health"
+    EXPECTED_STATUS='200'
+    HEALTH_KIND='http'
+    ;;
   *)
     echo "지원하지 않는 서비스입니다: $SERVICE" >&2
     exit 2
@@ -111,7 +118,7 @@ record_image() {
 # 다른 서비스 줄이 비어 있으면 손으로 다시 띄울 때 그 서비스가 존재하지 않는 기본 태그를 찾게 된다.
 seed_image_records() {
   local entry variable container image
-  for entry in BACKEND_IMAGE_URI:snowthing-backend FRONTEND_IMAGE_URI:snowthing-frontend MCP_BOT_IMAGE_URI:snowthing-mcp-bot; do
+  for entry in BACKEND_IMAGE_URI:snowthing-backend FRONTEND_IMAGE_URI:snowthing-frontend MCP_BOT_IMAGE_URI:snowthing-mcp-bot POINT_SERVICE_IMAGE_URI:snowthing-point-service; do
     variable="${entry%%:*}"
     container="${entry#*:}"
     if [[ -f "$IMAGE_RECORD_PATH" ]] && grep -q "^${variable}=" "$IMAGE_RECORD_PATH"; then
@@ -122,6 +129,17 @@ seed_image_records() {
       record_image "$variable" "$image" || echo "$variable 초기 기록 실패, 배포는 계속합니다." >&2
     fi
   done
+}
+
+# Redis(IKA-133)는 ECR이 아닌 공식 이미지를 digest로 고정해 쓰므로 따로 배포하지 않는다. 백엔드를 바꾸기 전에 띄운다.
+# 이미 같은 설정으로 떠 있으면 compose가 그대로 둔다. 실패해도 백엔드 배포는 계속한다.
+# 백엔드는 Redis 없이도 뜨고(지연 연결), 저장소가 redis여도 실패한 호출은 MySQL로 간다.
+ensure_redis_up() {
+  if prod_compose "" up -d --no-build redis; then
+    echo "redis 컨테이너 확인: $(docker inspect --format '{{.State.Status}} health={{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' snowthing-redis 2>/dev/null || echo unknown)"
+  else
+    echo "redis 컨테이너를 띄우지 못했지만 백엔드 배포는 계속합니다(속도 제한은 MySQL로 동작)." >&2
+  fi
 }
 
 compose_service_up() {
@@ -531,6 +549,9 @@ docker pull "$IMAGE_URI"
 
 echo "$SERVICE 컨테이너를 새 digest로 교체"
 seed_image_records
+if [[ "$SERVICE" == "backend" ]]; then
+  ensure_redis_up
+fi
 if compose_service_up "$IMAGE_URI" && check_health; then
   echo "$SERVICE 배포 성공: $IMAGE_URI"
   if record_image "$IMAGE_VARIABLE" "$IMAGE_URI"; then

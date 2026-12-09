@@ -113,6 +113,31 @@ public class DcImageFetcher {
         return hostMatches(url, IMAGE_HOST);
     }
 
+    /** 디시가 지워진 사진 자리에 200 응답으로 주는 로고 GIF의 크기(가로 x 세로)와 파일 크기 상한. 실제 파일은 8,094바이트다. */
+    static final int PLACEHOLDER_WIDTH = 550;
+
+    static final int PLACEHOLDER_HEIGHT = 350;
+    static final long PLACEHOLDER_MAX_BYTES = 20 * 1024L;
+
+    /**
+     * 원문에서 지워진 사진인가. 디시는 지워진 사진 주소에도 200과 함께 550x350 로고 GIF를 준다(2026-12-04 확인). 원문 화면에도 같은 로고가 보인다.
+     * 그 크기의 작은 GIF를 지워진 사진으로 본다.
+     */
+    static boolean isDeletedPlaceholder(Downloaded media) throws IOException {
+        if (media.kind() != Kind.GIF
+                || media.file() == null
+                || media.size() > PLACEHOLDER_MAX_BYTES) {
+            return false;
+        }
+        byte[] header = new byte[10];
+        try (InputStream in = Files.newInputStream(media.file())) {
+            if (in.readNBytes(header, 0, header.length) < header.length) return false;
+        }
+        int width = (header[6] & 0xFF) | (header[7] & 0xFF) << 8;
+        int height = (header[8] & 0xFF) | (header[9] & 0xFF) << 8;
+        return width == PLACEHOLDER_WIDTH && height == PLACEHOLDER_HEIGHT;
+    }
+
     /** 디시 동영상 플레이어 페이지 주소. 실제 mp4 주소는 이 페이지 안에 있다. */
     static boolean isMoviePage(String url) {
         URI uri = parse(url);

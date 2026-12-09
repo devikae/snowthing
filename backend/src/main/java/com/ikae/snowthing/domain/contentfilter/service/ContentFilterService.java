@@ -117,6 +117,20 @@ public class ContentFilterService {
                 matchedWord);
     }
 
+    /**
+     * 작성자가 보류 댓글을 고치거나 지우기 전에 보류 줄을 먼저 잠근다. 관리자 공개와 삭제({@code FilterHoldAdminService})도 보류 줄을 먼저
+     * 잠그고 댓글을 고친다. 작성자 쪽이 댓글 UPDATE를 먼저 하고 보류 줄을 지우면 두 요청이 서로의 잠금을 기다리는 교착 상태가 난다 (IKA-130 동시성
+     * 테스트에서 발견). 순서를 맞추면 늦은 쪽은 기다렸다가 댓글 version 충돌이나 "이미 처리된 보류"로 깔끔하게 끝난다.
+     *
+     * <p>잠금은 관리자 쪽과 같이 기본 키로 건다. (target_type, target_id) 유니크 인덱스로 잠그면 보조 인덱스 항목을 먼저 잡게 되어, 기본 키를
+     * 잡고 줄을 지우려는 관리자와 다시 교착이 난다. 그래서 잠그지 않고 ID만 찾은 뒤 기본 키로 잠근다.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void lockCommentHold(Long commentId) {
+        holds.findByTargetTypeAndTargetId(FilterTargetType.COMMENT, commentId)
+                .ifPresent(hold -> holds.findByIdForUpdate(hold.getId()));
+    }
+
     @Transactional(propagation = Propagation.MANDATORY)
     public void clearHold(FilterTargetType targetType, Long targetId) {
         holds.deleteByTarget(targetType, targetId);

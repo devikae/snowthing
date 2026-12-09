@@ -19,6 +19,7 @@ import com.ikae.snowthing.domain.contentfilter.entity.ContentFilterHold;
 import com.ikae.snowthing.domain.contentfilter.entity.FilterTargetType;
 import com.ikae.snowthing.domain.contentfilter.repository.ContentFilterHoldRepository;
 import com.ikae.snowthing.domain.contentfilter.repository.FilterHoldQueryRepository;
+import com.ikae.snowthing.domain.point.service.PointOutboxWriter;
 import com.ikae.snowthing.domain.post.entity.Post;
 import com.ikae.snowthing.domain.post.entity.PostStatus;
 import com.ikae.snowthing.domain.post.repository.PostRepository;
@@ -49,6 +50,7 @@ public class FilterHoldAdminService {
     private final SearchOutboxWriter searchOutbox;
     private final ChatIpBanService chatIpBanService;
     private final AdminActionLogger actionLogger;
+    private final PointOutboxWriter pointOutbox;
 
     @Transactional(readOnly = true)
     public AdminPage<FilterHoldItem> getHolds(int page, int size) {
@@ -87,6 +89,8 @@ public class FilterHoldAdminService {
         comment.releaseFilterHold();
         commentRepository.flush();
         searchOutbox.commentChanged(comment, false);
+        // 공개되는 순간 적립한다. eventId가 댓글에서 정해져 같은 댓글은 한 번만 남는다.
+        pointOutbox.commentCreated(comment);
         actionLogger.record(
                 AdminActionType.FILTER_HOLD_RELEASE,
                 AdminTargetType.COMMENT,

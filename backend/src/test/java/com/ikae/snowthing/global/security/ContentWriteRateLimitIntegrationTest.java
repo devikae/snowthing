@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -31,6 +32,7 @@ import com.ikae.snowthing.domain.post.repository.PostCategoryRepository;
 import com.ikae.snowthing.domain.post.service.PostService;
 
 // 속성을 바꿔 컨텍스트를 새로 만들면 로컬 MySQL 연결 수가 넘치므로, 공유 컨텍스트의 빈에서 이 테스트 동안만 켠다.
+// 같은 시나리오를 Redis 저장소로 돌리는 것은 ContentWriteRateLimitRedisIntegrationTest다(IKA-133).
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
@@ -41,6 +43,13 @@ class ContentWriteRateLimitIntegrationTest {
     @Autowired PostCategoryRepository categoryRepository;
     @Autowired PostService postService;
     @Autowired ContentWriteRateLimiter contentWriteRateLimiter;
+    @Autowired SharedRequestLimiter sharedLimiter;
+    @Autowired StringRedisTemplate redis;
+
+    /** 속도 제한 창을 둘 저장소. Redis 하위 클래스가 바꾼다. */
+    protected SharedRequestLimiter.Store store() {
+        return SharedRequestLimiter.Store.MYSQL;
+    }
 
     private CustomUserDetails userDetails;
     private PostResponse post;
@@ -48,6 +57,9 @@ class ContentWriteRateLimitIntegrationTest {
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(contentWriteRateLimiter, "enabled", true);
+        BudgetWindowFixture.use(sharedLimiter, store());
+        // MySQL 행은 지우지 않는다. 테스트 트랜잭션이 행 잠금을 쥐면 제한기(REQUIRES_NEW)가 같은 행을 기다린다.
+        new BudgetWindowFixture(store(), jdbc, redis).clearRedis("snowthing:limits:write:");
         jdbc.execute(
                 "CREATE TABLE IF NOT EXISTS request_budget_window (budget_key VARCHAR(100) PRIMARY KEY,used_count INT NOT NULL,expires_at_millis BIGINT NOT NULL)");
         categoryRepository
@@ -81,8 +93,10 @@ class ContentWriteRateLimitIntegrationTest {
     @AfterEach
     void cleanup() {
         ReflectionTestUtils.setField(contentWriteRateLimiter, "enabled", false);
+        BudgetWindowFixture.use(sharedLimiter, SharedRequestLimiter.Store.MYSQL);
         jdbc.update(
                 "DELETE FROM request_budget_window WHERE budget_key LIKE 'snowthing:limits:write:%'");
+        new BudgetWindowFixture(store(), jdbc, redis).clearRedis("snowthing:limits:write:");
     }
 
     @Test
