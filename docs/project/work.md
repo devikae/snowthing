@@ -1,3 +1,20 @@
+## 모나용평 웹캠 2개 추가와 순서 맞춤 (티켓 없음, 핫픽스, 2026-12-09)
+
+- 상태: 구현 완료, main 대상 PR 생성. 머지(운영 배포와 072 적용)는 사용자 확인 후.
+- 계획: 공식 웹캠 페이지는 7개인데 눈팅은 5개였다. 빠진 핑크 슬로프(cam10), 메가그린 슬로프(cam04)를 넣고 표시 순서를 공식 번호대로 맞춘다.
+- 완료
+  - `database/production/072_migration_yongpyong_cameras.sql`: CAM_06, CAM_07 `INSERT IGNORE`, 용평 7개 `display_order`를 1~7로
+  - `resort-cameras-local.json`, `frontend/app/resort-cam/fallback-data.ts`: 같은 7개, 같은 순서
+- 결정
+  - 기존 CAM_01~05 코드는 그대로 두고 순서만 바꿨다. 코드가 상세 페이지 주소라 바꾸면 기존 링크가 깨진다. 대안은 뒤에 붙이기(바뀌는 것은 적지만 슬로프 캠이 맨 뒤로 간다)
+- 발견된 이슈: 관리자 화면이 없어 공식 페이지가 캠을 늘려도 알 방법이 없다
+- 검증
+  - 두 스트림 주소 응답 200 확인
+  - `./gradlew test --tests '*ResortCamera*'` 2건 통과. spotless는 워크트리에서 git을 찾지 못해 못 돌렸다(Java 변경 없음)
+  - 프론트 eslint 통과, tsc에서 바뀐 파일 관련 오류 없음
+  - 미실행: 072를 실제 MySQL에 적용해 보기(로컬 Docker가 뜨지 않음). 005의 INSERT 형태, 006의 UPDATE JOIN 형태를 그대로 따랐다
+- 남은 항목: PR CI, 사용자 확인 후 머지, 운영에서 용평 캠 7개와 순서 확인
+
 ## Redis 도입과 속도 제한 저장소 이전 (IKA-133, 2026-12-08)
 
 - 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)와 플래그 전환은 사용자 확인 후.
