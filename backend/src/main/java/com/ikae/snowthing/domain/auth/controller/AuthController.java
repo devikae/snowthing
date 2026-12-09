@@ -30,6 +30,7 @@ import com.ikae.snowthing.global.security.CustomUserDetails;
 import com.ikae.snowthing.global.security.MemberSessionRegistry;
 import com.ikae.snowthing.global.security.RecentAuthentication;
 import com.ikae.snowthing.global.security.SnowthingRememberMeServices;
+import com.ikae.snowthing.global.security.token.TokenCookieIssuer;
 import com.ikae.snowthing.global.web.ClientIpResolver;
 
 import lombok.RequiredArgsConstructor;
@@ -49,6 +50,7 @@ public class AuthController {
     private final LoginAttemptLimiter loginAttemptLimiter;
     private final ClientIpResolver clientIpResolver;
     private final SnowthingRememberMeServices rememberMeServices;
+    private final TokenCookieIssuer tokenCookieIssuer;
     private final Clock clock;
 
     @PostMapping("/login")
@@ -80,7 +82,8 @@ public class AuthController {
         // 4. 세션 타임아웃 적용
         // 30일 유지는 로그인 유지 쿠키가 맡는다. 서버 메모리 세션은 늘 1시간이다.
         session.setMaxInactiveInterval(DEFAULT_SESSION_TIMEOUT_SECONDS);
-        RecentAuthentication.mark(session, Instant.now(clock));
+        Instant authenticatedAt = Instant.now(clock);
+        RecentAuthentication.mark(session, authenticatedAt);
 
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
         memberSessionRegistry.register(userDetails.getPublicId(), session);
@@ -93,6 +96,9 @@ public class AuthController {
         }
         // 세션이 사라져도 30일 동안 다시 로그인하지 않게 로그인 유지 쿠키를 내려준다.
         rememberMeServices.loginSuccess(httpRequest, httpResponse, authentication);
+        // IKA-134 세션과 함께 액세스, 리프레시 쿠키를 내려준다. 플래그가 꺼져 있으면 아무것도 하지 않는다.
+        tokenCookieIssuer.issueOnLogin(
+                httpRequest, httpResponse, userDetails.getMember(), authenticatedAt);
 
         MemberLoginResponse response = authService.getMemberProfileByEmail(loginRequest.getEmail());
         return ResponseEntity.ok(response);

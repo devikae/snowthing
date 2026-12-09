@@ -206,3 +206,12 @@ test('백엔드 배포는 백엔드보다 먼저 redis를 띄우고, 실패해�
   assert.ok(call > 0 && call < up, 'ensure_redis_up이 백엔드 교체보다 먼저 와야 한다');
   assert.ok(script.slice(script.lastIndexOf('\nif [[', call), call).includes('"$SERVICE" == "backend"'));
 });
+
+// IKA-134 토큰 인증. 플래그는 꺼진 채로 배포하고 나중에 켠다. 키가 비어도 compose 검사는 통과해야 한다.
+test('토큰 인증 변수는 backend로 전달되고 플래그 기본값은 false, 필수값(:?)이 아니다', () => {
+  const section = serviceSection('backend');
+  for (const name of ['SNOWTHING_TOKEN_AUTH_ENABLED', 'SNOWTHING_TOKEN_SIGNING_JWK', 'SNOWTHING_TOKEN_VERIFICATION_JWKS']) {
+    assert.match(section, new RegExp(String.raw`^\s+- ${name}=\$\{${name}:-`, 'm'), `${name}가 backend environment에 없다`);
+  }
+  assert.match(section, /- SNOWTHING_TOKEN_AUTH_ENABLED=\$\{SNOWTHING_TOKEN_AUTH_ENABLED:-false\}/);
+});

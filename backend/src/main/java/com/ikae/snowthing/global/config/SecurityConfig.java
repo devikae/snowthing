@@ -24,7 +24,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.rememberme.RememberMeAuthenticationFilter;
+import org.springframework.security.web.context.DelegatingSecurityContextRepository;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.web.cors.CorsConfiguration;
@@ -49,6 +51,9 @@ import com.ikae.snowthing.global.security.MemberSessionRegistry;
 import com.ikae.snowthing.global.security.PasswordLoginStatusChecks;
 import com.ikae.snowthing.global.security.RememberMeSessionRegistrationFilter;
 import com.ikae.snowthing.global.security.SnowthingRememberMeServices;
+import com.ikae.snowthing.global.security.token.AccessTokenAuthenticationFilter;
+import com.ikae.snowthing.global.security.token.AccessTokenService;
+import com.ikae.snowthing.global.security.token.TokenCookieIssuer;
 
 import lombok.RequiredArgsConstructor;
 
@@ -125,7 +130,12 @@ public class SecurityConfig {
 
     @Bean
     public SecurityContextRepository securityContextRepository() {
-        return new HttpSessionSecurityContextRepository();
+        // 세션 저장소를 먼저 보고, 없으면 요청 속성을 본다(Spring Security 기본 구성과 같은 순서).
+        // IKA-134 액세스 토큰 필터는 인증을 요청 속성에만 저장한다. 그래야 세션 관리 필터가 "이미 저장된 인증"으로 보고
+        // 세션을 만들지 않는다. 로그인 컨트롤러의 저장은 지금처럼 세션에 들어간다.
+        return new DelegatingSecurityContextRepository(
+                new HttpSessionSecurityContextRepository(),
+                new RequestAttributeSecurityContextRepository());
     }
 
     @Bean
@@ -156,13 +166,22 @@ public class SecurityConfig {
             BotDelegationAuthenticationFilter botDelegationAuthenticationFilter,
             ApiTokenAuthenticationFilter apiTokenAuthenticationFilter,
             SnowthingRememberMeServices rememberMeServices,
-            AuthService authService)
+            AuthService authService,
+            AccessTokenService accessTokenService,
+            TokenCookieIssuer tokenCookieIssuer,
+            MemberRepository memberRepository)
             throws Exception {
         http.addFilterBefore(
                         apiTokenAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(
                         botDelegationAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class)
+                // IKA-134 액세스 토큰 쿠키 인증. Authorization 헤더를 쓰는 두 필터 뒤, 로그인 유지 쿠키 필터 앞에 둔다.
+                // 토큰으로 인증되면 로그인 유지 필터가 건너뛰어 세션을 만들지 않는다. 플래그가 꺼져 있으면 그냥 넘긴다.
+                .addFilterAfter(
+                        new AccessTokenAuthenticationFilter(
+                                accessTokenService, tokenCookieIssuer, memberRepository),
+                        BotDelegationAuthenticationFilter.class)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(
                         csrf ->
@@ -206,6 +225,10 @@ public class SecurityConfig {
                                         .invalidateHttpSession(false)
                                         .clearAuthentication(true)
                                         .deleteCookies("JSESSIONID")
+                                        // 세션을 무효화하기 전에 돌아야 세션에 남은 리프레시 family를 읽는다.
+                                        .addLogoutHandler(
+                                                (request, response, authentication) ->
+                                                        tokenCookieIssuer.logout(request, response))
                                         .addLogoutHandler(
                                                 (request, response, authentication) -> {
                                                     HttpSession session = request.getSession(false);
@@ -244,10 +267,18 @@ public class SecurityConfig {
                                                     response.setStatus(
                                                             HttpServletResponse.SC_UNAUTHORIZED);
                                                     response.setContentType(JSON_CONTENT_TYPE);
+                                                    // IKA-134 서명은 맞고 만료만 된 액세스 토큰이면 코드를 나눈다.
+                                                    // 프론트는 이 코드일 때만 재발급을 시도한다(T5).
+                                                    ErrorCode code =
+                                                            Boolean.TRUE.equals(
+                                                                            request.getAttribute(
+                                                                                    AccessTokenAuthenticationFilter
+                                                                                            .TOKEN_EXPIRED_ATTRIBUTE))
+                                                                    ? ErrorCode.TOKEN_EXPIRED
+                                                                    : ErrorCode.LOGIN_REQUIRED;
                                                     objectMapper.writeValue(
                                                             response.getWriter(),
-                                                            ErrorResponse.from(
-                                                                    ErrorCode.LOGIN_REQUIRED));
+                                                            ErrorResponse.from(code));
                                                 })
                                         .accessDeniedHandler(
                                                 (request, response, accessDeniedException) -> {

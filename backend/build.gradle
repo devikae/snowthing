@@ -60,6 +60,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
     implementation 'org.springframework.session:spring-session-data-redis'
+    // IKA-134 사용자 액세스 토큰(JWT ES256) 서명과 검증. 버전은 Spring Boot가 관리한다.
+    implementation 'org.springframework.security:spring-security-oauth2-jose'
 
     // Querydsl Jakarta (Spring Boot 3.x)
     implementation 'com.querydsl:querydsl-jpa:5.1.0:jakarta'

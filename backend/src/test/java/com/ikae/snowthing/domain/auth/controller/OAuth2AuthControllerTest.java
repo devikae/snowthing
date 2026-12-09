@@ -49,6 +49,7 @@ import com.ikae.snowthing.global.security.CustomUserDetails;
 import com.ikae.snowthing.global.security.MemberSessionRegistry;
 import com.ikae.snowthing.global.security.RecentAuthentication;
 import com.ikae.snowthing.global.security.SnowthingRememberMeServices;
+import com.ikae.snowthing.global.security.token.TokenCookieIssuer;
 import com.ikae.snowthing.global.web.ClientIpResolver;
 
 class OAuth2AuthControllerTest {
@@ -92,6 +93,7 @@ class OAuth2AuthControllerTest {
                         memberSessionRegistry,
                         authorizationIpRateLimiter,
                         socialLinkReauthService,
+                        mock(TokenCookieIssuer.class),
                         clientIpResolver,
                         rememberMeServices,
                         fixedClock);

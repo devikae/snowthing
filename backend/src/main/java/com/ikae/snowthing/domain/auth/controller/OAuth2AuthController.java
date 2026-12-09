@@ -57,6 +57,7 @@ import com.ikae.snowthing.global.security.CustomUserDetails;
 import com.ikae.snowthing.global.security.MemberSessionRegistry;
 import com.ikae.snowthing.global.security.RecentAuthentication;
 import com.ikae.snowthing.global.security.SnowthingRememberMeServices;
+import com.ikae.snowthing.global.security.token.TokenCookieIssuer;
 import com.ikae.snowthing.global.web.ClientIpResolver;
 
 import lombok.RequiredArgsConstructor;
@@ -83,6 +84,7 @@ public class OAuth2AuthController {
     private final MemberSessionRegistry memberSessionRegistry;
     private final OAuthAuthorizationIpRateLimiter authorizationIpRateLimiter;
     private final SocialLinkReauthService socialLinkReauthService;
+    private final TokenCookieIssuer tokenCookieIssuer;
     private final ClientIpResolver clientIpResolver;
     private final SnowthingRememberMeServices rememberMeServices;
     private final Clock clock;
@@ -138,7 +140,7 @@ public class OAuth2AuthController {
         socialLinkReauthService.confirm(
                 memberId,
                 request == null ? null : request.currentPassword(),
-                httpRequest.getSession(false),
+                httpRequest,
                 clientIp);
         String state = generateStateToken();
         URI authorizationUri = oauth2ExternalClient.buildAuthorizationUri(socialProvider, state);
@@ -374,7 +376,8 @@ public class OAuth2AuthController {
         httpRequest.changeSessionId();
         securityContextRepository.saveContext(securityContext, httpRequest, httpResponse);
         session.setMaxInactiveInterval(DEFAULT_SESSION_TIMEOUT_SECONDS);
-        RecentAuthentication.mark(session, Instant.now(clock));
+        Instant authenticatedAt = Instant.now(clock);
+        RecentAuthentication.mark(session, authenticatedAt);
         memberSessionRegistry.register(userDetails.getPublicId(), session);
         // 인증과 등록 사이의 정지를 잡는다. 이유는 AuthService.ensureStillActive 참고.
         try {
@@ -385,6 +388,8 @@ public class OAuth2AuthController {
         }
         // 세션이 사라져도 30일 동안 다시 로그인하지 않게 로그인 유지 쿠키를 내려준다.
         rememberMeServices.loginSuccess(httpRequest, httpResponse, authentication);
+        // IKA-134 세션과 함께 액세스, 리프레시 쿠키를 내려준다. 플래그가 꺼져 있으면 아무것도 하지 않는다.
+        tokenCookieIssuer.issueOnLogin(httpRequest, httpResponse, member, authenticatedAt);
     }
 
     private ResponseEntity<Void> redirectToLoginError(ErrorCode errorCode) {

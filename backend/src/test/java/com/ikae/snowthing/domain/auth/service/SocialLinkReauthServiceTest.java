@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -129,7 +130,8 @@ class SocialLinkReauthServiceTest {
         MockHttpSession session = new MockHttpSession();
         RecentAuthentication.mark(session, NOW.minusSeconds(9 * 60));
 
-        assertThatCode(() -> service.confirm(1L, null, session, IP)).doesNotThrowAnyException();
+        assertThatCode(() -> service.confirm(1L, null, requestWith(session), IP))
+                .doesNotThrowAnyException();
         verifyNoInteractions(limiter, passwordEncoder);
     }
 
@@ -141,11 +143,40 @@ class SocialLinkReauthServiceTest {
         RecentAuthentication.mark(old, NOW.minusSeconds(11 * 60));
 
         for (MockHttpSession session : new MockHttpSession[] {old, new MockHttpSession(), null}) {
-            assertThatThrownBy(() -> service.confirm(1L, "ignored", session, IP))
+            assertThatThrownBy(() -> service.confirm(1L, "ignored", requestWith(session), IP))
                     .isInstanceOf(CustomException.class)
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.SOCIAL_LINK_REAUTH_REQUIRED);
         }
+        assertThatThrownBy(() -> service.confirm(1L, "ignored", null, IP))
+                .isInstanceOf(CustomException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.SOCIAL_LINK_REAUTH_REQUIRED);
+    }
+
+    @Test
+    @DisplayName("세션 없이 액세스 토큰으로 인증한 요청은 토큰의 auth_time으로 최근 로그인을 판단한다(IKA-134)")
+    void socialOnlyMemberWithTokenAuthTime() {
+        givenMember(null);
+        MockHttpServletRequest recent = new MockHttpServletRequest();
+        recent.setAttribute(
+                RecentAuthentication.TOKEN_AUTH_TIME_ATTRIBUTE, NOW.minusSeconds(9 * 60));
+        MockHttpServletRequest old = new MockHttpServletRequest();
+        old.setAttribute(RecentAuthentication.TOKEN_AUTH_TIME_ATTRIBUTE, NOW.minusSeconds(11 * 60));
+
+        assertThatCode(() -> service.confirm(1L, null, recent, IP)).doesNotThrowAnyException();
+        assertThatThrownBy(() -> service.confirm(1L, null, old, IP))
+                .isInstanceOf(CustomException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.SOCIAL_LINK_REAUTH_REQUIRED);
+    }
+
+    private static MockHttpServletRequest requestWith(MockHttpSession session) {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        if (session != null) {
+            request.setSession(session);
+        }
+        return request;
     }
 
     private void givenMember(String encodedPassword) {

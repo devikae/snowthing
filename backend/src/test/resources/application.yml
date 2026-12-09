@@ -67,3 +67,8 @@ snowthing:
     enabled: false
   login-limit:
     enabled: false
+
+  # IKA-134 토큰 인증은 기본 꺼짐(운영 기본값과 같음). 켜는 테스트는 클래스에서 enabled=true로 덮어쓴다. 키는 임시 키.
+  auth:
+    token:
+      allow-ephemeral-key: true
