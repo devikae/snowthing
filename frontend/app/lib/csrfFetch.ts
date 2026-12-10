@@ -1,5 +1,11 @@
 import { API_ENDPOINTS } from "./api";
 
+// 브라우저에서 우리 API를 부르는 공통 함수(IKA-137, 설계 02_token.md T5).
+// 1. 쓰기 요청에 CSRF 헤더를 붙이고, 캐시한 CSRF 토큰이 거절되면 한 번 새 토큰으로 다시 보낸다.
+// 2. 액세스 토큰이 만료돼 401 AUTH_022가 오면 재발급(POST /auth/refresh)을 한 번 하고 원래 요청을 한 번 다시 보낸다.
+//    동시에 여러 요청이 만료를 만나도 재발급은 하나만 나간다(single-flight). 재발급이 실패하면 원래 401을 그대로 돌려줘
+//    화면의 기존 "로그인 필요" 처리가 돈다. 재시도는 한 번뿐이라 되풀이되지 않는다.
+
 const CSRF_HEADER_NAME = "X-XSRF-TOKEN";
 // Spring Security가 CSRF 검사에서 거절하면 accessDeniedHandler가 이 코드로 답한다.
 // 서비스의 권한 검사(남의 글 수정 등)도 같은 코드를 쓴다. 이 경우는 쓰기 전에 트랜잭션 안에서 거절되어
@@ -36,7 +42,7 @@ async function isCsrfRejection(response: Response) {
   return body?.code === ACCESS_DENIED_CODE;
 }
 
-export async function csrfFetch(input: RequestInfo | URL, init: RequestInit = {}) {
+async function sendWithCsrf(input: RequestInfo | URL, init: RequestInit = {}) {
   const method = (init.method ?? "GET").toUpperCase();
   const send = async () => {
     const headers = new Headers(init.headers);
@@ -59,3 +65,36 @@ export async function csrfFetch(input: RequestInfo | URL, init: RequestInit = {}
   }
   return response;
 }
+
+// 서명은 맞고 만료만 된 액세스 토큰. 토큰이 없거나 틀리면 AUTH_020이라 재발급하지 않는다.
+const TOKEN_EXPIRED_CODE = "AUTH_022";
+let refreshing: Promise<boolean> | null = null;
+
+async function isTokenExpired(response: Response) {
+  if (response.status !== 401) return false;
+  const body = await response.clone().json().catch(() => null);
+  return body?.code === TOKEN_EXPIRED_CODE;
+}
+
+function refreshTokens(): Promise<boolean> {
+  if (!refreshing) {
+    refreshing = sendWithCsrf(API_ENDPOINTS.auth.refresh, { method: "POST" })
+      .then((response) => response.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshing = null;
+      });
+  }
+  return refreshing;
+}
+
+export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {}) {
+  const response = await sendWithCsrf(input, init);
+  if (!(await isTokenExpired(response))) return response;
+  if (!(await refreshTokens())) return response;
+  return sendWithCsrf(input, init);
+}
+
+/** 예전 이름. 쓰기 요청 화면이 이 이름으로 부른다. apiFetch와 같다. */
+export const csrfFetch = apiFetch;
+

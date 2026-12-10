@@ -10,7 +10,7 @@ import { PageHeading } from "../../components/PageHeading";
 import { LoginExpiredNotice } from "../../components/LoginExpiredNotice";
 import type { ToastEditorHandle } from "../../components/ToastEditor";
 import { API_ENDPOINTS } from "../../lib/api";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { useLeaveWarning } from "../../lib/useLeaveWarning";
 import { IDEMPOTENCY_HEADER, useIdempotencyKey } from "../../lib/idempotencyKey";
 import { useImageUploadLease } from "../../lib/useImageUploadLease";
@@ -56,8 +56,8 @@ export default function MarketCreatePage() {
   useEffect(() => {
     void (async () => {
       const [memberResponse, categoryResponse] = await Promise.all([
-        fetch(API_ENDPOINTS.members.me, { credentials: "include" }),
-        fetch(API_ENDPOINTS.market.categories, { credentials: "include" }),
+        apiFetch(API_ENDPOINTS.members.me, { credentials: "include" }),
+        apiFetch(API_ENDPOINTS.market.categories, { credentials: "include" }),
       ]);
       if (memberResponse.status === 401 || categoryResponse.status === 401) {
         router.replace(`/login?returnUrl=${encodeURIComponent("/market/new")}`);

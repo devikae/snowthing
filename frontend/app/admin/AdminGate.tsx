@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Footer, TopNav } from "../components/SiteChrome";
 import { API_ENDPOINTS } from "../lib/api";
+import { apiFetch } from "../lib/csrfFetch";
 
 type GateState = "checking" | "admin" | "forbidden" | "anonymous";
 
@@ -61,7 +62,7 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(API_ENDPOINTS.members.me, { credentials: "include" })
+    apiFetch(API_ENDPOINTS.members.me, { credentials: "include" })
       .then(async (response) => {
         if (cancelled) return;
         if (response.status === 401) {

@@ -8,7 +8,7 @@ import { DECK_QUESTION_KEY, readDeckQuestionDraft } from "../../lib/toolQuestion
 import dynamic from "next/dynamic";
 import { Footer, TopNav } from "../../components/SiteChrome";
 import { ToastEditorHandle } from "../../components/ToastEditor";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { markRecentWrite } from "../../lib/recentWrite";
 import { useLeaveWarning } from "../../lib/useLeaveWarning";
 import { IDEMPOTENCY_HEADER, useIdempotencyKey } from "../../lib/idempotencyKey";
@@ -67,7 +67,7 @@ function PostCreateForm() {
     const checkLoginStatus = async () => {
       let loggedInMember: MemberProfile | null = null;
       try {
-        const res = await fetch(API_ENDPOINTS.members.me, {
+        const res = await apiFetch(API_ENDPOINTS.members.me, {
           credentials: "include",
         });
         if (res.ok) {
@@ -182,7 +182,7 @@ function PostCreateForm() {
     if (isAnonCategory && !member && loginExpired) {
       // 로그인이 풀린 뒤 새 창에서 다시 로그인했다면 비밀번호 없이 회원으로 올린다.
       isSubmittingRef.current = true;
-      member = await fetch(API_ENDPOINTS.members.me, { credentials: "include" })
+      member = await apiFetch(API_ENDPOINTS.members.me, { credentials: "include" })
         .then((res) => (res.ok ? (res.json() as Promise<MemberProfile>) : null))
         .catch(() => null);
       isSubmittingRef.current = false;
@@ -243,7 +243,7 @@ function PostCreateForm() {
   };
 
   async function isStillLoggedIn() {
-    return fetch(API_ENDPOINTS.members.me, { credentials: "include" })
+    return apiFetch(API_ENDPOINTS.members.me, { credentials: "include" })
       .then((res) => res.ok)
       .catch(() => true);
   }
