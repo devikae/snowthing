@@ -12,7 +12,7 @@ public record ResortForecast(
         List<DailyForecast> days) {
 
     /** 자정을 넘겨 캐시를 내보낼 때 어제 날짜가 맨 앞에 남지 않게 오늘부터 자른다. */
-    ResortForecast from(LocalDate today, int maxDays) {
+    ResortForecast upcoming(LocalDate today, int maxDays) {
         List<DailyForecast> upcoming =
                 days.stream().filter(day -> !day.date().isBefore(today)).limit(maxDays).toList();
         return new ResortForecast(resortCode, name, baseElevation, summitElevation, upcoming);

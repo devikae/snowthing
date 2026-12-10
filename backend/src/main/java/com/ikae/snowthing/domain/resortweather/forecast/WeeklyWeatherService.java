@@ -127,14 +127,15 @@ public class WeeklyWeatherService {
     /** 잠금을 잡은 스레드만 부른다. */
     private Snapshot collect() {
         Instant now = clock.instant();
-        List<Resort> resorts = resortRepository.findServiceResorts();
-        List<ResortLocation> locations =
-                resorts.stream()
-                        .map(resort -> ResortLocations.find(resort.getCode()))
-                        .flatMap(Optional::stream)
-                        .toList();
         Snapshot next;
         try {
+            // 리조트 조회도 안에 둔다. DB가 실패해도 실패 대기가 적용되고 요청마다 500이 나지 않는다.
+            List<Resort> resorts = resortRepository.findServiceResorts();
+            List<ResortLocation> locations =
+                    resorts.stream()
+                            .map(resort -> ResortLocations.find(resort.getCode()))
+                            .flatMap(Optional::stream)
+                            .toList();
             Map<String, List<DailyForecast>> forecasts =
                     locations.isEmpty() ? Map.of() : client.fetch(locations);
             List<ResortForecast> resortForecasts =
@@ -175,7 +176,7 @@ public class WeeklyWeatherService {
         return new WeeklyWeatherResponse(
                 current.fetchedAt().atZone(KST).toOffsetDateTime(),
                 current.failedAt() != null,
-                current.resorts().stream().map(resort -> resort.from(today, DAYS)).toList());
+                current.resorts().stream().map(resort -> resort.upcoming(today, DAYS)).toList());
     }
 
     private static boolean isUsable(Snapshot current, Instant now) {

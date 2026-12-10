@@ -16,6 +16,16 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -162,6 +172,92 @@ class WeeklyWeatherServiceTest {
 
         assertThat(response.resorts()).isEmpty();
         verify(client, never()).fetch(anyList());
+    }
+
+    @Test
+    @DisplayName("리조트 조회가 실패해도 예외 없이 빈 값을 주고, 5분 동안 다시 조회하지 않는다")
+    void repositoryFailureBacksOff() {
+        when(resortRepository.findServiceResorts()).thenThrow(new IllegalStateException("DB 오류"));
+
+        assertThat(service.getWeeklyWeather()).isEmpty();
+        clock.advance(Duration.ofMinutes(4));
+        assertThat(service.getWeeklyWeather()).isEmpty();
+
+        verify(resortRepository, times(1)).findServiceResorts();
+        verify(client, never()).fetch(anyList());
+    }
+
+    @Test
+    @DisplayName("값이 없을 때 두 요청이 동시에 와도 외부 호출은 한 번만 나간다")
+    void concurrentFirstLoadFetchesOnce() throws Exception {
+        CountDownLatch entered = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        when(client.fetch(anyList()))
+                .thenAnswer(
+                        invocation -> {
+                            entered.countDown();
+                            release.await(5, TimeUnit.SECONDS);
+                            return Map.of("HIGH1", days(LocalDate.of(2026, 12, 11)));
+                        });
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<Optional<WeeklyWeatherResponse>> first = pool.submit(service::getWeeklyWeather);
+            assertThat(entered.await(5, TimeUnit.SECONDS)).isTrue();
+            AtomicReference<Thread> secondThread = new AtomicReference<>();
+            Future<Optional<WeeklyWeatherResponse>> second =
+                    pool.submit(
+                            () -> {
+                                secondThread.set(Thread.currentThread());
+                                return service.getWeeklyWeather();
+                            });
+            // 두 번째 요청이 잠금 앞에서 기다리는 것을 확인한 뒤 첫 수집을 끝낸다.
+            awaitWaiting(secondThread);
+            release.countDown();
+
+            assertThat(first.get(5, TimeUnit.SECONDS)).isPresent();
+            assertThat(second.get(5, TimeUnit.SECONDS)).isPresent();
+        } finally {
+            pool.shutdownNow();
+        }
+        verify(client, times(1)).fetch(anyList());
+    }
+
+    @Test
+    @DisplayName("실행기가 미리 갱신을 거절해도 다음 요청에서 다시 갱신을 시도한다")
+    void rejectedRefreshIsRetriedOnNextRequest() {
+        AtomicInteger submissions = new AtomicInteger();
+        Executor rejectFirst =
+                task -> {
+                    if (submissions.incrementAndGet() == 1) {
+                        throw new RejectedExecutionException("가득 참");
+                    }
+                    task.run();
+                };
+        service = new WeeklyWeatherService(resortRepository, client, rejectFirst, clock);
+        when(client.fetch(anyList())).thenReturn(Map.of("HIGH1", days(LocalDate.of(2026, 12, 11))));
+
+        service.getWeeklyWeather();
+        clock.advance(Duration.ofHours(1));
+        service.getWeeklyWeather();
+        service.getWeeklyWeather();
+
+        assertThat(submissions.get()).isEqualTo(2);
+        verify(client, times(2)).fetch(anyList());
+    }
+
+    private static void awaitWaiting(AtomicReference<Thread> thread) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (System.nanoTime() < deadline) {
+            Thread current = thread.get();
+            if (current != null
+                    && (current.getState() == Thread.State.WAITING
+                            || current.getState() == Thread.State.TIMED_WAITING)) {
+                return;
+            }
+            Thread.sleep(10);
+        }
+        throw new AssertionError("두 번째 요청이 잠금에서 기다리지 않았습니다.");
     }
 
     private static List<DailyForecast> days(LocalDate first) {
