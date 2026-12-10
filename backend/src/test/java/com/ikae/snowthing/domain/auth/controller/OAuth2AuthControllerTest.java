@@ -1,6 +1,7 @@
 package com.ikae.snowthing.domain.auth.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -14,6 +15,10 @@ import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.List;
+import java.util.Optional;
+
+import jakarta.servlet.http.Cookie;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +39,11 @@ import com.ikae.snowthing.domain.auth.dto.SocialLinkStartRequest;
 import com.ikae.snowthing.domain.auth.dto.SocialSignUpRequest;
 import com.ikae.snowthing.domain.auth.oauth2.OAuth2ExternalClient;
 import com.ikae.snowthing.domain.auth.oauth2.OAuth2Properties;
+import com.ikae.snowthing.domain.auth.oauth2.OAuthAuthorizationState;
+import com.ikae.snowthing.domain.auth.oauth2.OAuthStateCookie;
 import com.ikae.snowthing.domain.auth.oauth2.OAuthUserProfile;
+import com.ikae.snowthing.domain.auth.oauth2.PendingSocialSignUp;
+import com.ikae.snowthing.domain.auth.oauth2.PendingSocialSignUpStore;
 import com.ikae.snowthing.domain.auth.service.AuthService;
 import com.ikae.snowthing.domain.auth.service.OAuthAuthorizationIpRateLimiter;
 import com.ikae.snowthing.domain.auth.service.SocialAuthService;
@@ -63,6 +72,8 @@ class OAuth2AuthControllerTest {
     private SocialLinkReauthService socialLinkReauthService;
     private ClientIpResolver clientIpResolver;
     private SnowthingRememberMeServices rememberMeServices;
+    private OAuthStateCookie stateCookie;
+    private PendingSocialSignUpStore pendingStore;
     private OAuth2AuthController controller;
 
     @BeforeEach
@@ -82,6 +93,9 @@ class OAuth2AuthControllerTest {
                 new OAuth2Properties("https://snowthing.org", 3000, 5000, null, null, null);
         Clock fixedClock =
                 Clock.fixed(Instant.parse("2026-10-19T05:00:00Z"), ZoneId.of("Asia/Seoul"));
+        stateCookie =
+                new OAuthStateCookie("oauth-state-test-key", "unused-fallback", false, fixedClock);
+        pendingStore = mock(PendingSocialSignUpStore.class);
 
         controller =
                 new OAuth2AuthController(
@@ -96,6 +110,8 @@ class OAuth2AuthControllerTest {
                         mock(TokenCookieIssuer.class),
                         clientIpResolver,
                         rememberMeServices,
+                        stateCookie,
+                        pendingStore,
                         fixedClock);
     }
 
@@ -125,39 +141,85 @@ class OAuth2AuthControllerTest {
         SecurityContextHolder.setContext(context);
     }
 
-    private static OAuth2AuthController.OAuth2AuthorizationSession pendingAuthorization(
-            MockHttpSession session) {
-        return ((OAuth2AuthController.OAuth2AuthorizationSessions)
-                        session.getAttribute(OAuth2AuthController.SESSION_STATE_ATTRIBUTE))
-                .pending()
-                .get(0);
+    /** 브라우저 쿠키 저장소 흉내. 응답의 state 쿠키를 다음 요청에 싣는다. */
+    private static final class Jar {
+        private Cookie stateCookie;
+
+        MockHttpServletRequest request() {
+            MockHttpServletRequest request = new MockHttpServletRequest();
+            if (stateCookie != null) {
+                request.setCookies(stateCookie);
+            }
+            return request;
+        }
+
+        void take(MockHttpServletResponse response) {
+            Cookie cookie = response.getCookie(OAuthStateCookie.COOKIE_NAME);
+            if (cookie != null) {
+                stateCookie = cookie.getMaxAge() == 0 ? null : cookie;
+            }
+        }
     }
 
-    private MockHttpSession startLink(CustomUserDetails user) {
+    private List<OAuthAuthorizationState> states(Jar jar) {
+        return stateCookie.read(jar.request());
+    }
+
+    private ResponseEntity<Void> authorize(Jar jar, String provider, String returnUrl) {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        ResponseEntity<Void> result =
+                controller.authorize(provider, returnUrl, jar.request(), response);
+        jar.take(response);
+        return result;
+    }
+
+    private ResponseEntity<Void> callback(
+            Jar jar, String provider, String code, String state, MockHttpServletResponse response) {
+        ResponseEntity<Void> result =
+                controller.callback(provider, code, state, null, jar.request(), response);
+        jar.take(response);
+        return result;
+    }
+
+    private Jar startLink(CustomUserDetails user) {
         given(oauth2ExternalClient.buildAuthorizationUri(eq(SocialProvider.KAKAO), anyString()))
                 .willReturn(URI.create("https://kauth.kakao.com/oauth/authorize"));
-        MockHttpServletRequest request = new MockHttpServletRequest();
-        var response =
+        Jar jar = new Jar();
+        MockHttpServletRequest request = jar.request();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        var result =
                 controller.startLink(
-                        "kakao", new SocialLinkStartRequest("current-password"), user, request);
-        assertThat(response.getBody().authorizationUrl())
+                        "kakao",
+                        new SocialLinkStartRequest("current-password"),
+                        user,
+                        request,
+                        response);
+        assertThat(result.getBody().authorizationUrl())
                 .isEqualTo("https://kauth.kakao.com/oauth/authorize");
-        return (MockHttpSession) request.getSession(false);
+        assertThat(request.getSession(false)).isNull();
+        jar.take(response);
+        return jar;
     }
 
-    private ResponseEntity<Void> linkCallback(MockHttpSession session, String state) {
-        MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setSession(session);
-        return controller.callback(
-                "kakao", "code", state, null, request, new MockHttpServletResponse());
+    private ResponseEntity<Void> linkCallback(Jar jar, String state) {
+        return callback(jar, "kakao", "code", state, new MockHttpServletResponse());
+    }
+
+    private static Member activeMember(String email, String nickname) {
+        return Member.builder()
+                .email(email)
+                .nickname(nickname)
+                .role(Role.ROLE_USER)
+                .status(MemberStatus.ACTIVE)
+                .build();
     }
 
     @Test
     @DisplayName("로그인한 회원이 연결을 마치면 지금 회원에게 붙이고 세션은 새로 만들지 않는다")
     void link_Success_AttachesToSessionMemberAndRedirectsToProfile() {
         CustomUserDetails user = member(7L, "member-7");
-        MockHttpSession session = startLink(user);
-        OAuth2AuthController.OAuth2AuthorizationSession saved = pendingAuthorization(session);
+        Jar jar = startLink(user);
+        OAuthAuthorizationState saved = states(jar).get(0);
         assertThat(saved.linkMemberId()).isEqualTo(7L);
         String state = saved.state();
         OAuthUserProfile profile =
@@ -166,7 +228,7 @@ class OAuth2AuthControllerTest {
                 .willReturn(profile);
         loginAs(user);
 
-        ResponseEntity<Void> response = linkCallback(session, state);
+        ResponseEntity<Void> response = linkCallback(jar, state);
 
         assertThat(response.getHeaders().getLocation())
                 .isEqualTo(URI.create("https://snowthing.org/profile?socialLinked=KAKAO"));
@@ -178,14 +240,20 @@ class OAuth2AuthControllerTest {
     @Test
     @DisplayName("로그인하지 않은 사용자는 연결을 시작할 수 없다")
     void startLink_Unauthenticated_Rejected() {
-        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(
-                        () -> controller.startLink("kakao", null, null, request))
+        assertThatThrownBy(
+                        () ->
+                                controller.startLink(
+                                        "kakao",
+                                        null,
+                                        null,
+                                        new MockHttpServletRequest(),
+                                        response))
                 .isInstanceOf(CustomException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.LOGIN_REQUIRED);
-        assertThat(request.getSession(false)).isNull();
+        assertThat(response.getCookie(OAuthStateCookie.COOKIE_NAME)).isNull();
         verify(oauth2ExternalClient, never()).buildAuthorizationUri(any(), anyString());
     }
 
@@ -196,18 +264,24 @@ class OAuth2AuthControllerTest {
         willThrow(new CustomException(ErrorCode.SOCIAL_PROVIDER_ALREADY_LINKED))
                 .given(socialAuthService)
                 .requireProviderNotLinked(7L, SocialProvider.KAKAO);
-        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(
-                        () -> controller.startLink("kakao", null, user, request))
+        assertThatThrownBy(
+                        () ->
+                                controller.startLink(
+                                        "kakao",
+                                        null,
+                                        user,
+                                        new MockHttpServletRequest(),
+                                        response))
                 .isInstanceOf(CustomException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.SOCIAL_PROVIDER_ALREADY_LINKED);
-        assertThat(request.getSession(false)).isNull();
+        assertThat(response.getCookie(OAuthStateCookie.COOKIE_NAME)).isNull();
     }
 
     @Test
-    @DisplayName("연결을 시작하기 전에 받은 현재 비밀번호와 세션, IP로 본인을 다시 확인한다")
+    @DisplayName("연결을 시작하기 전에 받은 현재 비밀번호와 요청, IP로 본인을 다시 확인한다")
     void startLink_ConfirmsIdentityWithPasswordSessionAndIp() {
         CustomUserDetails user = member(7L, "member-7");
 
@@ -224,30 +298,31 @@ class OAuth2AuthControllerTest {
         willThrow(new CustomException(ErrorCode.CURRENT_PASSWORD_MISMATCH))
                 .given(socialLinkReauthService)
                 .confirm(eq(7L), any(), any(), anyString());
-        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(
+        assertThatThrownBy(
                         () ->
                                 controller.startLink(
                                         "kakao",
                                         new SocialLinkStartRequest("wrong"),
                                         user,
-                                        request))
+                                        new MockHttpServletRequest(),
+                                        response))
                 .isInstanceOf(CustomException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.CURRENT_PASSWORD_MISMATCH);
-        assertThat(request.getSession(false)).isNull();
+        assertThat(response.getCookie(OAuthStateCookie.COOKIE_NAME)).isNull();
         verify(oauth2ExternalClient, never()).buildAuthorizationUri(any(), anyString());
     }
 
     @Test
-    @DisplayName("연결을 시작한 뒤 세션의 회원이 바뀌면 토큰을 교환하지 않고 거부한다")
+    @DisplayName("연결을 시작한 뒤 로그인한 회원이 바뀌면 토큰을 교환하지 않고 거부한다")
     void linkCallback_SessionMemberChanged_Rejected() {
-        MockHttpSession session = startLink(member(7L, "member-7"));
-        String state = pendingAuthorization(session).state();
+        Jar jar = startLink(member(7L, "member-7"));
+        String state = states(jar).get(0).state();
         loginAs(member(8L, "member-8"));
 
-        ResponseEntity<Void> response = linkCallback(session, state);
+        ResponseEntity<Void> response = linkCallback(jar, state);
 
         assertThat(response.getHeaders().getLocation())
                 .isEqualTo(
@@ -260,10 +335,10 @@ class OAuth2AuthControllerTest {
     @Test
     @DisplayName("연결 도중 로그아웃해 인증 정보가 없으면 거부한다")
     void linkCallback_LoggedOut_Rejected() {
-        MockHttpSession session = startLink(member(7L, "member-7"));
-        String state = pendingAuthorization(session).state();
+        Jar jar = startLink(member(7L, "member-7"));
+        String state = states(jar).get(0).state();
 
-        ResponseEntity<Void> response = linkCallback(session, state);
+        ResponseEntity<Void> response = linkCallback(jar, state);
 
         assertThat(response.getHeaders().getLocation().toString())
                 .endsWith("socialLinkError=SOCIAL_LINK_SESSION_MISMATCH");
@@ -274,8 +349,8 @@ class OAuth2AuthControllerTest {
     @DisplayName("다른 눈팅 계정이 쓰는 소셜 계정이면 내 정보 화면에 이유를 전한다")
     void linkCallback_AccountInUse_RedirectsWithError() {
         CustomUserDetails user = member(7L, "member-7");
-        MockHttpSession session = startLink(user);
-        String state = pendingAuthorization(session).state();
+        Jar jar = startLink(user);
+        String state = states(jar).get(0).state();
         OAuthUserProfile profile =
                 new OAuthUserProfile(SocialProvider.KAKAO, "kakao-1", "k@kakao.com", true, "보더");
         given(oauth2ExternalClient.fetchUserProfile(SocialProvider.KAKAO, "code", state))
@@ -285,7 +360,7 @@ class OAuth2AuthControllerTest {
                 .linkSocialAccount(7L, profile);
         loginAs(user);
 
-        ResponseEntity<Void> response = linkCallback(session, state);
+        ResponseEntity<Void> response = linkCallback(jar, state);
 
         assertThat(response.getHeaders().getLocation())
                 .isEqualTo(
@@ -293,80 +368,127 @@ class OAuth2AuthControllerTest {
                                 "https://snowthing.org/profile?socialLinkError=SOCIAL_ACCOUNT_IN_USE"));
     }
 
-    private MockHttpSession startPendingSignUp() {
+    @Test
+    @DisplayName("쿠키의 연결 회원 id를 바꾸면 서명이 맞지 않아 state 전체가 무효다")
+    void linkCallback_TamperedMemberId_Rejected() {
+        Jar jar = startLink(member(8L, "member-8"));
+        String original = jar.stateCookie.getValue();
+        String state = states(jar).get(0).state();
+        // 내용 끝의 회원 id 8을 7로 바꾸고 서명은 그대로 둔다.
+        int dot = original.lastIndexOf('.');
+        String payload = original.substring(0, dot);
+        assertThat(payload).endsWith(":8");
+        jar.stateCookie =
+                new Cookie(
+                        OAuthStateCookie.COOKIE_NAME,
+                        payload.substring(0, payload.length() - 1) + "7" + original.substring(dot));
+        loginAs(member(7L, "member-7"));
+
+        ResponseEntity<Void> response = linkCallback(jar, state);
+
+        assertThat(response.getHeaders().getLocation())
+                .isEqualTo(URI.create("https://snowthing.org/login?error=OAUTH_STATE_INVALID"));
+        verify(socialAuthService, never()).linkSocialAccount(any(), any());
+    }
+
+    private Jar startPendingSignUp(MockHttpServletResponse callbackResponse) {
         given(oauth2ExternalClient.buildAuthorizationUri(eq(SocialProvider.NAVER), anyString()))
                 .willReturn(URI.create("https://nid.naver.com/oauth2.0/authorize"));
-        MockHttpServletRequest authorizeRequest = new MockHttpServletRequest();
-        controller.authorize("naver", "/carpool", authorizeRequest);
-        MockHttpSession session = (MockHttpSession) authorizeRequest.getSession(false);
-        String state =
-                ((OAuth2AuthController.OAuth2AuthorizationSessions)
-                                session.getAttribute(OAuth2AuthController.SESSION_STATE_ATTRIBUTE))
-                        .pending()
-                        .get(0)
-                        .state();
+        Jar jar = new Jar();
+        authorize(jar, "naver", "/carpool");
+        String state = states(jar).get(0).state();
         OAuthUserProfile profile =
                 new OAuthUserProfile(
                         SocialProvider.NAVER, "naver-new", "new@naver.com", false, "새보더");
         given(oauth2ExternalClient.fetchUserProfile(SocialProvider.NAVER, "code", state))
                 .willReturn(profile);
-        given(socialAuthService.findMemberForLogin(profile)).willReturn(java.util.Optional.empty());
-        MockHttpServletRequest callbackRequest = new MockHttpServletRequest();
-        callbackRequest.setSession(session);
-        ResponseEntity<Void> response =
-                controller.callback(
-                        "naver",
-                        "code",
-                        state,
-                        null,
-                        callbackRequest,
-                        new MockHttpServletResponse());
+        given(socialAuthService.findMemberForLogin(profile)).willReturn(Optional.empty());
+        ResponseEntity<Void> response = callback(jar, "naver", "code", state, callbackResponse);
         assertThat(response.getHeaders().getLocation())
                 .isEqualTo(URI.create("https://snowthing.org/signup/social"));
-        return session;
+        return jar;
     }
 
     @Test
-    @DisplayName("처음 온 소셜 사용자는 로그인되지 않고 동의 화면으로 이동한다")
+    @DisplayName("처음 온 소셜 사용자는 로그인되지 않고 동의 화면으로 가며 프로필은 대기 저장소에 둔다")
     void callback_NewUser_RedirectsToConsentWithoutLogin() {
-        MockHttpSession session = startPendingSignUp();
+        MockHttpServletResponse callbackResponse = new MockHttpServletResponse();
+        startPendingSignUp(callbackResponse);
 
         verify(socialAuthService, never()).completeSignUp(any(), any());
         verify(securityContextRepository, never()).saveContext(any(), any(), any());
-        assertThat(session.getAttribute(OAuth2AuthController.SESSION_PENDING_SIGNUP_ATTRIBUTE))
-                .isNotNull();
+        verify(pendingStore)
+                .save(
+                        eq(callbackResponse),
+                        eq(
+                                new OAuthUserProfile(
+                                        SocialProvider.NAVER,
+                                        "naver-new",
+                                        "new@naver.com",
+                                        false,
+                                        "새보더")),
+                        eq("/carpool"));
+    }
+
+    private PendingSocialSignUpStore.Consumed consumed(String returnUrl) {
+        PendingSocialSignUp pending =
+                new PendingSocialSignUp(
+                        SocialProvider.NAVER,
+                        "naver-new",
+                        "new@naver.com",
+                        false,
+                        "새보더",
+                        returnUrl,
+                        Instant.parse("2026-10-19T05:10:00Z"));
+        return new PendingSocialSignUpStore.Consumed("pending-id", pending);
     }
 
     @Test
-    @DisplayName("동의를 마치면 회원을 만들고 세션을 발급하며 대기 정보를 지운다")
+    @DisplayName("동의를 마치면 대기 정보를 한 번 꺼내 회원을 만들고 로그인시키며 대기 쿠키를 지운다")
     void completeSignUp_PendingSession_LogsInAndClearsPending() {
-        MockHttpSession session = startPendingSignUp();
-        Member member =
-                Member.builder()
-                        .email("oauth@users.invalid")
-                        .nickname("새보더")
-                        .role(Role.ROLE_USER)
-                        .status(MemberStatus.ACTIVE)
-                        .build();
+        PendingSocialSignUpStore.Consumed consumed = consumed("/carpool");
+        given(pendingStore.consume(any())).willReturn(Optional.of(consumed));
         SocialSignUpRequest request = SocialSignUpRequest.builder().build();
-        given(socialAuthService.completeSignUp(any(), eq(request))).willReturn(member);
-        MockHttpServletRequest httpRequest = new MockHttpServletRequest();
-        httpRequest.setSession(session);
+        given(socialAuthService.completeSignUp(eq(consumed.pending().toProfile()), eq(request)))
+                .willReturn(activeMember("oauth@users.invalid", "새보더"));
+        MockHttpServletResponse httpResponse = new MockHttpServletResponse();
 
         var response =
-                controller.completeSignUp(request, httpRequest, new MockHttpServletResponse());
+                controller.completeSignUp(request, new MockHttpServletRequest(), httpResponse);
 
         assertThat(response.getBody().returnUrl()).isEqualTo("/carpool");
-        assertThat(session.getAttribute(OAuth2AuthController.SESSION_PENDING_SIGNUP_ATTRIBUTE))
-                .isNull();
+        verify(pendingStore).clearCookie(httpResponse);
+        verify(pendingStore, never()).restore(any());
         verify(securityContextRepository).saveContext(any(SecurityContext.class), any(), any());
         verify(rememberMeServices).loginSuccess(any(), any(), any());
     }
 
     @Test
-    @DisplayName("콜백을 거치지 않은 가입 요청은 거부한다")
+    @DisplayName("가입이 검증에서 실패하면 꺼낸 대기 정보를 되돌려 놓는다")
+    void completeSignUp_Failure_RestoresPending() {
+        PendingSocialSignUpStore.Consumed consumed = consumed("/");
+        given(pendingStore.consume(any())).willReturn(Optional.of(consumed));
+        willThrow(new CustomException(ErrorCode.OAUTH_SIGNUP_EXPIRED))
+                .given(socialAuthService)
+                .completeSignUp(any(), any());
+
+        assertThatThrownBy(
+                        () ->
+                                controller.completeSignUp(
+                                        SocialSignUpRequest.builder().build(),
+                                        new MockHttpServletRequest(),
+                                        new MockHttpServletResponse()))
+                .isInstanceOf(CustomException.class);
+        verify(pendingStore).restore(consumed);
+        verify(securityContextRepository, never()).saveContext(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("콜백을 거치지 않았거나 이미 쓴 대기 정보로는 가입할 수 없다")
     void completeSignUp_NoPendingSession_Rejected() {
-        org.assertj.core.api.Assertions.assertThatThrownBy(
+        given(pendingStore.consume(any())).willReturn(Optional.empty());
+
+        assertThatThrownBy(
                         () ->
                                 controller.completeSignUp(
                                         SocialSignUpRequest.builder().build(),
@@ -383,13 +505,9 @@ class OAuth2AuthControllerTest {
     void callback_SuspendedDuringLogin_InvalidatesAndRedirectsToLoginError() {
         given(oauth2ExternalClient.buildAuthorizationUri(eq(SocialProvider.NAVER), anyString()))
                 .willReturn(URI.create("https://nid.naver.com/oauth2.0/authorize?state=test"));
-        MockHttpServletRequest authorizeRequest = new MockHttpServletRequest();
-        controller.authorize("naver", "/carpool", authorizeRequest);
-        MockHttpSession session = (MockHttpSession) authorizeRequest.getSession(false);
-        OAuth2AuthController.OAuth2AuthorizationSessions savedStates =
-                (OAuth2AuthController.OAuth2AuthorizationSessions)
-                        session.getAttribute(OAuth2AuthController.SESSION_STATE_ATTRIBUTE);
-        String state = savedStates.pending().get(0).state();
+        Jar jar = new Jar();
+        authorize(jar, "naver", "/carpool");
+        String state = states(jar).get(0).state();
         OAuthUserProfile profile =
                 new OAuthUserProfile(SocialProvider.NAVER, "naver-1", "s@naver.com", true, "보더");
         Member member =
@@ -402,22 +520,13 @@ class OAuth2AuthControllerTest {
                         .build();
         given(oauth2ExternalClient.fetchUserProfile(SocialProvider.NAVER, "code", state))
                 .willReturn(profile);
-        given(socialAuthService.findMemberForLogin(profile))
-                .willReturn(java.util.Optional.of(member));
+        given(socialAuthService.findMemberForLogin(profile)).willReturn(Optional.of(member));
         willThrow(new CustomException(ErrorCode.ACCOUNT_SUSPENDED))
                 .given(authService)
                 .ensureStillActive("member-1");
-        MockHttpServletRequest callbackRequest = new MockHttpServletRequest();
-        callbackRequest.setSession(session);
 
         ResponseEntity<Void> response =
-                controller.callback(
-                        "naver",
-                        "code",
-                        state,
-                        null,
-                        callbackRequest,
-                        new MockHttpServletResponse());
+                callback(jar, "naver", "code", state, new MockHttpServletResponse());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FOUND);
         assertThat(response.getHeaders().getLocation().getPath()).isEqualTo("/login");
@@ -428,52 +537,43 @@ class OAuth2AuthControllerTest {
     }
 
     @Test
-    @DisplayName("소셜 인가 시작 후 콜백이 성공하면 세션이 발급되고 returnUrl로 302 리다이렉트된다")
+    @DisplayName("소셜 인가 시작 후 콜백이 성공하면 로그인되고 returnUrl로 302, state 쿠키는 지워진다")
     void authorizeAndCallback_Success_EstablishesSessionAndRedirects() {
         given(oauth2ExternalClient.buildAuthorizationUri(eq(SocialProvider.NAVER), anyString()))
                 .willReturn(URI.create("https://nid.naver.com/oauth2.0/authorize?state=test"));
+        Jar jar = new Jar();
+        MockHttpServletRequest authorizeRequest = jar.request();
+        MockHttpServletResponse authorizeHttpResponse = new MockHttpServletResponse();
 
-        MockHttpServletRequest authorizeRequest = new MockHttpServletRequest();
         ResponseEntity<Void> authorizeResponse =
-                controller.authorize("naver", "/carpool", authorizeRequest);
+                controller.authorize("naver", "/carpool", authorizeRequest, authorizeHttpResponse);
+        jar.take(authorizeHttpResponse);
 
         assertThat(authorizeResponse.getStatusCode()).isEqualTo(HttpStatus.FOUND);
         assertThat(authorizeResponse.getHeaders().getLocation())
                 .isEqualTo(URI.create("https://nid.naver.com/oauth2.0/authorize?state=test"));
-
-        MockHttpSession session = (MockHttpSession) authorizeRequest.getSession(false);
-        assertThat(session).isNotNull();
-        OAuth2AuthController.OAuth2AuthorizationSessions savedStates =
-                (OAuth2AuthController.OAuth2AuthorizationSessions)
-                        session.getAttribute(OAuth2AuthController.SESSION_STATE_ATTRIBUTE);
-        OAuth2AuthController.OAuth2AuthorizationSession savedState = savedStates.pending().get(0);
-        assertThat(savedState).isNotNull();
+        // 인가 시작은 서버 세션을 만들지 않는다.
+        assertThat(authorizeRequest.getSession(false)).isNull();
+        Cookie issued = authorizeHttpResponse.getCookie(OAuthStateCookie.COOKIE_NAME);
+        assertThat(issued.isHttpOnly()).isTrue();
+        assertThat(issued.getPath()).isEqualTo("/api/v1/auth/oauth2");
+        assertThat(issued.getMaxAge()).isEqualTo(600);
+        assertThat(issued.getAttribute("SameSite")).isEqualTo("Lax");
+        OAuthAuthorizationState savedState = states(jar).get(0);
         assertThat(savedState.returnUrl()).isEqualTo("/carpool");
 
         OAuthUserProfile profile =
                 new OAuthUserProfile(
                         SocialProvider.NAVER, "naver-777", "socialuser@naver.com", true, "소셜보더");
-        Member member =
-                Member.builder()
-                        .email("socialuser@naver.com")
-                        .password(null)
-                        .nickname("소셜보더")
-                        .role(Role.ROLE_USER)
-                        .status(MemberStatus.ACTIVE)
-                        .build();
-
+        Member member = activeMember("socialuser@naver.com", "소셜보더");
         given(
                         oauth2ExternalClient.fetchUserProfile(
                                 SocialProvider.NAVER, "auth-code-123", savedState.state()))
                 .willReturn(profile);
-        given(socialAuthService.findMemberForLogin(profile))
-                .willReturn(java.util.Optional.of(member));
+        given(socialAuthService.findMemberForLogin(profile)).willReturn(Optional.of(member));
 
-        String beforeSessionId = session.getId();
-        MockHttpServletRequest callbackRequest = new MockHttpServletRequest();
-        callbackRequest.setSession(session);
+        MockHttpServletRequest callbackRequest = jar.request();
         MockHttpServletResponse callbackHttpResponse = new MockHttpServletResponse();
-
         ResponseEntity<Void> callbackResponse =
                 controller.callback(
                         "naver",
@@ -486,11 +586,12 @@ class OAuth2AuthControllerTest {
         assertThat(callbackResponse.getStatusCode()).isEqualTo(HttpStatus.FOUND);
         assertThat(callbackResponse.getHeaders().getLocation())
                 .isEqualTo(URI.create("https://snowthing.org/carpool"));
-        assertThat(session.getId()).isNotEqualTo(beforeSessionId);
-        assertThat(session.getAttribute(OAuth2AuthController.SESSION_STATE_ATTRIBUTE)).isNull();
+        assertThat(callbackHttpResponse.getCookie(OAuthStateCookie.COOKIE_NAME).getMaxAge())
+                .isZero();
         verify(securityContextRepository)
                 .saveContext(
                         any(SecurityContext.class), eq(callbackRequest), eq(callbackHttpResponse));
+        MockHttpSession session = (MockHttpSession) callbackRequest.getSession(false);
         verify(memberSessionRegistry).register(eq(member.getPublicId()), eq(session));
         assertThat(
                         RecentAuthentication.isWithin(
@@ -501,68 +602,123 @@ class OAuth2AuthControllerTest {
     }
 
     @Test
-    @DisplayName("콜백에서 state가 일치하지 않거나 재사용되면 /login?error=OAUTH_STATE_INVALID로 리다이렉트된다")
+    @DisplayName("콜백의 state가 일치하지 않으면 OAUTH_STATE_INVALID로 보내고 남은 state는 유지한다")
     void callback_InvalidState_RedirectsToLoginError() {
         given(oauth2ExternalClient.buildAuthorizationUri(eq(SocialProvider.GOOGLE), anyString()))
                 .willReturn(URI.create("https://accounts.google.com/o/oauth2/v2/auth"));
-
-        MockHttpServletRequest authorizeRequest = new MockHttpServletRequest();
-        controller.authorize("google", null, authorizeRequest);
-        MockHttpSession session = (MockHttpSession) authorizeRequest.getSession(false);
-
-        MockHttpServletRequest callbackRequest = new MockHttpServletRequest();
-        callbackRequest.setSession(session);
-        MockHttpServletResponse callbackHttpResponse = new MockHttpServletResponse();
+        Jar jar = new Jar();
+        authorize(jar, "google", null);
 
         ResponseEntity<Void> response =
-                controller.callback(
-                        "google",
-                        "code-1",
-                        "tampered-state",
-                        null,
-                        callbackRequest,
-                        callbackHttpResponse);
+                callback(jar, "google", "code-1", "tampered-state", new MockHttpServletResponse());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FOUND);
         assertThat(response.getHeaders().getLocation())
                 .isEqualTo(URI.create("https://snowthing.org/login?error=OAUTH_STATE_INVALID"));
-        OAuth2AuthController.OAuth2AuthorizationSessions remainingStates =
-                (OAuth2AuthController.OAuth2AuthorizationSessions)
-                        session.getAttribute(OAuth2AuthController.SESSION_STATE_ATTRIBUTE);
-        assertThat(remainingStates.pending()).hasSize(1);
+        assertThat(states(jar)).hasSize(1);
     }
 
     @Test
-    @DisplayName("다른 제공자 콜백에 전달된 state는 소비하지 않아 원래 제공자 콜백에서 사용할 수 있다")
+    @DisplayName("성공한 state를 다시 쓰면 거부한다(재사용)")
+    void callback_ReusedState_Rejected() {
+        given(oauth2ExternalClient.buildAuthorizationUri(eq(SocialProvider.GOOGLE), anyString()))
+                .willReturn(URI.create("https://accounts.google.com/o/oauth2/v2/auth"));
+        Jar jar = new Jar();
+        authorize(jar, "google", "/posts");
+        String state = states(jar).get(0).state();
+        OAuthUserProfile profile =
+                new OAuthUserProfile(SocialProvider.GOOGLE, "g-1", "r@gmail.com", true, "보더");
+        given(oauth2ExternalClient.fetchUserProfile(SocialProvider.GOOGLE, "code", state))
+                .willReturn(profile);
+        given(socialAuthService.findMemberForLogin(profile))
+                .willReturn(Optional.of(activeMember("r@gmail.com", "보더")));
+        callback(jar, "google", "code", state, new MockHttpServletResponse());
+
+        ResponseEntity<Void> replay =
+                callback(jar, "google", "code", state, new MockHttpServletResponse());
+
+        assertThat(replay.getHeaders().getLocation())
+                .isEqualTo(URI.create("https://snowthing.org/login?error=OAUTH_STATE_INVALID"));
+    }
+
+    @Test
+    @DisplayName("10분이 지난 state는 읽히지 않는다(만료)")
+    void expiredState_IsDropped() {
+        OAuthStateCookie later =
+                new OAuthStateCookie(
+                        "oauth-state-test-key",
+                        "unused-fallback",
+                        false,
+                        Clock.fixed(
+                                Instant.parse("2026-10-19T05:10:01Z"), ZoneId.of("Asia/Seoul")));
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        stateCookie.write(
+                response,
+                List.of(
+                        new OAuthAuthorizationState(
+                                SocialProvider.GOOGLE,
+                                "s",
+                                "/",
+                                Instant.parse("2026-10-19T05:10:00Z"),
+                                null)));
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setCookies(response.getCookie(OAuthStateCookie.COOKIE_NAME));
+
+        assertThat(stateCookie.read(request)).hasSize(1);
+        assertThat(later.read(request)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("다른 키로 서명한 쿠키(위조)는 state가 없는 것으로 보고 제공자에 묻지 않는다")
+    void callback_ForgedCookie_Rejected() {
+        OAuthStateCookie attacker =
+                new OAuthStateCookie(
+                        "attacker-key",
+                        "unused-fallback",
+                        false,
+                        Clock.fixed(
+                                Instant.parse("2026-10-19T05:00:00Z"), ZoneId.of("Asia/Seoul")));
+        MockHttpServletResponse forged = new MockHttpServletResponse();
+        attacker.write(
+                forged,
+                List.of(
+                        new OAuthAuthorizationState(
+                                SocialProvider.GOOGLE,
+                                "forged-state",
+                                "/",
+                                Instant.parse("2026-10-19T05:09:00Z"),
+                                7L)));
+        Jar jar = new Jar();
+        jar.stateCookie = forged.getCookie(OAuthStateCookie.COOKIE_NAME);
+
+        ResponseEntity<Void> response =
+                callback(jar, "google", "code", "forged-state", new MockHttpServletResponse());
+
+        assertThat(response.getHeaders().getLocation())
+                .isEqualTo(URI.create("https://snowthing.org/login?error=OAUTH_STATE_INVALID"));
+        verify(oauth2ExternalClient, never()).fetchUserProfile(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("다른 제공자 콜백에 전달된 state는 소비하지 않아 원래 제공자 콜백에서 쓸 수 있다")
     void callback_WrongProvider_DoesNotConsumePendingState() {
         given(oauth2ExternalClient.buildAuthorizationUri(eq(SocialProvider.GOOGLE), anyString()))
                 .willReturn(URI.create("https://accounts.google.com/o/oauth2/v2/auth"));
-        MockHttpServletRequest authorizeRequest = new MockHttpServletRequest();
-        controller.authorize("google", "/posts", authorizeRequest);
-        MockHttpSession session = (MockHttpSession) authorizeRequest.getSession(false);
-        OAuth2AuthController.OAuth2AuthorizationSessions savedStates =
-                (OAuth2AuthController.OAuth2AuthorizationSessions)
-                        session.getAttribute(OAuth2AuthController.SESSION_STATE_ATTRIBUTE);
-        String googleState = savedStates.pending().get(0).state();
+        Jar jar = new Jar();
+        authorize(jar, "google", "/posts");
+        String googleState = states(jar).get(0).state();
 
-        MockHttpServletRequest wrongProviderRequest = new MockHttpServletRequest();
-        wrongProviderRequest.setSession(session);
         ResponseEntity<Void> wrongProviderResponse =
-                controller.callback(
+                callback(
+                        jar,
                         "naver",
                         "wrong-provider-code",
                         googleState,
-                        null,
-                        wrongProviderRequest,
                         new MockHttpServletResponse());
         assertThat(wrongProviderResponse.getHeaders().getLocation())
                 .isEqualTo(URI.create("https://snowthing.org/login?error=OAUTH_STATE_INVALID"));
-
-        OAuth2AuthController.OAuth2AuthorizationSessions remainingStates =
-                (OAuth2AuthController.OAuth2AuthorizationSessions)
-                        session.getAttribute(OAuth2AuthController.SESSION_STATE_ATTRIBUTE);
-        assertThat(remainingStates.pending())
-                .extracting(OAuth2AuthController.OAuth2AuthorizationSession::state)
+        assertThat(states(jar))
+                .extracting(OAuthAuthorizationState::state)
                 .containsExactly(googleState);
 
         OAuthUserProfile profile =
@@ -572,34 +728,19 @@ class OAuth2AuthControllerTest {
                         "rider@gmail.com",
                         true,
                         "보더");
-        Member member =
-                Member.builder()
-                        .email("rider@gmail.com")
-                        .nickname("보더")
-                        .role(Role.ROLE_USER)
-                        .status(MemberStatus.ACTIVE)
-                        .build();
         given(
                         oauth2ExternalClient.fetchUserProfile(
                                 SocialProvider.GOOGLE, "google-code", googleState))
                 .willReturn(profile);
         given(socialAuthService.findMemberForLogin(profile))
-                .willReturn(java.util.Optional.of(member));
-        MockHttpServletRequest googleCallbackRequest = new MockHttpServletRequest();
-        googleCallbackRequest.setSession(session);
+                .willReturn(Optional.of(activeMember("rider@gmail.com", "보더")));
 
         ResponseEntity<Void> googleResponse =
-                controller.callback(
-                        "google",
-                        "google-code",
-                        googleState,
-                        null,
-                        googleCallbackRequest,
-                        new MockHttpServletResponse());
+                callback(jar, "google", "google-code", googleState, new MockHttpServletResponse());
 
         assertThat(googleResponse.getHeaders().getLocation())
                 .isEqualTo(URI.create("https://snowthing.org/posts"));
-        assertThat(session.getAttribute(OAuth2AuthController.SESSION_STATE_ATTRIBUTE)).isNull();
+        assertThat(states(jar)).isEmpty();
     }
 
     @Test
@@ -607,119 +748,90 @@ class OAuth2AuthControllerTest {
     void authorizeAndCallback_TwoPendingStates_BothSucceedInReverseOrder() {
         given(oauth2ExternalClient.buildAuthorizationUri(eq(SocialProvider.GOOGLE), anyString()))
                 .willReturn(URI.create("https://accounts.google.com/o/oauth2/v2/auth"));
-
-        MockHttpServletRequest authorizeRequest = new MockHttpServletRequest();
-        controller.authorize("google", "/posts", authorizeRequest);
-        controller.authorize("google", "/carpool", authorizeRequest);
-        MockHttpSession session = (MockHttpSession) authorizeRequest.getSession(false);
-        OAuth2AuthController.OAuth2AuthorizationSessions savedStates =
-                (OAuth2AuthController.OAuth2AuthorizationSessions)
-                        session.getAttribute(OAuth2AuthController.SESSION_STATE_ATTRIBUTE);
-        assertThat(savedStates.pending()).hasSize(2);
-        OAuth2AuthController.OAuth2AuthorizationSession first = savedStates.pending().get(0);
-        OAuth2AuthController.OAuth2AuthorizationSession second = savedStates.pending().get(1);
+        Jar jar = new Jar();
+        authorize(jar, "google", "/posts");
+        authorize(jar, "google", "/carpool");
+        List<OAuthAuthorizationState> saved = states(jar);
+        assertThat(saved).hasSize(2);
+        OAuthAuthorizationState first = saved.get(0);
+        OAuthAuthorizationState second = saved.get(1);
 
         OAuthUserProfile profile =
                 new OAuthUserProfile(
                         SocialProvider.GOOGLE, "google-777", "rider@gmail.com", true, "보더");
-        Member member =
-                Member.builder()
-                        .email("rider@gmail.com")
-                        .nickname("보더")
-                        .role(Role.ROLE_USER)
-                        .status(MemberStatus.ACTIVE)
-                        .build();
         given(
                         oauth2ExternalClient.fetchUserProfile(
                                 eq(SocialProvider.GOOGLE), anyString(), anyString()))
                 .willReturn(profile);
         given(socialAuthService.findMemberForLogin(profile))
-                .willReturn(java.util.Optional.of(member));
+                .willReturn(Optional.of(activeMember("rider@gmail.com", "보더")));
 
-        MockHttpServletRequest secondCallbackRequest = new MockHttpServletRequest();
-        secondCallbackRequest.setSession(session);
         ResponseEntity<Void> secondResponse =
-                controller.callback(
+                callback(
+                        jar,
                         "google",
                         "second-code",
                         second.state(),
-                        null,
-                        secondCallbackRequest,
                         new MockHttpServletResponse());
         assertThat(secondResponse.getHeaders().getLocation())
                 .isEqualTo(URI.create("https://snowthing.org/carpool"));
-
-        OAuth2AuthController.OAuth2AuthorizationSessions afterSecond =
-                (OAuth2AuthController.OAuth2AuthorizationSessions)
-                        session.getAttribute(OAuth2AuthController.SESSION_STATE_ATTRIBUTE);
-        assertThat(afterSecond.pending())
-                .extracting(OAuth2AuthController.OAuth2AuthorizationSession::state)
+        assertThat(states(jar))
+                .extracting(OAuthAuthorizationState::state)
                 .containsExactly(first.state());
 
-        MockHttpServletRequest firstCallbackRequest = new MockHttpServletRequest();
-        firstCallbackRequest.setSession(session);
         ResponseEntity<Void> firstResponse =
-                controller.callback(
-                        "google",
-                        "first-code",
-                        first.state(),
-                        null,
-                        firstCallbackRequest,
-                        new MockHttpServletResponse());
+                callback(jar, "google", "first-code", first.state(), new MockHttpServletResponse());
         assertThat(firstResponse.getHeaders().getLocation())
                 .isEqualTo(URI.create("https://snowthing.org/posts"));
-        assertThat(session.getAttribute(OAuth2AuthController.SESSION_STATE_ATTRIBUTE)).isNull();
+        assertThat(states(jar)).isEmpty();
     }
 
     @Test
-    @DisplayName("세션에는 최근 OAuth 인가 요청을 최대 5개만 보관한다")
+    @DisplayName("state 쿠키에는 최근 OAuth 인가 요청을 최대 5개만 보관한다")
     void authorize_MoreThanFiveRequests_KeepsLatestFive() {
         given(oauth2ExternalClient.buildAuthorizationUri(eq(SocialProvider.NAVER), anyString()))
                 .willReturn(URI.create("https://nid.naver.com/oauth2.0/authorize"));
-        MockHttpServletRequest request = new MockHttpServletRequest();
+        Jar jar = new Jar();
 
         for (int index = 0; index < 6; index++) {
-            controller.authorize("naver", "/posts/" + index, request);
+            authorize(jar, "naver", "/posts/" + index);
         }
 
-        MockHttpSession session = (MockHttpSession) request.getSession(false);
-        OAuth2AuthController.OAuth2AuthorizationSessions savedStates =
-                (OAuth2AuthController.OAuth2AuthorizationSessions)
-                        session.getAttribute(OAuth2AuthController.SESSION_STATE_ATTRIBUTE);
-        assertThat(savedStates.pending()).hasSize(5);
-        assertThat(savedStates.pending())
-                .extracting(OAuth2AuthController.OAuth2AuthorizationSession::returnUrl)
+        assertThat(states(jar))
+                .extracting(OAuthAuthorizationState::returnUrl)
                 .containsExactly("/posts/1", "/posts/2", "/posts/3", "/posts/4", "/posts/5");
     }
 
     @Test
     @DisplayName("지원하지 않는 공급자 로그인 요청은 OAUTH_PROVIDER_UNSUPPORTED로 거부된다")
     void authorize_UnknownProvider_RedirectsToUnsupportedProviderError() {
-        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
 
-        ResponseEntity<Void> response = controller.authorize("apple", null, request);
+        ResponseEntity<Void> result =
+                controller.authorize("apple", null, new MockHttpServletRequest(), response);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FOUND);
-        assertThat(response.getHeaders().getLocation())
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.FOUND);
+        assertThat(result.getHeaders().getLocation())
                 .isEqualTo(
                         URI.create("https://snowthing.org/login?error=OAUTH_PROVIDER_UNSUPPORTED"));
-        assertThat(request.getSession(false)).isNull();
+        assertThat(response.getCookie(OAuthStateCookie.COOKIE_NAME)).isNull();
     }
 
     @Test
-    @DisplayName("인가 요청 제한을 초과하면 서버 세션을 만들기 전에 로그인 오류로 리다이렉트한다")
+    @DisplayName("인가 요청 제한을 초과하면 state를 만들기 전에 로그인 오류로 리다이렉트한다")
     void authorize_RateLimitExceeded_DoesNotCreateSession() {
-        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
         willThrow(new CustomException(ErrorCode.OAUTH_RATE_LIMIT))
                 .given(authorizationIpRateLimiter)
                 .check("203.0.113.10");
 
-        ResponseEntity<Void> response = controller.authorize("google", null, request);
+        ResponseEntity<Void> result =
+                controller.authorize("google", null, new MockHttpServletRequest(), response);
 
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FOUND);
-        assertThat(response.getHeaders().getLocation())
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.FOUND);
+        assertThat(result.getHeaders().getLocation())
                 .isEqualTo(URI.create("https://snowthing.org/login?error=OAUTH_RATE_LIMIT"));
-        assertThat(request.getSession(false)).isNull();
+        assertThat(response.getCookie(OAuthStateCookie.COOKIE_NAME)).isNull();
         verify(oauth2ExternalClient, never())
                 .buildAuthorizationUri(eq(SocialProvider.GOOGLE), anyString());
     }
