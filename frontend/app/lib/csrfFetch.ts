@@ -5,6 +5,7 @@ import { API_ENDPOINTS } from "./api";
 // 2. 액세스 토큰이 만료돼 401 AUTH_022가 오면 재발급(POST /auth/refresh)을 한 번 하고 원래 요청을 한 번 다시 보낸다.
 //    동시에 여러 요청이 만료를 만나도 재발급은 하나만 나간다(single-flight). 재발급이 실패하면 원래 401을 그대로 돌려줘
 //    화면의 기존 "로그인 필요" 처리가 돈다. 재시도는 한 번뿐이라 되풀이되지 않는다.
+// 3. IKA-139 공개 API 응답에 만료 표시 헤더가 붙어 오면 같은 재발급을 한다(아래 apiFetch 설명).
 
 const CSRF_HEADER_NAME = "X-XSRF-TOKEN";
 // Spring Security가 CSRF 검사에서 거절하면 accessDeniedHandler가 이 코드로 답한다.
@@ -88,9 +89,27 @@ function refreshTokens(): Promise<boolean> {
   return refreshing;
 }
 
+// IKA-139 세션이 없어져 공개 API는 만료된 액세스 토큰이어도 비회원으로 200을 준다. 백엔드는 이때 이 헤더를 붙인다.
+// 헤더를 보면 401과 같은 방법으로 재발급한다. 조회(GET 등)는 재발급 뒤 한 번 다시 보내 로그인한 화면을 받는다.
+// 쓰기는 이미 처리됐을 수 있어 다시 보내지 않고 재발급만 해 둔다. 다음 요청부터 로그인 상태로 간다.
+const TOKEN_EXPIRED_HEADER = "X-Snowthing-Token-Expired";
+
+function hasExpiredHeader(response: Response) {
+  return response.headers.get(TOKEN_EXPIRED_HEADER) === "1";
+}
+
 export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {}) {
+  const method = (init.method ?? "GET").toUpperCase();
   const response = await sendWithCsrf(input, init);
-  if (!(await isTokenExpired(response))) return response;
+  if (await isTokenExpired(response)) {
+    if (!(await refreshTokens())) return response;
+    return sendWithCsrf(input, init);
+  }
+  if (!hasExpiredHeader(response)) return response;
+  if (isUnsafeMethod(method)) {
+    void refreshTokens();
+    return response;
+  }
   if (!(await refreshTokens())) return response;
   return sendWithCsrf(input, init);
 }

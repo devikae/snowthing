@@ -26,7 +26,7 @@ globalThis.fetch = async (url, init = {}) => {
   const next = script.find((s) => url.endsWith(s.path) && s.times > 0);
   if (!next) throw new Error("unexpected " + url);
   next.times--;
-  return new Response(next.body ? JSON.stringify(next.body) : null, { status: next.status, headers: { "Content-Type": "application/json" } });
+  return new Response(next.body ? JSON.stringify(next.body) : null, { status: next.status, headers: { "Content-Type": "application/json", ...(next.headers ?? {}) } });
 };
 const { apiFetch } = await import(pathToFileURL(join(OUT, "csrfFetch.mjs")).href);
 const expired = { status: 401, body: { code: "AUTH_022" } };
@@ -84,5 +84,42 @@ await check("다음 만료 때 다시 재발급할 수 있음(single-flight가 �
   const r = await apiFetch("http://x/api/v1/f");
   assert(r.status === 200 && count("/auth/refresh") === 1, JSON.stringify(calls));
 });
+
+// IKA-139 공개 API의 만료 표시 헤더
+const EXPIRED = { "X-Snowthing-Token-Expired": "1" };
+await check("공개 GET 200에 만료 헤더가 오면 재발급 한 번 뒤 다시 보내 로그인 응답을 받음", async () => {
+  script = [{ path: "/posts", status: 200, body: { who: "anon" }, headers: EXPIRED, times: 1 }, { path: "/auth/refresh", status: 204, times: 1 }, { path: "/posts", status: 200, body: { who: "member" }, times: 1 }];
+  const r = await apiFetch("http://x/api/v1/posts");
+  assert((await r.json()).who === "member", "재시도 응답이 아님");
+  assert(count("/auth/refresh") === 1 && count("/posts") === 2, JSON.stringify(calls));
+});
+await check("공개 GET 동시 3건에 만료 헤더가 와도 재발급은 1번", async () => {
+  script = [{ path: "/p3", status: 200, body: {}, headers: EXPIRED, times: 3 }, { path: "/auth/refresh", status: 204, times: 1 }, { path: "/p3", status: 200, body: {}, times: 3 }];
+  await Promise.all([1, 2, 3].map(() => apiFetch("http://x/api/v1/p3")));
+  assert(count("/auth/refresh") === 1, "refresh " + count("/auth/refresh"));
+});
+await check("만료 헤더가 온 쓰기(POST)는 다시 보내지 않고 재발급만 함", async () => {
+  script = [{ path: "/vote", status: 200, body: { n: 1 }, headers: EXPIRED, times: 1 }, { path: "/auth/refresh", status: 204, times: 1 }];
+  const r = await apiFetch("http://x/api/v1/vote", { method: "POST" });
+  await new Promise((res) => setTimeout(res, 30));
+  assert((await r.json()).n === 1 && count("/vote") === 1, JSON.stringify(calls));
+  assert(count("/auth/refresh") === 1, "refresh " + count("/auth/refresh"));
+});
+await check("만료 헤더 뒤 재발급이 실패하면 원래 응답을 그대로 돌려줌", async () => {
+  script = [{ path: "/p4", status: 200, body: { who: "anon" }, headers: EXPIRED, times: 1 }, { path: "/auth/refresh", status: 401, body: { code: "AUTH_020" }, times: 1 }];
+  const r = await apiFetch("http://x/api/v1/p4");
+  assert((await r.json()).who === "anon" && count("/p4") === 1, JSON.stringify(calls));
+});
+await check("재시도 응답에 또 만료 헤더가 와도 한 번만 다시 보냄", async () => {
+  script = [{ path: "/p5", status: 200, body: {}, headers: EXPIRED, times: 2 }, { path: "/auth/refresh", status: 204, times: 1 }];
+  await apiFetch("http://x/api/v1/p5");
+  assert(count("/p5") === 2 && count("/auth/refresh") === 1, JSON.stringify(calls));
+});
+await check("만료 헤더가 없는 200은 재발급하지 않음", async () => {
+  script = [{ path: "/p6", status: 200, body: {}, times: 1 }];
+  await apiFetch("http://x/api/v1/p6");
+  assert(count("/auth/refresh") === 0, JSON.stringify(calls));
+});
+
 console.log(failed ? `실패 ${failed}건` : "모두 통과");
 process.exit(failed ? 1 : 0);
