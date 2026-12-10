@@ -31,7 +31,6 @@ class MemberAuthRevokerTest {
     private static final String PUBLIC_ID = "member-public-1";
 
     private RefreshTokenStore store;
-    private TokenAuthProperties properties;
     private MemberRepository memberRepository;
     private ChatConnectionRegistry chat;
     private MemberAuthRevoker revoker;
@@ -39,11 +38,9 @@ class MemberAuthRevokerTest {
     @BeforeEach
     void setUp() {
         store = mock(RefreshTokenStore.class);
-        properties = mock(TokenAuthProperties.class);
-        given(properties.enabled()).willReturn(true);
         memberRepository = mock(MemberRepository.class);
         chat = mock(ChatConnectionRegistry.class);
-        revoker = new MemberAuthRevoker(store, properties, memberRepository, chat);
+        revoker = new MemberAuthRevoker(store, memberRepository, chat);
     }
 
     private void memberExists(long id) {
