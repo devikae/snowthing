@@ -78,6 +78,11 @@ function Snowfall({ day }: { day: DailyForecast }) {
   return snowfall ? <span className="weekly-weather-snow">{snowfall}</span> : <span className="weekly-weather-none">-</span>;
 }
 
+/** 기간 중 하루라도 적설이 있는지. 없으면 적설 줄을 통째로 숨겨 "-"만 늘어선 빈 줄을 만들지 않는다. */
+function hasSnowfall(days: DailyForecast[]): boolean {
+  return days.some((day) => formatSnowfall(day.snowfallCm) !== null);
+}
+
 /** 왼쪽 오늘 카드. 첫날을 크게 보여 기준점을 잡는다. */
 function TodayCard({ resort, day, today }: { resort: ResortForecast; day: DailyForecast; today: string | null }) {
   const { weekday, monthDay } = dayLabel(day.date, today);
@@ -95,7 +100,7 @@ function TodayCard({ resort, day, today }: { resort: ResortForecast; day: DailyF
           <span>강수 {day.precipitationProbability === null ? "-" : `${day.precipitationProbability}%`}</span>
         </div>
       </div>
-      <dl className="weekly-weather-today-stats">
+      <dl className={`weekly-weather-today-stats${snowfall ? " has-snow" : ""}`}>
         <div className="is-main">
           <dt>정상 {elevation(resort.summitElevation)}</dt>
           <dd>
@@ -108,10 +113,13 @@ function TodayCard({ resort, day, today }: { resort: ResortForecast; day: DailyF
             <Temperature value={day.base} />
           </dd>
         </div>
-        <div>
-          <dt>적설</dt>
-          <dd className={snowfall ? "weekly-weather-snow" : "weekly-weather-none"}>{snowfall ?? "-"}</dd>
-        </div>
+        {/* 적설이 없는 날은 칸을 비워 두지 않고 뺀다. */}
+        {snowfall && (
+          <div>
+            <dt>적설</dt>
+            <dd className="weekly-weather-snow">{snowfall}</dd>
+          </div>
+        )}
       </dl>
     </div>
   );
@@ -164,14 +172,16 @@ function WideTable({ resort, days, today }: { resort: ResortForecast; days: Dail
             </td>
           ))}
         </tr>
-        <tr className="is-main">
-          <th scope="row" className="weekly-weather-rowhead">적설</th>
-          {days.map((day) => (
-            <td key={day.date}>
-              <Snowfall day={day} />
-            </td>
-          ))}
-        </tr>
+        {hasSnowfall(days) && (
+          <tr className="is-main">
+            <th scope="row" className="weekly-weather-rowhead">적설</th>
+            {days.map((day) => (
+              <td key={day.date}>
+                <Snowfall day={day} />
+              </td>
+            ))}
+          </tr>
+        )}
       </tbody>
     </table>
   );
@@ -179,6 +189,7 @@ function WideTable({ resort, days, today }: { resort: ResortForecast; days: Dail
 
 /** 모바일: 하루가 한 줄. 가로 스크롤 없이 남은 날이 한 화면에 들어온다. */
 function NarrowTable({ resort, days, today }: { resort: ResortForecast; days: DailyForecast[]; today: string | null }) {
+  const showSnow = hasSnowfall(days);
   return (
     <table className="weekly-weather-table is-narrow">
       <caption className="sr-only">{resort.name} 이후 {days.length}일 예보</caption>
@@ -190,7 +201,7 @@ function NarrowTable({ resort, days, today }: { resort: ResortForecast; days: Da
           <th scope="col">정상</th>
           <th scope="col">베이스</th>
           <th scope="col">강수</th>
-          <th scope="col">적설</th>
+          {showSnow && <th scope="col">적설</th>}
         </tr>
       </thead>
       <tbody>
@@ -211,9 +222,11 @@ function NarrowTable({ resort, days, today }: { resort: ResortForecast; days: Da
             <td className="is-sub">
               <Chance day={day} />
             </td>
-            <td className="is-main">
-              <Snowfall day={day} />
-            </td>
+            {showSnow && (
+              <td className="is-main">
+                <Snowfall day={day} />
+              </td>
+            )}
           </tr>
         ))}
       </tbody>

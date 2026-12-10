@@ -3750,6 +3750,8 @@ html[data-theme="dark"] .snow-empty-copy strong {
 /* 메인 주간 날씨 (IKA-135). 개장 D-DAY 배너가 꺼져 있을 때 같은 자리에 놓인다. */
 .weekly-weather {
   margin-top: 14px;
+  /* 아래 게시판 탭과 붙어 보이지 않게 조금 띄운다. */
+  margin-bottom: 8px;
   border: 1px solid var(--snow-border);
   border-radius: 12px;
   /* 위쪽에 옅은 하늘색을 깔아 게시판 카드와 구분한다. 강조색을 섞어 만들어 다크 모드에서도 따로 정하지 않는다. */
@@ -3930,9 +3932,11 @@ html[data-theme="dark"] .snow-empty-copy strong {
   margin-top: 12px;
 }
 
+/* 오늘 카드는 오른쪽 표 높이만큼 늘어난다. 기온 칸을 아래에 붙여 표의 마지막 줄과 바닥을 맞춘다. */
 .weekly-weather-today {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 12px;
   border: 1px solid var(--snow-border);
   border-radius: 12px;
@@ -3973,10 +3977,14 @@ html[data-theme="dark"] .snow-empty-copy strong {
 /* 정상, 베이스, 적설을 가로 세 칸으로 놓아 오늘 카드 높이를 오른쪽 표와 맞춘다. */
 .weekly-weather-today-stats {
   display: grid;
-  grid-template-columns: 1.2fr 1fr 0.8fr;
+  grid-template-columns: 1fr 1fr;
   margin: 0;
   border-top: 1px solid var(--snow-border);
   padding-top: 10px;
+}
+
+.weekly-weather-today-stats.has-snow {
+  grid-template-columns: 1.2fr 1fr 0.8fr;
 }
 
 .weekly-weather-today-stats > div {
@@ -4146,10 +4154,11 @@ html[data-theme="dark"] .weather-glyph .wx-rain {
 }
 
 /* 위계: 정상 기온과 적설이 주인공, 베이스와 강수는 한 단계 작고 흐리게 */
+/* 최고는 진하게, 최저는 옅고 가늘게 해 두 숫자가 한눈에 갈리게 한다. */
 .weekly-weather-temp {
   display: inline-flex;
   align-items: baseline;
-  gap: 5px;
+  gap: 7px;
   white-space: nowrap;
 }
 
@@ -4159,7 +4168,7 @@ html[data-theme="dark"] .weather-glyph .wx-rain {
 }
 
 .weekly-weather-temp small {
-  color: var(--snow-muted);
+  color: var(--snow-faint);
   font-size: 12px;
   font-weight: 500;
 }
@@ -4197,9 +4206,11 @@ html[data-theme="dark"] .weather-glyph .wx-rain {
   white-space: nowrap;
 }
 
+/* 눈이 없는 칸은 자리만 지키게 아주 흐리게 둔다. */
 .weekly-weather-none {
-  color: var(--snow-border-strong);
+  color: var(--snow-faint);
   font-size: 12px;
+  opacity: 0.45;
 }
 
 .weekly-weather-meta {
