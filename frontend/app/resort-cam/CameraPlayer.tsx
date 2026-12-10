@@ -177,7 +177,8 @@ export function CameraPlayer({ camera, autoPlay, focused = false }: CameraPlayer
 
   // 비발디 플레이어(vivaldi.html)는 재생 시작, 재연결, 실패를 postMessage로 알린다.
   // 끊김은 플레이어가 스스로 다시 붙으며 "신호 없음"을 띄우므로(reconnecting) 여기서는 기다린다.
-  // 실패 안내는 다시 붙어도 소용없는 경우(브라우저가 H.265를 못 품)와, 30초 동안 아무 신호도 없을 때만 띄운다.
+  // 플레이어가 failed를 보내는 경우: 브라우저가 H.265를 못 풂, 영상 없이 6번 다시 연결해도 안 됨(no-signal, 약 1~2분).
+  // 30초 시작 타이머는 플레이어 스크립트가 아예 뜨지 않아 아무 신호도 없을 때만 실패로 넘긴다.
   const isVivaldiFrame = camera.sourceType === "IFRAME" && camera.sourceUrl.startsWith("/vivaldi.html");
   useEffect(() => {
     if (!isVivaldiFrame || !shouldLoad || failed) return;
@@ -274,7 +275,7 @@ export function CameraPlayer({ camera, autoPlay, focused = false }: CameraPlayer
           </div>
           <div className={styles.offlineText}>
             <h4>{camera.sourceIssue === "upstream-unavailable" ? "원본 영상에 연결할 수 없습니다" : camera.sourceIssue === "provider-restricted" ? "제공처에서 재생을 제한하고 있습니다" : camera.sourceIssue === "not-published" ? "현재 공개된 영상이 없습니다" : failed ? "영상에 연결하지 못했습니다" : "공식 페이지에서 확인해 주세요"}</h4>
-            <p>{failureReason === "vivaldi-unsupported-codec" ? "이 브라우저는 이 카메라의 영상 형식(H.265)을 재생하지 못합니다. 다른 브라우저나 리조트 공식 페이지에서 확인해 주세요." : camera.availabilityNote || (failed ? "영상 주소가 변경되었거나 제공처 연결에 문제가 있을 수 있습니다." : "이 카메라는 리조트 공식 페이지에서 확인할 수 있습니다.")}</p>
+            <p>{failureReason === "vivaldi-unsupported-codec" ? "이 브라우저는 이 카메라의 영상 형식(H.265)을 재생하지 못합니다. 다른 브라우저나 리조트 공식 페이지에서 확인해 주세요." : failureReason === "vivaldi-no-signal" ? "카메라에서 영상이 오지 않습니다. 잠시 뒤 다시 연결하거나 리조트 공식 페이지에서 확인해 주세요." : camera.availabilityNote || (failed ? "영상 주소가 변경되었거나 제공처 연결에 문제가 있을 수 있습니다." : "이 카메라는 리조트 공식 페이지에서 확인할 수 있습니다.")}</p>
             {camera.availabilityCheckedAt && <small>원본 확인: {camera.availabilityCheckedAt}</small>}
           </div>
           <div className={styles.offlineActions}>{failed && <button type="button" className={styles.officialSiteBtn} onClick={() => {

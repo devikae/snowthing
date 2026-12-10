@@ -728,6 +728,9 @@
   // Global cache: once decrypted, reuse across instances (same page lifecycle)
   let _decryptCache = {};
 
+  // 영상 없이 다시 연결하는 최대 횟수. 1+2+4+8+16+30초 간격이라 약 1분, 연결 시도 시간을 더하면 1~2분.
+  const MAX_RETRIES = 6;
+
   class MonitorUIController {
     constructor(viewportId, siteInfo) {
       this.viewportId = viewportId;
@@ -885,11 +888,18 @@
     /**
      * 끊기거나 영상이 멈추면 실패로 끝내지 않고 다시 연결한다. 영상 장비는 잠깐씩 끊기는 일이 잦다.
      * 간격은 1초부터 두 배씩 늘려 30초에서 멈춘다. 다시 붙는 동안 화면에는 "신호 없음"을 띄운다.
+     * 영상이 한 번도 오지 않은 채 MAX_RETRIES번(약 1~2분)을 넘기면 꺼진 채널로 보고 실패로 알린다.
+     * 그래야 공식 페이지 링크와 다시 연결 버튼이 보이고, 장비에 로그인 연결을 끝없이 보내지 않는다.
      */
     _retry(reason) {
       if (this._disposed) return;
       this._stopStream();
       clearTimeout(this._retryTimer);
+      if (this._retries >= MAX_RETRIES) {
+        this._disposed = true;
+        this._report('failed', 'no-signal');
+        return;
+      }
       const delay = Math.min(1000 * 2 ** Math.min(this._retries++, 5), 30000);
       this._report('reconnecting', reason);
       this._retryTimer = setTimeout(() => this._connect(), delay + Math.random() * 300);

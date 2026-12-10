@@ -251,20 +251,26 @@ function loadVivaldiController() {
   return { controller, events, sockets, timers, fire };
 }
 
-test('비발디: 연결이 끊기면 실패로 끝내지 않고 늘어나는 간격으로 다시 연결한다', () => {
-  const { controller, events, sockets, fire } = loadVivaldiController();
+test('비발디: 연결이 끊기면 늘어나는 간격으로 다시 연결하고, 영상 없이 6번을 넘기면 실패로 알린다', () => {
+  const { controller, events, sockets, timers, fire } = loadVivaldiController();
   controller.changeLayout(1, 0);
   assert.equal(sockets.length, 1, '시험 연결 없이 한 번만 연결한다');
   const delays = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 6; i++) {
     sockets.at(-1).onclose();
     delays.push(fire(ms => ms >= 1000 && ms !== 20000 && ms !== 10000));
   }
-  assert.equal(sockets.length, 8);
+  assert.equal(sockets.length, 7);
   assert.ok(events.every(event => event.status !== 'failed'));
-  assert.equal(events.filter(event => event.status === 'reconnecting').length, 7);
-  // 1, 2, 4, 8, 16, 30, 30초 (+ 0.3초 안쪽 흔들림)
-  assert.deepEqual(delays.map(ms => Math.floor(ms / 1000)), [1, 2, 4, 8, 16, 30, 30]);
+  assert.equal(events.filter(event => event.status === 'reconnecting').length, 6);
+  // 1, 2, 4, 8, 16, 30초 (+ 0.3초 안쪽 흔들림)
+  assert.deepEqual(delays.map(ms => Math.floor(ms / 1000)), [1, 2, 4, 8, 16, 30]);
+  // 일곱 번째로 끊기면 꺼진 채널로 보고 실패로 알린다. 더 연결하지 않는다.
+  sockets.at(-1).onclose();
+  assert.equal(events.at(-1).status, 'failed');
+  assert.equal(events.at(-1).reason, 'no-signal');
+  assert.equal(timers.size, 0);
+  assert.equal(sockets.length, 7);
 });
 
 test('비발디: 20초 동안 영상이 안 오면 다시 연결하고, 영상이 오면 간격을 처음으로 되돌린다', () => {
