@@ -107,7 +107,4 @@ test('verified official camera changes update old sources without replacing cust
     assert.equal(result.sourceType,'EXTERNAL_LINK');
     assert.ok(result.availabilityNote);
   }
-  const elysian=updateOfficialCameraSource('ELYSIAN',{...camera,sourceType:'YOUTUBE',sourceUrl:'https://www.youtube.com/embed/O6_8VBu4FSA'});
-  assert.equal(elysian.sourceType,'EXTERNAL_LINK');
-  assert.equal(elysian.externalPageUrl,'https://elysian.co.kr/about-gangchon/ski');
 });

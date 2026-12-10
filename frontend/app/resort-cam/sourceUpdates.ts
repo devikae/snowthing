@@ -27,13 +27,6 @@ export function updateOfficialCameraSource(resortCode: string, camera: ResortCam
   if (resortCode === "ALPENSIA" && camera.sourceUrl === "https://www.youtube.com/embed/I3azd8f2HhM") {
     return { ...camera, sourceUrl: "https://www.youtube.com/embed/kE62d_yM-t8" };
   }
-  if (resortCode === "ELYSIAN" && camera.sourceUrl === "https://www.youtube.com/embed/O6_8VBu4FSA") {
-    return { ...camera, sourceType: "EXTERNAL_LINK",
-      externalPageUrl: "https://elysian.co.kr/about-gangchon/ski",
-      availabilityNote: "현재 리조트 공식 웹캠에 재생 가능한 영상이 등록되지 않았습니다.",
-      sourceIssue: "not-published", availabilityCheckedAt: "2026-11-01",
-    };
-  }
   if (resortCode === "EDEN_VALLEY") {
     const url = camera.sourceUrl.replace(/\/$/, "");
     if (url === "https://rtsp.me/embed/2kTsKt35") return {
