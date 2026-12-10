@@ -249,7 +249,14 @@ function ResortPicker({
 }) {
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
+
+  // 패널 버튼은 닫히면서 사라진다. 포커스가 body로 튀지 않게 이름 버튼으로 돌려준다.
+  const close = () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -257,7 +264,10 @@ function ResortPicker({
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener("pointerdown", closeOnOutside);
     document.addEventListener("keydown", closeOnEscape);
@@ -270,6 +280,7 @@ function ResortPicker({
   return (
     <div ref={rootRef} className="weekly-weather-picker">
       <button
+        ref={triggerRef}
         type="button"
         className="weekly-weather-trigger"
         aria-expanded={open}
@@ -295,7 +306,7 @@ function ResortPicker({
                 aria-pressed={active}
                 onClick={() => {
                   onChoose(item.resortCode);
-                  setOpen(false);
+                  close();
                 }}
               >
                 <span className="weekly-weather-panel-name">{item.name}</span>
@@ -325,7 +336,8 @@ export function MainWeeklyWeather() {
 
   useEffect(() => {
     let alive = true;
-    fetch(API_ENDPOINTS.public.weeklyWeather, { cache: "no-store" })
+    // 서버가 Cache-Control(10분, stale-while-revalidate 30분)을 주므로 브라우저 캐시를 그대로 쓴다.
+    fetch(API_ENDPOINTS.public.weeklyWeather)
       .then(async (response) => (response.status === 200 ? ((await response.json()) as WeeklyWeather) : null))
       .catch(() => null)
       .then((data) => {
@@ -389,10 +401,13 @@ export function MainWeeklyWeather() {
 
       <div className="weekly-weather-body">
         <TodayCard resort={resort} day={resort.days[0]} today={today} />
-        <div className="weekly-weather-week">
-          <WideTable resort={resort} days={resort.days.slice(1)} today={today} />
-          <NarrowTable resort={resort} days={resort.days.slice(1)} today={today} />
-        </div>
+        {/* 오늘 뒤로 남은 날이 없으면 머리 칸만 있는 빈 표를 그리지 않는다. */}
+        {resort.days.length > 1 && (
+          <div className="weekly-weather-week">
+            <WideTable resort={resort} days={resort.days.slice(1)} today={today} />
+            <NarrowTable resort={resort} days={resort.days.slice(1)} today={today} />
+          </div>
+        )}
       </div>
 
       <p className="weekly-weather-meta">
