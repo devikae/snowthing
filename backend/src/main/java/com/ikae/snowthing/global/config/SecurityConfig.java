@@ -213,6 +213,7 @@ public class SecurityConfig {
                                                                             chatSessionRevocationRegistry
                                                                                     .revoke(sid);
                                                                         }))
+                                        // 액세스 쿠키의 sid(만료돼도 서명이 맞으면 읽음)로 리프레시 family를 지우고 두 쿠키를 지운다.
                                         .addLogoutHandler(
                                                 (request, response, authentication) ->
                                                         tokenCookieIssuer.logout(request, response))

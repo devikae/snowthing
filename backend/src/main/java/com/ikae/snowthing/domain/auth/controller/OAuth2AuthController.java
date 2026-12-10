@@ -68,6 +68,10 @@ public class OAuth2AuthController {
     private static final Duration STATE_TTL = Duration.ofMinutes(10);
     private static final int STATE_BYTES_LENGTH = 32;
     private static final int MAX_PENDING_AUTHORIZATIONS = 5;
+    // IKA-138 state를 쿠키에 담으므로 길이를 UTF-8 바이트로 묶는다(한글은 글자당 3바이트). 5개가 모두 최대 길이여도 쿠키가 4KB 아래(약 2.2KB)에
+    // 남는다.
+    // 더 길면 브라우저가 쿠키를 조용히 버려 콜백이 state 오류로 실패한다. 넘으면 기본 경로로 보낸다.
+    static final int MAX_RETURN_URL_BYTES = 256;
 
     private final OAuth2ExternalClient oauth2ExternalClient;
     private final SocialAuthService socialAuthService;
@@ -374,7 +378,8 @@ public class OAuth2AuthController {
             return "/";
         }
         String trimmed = returnUrl.trim();
-        if (!trimmed.startsWith("/")
+        if (trimmed.getBytes(StandardCharsets.UTF_8).length > MAX_RETURN_URL_BYTES
+                || !trimmed.startsWith("/")
                 || trimmed.startsWith("//")
                 || trimmed.contains("\\")
                 || trimmed.contains("\r")

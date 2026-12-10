@@ -288,6 +288,49 @@ class WebSocketChatTokenIntegrationTest {
     }
 
     @Test
+    @DisplayName("액세스 쿠키가 만료된 채로 로그아웃해도 그 sid의 채팅 연결이 끊긴다")
+    void logoutWithExpiredAccess_DisconnectsBySid() throws Exception {
+        StompSession session = connect(accessCookie(validToken()));
+        assertThat(session.isConnected()).isTrue();
+        String expired =
+                AccessTokenTestSupport.issueAt(
+                        accessTokenService,
+                        member.getPublicId(),
+                        sid,
+                        Instant.now(),
+                        Instant.now().minus(Duration.ofMinutes(20)));
+
+        assertThat(logout(expired)).isEqualTo(200);
+
+        awaitDisconnected(session);
+        assertThat(session.isConnected()).isFalse();
+        assertThat(redis.hasKey("auth:rt:fam:" + sid)).isFalse();
+    }
+
+    private int logout(String accessToken) throws Exception {
+        HttpClient http = HttpClient.newHttpClient();
+        HttpResponse<String> csrf =
+                http.send(
+                        HttpRequest.newBuilder(
+                                        URI.create("http://localhost:" + port + "/api/v1/csrf"))
+                                .GET()
+                                .build(),
+                        HttpResponse.BodyHandlers.ofString());
+        String xsrfCookie = csrf.headers().firstValue("Set-Cookie").orElseThrow().split(";")[0];
+        String xsrfToken = objectMapper.readTree(csrf.body()).get("token").asText();
+        return http.send(
+                        HttpRequest.newBuilder(
+                                        URI.create(
+                                                "http://localhost:" + port + "/api/v1/auth/logout"))
+                                .header("X-XSRF-TOKEN", xsrfToken)
+                                .header("Cookie", xsrfCookie + "; " + accessCookie(accessToken))
+                                .POST(HttpRequest.BodyPublishers.noBody())
+                                .build(),
+                        HttpResponse.BodyHandlers.ofString())
+                .statusCode();
+    }
+
+    @Test
     @DisplayName("로그아웃 표시(sid 폐기)가 끊기 전에 도착한 SEND도 거절한다")
     void revokedSid_SendRejected() throws Exception {
         StompSession session = connect(accessCookie(validToken()));

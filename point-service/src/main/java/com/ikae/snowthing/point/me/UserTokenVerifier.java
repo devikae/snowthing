@@ -19,9 +19,11 @@ import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Component;
 
+import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSObject;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
+import com.nimbusds.jose.proc.DefaultJOSEObjectTypeVerifier;
 import com.nimbusds.jose.proc.SecurityContext;
 
 /**
@@ -63,9 +65,27 @@ public class UserTokenVerifier {
         return decode(decoder, token);
     }
 
-    /** 서명은 맞고 만료만 됐는지. 프론트가 재발급할지 고르도록 401 코드를 나눌 때만 쓴다. */
-    public boolean isExpiredButGenuine(String token) {
-        return verify(token).isEmpty() && decode(ignoringExpiryDecoder, token).isPresent();
+    /**
+     * 우리가 발급한 진짜 토큰인데 지금은 못 쓰는지. 만료됐거나, 배포 전에 받아 mid가 없는 경우다. 둘 다 재발급하면 풀리므로 401 코드를 AUTH_022로 골라
+     * 프론트가 재발급하게 한다.
+     */
+    public boolean needsRefresh(String token) {
+        return verify(token).isEmpty() && genuine(ignoringExpiryDecoder, token);
+    }
+
+    private static boolean genuine(NimbusJwtDecoder target, String token) {
+        if (target == null || token == null || token.isBlank()) {
+            return false;
+        }
+        try {
+            if (JWSObject.parse(token).getHeader().getKeyID() == null) {
+                return false;
+            }
+            target.decode(token);
+            return true;
+        } catch (ParseException | JwtException | IllegalArgumentException exception) {
+            return false;
+        }
     }
 
     private static Optional<Long> decode(NimbusJwtDecoder target, String token) {
@@ -93,6 +113,12 @@ public class UserTokenVerifier {
         NimbusJwtDecoder decoder =
                 NimbusJwtDecoder.withJwkSource(new ImmutableJWKSet<SecurityContext>(keys))
                         .jwsAlgorithm(SignatureAlgorithm.ES256)
+                        // 백엔드와 같이 헤더 typ=JWT만 받는다. 같은 키로 다른 종류의 토큰을 내게 되어도 섞이지 않는다.
+                        .jwtProcessorCustomizer(
+                                processor ->
+                                        processor.setJWSTypeVerifier(
+                                                new DefaultJOSEObjectTypeVerifier<>(
+                                                        JOSEObjectType.JWT)))
                         .build();
         OAuth2TokenValidator<Jwt> audienceValidator =
                 new JwtClaimValidator<List<String>>(

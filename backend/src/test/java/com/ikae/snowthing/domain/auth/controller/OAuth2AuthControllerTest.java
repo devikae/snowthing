@@ -834,4 +834,37 @@ class OAuth2AuthControllerTest {
         assertThat(OAuth2AuthController.sanitizeReturnUrl("/search?q=a b")).isEqualTo("/");
         assertThat(OAuth2AuthController.sanitizeReturnUrl("/posts/123")).isEqualTo("/posts/123");
     }
+
+    @Test
+    @DisplayName("returnUrl은 UTF-8 256바이트까지만 받고 넘으면 '/'로 보낸다(한글은 글자당 3바이트)")
+    void sanitizeReturnUrl_TooLong_ReturnsRootPath() {
+        String atLimit = "/" + "a".repeat(OAuth2AuthController.MAX_RETURN_URL_BYTES - 1);
+        String overLimit = atLimit + "b";
+        String koreanAtLimit = "/" + "가".repeat(85);
+        String koreanOverLimit = koreanAtLimit + "가";
+
+        assertThat(OAuth2AuthController.sanitizeReturnUrl(atLimit)).isEqualTo(atLimit);
+        assertThat(OAuth2AuthController.sanitizeReturnUrl(overLimit)).isEqualTo("/");
+        assertThat(OAuth2AuthController.sanitizeReturnUrl(koreanAtLimit)).isEqualTo(koreanAtLimit);
+        assertThat(OAuth2AuthController.sanitizeReturnUrl(koreanOverLimit)).isEqualTo("/");
+    }
+
+    @Test
+    @DisplayName("최대 길이 returnUrl로 5번 시작해도 state 쿠키는 브라우저 한도(4KB) 아래다")
+    void authorize_MaxLengthReturnUrls_CookieStaysUnderBrowserLimit() {
+        given(oauth2ExternalClient.buildAuthorizationUri(eq(SocialProvider.NAVER), anyString()))
+                .willReturn(URI.create("https://nid.naver.com/oauth2.0/authorize"));
+        Jar jar = new Jar();
+        // 가장 긴 값: 한도 바로 아래의 한글 경로(256바이트)
+        String longest = "/" + "가".repeat(85);
+
+        for (int index = 0; index < 6; index++) {
+            authorize(jar, "naver", longest);
+        }
+
+        assertThat(states(jar)).hasSize(5);
+        int cookieBytes =
+                OAuthStateCookie.COOKIE_NAME.length() + 1 + jar.stateCookie.getValue().length();
+        assertThat(cookieBytes).isLessThan(4000);
+    }
 }
