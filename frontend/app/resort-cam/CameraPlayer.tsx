@@ -89,7 +89,12 @@ export function CameraPlayer({ camera, autoPlay, focused = false }: CameraPlayer
         // Chromium can report native HLS support but stall on valid camera streams.
         if (Hls.isSupported()) {
           usingHls = true;
-          const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
+          // 하이원은 10초짜리 1080p 조각(약 5MB)이라, 조각을 다 받은 뒤에 재생하면 첫 화면까지 몇 초가 걸린다.
+          // progressive는 조각을 fetch 스트림으로 받으며 도착한 만큼 바로 재생기에 넣는다(20Mbps에서 2.6초 -> 0.4초).
+          // hls.js에서 실험 기능이고 휘닉스 일부 카메라는 이 방식으로 재생되지 않아서, 조각이 무거운 하이원에만 켠다.
+          // 앞 버퍼는 기본 30초 대신 12초만 둔다. 실시간 영상이라 한 조각 남짓이면 충분하고, 목록에서 동시에 받는 양이 준다.
+          const progressive = camera.sourceUrl.startsWith("/stream-proxy/high1/");
+          const hls = new Hls({ enableWorker: true, lowLatencyMode: true, progressive, maxBufferLength: 12, maxMaxBufferLength: 24, backBufferLength: 10 });
           hlsRef.current = hls;
           destroy = () => {
             hlsRef.current = null;
@@ -170,8 +175,9 @@ export function CameraPlayer({ camera, autoPlay, focused = false }: CameraPlayer
     setManualPlay(true);
   };
 
-  // 비발디 플레이어(vivaldi.html)는 재생 시작과 실패를 postMessage로 알린다.
-  // 신호가 없으면 영상 없이 검은 화면만 남으므로 시간 안에 재생되지 않으면 실패 안내로 바꾼다.
+  // 비발디 플레이어(vivaldi.html)는 재생 시작, 재연결, 실패를 postMessage로 알린다.
+  // 끊김은 플레이어가 스스로 다시 붙으며 "신호 없음"을 띄우므로(reconnecting) 여기서는 기다린다.
+  // 실패 안내는 다시 붙어도 소용없는 경우(브라우저가 H.265를 못 품)와, 30초 동안 아무 신호도 없을 때만 띄운다.
   const isVivaldiFrame = camera.sourceType === "IFRAME" && camera.sourceUrl.startsWith("/vivaldi.html");
   useEffect(() => {
     if (!isVivaldiFrame || !shouldLoad || failed) return;
@@ -185,7 +191,7 @@ export function CameraPlayer({ camera, autoPlay, focused = false }: CameraPlayer
       if (event.origin !== window.location.origin || event.source !== iframeRef.current?.contentWindow) return;
       const data = event.data as { type?: unknown; status?: unknown; reason?: unknown } | null;
       if (data?.type !== "snowthing-vivaldi") return;
-      if (data.status === "playing") window.clearTimeout(startupTimer);
+      if (data.status === "playing" || data.status === "reconnecting") window.clearTimeout(startupTimer);
       else if (data.status === "failed") fail(`vivaldi-${typeof data.reason === "string" ? data.reason : "error"}`);
     };
     window.addEventListener("message", onMessage);

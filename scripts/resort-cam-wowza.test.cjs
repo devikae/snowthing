@@ -213,3 +213,93 @@ test('비발디: 키프레임 판별 (H.265 VPS와 IRAP, H.264 SPS와 IDR)', () 
   assert.equal(findStartCode(new Uint8Array([9, 9, 0, 0, 0, 1, 5]), 0), 2);
   assert.equal(findStartCode(new Uint8Array([9, 9, 9]), 0), -1);
 });
+
+// ---- 비발디 재연결 (2026-12-11) ----
+// 끊기거나 영상이 멈추면 실패 화면 대신 "신호 없음"을 띄우고 1초부터 두 배씩(최대 30초) 늘려 다시 연결한다.
+
+function loadVivaldiController() {
+  const timers = new Map();
+  let nextTimer = 0;
+  const events = [];
+  const sockets = [];
+  class FakeSocket {
+    constructor(url) { this.url = url; this.readyState = 0; sockets.push(this); }
+    send() {}
+    close() { this.readyState = 3; }
+  }
+  FakeSocket.OPEN = 1;
+  const context = {
+    module: { exports: {} }, console, TextEncoder, TextDecoder, Uint8Array, DataView, ArrayBuffer, Blob, Math,
+    setTimeout: (fn, ms) => { const id = ++nextTimer; timers.set(id, { fn, ms }); return id; },
+    clearTimeout: id => timers.delete(id),
+    setInterval: () => 0, clearInterval: () => {},
+    window: { dispatchEvent: event => events.push(event.detail) },
+    CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../frontend/public/vivaldi.js'), 'utf8'), context);
+  const { MonitorUIController } = context.module.exports;
+  const controller = new MonitorUIController('player', {});
+  controller.params = { host: 'h', port: 1, id: 'i', pass: 'p', WebSocket: FakeSocket };
+  /** 가장 먼저 걸린 타이머 중 ms가 맞는 것을 실행한다. */
+  const fire = predicate => {
+    const entry = [...timers].find(([, timer]) => predicate(timer.ms));
+    assert.ok(entry, '실행할 타이머가 없다');
+    timers.delete(entry[0]);
+    entry[1].fn();
+    return entry[1].ms;
+  };
+  return { controller, events, sockets, timers, fire };
+}
+
+test('비발디: 연결이 끊기면 실패로 끝내지 않고 늘어나는 간격으로 다시 연결한다', () => {
+  const { controller, events, sockets, fire } = loadVivaldiController();
+  controller.changeLayout(1, 0);
+  assert.equal(sockets.length, 1, '시험 연결 없이 한 번만 연결한다');
+  const delays = [];
+  for (let i = 0; i < 7; i++) {
+    sockets.at(-1).onclose();
+    delays.push(fire(ms => ms >= 1000 && ms !== 20000 && ms !== 10000));
+  }
+  assert.equal(sockets.length, 8);
+  assert.ok(events.every(event => event.status !== 'failed'));
+  assert.equal(events.filter(event => event.status === 'reconnecting').length, 7);
+  // 1, 2, 4, 8, 16, 30, 30초 (+ 0.3초 안쪽 흔들림)
+  assert.deepEqual(delays.map(ms => Math.floor(ms / 1000)), [1, 2, 4, 8, 16, 30, 30]);
+});
+
+test('비발디: 20초 동안 영상이 안 오면 다시 연결하고, 영상이 오면 간격을 처음으로 되돌린다', () => {
+  const { controller, events, sockets, fire } = loadVivaldiController();
+  controller.changeLayout(1, 0);
+  fire(ms => ms === 20000);
+  assert.equal(events.at(-1).status, 'reconnecting');
+  assert.equal(events.at(-1).reason, 'no-frame');
+  fire(ms => ms >= 1000 && ms < 1300);
+  assert.equal(sockets.length, 2);
+  // 프레임이 도착하면(_displayFrame, 디코더 출력 모두 _frameArrived를 부른다) 재생으로 알리고 간격을 되돌린다.
+  controller._frameArrived();
+  assert.equal(events.at(-1).status, 'playing');
+  assert.equal(controller._retries, 0);
+});
+
+test('비발디: 브라우저가 H.265를 못 풀면 다시 연결하지 않고 실패로 알린다', () => {
+  const { controller, events, sockets, timers } = loadVivaldiController();
+  controller.changeLayout(1, 0);
+  controller.canvasElement = { style: {} };
+  controller.imgElement = { style: {} };
+  // 이 테스트 환경에는 VideoDecoder가 없어서 실제 브라우저의 미지원과 같은 경로(unsupported-codec)를 탄다.
+  controller._decodeFrame(new Uint8Array([0, 0, 0, 1, 0x40]), 7, 0);
+  assert.equal(events.at(-1).status, 'failed');
+  assert.equal(events.at(-1).reason, 'unsupported-codec');
+  assert.equal(timers.size, 0, '재연결 타이머도, 영상 대기 타이머도 남지 않는다');
+  assert.equal(sockets.length, 1);
+});
+
+test('비발디: 일시정지(dispose)하면 남은 재연결을 취소한다', () => {
+  const { controller, sockets, timers } = loadVivaldiController();
+  controller.changeLayout(1, 0);
+  sockets[0].onclose();
+  assert.ok([...timers.values()].some(timer => timer.ms >= 1000 && timer.ms < 1300));
+  controller.dispose();
+  assert.equal(timers.size, 0);
+  assert.equal(sockets.length, 1);
+});

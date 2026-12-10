@@ -751,7 +751,6 @@
         if (this.playing) return;
         this.playing = true;
       }
-      clearTimeout(this._frameWatchdog);
       if (typeof window !== 'undefined' && typeof CustomEvent !== 'undefined') {
         window.dispatchEvent(new CustomEvent('wesp-status', { detail: { status, reason } }));
       }
@@ -805,23 +804,10 @@
         const pl = this._pendingChangeLayout;
         this._pendingChangeLayout = null;
         this.changeLayout(pl.div, pl.off);
-        callback && callback();
-        return;
       }
-
-      const test = new WespConnection(this.params);
-      test.onReady = () => {
-        this.maxChannel = test.maxChannel;
-        test.disconnect();
-        callback && callback();
-      };
-      test.onMaxChannel = (mc) => { this.maxChannel = mc; };
-      test.onError = (err) => {
-        Logger.error('Init error:', err);
-        test.disconnect();
-        callback && callback();
-      };
-      test.connect();
+      // 원래 SDK는 여기서 채널 수를 알려고 시험 연결을 한 번 더 열었다(로그인부터 끝까지 한 뒤 바로 끊음).
+      // 한 채널만 보는 우리 화면은 채널 수가 필요 없고, 시험 연결은 첫 화면을 늦추고 영상 장비 접속만 늘린다.
+      callback && callback();
     }
 
     _createDom() {
@@ -865,10 +851,17 @@
         this._pendingChangeLayout = { div: division, off: channelOffset };
         return false;
       }
+      this._channel = channelOffset + 1;
+      this._retries = 0;
+      this._disposed = false;
+      this._connect();
+      return true;
+    }
+
+    _connect() {
       this._stopStream();
       this.playing = false;
-
-      const ch = channelOffset + 1;
+      const ch = this._channel;
       const conn = new WespConnection(Object.assign({}, this.params, { channel: ch }));
       conn.onReady = () => { Logger.info('Starting video ch=' + ch); conn.startVideo(); };
       conn.onFrame = (blob, ts) => this._displayFrame(blob, ts);
@@ -876,13 +869,30 @@
       conn.onEncodedFrame = (bytes, codec, ts) => this._decodeFrame(bytes, codec, ts);
       conn.onError = (err) => {
         Logger.error('Stream error:', err);
-        this._report('failed', err);
+        if (this.connection === conn) this._retry(err);
       };
       this.connection = conn;
-      // 연결은 되지만 영상이 오지 않는 채널도 있다.
-      this._frameWatchdog = setTimeout(() => this._report('failed', 'no-frame'), 20000);
+      // 연결은 되지만 영상이 오지 않거나, 보이다가 멈추는 채널이 있다. 프레임마다 다시 잰다.
+      this._armWatchdog();
       conn.connect();
-      return true;
+    }
+
+    _armWatchdog() {
+      clearTimeout(this._frameWatchdog);
+      this._frameWatchdog = setTimeout(() => this._retry('no-frame'), 20000);
+    }
+
+    /**
+     * 끊기거나 영상이 멈추면 실패로 끝내지 않고 다시 연결한다. 영상 장비는 잠깐씩 끊기는 일이 잦다.
+     * 간격은 1초부터 두 배씩 늘려 30초에서 멈춘다. 다시 붙는 동안 화면에는 "신호 없음"을 띄운다.
+     */
+    _retry(reason) {
+      if (this._disposed) return;
+      this._stopStream();
+      clearTimeout(this._retryTimer);
+      const delay = Math.min(1000 * 2 ** Math.min(this._retries++, 5), 30000);
+      this._report('reconnecting', reason);
+      this._retryTimer = setTimeout(() => this._connect(), delay + Math.random() * 300);
     }
 
     _decodeFrame(bytes, codec, timestamp) {
@@ -893,11 +903,15 @@
           this.canvasElement.style.display = '';
           this.imgElement.style.display = 'none';
           this._showTimestamp(frameTime);
-          this._report('playing');
+          this._frameArrived();
         }, reason => {
           Logger.error('Decoder error:', reason);
-          this._stopStream();
-          this._report('failed', reason);
+          // 브라우저가 H.265를 못 푸는 것은 다시 붙어도 같으므로 바로 실패로 알린다.
+          if (reason === 'unsupported-codec') {
+            this._disposed = true;
+            this._stopStream();
+            this._report('failed', reason);
+          } else this._retry(reason);
         });
       }
       this.decoder.push(bytes, timestamp);
@@ -905,7 +919,7 @@
 
     _displayFrame(blob, timestamp) {
       if (!this.imgElement) return;
-      this._report('playing');
+      this._frameArrived();
       if (this.currentBlobUrl) URL.revokeObjectURL(this.currentBlobUrl);
       this.currentBlobUrl = URL.createObjectURL(blob);
       this.imgElement.src = this.currentBlobUrl;
@@ -925,6 +939,12 @@
       }
     }
 
+    _frameArrived() {
+      this._retries = 0;
+      this._armWatchdog();
+      this._report('playing');
+    }
+
     _stopStream() {
       clearTimeout(this._frameWatchdog);
       if (this.connection) { this.connection.disconnect(); this.connection = null; }
@@ -932,7 +952,11 @@
     }
 
     dispose() {
+      this._disposed = true;
+      clearTimeout(this._retryTimer);
       this._stopStream();
+      // 일시정지하면 "신호 없음" 안내를 내린다.
+      this._report('stopped');
       if (this.currentBlobUrl) { URL.revokeObjectURL(this.currentBlobUrl); this.currentBlobUrl = null; }
     }
   }
@@ -956,7 +980,7 @@
   // ========================================================================
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { WespConnection, decryptSiteInfo, findStartCode, isKeyFrame, EncType };
+    module.exports = { WespConnection, MonitorUIController, decryptSiteInfo, findStartCode, isKeyFrame, EncType };
   } else {
     window.WespJSSDK = { Logger, Wesp: {}, MonitorUIController };
   }
