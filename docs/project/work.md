@@ -1,3 +1,27 @@
+## 세션과 로그인 유지 제거 (IKA-139, T7, 2026-12-11)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. #242(T5), #243(T6) 머지와 며칠 운영 관찰 뒤 머지한다. 머지와 운영 반영은 사용자 확인 후.
+- 계획: 설계 `docs/conception/040_msa_transition/02_token.md`의 T7. 서버 세션과 로그인 유지 쿠키를 지우고 토큰만으로 인증한다.
+- 완료
+  - `SecurityConfig`: `STATELESS`, 세션 고정과 rememberMe 설정 제거, 컨텍스트 저장소는 `RequestAttributeSecurityContextRepository`만, 로그아웃은 옛 `JSESSIONID`, `SNOWTHING_REMEMBER_ME` 쿠키를 지움, CORS 노출 헤더 추가
+  - 삭제: `SnowthingRememberMeServices`, `RememberMeSessionRegistrationFilter`, `MemberSessionRegistry`, `RememberMeTokenRepository`, `spring-session-data-redis` 의존성, `server.servlet.session` 설정, `snowthing.remember-me` 설정, compose의 `SNOWTHING_REMEMBER_ME_KEY`
+  - `AuthController`, `OAuth2AuthController`: 세션 없이 토큰 발급 뒤 정지 재확인
+  - 강제 로그아웃 호출처: `MemberAuthRevoker.revokeAll`
+  - 채팅: HTTP 세션 id 경로 제거(sid와 회원 기준만)
+  - `RecentAuthentication`: 토큰 `auth_time`만
+  - 토큰 플래그 기본 켜짐, 끄면 기동 실패(`TokenAuthConfig`)
+  - 만료 표시 응답 헤더 `X-Snowthing-Token-Expired`와 `apiFetch` 처리(T5 한계 해결)
+  - 프론트 `sessionCookie.server.ts`: `SNOWTHING_ACCESS`만 본다
+  - 세션 기반 테스트를 토큰 쿠키로 바꿈(18개 파일), 기능이 없어진 테스트 3개 삭제(`MemberSessionRegistryTest`, `RememberMeIntegrationTest`, `TokenAuthDisabledIntegrationTest`)
+- 결정
+  - 토큰 플래그를 끌 수 없게 했다. 대안은 플래그를 남겨 두기(끄면 모두 로그인 불가인데 조용히 뜬다). 영향: 운영 `prod.env`에 false가 들어 있으면 백엔드가 뜨지 않는다(지금 운영 값은 true)
+  - 만료 표시 헤더 뒤 쓰기 요청은 다시 보내지 않는다. 비회원 추천처럼 공개 쓰기가 두 번 처리될 수 있어서다. 대안은 모든 요청 재시도
+  - 세션 기반 테스트는 지우지 않고 토큰 쿠키로 바꿔 같은 동작을 계속 검사한다. 세션 무효화 검사는 Redis 리프레시 삭제와 다음 요청 401 검사로 바꿨다
+- 발견된 이슈: 정지 뒤 15분 안에 해제하면 정지 전 액세스가 남은 시간 동안 다시 통한다(설계에서 받아들인 액세스 회수 불가의 한 경우). 테스트 기대값을 이에 맞췄다
+- 사용자 결정: 머지 시점(#242, #243 운영 관찰 뒤)
+- 검증: PR 본문 참고
+- 남은 항목: PR CI, 운영 관찰 뒤 머지, 몇 주 뒤 `persistent_logins` 표 삭제 마이그레이션
+
 ## 채팅, 소셜 로그인, point-service 토큰 전환 (IKA-138, T6, 2026-12-11)
 
 - 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지와 운영 반영은 사용자 확인 후.
