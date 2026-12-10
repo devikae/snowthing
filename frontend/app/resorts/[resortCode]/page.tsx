@@ -11,14 +11,13 @@ import { formatGradient, formatLength } from "../../slopes/specs";
 import KakaoShareButton from "../../components/KakaoShareButton";
 import { CARD_SIZE, cardPath, sharePath } from "../card";
 import { findResort, getOpenCarpools, getOpenings, getSlopeSpecs, getTodayReports, getWeather } from "../data";
-import { formatKstTime, formatOpeningDate, openingSummary, openingView, passPriceFor, won } from "../format";
+import { WEATHER_SOURCE, formatKstTime, formatOpeningDate, openingSummary, openingView, passPriceFor, won } from "../format";
 import { JoinPrompt } from "../JoinPrompt";
 import styles from "../resorts.module.css";
 
 // 요청마다 그린다. 오늘 날짜(D-DAY)가 빌드나 예전 렌더에 굳지 않게 하고, 데이터는 data.ts가 잠깐씩 보관한다.
 export const dynamic = "force-dynamic";
 
-const WEATHER_SOURCE = { OFFICIAL: "리조트 공식", KMA: "기상청" } as const;
 const CAMERA_LINKS = 8;
 const REPORT_ROWS = 5;
 const CARPOOL_ROWS = 3;

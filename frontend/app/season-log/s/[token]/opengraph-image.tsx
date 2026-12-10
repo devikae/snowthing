@@ -1,14 +1,11 @@
 import { ImageResponse } from "next/og";
-import { loadKoreanFont } from "../../../lib/ogFont";
+import { OG_NAVY as NAVY, OG_SKY as SKY, loadKoreanFont } from "../../../lib/ogFont";
 import { cardHeadline, topResortLine } from "../../types";
 import { fetchSharedSeason } from "./sharedSeason";
 
 export const alt = "눈팅 시즌 결산";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-
-const NAVY = "#0f2942";
-const SKY = "#38bdf8";
 
 export default async function Image({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

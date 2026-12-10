@@ -1,3 +1,7 @@
+/** 링크 미리보기 카드(시즌 결산, 리조트 오늘 카드) 공통 색. */
+export const OG_NAVY = "#0f2942";
+export const OG_SKY = "#38bdf8";
+
 const FONT_TIMEOUT_MS = 3000;
 
 // ImageResponse의 기본 글꼴에는 한글이 없다. Google Fonts에서 카드에 쓰는 글자만 담은 부분 글꼴(text=)을 받는다.
