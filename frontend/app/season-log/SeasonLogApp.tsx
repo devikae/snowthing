@@ -11,6 +11,7 @@ import { fetchViewer } from "../lib/viewer";
 import { SeasonLog, SeasonVisit, shareUrl } from "./types";
 import { readErrorMessage } from "../lib/http";
 import { confirm } from "../lib/feedback";
+import { track } from "../lib/analytics";
 
 interface ResortMaster {
   id: number;
@@ -124,6 +125,7 @@ export function SeasonLogApp() {
         return;
       }
       const saved: SeasonVisit = await response.json();
+      track("season_log_save");
       setNotice(`${koreanDate(saved.visitDate)} ${saved.resortName} 기록했어요.`);
       setOtherDate("");
       // 다른 시즌 날짜를 남겼으면 그 시즌으로 옮겨 보여 준다.

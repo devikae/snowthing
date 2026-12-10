@@ -21,6 +21,7 @@ import { OVERSIZED_IMAGE_MESSAGE, isOversizedImage, prepareImagesForUpload } fro
 import { useBoards } from "../../components/BoardsProvider";
 import { findBoard } from "../../lib/boards";
 import { composeBoards, guestBoardCode } from "../composeCategories";
+import { track } from "../../lib/analytics";
 
 const ToastEditor = dynamic(() => import("../../components/ToastEditor"), {
   ssr: false,
@@ -218,6 +219,7 @@ function PostCreateForm() {
 
       if (res.ok) {
         idempotencyKey.reset();
+        track("post_create", { board: categoryCode });
         const data = await res.json();
         if (toolDraft) { try { sessionStorage.removeItem(DECK_QUESTION_KEY); } catch { /* Draft cleanup must not prevent navigation. */ } }
         markRecentWrite(data.publicId);

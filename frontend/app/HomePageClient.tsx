@@ -22,6 +22,7 @@ import { readErrorMessage } from "./lib/http";
 import { toast } from "./lib/feedback";
 import { categoryLabel, findBoard, type Board } from "./lib/boards";
 import { useBoards } from "./components/BoardsProvider";
+import { track } from "./lib/analytics";
 
 // 홈 탭 키는 "all" 또는 게시판 코드다 (IKA-114). 탭은 관리자가 홈 탭에 켠 게시판을 순서대로 보인다.
 type HomeFeedKey = string;
@@ -157,6 +158,7 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
       });
       if (res.ok) {
         reportIdempotencyKey.reset();
+        track("resort_report_create");
         setSnowReportContent("");
         await loadTodayReports({ quiet: true });
       } else {

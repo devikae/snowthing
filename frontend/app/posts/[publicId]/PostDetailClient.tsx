@@ -26,6 +26,7 @@ import { mentionPrefix, mergeReplies, replyCursor } from "../../lib/commentRepli
 import "@toast-ui/editor/dist/toastui-editor-viewer.css";
 import { getJson, readApiError, readErrorMessage } from "../../lib/http";
 import { confirm, toast } from "../../lib/feedback";
+import { track } from "../../lib/analytics";
 
 // 뷰어 코드를 받는 동안에는 서버가 만든 본문 HTML(없으면 평문 본문)이 자리를 채운다.
 const ToastViewer = dynamic(() => import("../../components/ToastViewer"), { ssr: false });
@@ -421,6 +422,7 @@ export default function PostDetailClient({
       if (res.ok) {
         const data = await res.json();
         setReactionMsg(data.message);
+        if (data.active) track("vote", { type });
         setPost((current) => {
           if (!current) return current;
           return {

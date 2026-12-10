@@ -14,6 +14,7 @@ import { CommentProfileAvatar } from "./CommentProfileAvatar";
 import { MessageNavLink } from "./MessageNavLink";
 import { NotificationBell } from "./NotificationBell";
 import { useBoards } from "./BoardsProvider";
+import { track } from "../lib/analytics";
 
 type ThemeSetting = "light" | "dark";
 
@@ -210,6 +211,7 @@ export function TopNav({ active: activeOverride }: { active?: ActiveNav }) {
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const keyword = search.trim();
+    if (keyword) track("search");
     if (keyword) router.push(`/search?q=${encodeURIComponent(keyword)}`);
   };
 

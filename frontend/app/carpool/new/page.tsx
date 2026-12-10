@@ -12,6 +12,7 @@ import { IDEMPOTENCY_HEADER, useIdempotencyKey } from "../../lib/idempotencyKey"
 import { API_ENDPOINTS } from "../../lib/api";
 import { readApiError } from "../../lib/http";
 import KakaoMapPicker, { MapPlace } from "../KakaoMapPicker";
+import { track } from "../../lib/analytics";
 
 type TripType = "ONE_WAY" | "ROUND_TRIP";
 type FuelType = "GASOLINE" | "DIESEL" | "LPG" | "HYBRID_GASOLINE";
@@ -580,6 +581,7 @@ export default function NewCarpoolPage() {
         throw new Error(apiError.message);
       }
       idempotencyKey.reset();
+      if (!editPublicId) track("carpool_create");
       const data = await response.json();
       router.push(`/carpool/${data.publicId}`);
     } catch (submitError) {
