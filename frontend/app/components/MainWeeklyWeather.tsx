@@ -1,0 +1,399 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import { API_ENDPOINTS } from "../lib/api";
+import { readLocal, writeLocal } from "../lib/safeStorage";
+import { useKstToday } from "../lib/useKstToday";
+import {
+  dayLabel,
+  dayLook,
+  formatSnowfall,
+  formatTemperature,
+  isSnowDay,
+  snowSummary,
+  weeklySnowfall,
+  type DailyForecast,
+  type DailyTemperature,
+  type ResortForecast,
+  type WeeklyWeather,
+} from "../lib/weeklyWeather";
+import { WeatherGlyph } from "./WeatherGlyph";
+
+const SELECTED_RESORT_KEY = "snowthing.weeklyWeather.resort";
+
+type LoadState = { status: "loading" } | { status: "failed" } | { status: "ready"; data: WeeklyWeather };
+
+function formatFetchedAt(value: string): string {
+  return new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(value));
+}
+
+function elevation(value: number): string {
+  return `${value.toLocaleString("ko-KR")}m`;
+}
+
+function Temperature({ value }: { value: DailyTemperature }) {
+  return (
+    <span className="weekly-weather-temp">
+      <b>{formatTemperature(value.max)}</b>
+      <small>{formatTemperature(value.min)}</small>
+    </span>
+  );
+}
+
+function DayName({ day, today }: { day: DailyForecast; today: string | null }) {
+  const { weekday, monthDay, weekend } = dayLabel(day.date, today);
+  return (
+    <span className={`weekly-weather-day${weekend ? ` is-${weekend}` : ""}`}>
+      <b>{weekday}</b>
+      <small>{monthDay}</small>
+    </span>
+  );
+}
+
+function DayGlyph({ day, size }: { day: DailyForecast; size?: number }) {
+  const look = dayLook(day);
+  return (
+    <span className="weekly-weather-glyph" title={look.label}>
+      <WeatherGlyph kind={look.glyph} size={size} />
+      <span className="sr-only">{look.label}</span>
+    </span>
+  );
+}
+
+function Chance({ day }: { day: DailyForecast }) {
+  return (
+    <span className={`weekly-weather-chance${isSnowDay(day) ? " is-snow" : ""}`}>
+      {day.precipitationProbability === null ? "-" : `${day.precipitationProbability}%`}
+    </span>
+  );
+}
+
+function Snowfall({ day }: { day: DailyForecast }) {
+  const snowfall = formatSnowfall(day.snowfallCm);
+  return snowfall ? <span className="weekly-weather-snow">{snowfall}</span> : <span className="weekly-weather-none">-</span>;
+}
+
+/** 왼쪽 오늘 카드. 첫날을 크게 보여 기준점을 잡는다. */
+function TodayCard({ resort, day, today }: { resort: ResortForecast; day: DailyForecast; today: string | null }) {
+  const { weekday, monthDay } = dayLabel(day.date, today);
+  const look = dayLook(day);
+  const snowfall = formatSnowfall(day.snowfallCm);
+  return (
+    <div className="weekly-weather-today">
+      <p className="weekly-weather-today-date">
+        {weekday} <span>{monthDay}</span>
+      </p>
+      <div className="weekly-weather-today-main">
+        <WeatherGlyph kind={look.glyph} size={56} />
+        <div>
+          <strong>{look.label}</strong>
+          <span>강수 {day.precipitationProbability === null ? "-" : `${day.precipitationProbability}%`}</span>
+        </div>
+      </div>
+      <dl className="weekly-weather-today-stats">
+        <div className="is-main">
+          <dt>정상 {elevation(resort.summitElevation)}</dt>
+          <dd>
+            <Temperature value={day.summit} />
+          </dd>
+        </div>
+        <div>
+          <dt>베이스 {elevation(resort.baseElevation)}</dt>
+          <dd>
+            <Temperature value={day.base} />
+          </dd>
+        </div>
+        <div>
+          <dt>적설</dt>
+          <dd className={snowfall ? "weekly-weather-snow" : "weekly-weather-none"}>{snowfall ?? "-"}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+/** PC: 나머지 날을 열로 놓는다. 정상 기온과 적설이 주인공이고 베이스, 강수는 한 단계 낮춘다. */
+function WideTable({ resort, days, today }: { resort: ResortForecast; days: DailyForecast[]; today: string | null }) {
+  return (
+    <table className="weekly-weather-table is-wide">
+      <caption className="sr-only">{resort.name} 이후 {days.length}일 예보</caption>
+      <thead>
+        <tr>
+          <th scope="col" className="weekly-weather-rowhead">
+            <span className="sr-only">항목</span>
+          </th>
+          {days.map((day) => (
+            <th key={day.date} scope="col">
+              <DayName day={day} today={today} />
+              <DayGlyph day={day} />
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        <tr className="is-main">
+          <th scope="row" className="weekly-weather-rowhead">
+            정상 <small>{elevation(resort.summitElevation)}</small>
+          </th>
+          {days.map((day) => (
+            <td key={day.date}>
+              <Temperature value={day.summit} />
+            </td>
+          ))}
+        </tr>
+        <tr className="is-sub">
+          <th scope="row" className="weekly-weather-rowhead">
+            베이스 <small>{elevation(resort.baseElevation)}</small>
+          </th>
+          {days.map((day) => (
+            <td key={day.date}>
+              <Temperature value={day.base} />
+            </td>
+          ))}
+        </tr>
+        <tr className="is-sub">
+          <th scope="row" className="weekly-weather-rowhead">강수</th>
+          {days.map((day) => (
+            <td key={day.date}>
+              <Chance day={day} />
+            </td>
+          ))}
+        </tr>
+        <tr className="is-main">
+          <th scope="row" className="weekly-weather-rowhead">적설</th>
+          {days.map((day) => (
+            <td key={day.date}>
+              <Snowfall day={day} />
+            </td>
+          ))}
+        </tr>
+      </tbody>
+    </table>
+  );
+}
+
+/** 모바일: 하루가 한 줄. 가로 스크롤 없이 남은 날이 한 화면에 들어온다. */
+function NarrowTable({ resort, days, today }: { resort: ResortForecast; days: DailyForecast[]; today: string | null }) {
+  return (
+    <table className="weekly-weather-table is-narrow">
+      <caption className="sr-only">{resort.name} 이후 {days.length}일 예보</caption>
+      <thead>
+        <tr>
+          <th scope="col" colSpan={2}>
+            <span className="sr-only">날짜와 날씨</span>
+          </th>
+          <th scope="col">정상</th>
+          <th scope="col">베이스</th>
+          <th scope="col">강수</th>
+          <th scope="col">적설</th>
+        </tr>
+      </thead>
+      <tbody>
+        {days.map((day) => (
+          <tr key={day.date}>
+            <th scope="row">
+              <DayName day={day} today={today} />
+            </th>
+            <td>
+              <DayGlyph day={day} size={24} />
+            </td>
+            <td className="is-main">
+              <Temperature value={day.summit} />
+            </td>
+            <td className="is-sub">
+              <Temperature value={day.base} />
+            </td>
+            <td className="is-sub">
+              <Chance day={day} />
+            </td>
+            <td className="is-main">
+              <Snowfall day={day} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/**
+ * 리조트 고르기. 이름을 누르면 카드 안에 리조트 버튼을 바둑판으로 펼친다. 이번 주 눈 소식이 있는 리조트는 적설을 같이 보여 준다.
+ * 네이티브 select는 목록 모양을 OS가 정해 사이트 디자인과 맞지 않아 직접 그린다.
+ */
+function ResortPicker({
+  resorts,
+  selected,
+  onChoose,
+}: {
+  resorts: ResortForecast[];
+  selected: ResortForecast;
+  onChoose: (code: string) => void;
+}) {
+  const panelId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnOutside = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className="weekly-weather-picker">
+      <button
+        type="button"
+        className="weekly-weather-trigger"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="sr-only">리조트 선택, 지금 </span>
+        {selected.name}
+        <span data-nosnippet className="material-symbols-outlined" aria-hidden="true">
+          {open ? "expand_less" : "expand_more"}
+        </span>
+      </button>
+      {open && (
+        <div id={panelId} className="weekly-weather-panel">
+          {resorts.map((item) => {
+            const snow = weeklySnowfall(item.days);
+            const active = item.resortCode === selected.resortCode;
+            return (
+              <button
+                key={item.resortCode}
+                type="button"
+                className={active ? "active" : undefined}
+                aria-pressed={active}
+                onClick={() => {
+                  onChoose(item.resortCode);
+                  setOpen(false);
+                }}
+              >
+                <span className="weekly-weather-panel-name">{item.name}</span>
+                {snow >= 1 && (
+                  <span className="weekly-weather-panel-snow">
+                    {Math.round(snow)}cm
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 메인 주간 날씨. 리조트 전체 7일 예보를 한 번에 받아 두고, 리조트를 바꿀 때는 다시 요청하지 않는다.
+ * 왼쪽에 오늘 카드, 오른쪽에 나머지 6일. 6일은 PC에서 날짜가 열인 표, 모바일에서 하루가 한 줄인 표를 CSS로 골라 보여 준다.
+ * 외부 날씨 API는 서버만 부른다. 받지 못하면 안내 문구만 보여 주고 메인의 다른 영역은 그대로 둔다.
+ */
+export function MainWeeklyWeather() {
+  const today = useKstToday();
+  const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [selected, setSelected] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetch(API_ENDPOINTS.public.weeklyWeather, { cache: "no-store" })
+      .then(async (response) => (response.status === 200 ? ((await response.json()) as WeeklyWeather) : null))
+      .catch(() => null)
+      .then((data) => {
+        if (!alive) return;
+        // 날짜가 하나도 없는 리조트는 오늘 카드를 그릴 수 없어 뺀다.
+        const resorts = data?.resorts.filter((resort) => resort.days.length > 0) ?? [];
+        if (!data || resorts.length === 0) {
+          setState({ status: "failed" });
+          return;
+        }
+        const saved = readLocal(SELECTED_RESORT_KEY);
+        setSelected(resorts.some((resort) => resort.resortCode === saved) ? saved : resorts[0].resortCode);
+        setState({ status: "ready", data: { ...data, resorts } });
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (state.status === "loading") {
+    return <section className="weekly-weather is-loading" aria-label="리조트 주간 날씨" aria-busy="true" />;
+  }
+
+  if (state.status === "failed") {
+    return (
+      <section className="weekly-weather" aria-label="리조트 주간 날씨">
+        <p className="weekly-weather-empty">날씨를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.</p>
+      </section>
+    );
+  }
+
+  const { resorts } = state.data;
+  const index = Math.max(0, resorts.findIndex((resort) => resort.resortCode === selected));
+  const resort = resorts[index];
+
+  const choose = (code: string) => {
+    setSelected(code);
+    writeLocal(SELECTED_RESORT_KEY, code);
+  };
+  const step = (delta: number) => choose(resorts[(index + delta + resorts.length) % resorts.length].resortCode);
+
+  return (
+    <section className="weekly-weather" aria-label="리조트 주간 날씨">
+      {/* 화살표는 오른쪽 끝에 붙여 둔다. 리조트 이름 길이가 바뀌어도 누르는 자리가 그대로다. */}
+      <div className="weekly-weather-head">
+        <div className="weekly-weather-title">
+          <ResortPicker resorts={resorts} selected={resort} onChoose={choose} />
+          <span className={`weekly-weather-summary${resort.days.some(isSnowDay) ? " is-snow" : ""}`}>
+            {snowSummary(resort.days, today)}
+          </span>
+        </div>
+        <div className="weekly-weather-arrows">
+          <button type="button" className="weekly-weather-arrow" aria-label="이전 리조트" onClick={() => step(-1)}>
+            <span data-nosnippet className="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+          </button>
+          <button type="button" className="weekly-weather-arrow" aria-label="다음 리조트" onClick={() => step(1)}>
+            <span data-nosnippet className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="weekly-weather-body">
+        <TodayCard resort={resort} day={resort.days[0]} today={today} />
+        <div className="weekly-weather-week">
+          <WideTable resort={resort} days={resort.days.slice(1)} today={today} />
+          <NarrowTable resort={resort} days={resort.days.slice(1)} today={today} />
+        </div>
+      </div>
+
+      <p className="weekly-weather-meta">
+        <span>
+          기온 <b>최고</b> / 최저
+        </span>
+        <span>
+          {formatFetchedAt(state.data.fetchedAt)} 업데이트{state.data.stale ? " (갱신 지연)" : ""}
+          {" "}
+          <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
+            Open-Meteo
+          </a>
+        </span>
+      </p>
+    </section>
+  );
+}

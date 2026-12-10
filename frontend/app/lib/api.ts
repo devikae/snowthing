@@ -199,6 +199,7 @@ export const API_ENDPOINTS = {
     configs: `${API_V1_URL}/public/configs`,
     banners: `${API_V1_URL}/public/banners`,
     seasonOpenings: `${API_V1_URL}/public/season-openings`,
+    weeklyWeather: `${API_V1_URL}/public/weekly-weather`,
   },
 } as const;
 
