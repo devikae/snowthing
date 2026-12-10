@@ -16,6 +16,13 @@
 - 사용자 결정: GA 속성 생성, 측정 ID를 GitHub vars `NEXT_PUBLIC_GA_ID`에 등록(시행일), 콘솔 설정(Google 신호 끄기, 광고 개인화 끄기, 보존 14개월, 데이터 수정에 `q` 쿼리 추가, 향상된 측정의 사이트 검색 끄기), 주요 이벤트 지정, 공지 배너
 - 검증: 프론트 `tsc --noEmit`, `npm run lint`(오류 0, 기존 경고 6), `npm run build` 통과. 측정 ID를 테스트 값으로 넣은 운영 빌드를 헤드리스 브라우저로 열어 `/`, `/privacy`는 gtag를 받고 page_view가 전송되는 것, `/admin`은 GA를 받지 않는 것, `/privacy`에 개정 예정 안내가 보이는 것을 확인했다. 로그인 상태 관리자 제외와 각 이벤트의 실제 전송은 백엔드 없이 확인하지 못했다
 - 남은 항목: 2026-12-19 v3 시행 전환과 측정 ID 등록, 시행 뒤 GA 실시간 보고서에서 이벤트 확인
+- 추가 (검수 반영)
+  - 자동 page_view를 끄고(`send_page_view: false`) 화면 이동마다 직접 보낸다. page_title은 경로 모양(`/posts/:id`), page_location은 쿼리와 해시를 뺀 주소다. 화면 제목의 글 제목, 닉네임, 모임 이름과 주소의 검색어가 GA로 가지 않는다. 처리방침 문구를 코드에 맞췄다
+  - `@next/third-parties`를 뺐다. 이 컴포넌트는 config 옵션을 받지 않아 자동 page_view를 끌 수 없다. gtag 초기화를 직접 하고 스크립트만 next/script로 받는다
+  - `current.json`에 `upcomingVersion`이 남아 있으면 측정 ID가 있어도 GA를 켜지 않는다. 시행일 전환과 GA 켜짐이 한 변경으로 묶인다
+  - 회원 확인이 실패해 관리자인지 모르면 켜지 않고 다음 화면 이동에서 다시 확인한다
+  - 소셜 방식 값을 소문자로 통일, 상단 검색 한 글자는 세지 않음, 개정 안내 문구와 v3 화면 제목("개정 예정") 수정
+- 검증 (검수 반영): `tsc`, `lint`(오류 0), `build` 통과. 회원 확인에 401을 돌려주는 가짜 API와 시행 후 상태(`upcomingVersion` 삭제)로 빌드해 브라우저로 확인했다. `/search?q=hello`의 page_view가 `dl=/search`, `dt=/search`로 나갔고, 화면 안 이동 뒤 page_view와 이벤트는 `dl=/tools`, `dt=/tools`를 실었다. 화면 제목("통합 검색 | 눈팅 SnowThing")이 실린 자동 page_view는 없었다. 백엔드가 응답하지 않을 때는 GA가 켜지지 않았다
 
 ## 토큰 재발급, 회전과 재사용 감지, 강제 로그아웃 (IKA-136, T4, 2026-12-11)
 
