@@ -24,6 +24,7 @@ import com.ikae.snowthing.domain.member.validation.NicknamePolicy;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomAuthException;
 import com.ikae.snowthing.global.exception.CustomException;
+import com.ikae.snowthing.global.security.token.MemberAuthRevoker;
 
 import lombok.RequiredArgsConstructor;
 
@@ -41,6 +42,7 @@ public class MemberService {
     private final EmailNormalizer emailNormalizer;
     private final ApplicationEventPublisher eventPublisher;
     private final WithdrawnEmailService withdrawnEmails;
+    private final MemberAuthRevoker memberAuthRevoker;
 
     private Member requireMember(String email) {
         return memberRepository
@@ -99,6 +101,8 @@ public class MemberService {
             throw new CustomException(ErrorCode.CURRENT_PASSWORD_MISMATCH);
         }
         member.changePassword(passwordEncoder.encode(request.newPassword()));
+        // IKA-136 다른 기기의 리프레시 토큰을 지운다. Redis가 실패하면 503으로 이 트랜잭션도 되돌린다.
+        memberAuthRevoker.revokeAllOrThrow(member.getPublicId());
         return member.getPublicId();
     }
 

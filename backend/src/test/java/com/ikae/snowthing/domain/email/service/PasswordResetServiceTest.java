@@ -26,6 +26,7 @@ import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
+import com.ikae.snowthing.global.security.token.MemberAuthRevoker;
 
 class PasswordResetServiceTest {
 
@@ -38,6 +39,7 @@ class PasswordResetServiceTest {
     private MemberRepository memberRepository;
     private EmailVerificationHasher hasher;
     private LoginAttemptLimiter loginAttemptLimiter;
+    private MemberAuthRevoker memberAuthRevoker;
     private PasswordResetService service;
 
     @BeforeEach
@@ -47,6 +49,7 @@ class PasswordResetServiceTest {
         PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
         hasher = new EmailVerificationHasher("password-reset-test-secret-at-least-32-bytes");
         loginAttemptLimiter = mock(LoginAttemptLimiter.class);
+        memberAuthRevoker = mock(MemberAuthRevoker.class);
         service =
                 new PasswordResetService(
                         verificationRepository,
@@ -54,7 +57,8 @@ class PasswordResetServiceTest {
                         memberRepository,
                         passwordEncoder,
                         loginAttemptLimiter,
-                        CLOCK);
+                        CLOCK,
+                        memberAuthRevoker);
         given(passwordEncoder.encode("NewPassword1!")).willReturn("encoded-new-password");
     }
 
