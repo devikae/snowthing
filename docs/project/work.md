@@ -21,6 +21,25 @@
   - 미실행: 운영 배포, 실제 휴대폰
 - 남은 항목: PR 체크, CodeRabbit 반영, 사용자 확인 후 머지, 운영 배너 스위치 끄기
 
+## 토큰 재발급, 회전과 재사용 감지, 강제 로그아웃 (IKA-136, T4, 2026-12-11)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)는 사용자 확인 후.
+- 계획: 설계 `docs/conception/040_msa_transition/02_token.md`의 T4. 리프레시 쿠키로 액세스를 다시 받고, 매번 회전하며, 재사용이면 회원의 토큰을 모두 지운다. 강제 로그아웃이 Redis 토큰도 지운다.
+- 완료
+  - `RefreshTokenStore.rotate`: Lua 스크립트 하나로 rotated, grace(바로 전 토큰 60초 유예), reused(회원 전체 삭제), invalid를 정한다. 시각은 Redis TIME. 관리자 TTL은 min(유휴 60분, 처음 발급 + 8시간 - 지금)
+  - `RefreshTokenStore.deleteAllForMember`, `MemberAuthRevoker`(일반 삭제는 실패해도 진행, 비밀번호 변경과 재설정은 실패하면 503)
+  - `TokenRefreshService`와 `POST /api/v1/auth/refresh`: 204와 새 쿠키, 401 `AUTH_020`(쿠키 삭제), 503 `AUTH_023`. 정지, 탈퇴 회원은 family를 지우고 401. 플래그가 꺼져 있으면 404
+  - `MemberSessionRegistry.invalidateAll`이 `MemberAuthRevoker.revokeAll`을 부른다
+  - `MemberService.changePassword`, `PasswordResetService.reset`이 트랜잭션 안에서 `revokeAllOrThrow`를 부른다
+  - `RedisConnectionWarmup`: 토큰이나 Redis 속도 제한이 켜져 있으면 기동 직후 PING
+- 결정
+  - 강제 로그아웃 9곳을 하나씩 고치지 않고 `invalidateAll` 안에서 묶었다. 대안은 호출처마다 부르기(빠뜨릴 위험). 영향: 플래그가 꺼져 있어도 Redis 삭제를 시도한다(실패는 조용히 넘어감)
+  - 현재도 바로 전도 아닌 secret은 재사용으로 본다. 위조와 오래된 토큰을 구분할 수 없고, 지금 로그인 유지 쿠키와 같은 규칙이다
+  - 채팅 회원 기준 끊기는 T6로 미뤘다. 지금 채팅은 세션 id로 묶여 있어 세션 무효화가 끊는다
+- 사용자 결정: 머지와 운영 배포 시점
+- 검증: 아래 PR 본문과 같음
+- 남은 항목: PR CI, 머지 후 운영에서 재발급 직접 확인, T5(프론트 재발급)
+
 ## 토큰 발급과 검증, 세션과 병행 (IKA-134, T3, 2026-12-09)
 
 - 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)와 플래그 켜기는 사용자 확인 후.

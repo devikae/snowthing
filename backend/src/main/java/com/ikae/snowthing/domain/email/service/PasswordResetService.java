@@ -17,6 +17,7 @@ import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
+import com.ikae.snowthing.global.security.token.MemberAuthRevoker;
 
 import lombok.RequiredArgsConstructor;
 
@@ -30,6 +31,7 @@ public class PasswordResetService {
     private final PasswordEncoder passwordEncoder;
     private final LoginAttemptLimiter loginAttemptLimiter;
     private final Clock clock;
+    private final MemberAuthRevoker memberAuthRevoker;
 
     @Transactional
     public String reset(String rawToken, String newPassword) {
@@ -54,6 +56,8 @@ public class PasswordResetService {
         verification.consume(now);
         // 메일함을 가진 본인이 확인됐으므로 남이 실패를 쌓아 걸어 둔 계정 로그인 잠금을 푼다.
         loginAttemptLimiter.clearAccount(member.getEmail());
+        // IKA-136 모든 기기의 리프레시 토큰을 지운다. Redis가 실패하면 503으로 이 트랜잭션도 되돌린다.
+        memberAuthRevoker.revokeAllOrThrow(member.getPublicId());
         return member.getPublicId();
     }
 }

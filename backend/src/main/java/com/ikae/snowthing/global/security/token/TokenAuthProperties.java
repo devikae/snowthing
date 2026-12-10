@@ -27,6 +27,7 @@ public record TokenAuthProperties(
         @DefaultValue("30d") Duration refreshTokenTtl,
         @DefaultValue("60m") Duration adminRefreshIdleTtl,
         @DefaultValue("8h") Duration adminRefreshAbsoluteTtl,
+        @DefaultValue("60s") Duration refreshGracePeriod,
         @DefaultValue("SNOWTHING_ACCESS") String accessCookieName,
         @DefaultValue("SNOWTHING_REFRESH") String refreshCookieName,
         @DefaultValue("/api/v1/auth/refresh") String refreshCookiePath) {}

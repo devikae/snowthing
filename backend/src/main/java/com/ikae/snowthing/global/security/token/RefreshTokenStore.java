@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -64,6 +65,64 @@ public class RefreshTokenStore {
                     """,
                     Long.class);
 
+    // 회원의 family를 모두 지운다(IKA-136 강제 로그아웃). 목록에 없는 family는 없다: 발급 스크립트가 둘을 함께 쓴다.
+    private static final RedisScript<Long> DELETE_MEMBER =
+            RedisScript.of(
+                    """
+                    local ids = redis.call('SMEMBERS', KEYS[1])
+                    for _, id in ipairs(ids) do redis.call('DEL', ARGV[1] .. id) end
+                    redis.call('DEL', KEYS[1])
+                    return #ids
+                    """,
+                    Long.class);
+
+    /*
+     * 재발급 회전(IKA-136, 설계 7장). 스크립트가 도는 동안 다른 명령이 끼지 않아 같은 secret으로 동시에 온 재발급 중 하나만 회전한다.
+     * 시각은 앱 시계가 아니라 Redis TIME이다(서버가 늘어나도 시계가 하나).
+     *
+     * KEYS[1] family 키. ARGV: 1 제시한 secret 해시, 2 새 secret 해시, 3 유예(ms), 4 일반 TTL(ms), 5 관리자 유휴(ms),
+     * 6 관리자 절대(ms), 7 회원 목록 키 접두사, 8 family 키 접두사, 9 family id.
+     * 돌려주는 값: {결과, 회원, 관리자 여부, auth_time, 남은 TTL(ms)}. 결과는 rotated | grace | reused | invalid.
+     *
+     * 해시 비교는 Lua 문자열 비교라 상수 시간이 아니다. 비교 대상이 256비트 무작위 값의 SHA-256이라 시간 차로 원문을 알아낼 수 없다.
+     * 현재도 바로 전도 아닌 secret은 위조와 오래된 토큰을 구분할 수 없어 둘 다 재사용으로 본다(지금 로그인 유지 쿠키와 같은 규칙).
+     */
+    private static final RedisScript<List> ROTATE =
+            RedisScript.of(
+                    """
+                    local f = redis.call('HMGET', KEYS[1], 'member', 'current_hash', 'previous_hash',
+                      'rotated_at', 'admin', 'created_at', 'auth_time')
+                    if not f[1] then return {'invalid'} end
+                    local t = redis.call('TIME')
+                    local now = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)
+                    local memberKey = ARGV[7] .. f[1]
+                    local ttl = tonumber(ARGV[4])
+                    if f[5] == '1' then
+                      ttl = math.min(tonumber(ARGV[5]), tonumber(f[6]) + tonumber(ARGV[6]) - now)
+                    end
+                    if ttl <= 0 then
+                      redis.call('DEL', KEYS[1])
+                      redis.call('SREM', memberKey, ARGV[9])
+                      return {'invalid'}
+                    end
+                    if f[2] == ARGV[1] then
+                      redis.call('HSET', KEYS[1], 'current_hash', ARGV[2], 'previous_hash', f[2],
+                        'rotated_at', tostring(now))
+                      redis.call('PEXPIRE', KEYS[1], ttl)
+                      if redis.call('PTTL', memberKey) < ttl then redis.call('PEXPIRE', memberKey, ttl) end
+                      return {'rotated', f[1], f[5], f[7], tostring(ttl)}
+                    end
+                    if f[3] ~= '' and f[3] == ARGV[1] and now - tonumber(f[4]) <= tonumber(ARGV[3]) then
+                      return {'grace', f[1], f[5], f[7], tostring(redis.call('PTTL', KEYS[1]))}
+                    end
+                    local ids = redis.call('SMEMBERS', memberKey)
+                    for _, id in ipairs(ids) do redis.call('DEL', ARGV[8] .. id) end
+                    redis.call('DEL', memberKey)
+                    redis.call('DEL', KEYS[1])
+                    return {'reused', f[1]}
+                    """,
+                    List.class);
+
     private final StringRedisTemplate redis;
     private final TokenAuthProperties properties;
     private final Clock clock;
@@ -109,6 +168,70 @@ public class RefreshTokenStore {
                 DELETE_FAMILY, List.of(FAMILY_KEY_PREFIX + familyId), MEMBER_KEY_PREFIX, familyId);
     }
 
+    /** 회원의 리프레시 family를 모두 지운다(강제 로그아웃). Redis 오류는 그대로 던진다. */
+    public void deleteAllForMember(String publicId) {
+        redis.execute(DELETE_MEMBER, List.of(MEMBER_KEY_PREFIX + publicId), FAMILY_KEY_PREFIX);
+    }
+
+    /**
+     * 쿠키 값으로 재발급한다. 형식이 틀리면 Redis를 부르지 않고 invalid다. Redis 오류는 그대로 던진다.
+     *
+     * <ul>
+     *   <li>rotated: 지금 secret이 맞다. 새 secret으로 바꾸고 TTL을 다시 건다(일반 30일 슬라이딩, 관리자 유휴 60분과 절대 8시간).
+     *   <li>grace: 바로 전 secret이 회전 뒤 60초 안에 왔다. 다른 탭이 먼저 회전한 경우다. 회전하지 않고 새 액세스만 내린다.
+     *   <li>reused: 그 밖의 secret. 탈취로 보고 그 회원의 family를 모두 지웠다.
+     *   <li>invalid: family가 없거나(로그아웃, 만료, 강제 로그아웃) 관리자 절대 수명이 지났다.
+     * </ul>
+     */
+    public RotationResult rotate(String cookieValue) {
+        int dot = cookieValue == null ? -1 : cookieValue.indexOf('.');
+        if (dot <= 0 || dot == cookieValue.length() - 1) {
+            return RotationResult.invalid();
+        }
+        String familyId = cookieValue.substring(0, dot);
+        String secret = cookieValue.substring(dot + 1);
+        String newSecret = randomSecret();
+        List<?> raw =
+                redis.execute(
+                        ROTATE,
+                        List.of(FAMILY_KEY_PREFIX + familyId),
+                        hash(secret),
+                        hash(newSecret),
+                        Long.toString(properties.refreshGracePeriod().toMillis()),
+                        Long.toString(properties.refreshTokenTtl().toMillis()),
+                        Long.toString(properties.adminRefreshIdleTtl().toMillis()),
+                        Long.toString(properties.adminRefreshAbsoluteTtl().toMillis()),
+                        MEMBER_KEY_PREFIX,
+                        FAMILY_KEY_PREFIX,
+                        familyId);
+        if (raw == null || raw.isEmpty()) {
+            return RotationResult.invalid();
+        }
+        RotationOutcome outcome =
+                RotationOutcome.valueOf(text(raw.get(0)).toUpperCase(Locale.ROOT));
+        return switch (outcome) {
+            case INVALID -> RotationResult.invalid();
+            case REUSED ->
+                    new RotationResult(
+                            outcome, familyId, text(raw.get(1)), false, null, null, null);
+            case ROTATED, GRACE -> {
+                boolean admin = "1".equals(text(raw.get(2)));
+                Instant authTime = Instant.ofEpochSecond(Long.parseLong(text(raw.get(3))));
+                Duration remaining = Duration.ofMillis(Long.parseLong(text(raw.get(4))));
+                String newCookie =
+                        outcome == RotationOutcome.ROTATED ? familyId + "." + newSecret : null;
+                yield new RotationResult(
+                        outcome, familyId, text(raw.get(1)), admin, authTime, newCookie, remaining);
+            }
+        };
+    }
+
+    private static String text(Object value) {
+        return value instanceof byte[] bytes
+                ? new String(bytes, StandardCharsets.UTF_8)
+                : String.valueOf(value);
+    }
+
     /** 리프레시 쿠키 수명. 액세스 쿠키도 같은 수명을 쓴다(JWT 자체 만료는 15분). */
     public Duration cookieMaxAge(boolean admin) {
         return admin ? properties.adminRefreshAbsoluteTtl() : properties.refreshTokenTtl();
@@ -133,4 +256,29 @@ public class RefreshTokenStore {
      * @param cookieValue {@code {familyId}.{secret}}
      */
     public record IssuedRefreshToken(String cookieValue, Duration cookieMaxAge) {}
+
+    public enum RotationOutcome {
+        ROTATED,
+        GRACE,
+        REUSED,
+        INVALID
+    }
+
+    /**
+     * @param newCookieValue rotated일 때만 있다. grace는 리프레시 쿠키를 바꾸지 않는다
+     * @param remaining family의 남은 수명. 쿠키 Max-Age로 쓴다
+     */
+    public record RotationResult(
+            RotationOutcome outcome,
+            String familyId,
+            String publicId,
+            boolean admin,
+            Instant authTime,
+            String newCookieValue,
+            Duration remaining) {
+
+        static RotationResult invalid() {
+            return new RotationResult(RotationOutcome.INVALID, null, null, false, null, null, null);
+        }
+    }
 }

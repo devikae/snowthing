@@ -140,4 +140,14 @@ class TokenAuthDisabledIntegrationTest {
         mockMvc.perform(get(ME).cookie(new Cookie("SNOWTHING_ACCESS", jwt.serialize())))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    @DisplayName("플래그가 꺼져 있으면 재발급 주소는 404다(IKA-136)")
+    void refreshEndpointDisabled() throws Exception {
+        mockMvc.perform(
+                        post("/api/v1/auth/refresh")
+                                .with(csrf())
+                                .cookie(new Cookie("SNOWTHING_REFRESH", "family.secret")))
+                .andExpect(status().isNotFound());
+    }
 }
