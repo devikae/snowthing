@@ -63,7 +63,7 @@ public class TokenCookieIssuer {
         if (!properties.enabled()) {
             return;
         }
-        issueTokens(response, member.getPublicId(), member.getRole(), authTime);
+        issueTokens(response, member.getPublicId(), member.getId(), member.getRole(), authTime);
     }
 
     /**
@@ -74,13 +74,14 @@ public class TokenCookieIssuer {
             HttpServletRequest request,
             HttpServletResponse response,
             String publicId,
+            Long memberId,
             Role role,
             HttpSession session) {
         if (!properties.enabled()) {
             return;
         }
         Instant authTime = RecentAuthentication.authenticatedAt(session).orElse(Instant.EPOCH);
-        issueTokens(response, publicId, role, authTime);
+        issueTokens(response, publicId, memberId, role, authTime);
     }
 
     /**
@@ -167,7 +168,11 @@ public class TokenCookieIssuer {
     }
 
     private void issueTokens(
-            HttpServletResponse response, String publicId, Role role, Instant authTime) {
+            HttpServletResponse response,
+            String publicId,
+            Long memberId,
+            Role role,
+            Instant authTime) {
         boolean admin = role == Role.ROLE_ADMIN;
         String familyId = RefreshTokenStore.newFamilyId();
         try {
@@ -185,7 +190,7 @@ public class TokenCookieIssuer {
                     publicId,
                     exception.getClass().getSimpleName());
         }
-        String accessToken = accessTokenService.issue(publicId, familyId, authTime);
+        String accessToken = accessTokenService.issue(publicId, memberId, familyId, authTime);
         response.addCookie(
                 cookie(
                         properties.accessCookieName(),

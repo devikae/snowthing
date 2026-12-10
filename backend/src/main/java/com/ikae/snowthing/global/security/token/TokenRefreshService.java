@@ -74,7 +74,11 @@ public class TokenRefreshService {
             return;
         }
         String accessToken =
-                accessTokenService.issue(result.publicId(), result.familyId(), result.authTime());
+                accessTokenService.issue(
+                        result.publicId(),
+                        member.get().getId(),
+                        result.familyId(),
+                        result.authTime());
         tokenCookieIssuer.writeAccessCookie(response, accessToken, result.remaining());
         if (result.newCookieValue() != null) {
             tokenCookieIssuer.writeRefreshCookie(

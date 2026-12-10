@@ -172,6 +172,8 @@ class TokenAuthIntegrationTest {
                                 claims.getExpirationTime().toInstant()))
                 .isEqualTo(Duration.ofMinutes(15));
         assertThat(claims.getClaims()).doesNotContainKeys("role", "email", "nickname");
+        // IKA-138 point-service가 잔액을 읽는 회원 내부 id.
+        assertThat(claims.getLongClaim("mid")).isEqualTo(member.getId());
         assertThat(jwt.getPayload().toString()).doesNotContain(EMAIL);
     }
 
