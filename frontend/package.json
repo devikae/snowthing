@@ -9,7 +9,6 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@next/third-parties": "16.4.6",
     "@stomp/stompjs": "^7.3.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@toast-ui/editor": "^3.2.2",
