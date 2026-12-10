@@ -211,6 +211,12 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
       reconnectDelay: RECONNECT_BASE_DELAY_MILLIS,
       heartbeatIncoming: 10000,
       heartbeatOutgoing: 10000,
+      // IKA-138 다시 붙기 전에 액세스 토큰을 한 번 재발급한다. 만료된 쿠키로 붙으면 비회원으로 연결된다.
+      // 실패해도(로그인 만료, 비회원) 그대로 붙는다. 토큰을 주소에 싣지 않고 쿠키로만 보낸다.
+      beforeConnect: async () => {
+        if (reconnectAttemptRef.current === 0 || memberPublicId === undefined) return;
+        await csrfFetch(`${API_BASE_URL}/api/v1/auth/refresh`, { method: "POST" }).catch(() => undefined);
+      },
       onConnect: () => {
         reconnectAttemptRef.current = 0;
         client.reconnectDelay = RECONNECT_BASE_DELAY_MILLIS;

@@ -133,6 +133,16 @@ public class TokenCookieIssuer {
                         maxAge));
     }
 
+    /** 액세스 쿠키의 sid(로그인 묶음 id). 만료됐어도 서명이 맞으면 읽는다. 로그아웃이 채팅 연결을 끊을 때 쓴다(IKA-138). */
+    public java.util.Optional<String> readSessionId(HttpServletRequest request) {
+        if (!properties.enabled()) {
+            return java.util.Optional.empty();
+        }
+        return accessTokenService
+                .readIgnoringExpiry(readAccessCookie(request))
+                .map(AccessTokenClaims::sessionId);
+    }
+
     /** 요청의 액세스 쿠키 값. 없으면 null. */
     public String readAccessCookie(HttpServletRequest request) {
         return readCookie(request, properties.accessCookieName());
