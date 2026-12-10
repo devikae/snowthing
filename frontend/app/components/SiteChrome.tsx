@@ -211,7 +211,8 @@ export function TopNav({ active: activeOverride }: { active?: ActiveNav }) {
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const keyword = search.trim();
-    if (keyword) track("search");
+    // /search 화면과 같은 기준이다. 한 글자는 검색하지 않으므로 세지 않는다.
+    if (Array.from(keyword).length > 1) track("search");
     if (keyword) router.push(`/search?q=${encodeURIComponent(keyword)}`);
   };
 
