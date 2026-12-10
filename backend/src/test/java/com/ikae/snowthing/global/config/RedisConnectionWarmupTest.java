@@ -1,5 +1,6 @@
 package com.ikae.snowthing.global.config;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -28,7 +29,7 @@ class RedisConnectionWarmupTest {
                 .thenThrow(new RedisConnectionFailureException("cold"))
                 .thenReturn("PONG");
 
-        new RedisConnectionWarmup(redis, properties(true), "mysql").warmUp();
+        new RedisConnectionWarmup(redis, properties(true), "mysql", Duration.ZERO).warmUp();
 
         verify(redis, times(2)).execute(any(RedisCallback.class));
     }
@@ -41,9 +42,28 @@ class RedisConnectionWarmupTest {
         when(redis.execute(any(RedisCallback.class)))
                 .thenThrow(new RedisConnectionFailureException("down"));
 
-        new RedisConnectionWarmup(redis, properties(false), "redis").warmUp();
+        new RedisConnectionWarmup(redis, properties(false), "redis", Duration.ZERO).warmUp();
 
         verify(redis, times(5)).execute(any(RedisCallback.class));
+    }
+
+    @Test
+    @DisplayName("기다리는 중 인터럽트를 받으면 남은 시도를 하지 않고 인터럽트 표시를 남긴다")
+    @SuppressWarnings("unchecked")
+    void stopsOnInterrupt() {
+        StringRedisTemplate redis = mock(StringRedisTemplate.class);
+        when(redis.execute(any(RedisCallback.class)))
+                .thenThrow(new RedisConnectionFailureException("down"));
+        Thread.currentThread().interrupt();
+        try {
+            new RedisConnectionWarmup(redis, properties(true), "mysql", Duration.ofSeconds(1))
+                    .warmUp();
+
+            verify(redis, times(1)).execute(any(RedisCallback.class));
+            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+        } finally {
+            Thread.interrupted();
+        }
     }
 
     @Test
@@ -52,7 +72,7 @@ class RedisConnectionWarmupTest {
     void skipsWhenNotNeeded() {
         StringRedisTemplate redis = mock(StringRedisTemplate.class);
 
-        new RedisConnectionWarmup(redis, properties(false), "mysql").warmUp();
+        new RedisConnectionWarmup(redis, properties(false), "mysql", Duration.ZERO).warmUp();
 
         verify(redis, never()).execute(any(RedisCallback.class));
     }
