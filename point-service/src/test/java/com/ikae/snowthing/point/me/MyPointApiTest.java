@@ -194,8 +194,41 @@ class MyPointApiTest {
     }
 
     @Test
-    @DisplayName("iss나 aud가 다르거나 mid가 없으면 401")
-    void wrongIssuerAudienceOrNoMemberId_Unauthorized() throws Exception {
+    @DisplayName("배포 전에 받아 mid가 없는 진짜 토큰은 401 AUTH_022로 재발급을 유도한다")
+    void genuineWithoutMemberId_RefreshCode() throws Exception {
+        String old =
+                sign(
+                        BACKEND_KEY,
+                        BACKEND_KEY.getKeyID(),
+                        claims(null, Instant.now().plusSeconds(600)).build());
+
+        callWithCookie(old)
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_022"));
+    }
+
+    @Test
+    @DisplayName("헤더 typ가 JWT가 아니거나 없으면 401 AUTH_020")
+    void wrongOrMissingType_Unauthorized() throws Exception {
+        JWTClaimsSet body = claims(MEMBER, Instant.now().plusSeconds(600)).build();
+        for (JOSEObjectType type : new JOSEObjectType[] {new JOSEObjectType("at+jwt"), null}) {
+            JWSHeader.Builder header =
+                    new JWSHeader.Builder(JWSAlgorithm.ES256).keyID(BACKEND_KEY.getKeyID());
+            if (type != null) {
+                header.type(type);
+            }
+            SignedJWT jwt = new SignedJWT(header.build(), body);
+            jwt.sign(new ECDSASigner(BACKEND_KEY));
+
+            callWithCookie(jwt.serialize())
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value("AUTH_020"));
+        }
+    }
+
+    @Test
+    @DisplayName("iss나 aud가 다르면 401")
+    void wrongIssuerOrAudience_Unauthorized() throws Exception {
         Instant exp = Instant.now().plusSeconds(600);
         String wrongIssuer =
                 sign(
@@ -207,9 +240,7 @@ class MyPointApiTest {
                         BACKEND_KEY,
                         BACKEND_KEY.getKeyID(),
                         claims(MEMBER, exp).audience("other-api").build());
-        String noMemberId = sign(BACKEND_KEY, BACKEND_KEY.getKeyID(), claims(null, exp).build());
-
-        for (String token : List.of(wrongIssuer, wrongAudience, noMemberId)) {
+        for (String token : List.of(wrongIssuer, wrongAudience)) {
             callWithCookie(token).andExpect(status().isUnauthorized());
         }
     }

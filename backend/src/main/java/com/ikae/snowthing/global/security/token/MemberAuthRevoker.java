@@ -32,7 +32,6 @@ public class MemberAuthRevoker {
 
     /** 정지, 탈퇴, 권한 변경, 재사용 감지. Redis가 실패해도 진행한다. 남은 family는 재발급 때 회원 상태로 거절되고 TTL로 사라진다. */
     public void revokeAll(String memberPublicId) {
-        disconnectChat(memberPublicId);
         try {
             refreshTokenStore.deleteAllForMember(memberPublicId);
         } catch (RuntimeException exception) {
@@ -43,6 +42,7 @@ public class MemberAuthRevoker {
                         exception.getClass().getSimpleName());
             }
         }
+        disconnectChat(memberPublicId);
     }
 
     /**
@@ -50,7 +50,6 @@ public class MemberAuthRevoker {
      * 쓰이지 않으므로 실패해도 막지 않는다.
      */
     public void revokeAllOrThrow(String memberPublicId) {
-        disconnectChat(memberPublicId);
         try {
             refreshTokenStore.deleteAllForMember(memberPublicId);
         } catch (RuntimeException exception) {
@@ -63,11 +62,20 @@ public class MemberAuthRevoker {
                     exception.getClass().getSimpleName());
             throw new CustomException(ErrorCode.TOKEN_STORE_UNAVAILABLE);
         }
+        disconnectChat(memberPublicId);
     }
 
+    /** 부가 동작이다. 리프레시 삭제 뒤에 돌고, 실패해도(회원 조회 오류 등) 강제 로그아웃 자체는 막지 않는다. */
     private void disconnectChat(String memberPublicId) {
-        memberRepository
-                .findByPublicId(memberPublicId)
-                .ifPresent(member -> chatConnectionRegistry.disconnectMember(member.getId()));
+        try {
+            memberRepository
+                    .findByPublicId(memberPublicId)
+                    .ifPresent(member -> chatConnectionRegistry.disconnectMember(member.getId()));
+        } catch (RuntimeException exception) {
+            log.warn(
+                    "강제 로그아웃 채팅 끊기 실패 member={} error={}",
+                    memberPublicId,
+                    exception.getClass().getSimpleName());
+        }
     }
 }
