@@ -17,17 +17,13 @@ import java.util.Optional;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -57,9 +53,7 @@ import com.ikae.snowthing.global.exception.AccountSuspendedException;
 import com.ikae.snowthing.global.exception.CustomException;
 import com.ikae.snowthing.global.security.BotDelegatedUserDetails;
 import com.ikae.snowthing.global.security.CustomUserDetails;
-import com.ikae.snowthing.global.security.MemberSessionRegistry;
-import com.ikae.snowthing.global.security.RecentAuthentication;
-import com.ikae.snowthing.global.security.SnowthingRememberMeServices;
+import com.ikae.snowthing.global.security.token.MemberAuthRevoker;
 import com.ikae.snowthing.global.security.token.TokenCookieIssuer;
 import com.ikae.snowthing.global.web.ClientIpResolver;
 
@@ -72,8 +66,6 @@ public class OAuth2AuthController {
 
     static final String PROFILE_PATH = "/profile";
     private static final Duration STATE_TTL = Duration.ofMinutes(10);
-    private static final int DEFAULT_SESSION_TIMEOUT_SECONDS =
-            (int) Duration.ofHours(1).toSeconds();
     private static final int STATE_BYTES_LENGTH = 32;
     private static final int MAX_PENDING_AUTHORIZATIONS = 5;
 
@@ -81,13 +73,11 @@ public class OAuth2AuthController {
     private final SocialAuthService socialAuthService;
     private final AuthService authService;
     private final OAuth2Properties oauth2Properties;
-    private final SecurityContextRepository securityContextRepository;
-    private final MemberSessionRegistry memberSessionRegistry;
+    private final MemberAuthRevoker memberAuthRevoker;
     private final OAuthAuthorizationIpRateLimiter authorizationIpRateLimiter;
     private final SocialLinkReauthService socialLinkReauthService;
     private final TokenCookieIssuer tokenCookieIssuer;
     private final ClientIpResolver clientIpResolver;
-    private final SnowthingRememberMeServices rememberMeServices;
     private final OAuthStateCookie oauthStateCookie;
     private final PendingSocialSignUpStore pendingSignUpStore;
     private final Clock clock;
@@ -342,35 +332,18 @@ public class OAuth2AuthController {
                 requestState.getBytes(StandardCharsets.UTF_8));
     }
 
+    /** IKA-139 세션 없이 액세스, 리프레시 쿠키만 내려준다. 비밀번호 로그인과 같은 순서다. */
     private void establishAuthenticatedSession(
             Member member, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
-        CustomUserDetails userDetails = new CustomUserDetails(member);
-        UsernamePasswordAuthenticationToken authentication =
-                new UsernamePasswordAuthenticationToken(
-                        userDetails, null, userDetails.getAuthorities());
-
-        SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
-        securityContext.setAuthentication(authentication);
-        SecurityContextHolder.setContext(securityContext);
-
-        HttpSession session = httpRequest.getSession(true);
-        httpRequest.changeSessionId();
-        securityContextRepository.saveContext(securityContext, httpRequest, httpResponse);
-        session.setMaxInactiveInterval(DEFAULT_SESSION_TIMEOUT_SECONDS);
-        Instant authenticatedAt = Instant.now(clock);
-        RecentAuthentication.mark(session, authenticatedAt);
-        memberSessionRegistry.register(userDetails.getPublicId(), session);
-        // 인증과 등록 사이의 정지를 잡는다. 이유는 AuthService.ensureStillActive 참고.
+        tokenCookieIssuer.issueOnLogin(httpRequest, httpResponse, member, Instant.now(clock));
+        // 인증과 발급 사이에 정지가 끼면 방금 만든 토큰을 지운다. 이유는 AuthService.ensureStillActive 참고.
         try {
-            authService.ensureStillActive(userDetails.getPublicId());
+            authService.ensureStillActive(member.getPublicId());
         } catch (CustomException exception) {
-            memberSessionRegistry.invalidateAll(userDetails.getPublicId());
+            memberAuthRevoker.revokeAll(member.getPublicId());
+            tokenCookieIssuer.clearCookies(httpResponse);
             throw exception;
         }
-        // 세션이 사라져도 30일 동안 다시 로그인하지 않게 로그인 유지 쿠키를 내려준다.
-        rememberMeServices.loginSuccess(httpRequest, httpResponse, authentication);
-        // IKA-134 세션과 함께 액세스, 리프레시 쿠키를 내려준다. 플래그가 꺼져 있으면 아무것도 하지 않는다.
-        tokenCookieIssuer.issueOnLogin(httpRequest, httpResponse, member, authenticatedAt);
     }
 
     private ResponseEntity<Void> redirectToLoginError(ErrorCode errorCode) {

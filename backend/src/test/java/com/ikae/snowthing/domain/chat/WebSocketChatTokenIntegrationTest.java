@@ -45,9 +45,9 @@ import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.domain.member.service.MemberService;
 import com.ikae.snowthing.global.config.websocket.ChatSessionRevocationRegistry;
-import com.ikae.snowthing.global.security.MemberSessionRegistry;
 import com.ikae.snowthing.global.security.token.AccessTokenService;
 import com.ikae.snowthing.global.security.token.AccessTokenTestSupport;
+import com.ikae.snowthing.global.security.token.MemberAuthRevoker;
 import com.ikae.snowthing.global.security.token.RefreshTokenStore;
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
@@ -81,7 +81,7 @@ class WebSocketChatTokenIntegrationTest {
     @Autowired private ChatService chatService;
     @Autowired private AccessTokenService accessTokenService;
     @Autowired private RefreshTokenStore refreshTokenStore;
-    @Autowired private MemberSessionRegistry memberSessionRegistry;
+    @Autowired private MemberAuthRevoker memberAuthRevoker;
     @Autowired private StringRedisTemplate redis;
     @Autowired private ChatSessionRevocationRegistry chatSessionRevocationRegistry;
 
@@ -303,7 +303,7 @@ class WebSocketChatTokenIntegrationTest {
         StompSession session = connect(accessCookie(validToken()));
         assertThat(session.isConnected()).isTrue();
 
-        memberSessionRegistry.invalidateAll(member.getPublicId());
+        memberAuthRevoker.revokeAll(member.getPublicId());
 
         awaitDisconnected(session);
         assertThat(session.isConnected()).isFalse();

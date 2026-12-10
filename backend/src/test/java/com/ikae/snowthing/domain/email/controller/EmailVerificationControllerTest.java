@@ -17,27 +17,21 @@ import com.ikae.snowthing.domain.email.dto.*;
 import com.ikae.snowthing.domain.email.entity.EmailVerificationPurpose;
 import com.ikae.snowthing.domain.email.service.EmailVerificationService;
 import com.ikae.snowthing.domain.email.service.PasswordResetService;
-import com.ikae.snowthing.global.security.MemberSessionRegistry;
 import com.ikae.snowthing.global.web.ClientIpResolver;
 
 class EmailVerificationControllerTest {
 
     private EmailVerificationService verificationService;
     private PasswordResetService passwordResetService;
-    private MemberSessionRegistry memberSessionRegistry;
     private EmailVerificationController controller;
 
     @BeforeEach
     void setUp() {
         verificationService = mock(EmailVerificationService.class);
         passwordResetService = mock(PasswordResetService.class);
-        memberSessionRegistry = mock(MemberSessionRegistry.class);
         controller =
                 new EmailVerificationController(
-                        verificationService,
-                        passwordResetService,
-                        memberSessionRegistry,
-                        mock(ClientIpResolver.class));
+                        verificationService, passwordResetService, mock(ClientIpResolver.class));
     }
 
     @Test
@@ -88,12 +82,13 @@ class EmailVerificationControllerTest {
     }
 
     @Test
-    void successfulPasswordResetInvalidatesSessionsAfterServiceReturns() {
+    void successfulPasswordResetDelegatesTokenRevocationToService() {
+        // IKA-139 다른 기기의 토큰은 PasswordResetService가 트랜잭션 안에서 지운다(PasswordResetServiceTest).
         PasswordResetRequest request = new PasswordResetRequest("reset-token", "NewPassword1!");
         given(passwordResetService.reset("reset-token", "NewPassword1!"))
                 .willReturn("member-public-id");
 
         assertThat(controller.resetPassword(request).getStatusCode().value()).isEqualTo(204);
-        verify(memberSessionRegistry).invalidateAll("member-public-id");
+        verify(passwordResetService).reset("reset-token", "NewPassword1!");
     }
 }

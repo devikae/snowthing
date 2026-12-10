@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -29,6 +30,9 @@ import com.ikae.snowthing.global.config.websocket.ChatSessionRevocationRegistry;
 @SpringBootTest
 @AutoConfigureMockMvc
 class AuthControllerTest {
+
+    @Autowired
+    private com.ikae.snowthing.global.security.token.AccessTokenService accessTokenService;
 
     @Autowired private MockMvc mockMvc;
 
@@ -111,11 +115,8 @@ class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("[검증 3] 로그인 시 changeSessionId() 가 호출되어 세션 ID가 새로 재발급(세션 고정 방어)되어야 한다")
-    void login_ChangeSessionId_SessionFixationProtection() throws Exception {
-        String oldSessionId = "BEFORE_LOGIN_SESSION_ID_9999";
-        MockHttpSession beforeSession = new MockHttpSession(null, oldSessionId);
-
+    @DisplayName("[검증 3] IKA-139 로그인은 서버 세션을 만들지 않는다. 들고 온 옛 세션 쿠키는 쓰지 않고 토큰 쿠키만 내려준다")
+    void login_DoesNotCreateSession() throws Exception {
         MemberLoginRequest loginRequest =
                 MemberLoginRequest.builder()
                         .email("sessionuser@snowthing.com")
@@ -126,24 +127,21 @@ class AuthControllerTest {
                 mockMvc.perform(
                                 post("/api/v1/auth/login")
                                         .with(csrf())
-                                        .session(beforeSession)
+                                        .cookie(new Cookie("JSESSIONID", "BEFORE_LOGIN_SESSION_ID"))
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(loginRequest)))
                         .andExpect(status().isOk())
                         .andReturn();
 
-        MockHttpSession afterSession = (MockHttpSession) mvcResult.getRequest().getSession();
-        assertThat(afterSession).isNotNull();
-        String afterSessionId = afterSession.getId();
-
-        assertThat(afterSessionId).isNotEqualTo(oldSessionId);
+        assertThat(mvcResult.getRequest().getSession(false)).isNull();
+        assertThat(mvcResult.getResponse().getCookie("JSESSIONID")).isNull();
+        assertThat(mvcResult.getResponse().getCookie("SNOWTHING_ACCESS")).isNotNull();
+        assertThat(mvcResult.getResponse().getCookie("SNOWTHING_REFRESH")).isNotNull();
     }
 
     @Test
-    @DisplayName("[검증 4] 로그인 후 /api/v1/members/me 접근 성공 및 로그아웃 후 세션 무효화로 접근 차단(401) 실증")
-    void login_Me_And_Logout_SessionInvalidate_Success() throws Exception {
-        MockHttpSession beforeSession = new MockHttpSession();
-
+    @DisplayName("[검증 4] 로그인 후 /api/v1/members/me 접근 성공, 로그아웃은 토큰 쿠키를 지우고 채팅 로그인 묶음을 폐기한다")
+    void login_Me_And_Logout_Success() throws Exception {
         MemberLoginRequest loginRequest =
                 MemberLoginRequest.builder()
                         .email("sessionuser@snowthing.com")
@@ -154,26 +152,27 @@ class AuthControllerTest {
                 mockMvc.perform(
                                 post("/api/v1/auth/login")
                                         .with(csrf())
-                                        .session(beforeSession)
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(loginRequest)))
                         .andExpect(status().isOk())
                         .andReturn();
 
-        MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession();
+        Cookie access = loginResult.getResponse().getCookie("SNOWTHING_ACCESS");
+        String sid = accessTokenService.verify(access.getValue()).orElseThrow().sessionId();
 
-        mockMvc.perform(get("/api/v1/members/me").session(session))
+        mockMvc.perform(get("/api/v1/members/me").cookie(access))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("sessionuser@snowthing.com"));
 
-        mockMvc.perform(post("/api/v1/auth/logout").with(csrf()).session(session))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("LOGOUT_SUCCESS"));
+        MvcResult logout =
+                mockMvc.perform(post("/api/v1/auth/logout").with(csrf()).cookie(access))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.message").value("LOGOUT_SUCCESS"))
+                        .andReturn();
 
-        assertThat(chatSessionRevocationRegistry.isRevoked(session.getId())).isTrue();
-
-        MockHttpSession emptySession = new MockHttpSession();
-        mockMvc.perform(get("/api/v1/members/me").session(emptySession))
-                .andExpect(status().isUnauthorized());
+        assertThat(logout.getResponse().getCookie("SNOWTHING_ACCESS").getMaxAge()).isZero();
+        assertThat(chatSessionRevocationRegistry.isRevoked(sid)).isTrue();
+        // 쿠키가 지워진 브라우저는 다음 요청에 아무것도 싣지 않는다.
+        mockMvc.perform(get("/api/v1/members/me")).andExpect(status().isUnauthorized());
     }
 }

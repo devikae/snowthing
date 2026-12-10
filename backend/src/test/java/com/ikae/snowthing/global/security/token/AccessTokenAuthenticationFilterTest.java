@@ -2,7 +2,6 @@ package com.ikae.snowthing.global.security.token;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -18,7 +17,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -65,20 +63,8 @@ class AccessTokenAuthenticationFilterTest {
     }
 
     @Test
-    @DisplayName("세션으로 인증된 일반 회원은 액세스 쿠키가 없으면 토큰을 받는다")
-    void sessionMemberIsUpgraded() throws Exception {
-        authenticate(new CustomUserDetails(member));
-        MockHttpServletRequest request = requestWithSession();
-
-        filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
-
-        verify(tokenCookieIssuer)
-                .upgradeSession(any(), any(), eq("member-1"), any(), eq(Role.ROLE_USER), any());
-    }
-
-    @Test
-    @DisplayName("봇 위임 주체와 API 토큰 주체에는 토큰을 내려주지 않는다")
-    void delegatedAndApiTokenPrincipalsAreNotUpgraded() throws Exception {
+    @DisplayName("이미 인증된 요청(봇 위임, API 토큰)은 쿠키를 읽지 않고 그대로 둔다")
+    void alreadyAuthenticatedIsLeftAlone() throws Exception {
         for (CustomUserDetails principal :
                 new CustomUserDetails[] {
                     new BotDelegatedUserDetails(member),
@@ -86,48 +72,69 @@ class AccessTokenAuthenticationFilterTest {
                 }) {
             authenticate(principal);
             filter.doFilter(
-                    requestWithSession(), new MockHttpServletResponse(), new MockFilterChain());
+                    new MockHttpServletRequest(),
+                    new MockHttpServletResponse(),
+                    new MockFilterChain());
         }
 
-        verify(tokenCookieIssuer, never()).upgradeSession(any(), any(), any(), any(), any(), any());
+        verify(accessTokenService, never()).verify(any());
+        verifyNoInteractions(memberRepository);
     }
 
     @Test
-    @DisplayName("Authorization Bearer 헤더가 있으면 쿠키를 읽지도, 토큰을 내려주지도 않는다")
+    @DisplayName("Authorization Bearer 헤더가 있으면 쿠키를 읽지 않는다")
     void bearerRequestIsIgnored() throws Exception {
-        authenticate(new CustomUserDetails(member));
-        MockHttpServletRequest request = requestWithSession();
+        MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("Authorization", "Bearer something");
 
         filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
 
-        verify(tokenCookieIssuer, never()).upgradeSession(any(), any(), any(), any(), any(), any());
         verify(accessTokenService, never()).verify(any());
-    }
-
-    @Test
-    @DisplayName("플래그가 꺼져 있으면 아무것도 하지 않는다")
-    void disabledDoesNothing() throws Exception {
-        given(accessTokenService.isEnabled()).willReturn(false);
-        authenticate(new CustomUserDetails(member));
-
-        filter.doFilter(requestWithSession(), new MockHttpServletResponse(), new MockFilterChain());
-
         verifyNoInteractions(tokenCookieIssuer, memberRepository);
-        verify(accessTokenService, never()).verify(any());
     }
 
     @Test
-    @DisplayName("세션이 없는 비로그인 요청에서 토큰 검증이 실패하면 회원을 읽지 않고 비로그인으로 넘긴다")
+    @DisplayName("IKA-139 서명은 맞고 만료만 된 토큰이면 만료 표시 속성과 응답 헤더를 붙이고 비로그인으로 넘긴다")
+    void expiredTokenMarksResponse() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        given(tokenCookieIssuer.readAccessCookie(request)).willReturn("expired");
+        given(accessTokenService.verify("expired")).willReturn(java.util.Optional.empty());
+        given(accessTokenService.readIgnoringExpiry("expired"))
+                .willReturn(
+                        java.util.Optional.of(
+                                new AccessTokenClaims(
+                                        "member-1",
+                                        "sid",
+                                        java.time.Instant.EPOCH,
+                                        java.time.Instant.EPOCH,
+                                        java.time.Instant.EPOCH,
+                                        "jti")));
+
+        filter.doFilter(request, response, new MockFilterChain());
+
+        assertThat(response.getHeader(AccessTokenAuthenticationFilter.TOKEN_EXPIRED_HEADER))
+                .isEqualTo("1");
+        assertThat(request.getAttribute(AccessTokenAuthenticationFilter.TOKEN_EXPIRED_ATTRIBUTE))
+                .isEqualTo(Boolean.TRUE);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        verifyNoInteractions(memberRepository);
+    }
+
+    @Test
+    @DisplayName("토큰 검증이 실패하면 회원을 읽지 않고 비로그인으로 넘기며 만료 표시도 붙이지 않는다")
     void invalidTokenStaysAnonymous() throws Exception {
         given(accessTokenService.verify(any())).willReturn(java.util.Optional.empty());
         MockHttpServletRequest request = new MockHttpServletRequest();
         given(tokenCookieIssuer.readAccessCookie(request)).willReturn("garbage");
 
-        filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        filter.doFilter(request, response, new MockFilterChain());
 
         verifyNoInteractions(memberRepository);
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        assertThat(response.getHeader(AccessTokenAuthenticationFilter.TOKEN_EXPIRED_HEADER))
+                .isNull();
     }
 
     private void authenticate(CustomUserDetails principal) {
@@ -135,11 +142,5 @@ class AccessTokenAuthenticationFilterTest {
                 .setAuthentication(
                         UsernamePasswordAuthenticationToken.authenticated(
                                 principal, null, principal.getAuthorities()));
-    }
-
-    private static MockHttpServletRequest requestWithSession() {
-        MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setSession(new MockHttpSession());
-        return request;
     }
 }

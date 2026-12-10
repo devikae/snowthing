@@ -17,7 +17,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  */
 @ConfigurationProperties(prefix = "snowthing.auth.token")
 public record TokenAuthProperties(
-        @DefaultValue("false") boolean enabled,
+        @DefaultValue("true") boolean enabled,
         @DefaultValue("") String signingJwk,
         @DefaultValue("") String verificationJwks,
         @DefaultValue("false") boolean allowEphemeralKey,

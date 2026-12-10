@@ -10,11 +10,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -121,7 +122,7 @@ abstract class ModerationTestSupport {
         return saved;
     }
 
-    MockHttpSession login(Member member) throws Exception {
+    Cookie login(Member member) throws Exception {
         MvcResult result =
                 mockMvc.perform(
                                 post("/api/v1/auth/login")
@@ -136,15 +137,15 @@ abstract class ModerationTestSupport {
                                                                 PASSWORD))))
                         .andExpect(status().isOk())
                         .andReturn();
-        return (MockHttpSession) result.getRequest().getSession(false);
+        return result.getResponse().getCookie("SNOWTHING_ACCESS");
     }
 
     /** 자유게시판 글을 쓰고 글 번호(post_id)를 돌려준다. 제목 앞에 marker를 붙인다. */
-    long writePost(MockHttpSession session, String title, String content) throws Exception {
+    long writePost(Cookie session, String title, String content) throws Exception {
         MvcResult result =
                 mockMvc.perform(
                                 post(POSTS)
-                                        .session(session)
+                                        .cookie(session)
                                         .with(csrf())
                                         .with(ip(WRITER_IP))
                                         .contentType(MediaType.APPLICATION_JSON)
@@ -169,11 +170,10 @@ abstract class ModerationTestSupport {
         return postId(publicId);
     }
 
-    void editPost(MockHttpSession session, long postId, String title, String content)
-            throws Exception {
+    void editPost(Cookie session, long postId, String title, String content) throws Exception {
         mockMvc.perform(
                         put(POSTS + "/" + publicId(postId))
-                                .session(session)
+                                .cookie(session)
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
@@ -189,10 +189,10 @@ abstract class ModerationTestSupport {
     }
 
     /** 댓글을 쓰고 댓글 번호를 돌려준다. */
-    long writeComment(MockHttpSession session, long postId, String content) throws Exception {
+    long writeComment(Cookie session, long postId, String content) throws Exception {
         mockMvc.perform(
                         post(POSTS + "/" + publicId(postId) + "/comments")
-                                .session(session)
+                                .cookie(session)
                                 .with(csrf())
                                 .with(ip(WRITER_IP))
                                 .contentType(MediaType.APPLICATION_JSON)

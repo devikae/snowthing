@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +17,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -83,12 +84,12 @@ class SecurityAuthFailureTest {
     }
 
     @Test
-    @DisplayName("[인증 실패 검증 3] 무효화(invalidate)되거나 가짜 세션으로 접근 시 401 Unauthorized 로 즉시 차단되어야 한다")
-    void request_WithInvalidSession_Returns401() throws Exception {
-        MockHttpSession invalidSession = new MockHttpSession();
-        invalidSession.invalidate(); // 세션 무효화
-
-        mockMvc.perform(get("/api/v1/members/me").session(invalidSession))
+    @DisplayName("[인증 실패 검증 3] 가짜 세션 쿠키나 깨진 액세스 쿠키로 접근 시 401 Unauthorized 로 즉시 차단되어야 한다")
+    void request_WithFakeSessionOrBrokenToken_Returns401() throws Exception {
+        mockMvc.perform(get("/api/v1/members/me").cookie(new Cookie("JSESSIONID", "fake")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("LOGIN_REQUIRED"));
+        mockMvc.perform(get("/api/v1/members/me").cookie(new Cookie("SNOWTHING_ACCESS", "broken")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error").value("LOGIN_REQUIRED"));
     }
@@ -113,10 +114,10 @@ class SecurityAuthFailureTest {
                         .andExpect(status().isOk())
                         .andReturn();
 
-        MockHttpSession userSession = (MockHttpSession) loginResult.getRequest().getSession(false);
+        Cookie userSession = loginResult.getResponse().getCookie("SNOWTHING_ACCESS");
 
         // 2. 일반 회원 세션으로 /api/v1/admin/dashboard 접근 ➔ 403 Forbidden 차단!
-        mockMvc.perform(get("/api/v1/admin/dashboard").session(userSession))
+        mockMvc.perform(get("/api/v1/admin/dashboard").cookie(userSession))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error").value("ACCESS_DENIED"));
     }

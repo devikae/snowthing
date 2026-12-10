@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Map;
 
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
@@ -23,9 +22,6 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.security.web.authentication.rememberme.RememberMeAuthenticationFilter;
-import org.springframework.security.web.context.DelegatingSecurityContextRepository;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
@@ -36,7 +32,6 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ikae.snowthing.domain.apitoken.entity.ApiTokenScope;
 import com.ikae.snowthing.domain.apitoken.service.ApiTokenService;
-import com.ikae.snowthing.domain.auth.service.AuthService;
 import com.ikae.snowthing.domain.member.entity.Role;
 import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.global.config.websocket.ChatConnectionRegistry;
@@ -46,11 +41,7 @@ import com.ikae.snowthing.global.error.ErrorResponse;
 import com.ikae.snowthing.global.security.ApiTokenAuthenticationFilter;
 import com.ikae.snowthing.global.security.BotDelegationAuthenticationFilter;
 import com.ikae.snowthing.global.security.BotDelegationTokenService;
-import com.ikae.snowthing.global.security.CustomUserDetails;
-import com.ikae.snowthing.global.security.MemberSessionRegistry;
 import com.ikae.snowthing.global.security.PasswordLoginStatusChecks;
-import com.ikae.snowthing.global.security.RememberMeSessionRegistrationFilter;
-import com.ikae.snowthing.global.security.SnowthingRememberMeServices;
 import com.ikae.snowthing.global.security.token.AccessTokenAuthenticationFilter;
 import com.ikae.snowthing.global.security.token.AccessTokenService;
 import com.ikae.snowthing.global.security.token.TokenCookieIssuer;
@@ -64,11 +55,11 @@ public class SecurityConfig {
 
     private static final String JSON_CONTENT_TYPE = "application/json;charset=UTF-8";
     private static final String LOGOUT_SUCCESS_MESSAGE = "LOGOUT_SUCCESS";
+    private static final String LEGACY_REMEMBER_ME_COOKIE = "SNOWTHING_REMEMBER_ME";
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final ChatSessionRevocationRegistry chatSessionRevocationRegistry;
     private final ChatConnectionRegistry chatConnectionRegistry;
-    private final MemberSessionRegistry memberSessionRegistry;
 
     // 운영 프로필은 localhost를 빼고 https 출처만 둔다.
     @Value(
@@ -116,6 +107,8 @@ public class SecurityConfig {
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
+        // IKA-139 만료 토큰 표시. 다른 출처에서 부르는 경우에도 프론트가 읽을 수 있게 연다.
+        config.setExposedHeaders(List.of(AccessTokenAuthenticationFilter.TOKEN_EXPIRED_HEADER));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
@@ -130,12 +123,8 @@ public class SecurityConfig {
 
     @Bean
     public SecurityContextRepository securityContextRepository() {
-        // 세션 저장소를 먼저 보고, 없으면 요청 속성을 본다(Spring Security 기본 구성과 같은 순서).
-        // IKA-134 액세스 토큰 필터는 인증을 요청 속성에만 저장한다. 그래야 세션 관리 필터가 "이미 저장된 인증"으로 보고
-        // 세션을 만들지 않는다. 로그인 컨트롤러의 저장은 지금처럼 세션에 들어간다.
-        return new DelegatingSecurityContextRepository(
-                new HttpSessionSecurityContextRepository(),
-                new RequestAttributeSecurityContextRepository());
+        // IKA-139 세션이 없다. 인증은 요청마다 액세스 토큰(또는 봇 위임, API 토큰)으로 만들고 요청 안에서만 둔다.
+        return new RequestAttributeSecurityContextRepository();
     }
 
     @Bean
@@ -165,8 +154,6 @@ public class SecurityConfig {
             HttpSecurity http,
             BotDelegationAuthenticationFilter botDelegationAuthenticationFilter,
             ApiTokenAuthenticationFilter apiTokenAuthenticationFilter,
-            SnowthingRememberMeServices rememberMeServices,
-            AuthService authService,
             AccessTokenService accessTokenService,
             TokenCookieIssuer tokenCookieIssuer,
             MemberRepository memberRepository)
@@ -176,8 +163,7 @@ public class SecurityConfig {
                 .addFilterBefore(
                         botDelegationAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class)
-                // IKA-134 액세스 토큰 쿠키 인증. Authorization 헤더를 쓰는 두 필터 뒤, 로그인 유지 쿠키 필터 앞에 둔다.
-                // 토큰으로 인증되면 로그인 유지 필터가 건너뛰어 세션을 만들지 않는다. 플래그가 꺼져 있으면 그냥 넘긴다.
+                // IKA-134 액세스 토큰 쿠키 인증. Authorization 헤더를 쓰는 두 필터 뒤에 둔다.
                 .addFilterAfter(
                         new AccessTokenAuthenticationFilter(
                                 accessTokenService, tokenCookieIssuer, memberRepository),
@@ -199,33 +185,21 @@ public class SecurityConfig {
                                                                         .isAllowed(request)))
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
-                // 세션이 없고 로그인 유지 쿠키만 있으면 쿠키로 다시 인증해 새 세션을 만든다.
-                // 로그아웃 처리기도 함께 붙어 이 기기의 토큰을 지우고 쿠키를 없앤다.
-                .rememberMe(
-                        rememberMe ->
-                                rememberMe
-                                        .rememberMeServices(rememberMeServices)
-                                        .key(rememberMeServices.getKey()))
-                .addFilterAfter(
-                        new RememberMeSessionRegistrationFilter(memberSessionRegistry, authService),
-                        RememberMeAuthenticationFilter.class)
                 .securityContext(
                         securityContext ->
                                 securityContext.securityContextRepository(
                                         securityContextRepository()))
                 .sessionManagement(
                         session ->
-                                session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
-                                        .sessionFixation(
-                                                sessionFixation ->
-                                                        sessionFixation.changeSessionId()))
+                                // IKA-139 서버 세션을 만들지도 읽지도 않는다.
+                                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .logout(
                         logout ->
                                 logout.logoutUrl("/api/v1/auth/logout")
                                         .invalidateHttpSession(false)
                                         .clearAuthentication(true)
-                                        .deleteCookies("JSESSIONID")
-                                        // 세션을 무효화하기 전에 돌아야 세션에 남은 리프레시 family를 읽는다.
+                                        // IKA-139 세션과 로그인 유지 쿠키는 없어졌지만 브라우저에 남은 옛 쿠키를 한동안 지운다.
+                                        .deleteCookies("JSESSIONID", LEGACY_REMEMBER_ME_COOKIE)
                                         // IKA-138 토큰으로 붙은 채팅 연결을 sid로 끊고, 끊기 전에 온 메시지도 거절하게 표시한다.
                                         .addLogoutHandler(
                                                 (request, response, authentication) ->
@@ -242,27 +216,6 @@ public class SecurityConfig {
                                         .addLogoutHandler(
                                                 (request, response, authentication) ->
                                                         tokenCookieIssuer.logout(request, response))
-                                        .addLogoutHandler(
-                                                (request, response, authentication) -> {
-                                                    HttpSession session = request.getSession(false);
-                                                    if (session != null) {
-                                                        if (authentication != null
-                                                                && authentication.getPrincipal()
-                                                                        instanceof
-                                                                        CustomUserDetails
-                                                                                        userDetails) {
-                                                            memberSessionRegistry.unregister(
-                                                                    userDetails.getPublicId(),
-                                                                    session);
-                                                        }
-                                                        chatConnectionRegistry
-                                                                .disconnectHttpSession(
-                                                                        session.getId());
-                                                        chatSessionRevocationRegistry.revoke(
-                                                                session.getId());
-                                                        session.invalidate();
-                                                    }
-                                                })
                                         .logoutSuccessHandler(
                                                 (request, response, authentication) -> {
                                                     response.setStatus(HttpServletResponse.SC_OK);

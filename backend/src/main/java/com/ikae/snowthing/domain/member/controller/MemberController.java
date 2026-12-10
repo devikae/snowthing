@@ -34,7 +34,7 @@ import com.ikae.snowthing.domain.member.service.MemberService;
 import com.ikae.snowthing.domain.member.service.MemberWithdrawalService;
 import com.ikae.snowthing.domain.member.service.ProfileActionRateLimiter;
 import com.ikae.snowthing.global.security.CustomUserDetails;
-import com.ikae.snowthing.global.security.MemberSessionRegistry;
+import com.ikae.snowthing.global.security.token.MemberAuthRevoker;
 import com.ikae.snowthing.global.web.ClientIpResolver;
 
 import lombok.RequiredArgsConstructor;
@@ -50,7 +50,7 @@ public class MemberController {
     private final EmailVerificationService emailVerificationService;
     private final EmailAvailabilityIpRateLimiter emailAvailabilityIpRateLimiter;
     private final ClientIpResolver clientIpResolver;
-    private final MemberSessionRegistry memberSessionRegistry;
+    private final MemberAuthRevoker memberAuthRevoker;
     private final ProfileActionRateLimiter profileActionRateLimiter;
     private final ProfileImageLifecycleService profileImages;
     private final MarketingConsentService marketingConsentService;
@@ -106,8 +106,8 @@ public class MemberController {
             @Valid @RequestBody MemberPasswordChangeRequest request) {
         profileActionRateLimiter.check(
                 user.getUsername(), ProfileActionRateLimiter.Action.PASSWORD);
-        String publicId = memberService.changePassword(user.getUsername(), request);
-        memberSessionRegistry.invalidateAll(publicId);
+        // 다른 기기의 토큰은 서비스가 트랜잭션 안에서 지운다(IKA-136).
+        memberService.changePassword(user.getUsername(), request);
         return ResponseEntity.noContent().build();
     }
 
@@ -119,7 +119,7 @@ public class MemberController {
                 user.getUsername(), ProfileActionRateLimiter.Action.WITHDRAWAL);
         String publicId = memberWithdrawalService.withdraw(user.getMember().getId(), request);
         // 트랜잭션이 커밋된 뒤에 끊는다. 실패한 탈퇴가 세션을 끊지 않게 한다.
-        memberSessionRegistry.invalidateAll(publicId);
+        memberAuthRevoker.revokeAll(publicId);
         chatRecentHistoryBuffer.removeSender(publicId);
         return ResponseEntity.noContent().build();
     }

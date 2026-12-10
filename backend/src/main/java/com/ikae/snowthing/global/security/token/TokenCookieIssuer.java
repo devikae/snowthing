@@ -6,14 +6,12 @@ import java.time.Instant;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.entity.Role;
-import com.ikae.snowthing.global.security.RecentAuthentication;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -64,24 +62,6 @@ public class TokenCookieIssuer {
             return;
         }
         issueTokens(response, member.getPublicId(), member.getId(), member.getRole(), authTime);
-    }
-
-    /**
-     * 세션으로만 인증된 요청에 토큰을 붙인다(강제 로그아웃 없는 전환, 02_token.md 12장). 로그인 유지 쿠키로 다시 만든 세션처럼 로그인 시각 기록이 없으면
-     * auth_time을 0(1970년)으로 둔다. 그래서 최근 로그인 확인이 늘 실패해 지금 세션 규칙("기록 없으면 오래된 로그인")과 같아진다.
-     */
-    public void upgradeSession(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            String publicId,
-            Long memberId,
-            Role role,
-            HttpSession session) {
-        if (!properties.enabled()) {
-            return;
-        }
-        Instant authTime = RecentAuthentication.authenticatedAt(session).orElse(Instant.EPOCH);
-        issueTokens(response, publicId, memberId, role, authTime);
     }
 
     /**

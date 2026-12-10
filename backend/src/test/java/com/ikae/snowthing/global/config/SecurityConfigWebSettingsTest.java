@@ -15,7 +15,6 @@ import org.springframework.web.cors.CorsConfiguration;
 
 import com.ikae.snowthing.global.config.websocket.ChatConnectionRegistry;
 import com.ikae.snowthing.global.config.websocket.ChatSessionRevocationRegistry;
-import com.ikae.snowthing.global.security.MemberSessionRegistry;
 
 class SecurityConfigWebSettingsTest {
 
@@ -23,8 +22,7 @@ class SecurityConfigWebSettingsTest {
         SecurityConfig config =
                 new SecurityConfig(
                         mock(ChatSessionRevocationRegistry.class),
-                        mock(ChatConnectionRegistry.class),
-                        mock(MemberSessionRegistry.class));
+                        mock(ChatConnectionRegistry.class));
         ReflectionTestUtils.setField(config, "allowedOrigins", origins);
         ReflectionTestUtils.setField(config, "secureCookies", secureCookies);
         return config;

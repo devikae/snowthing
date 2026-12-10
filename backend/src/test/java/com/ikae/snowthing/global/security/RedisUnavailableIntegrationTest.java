@@ -13,14 +13,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.session.SessionRepository;
 
 import com.ikae.snowthing.global.security.SharedRequestLimiter.Limit;
 import com.ikae.snowthing.global.security.SharedRequestLimiter.Store;
 
 /**
- * Redis가 없는 주소를 가리켜도 앱이 뜨고, redis 저장소 플래그에서 속도 제한이 MySQL로 계속 걸리는지 본다. 세션이 Redis로 가지 않는지도 함께
- * 본다(IKA-133).
+ * Redis가 없는 주소를 가리켜도 앱이 뜨고, redis 저장소 플래그에서 속도 제한이 MySQL로 계속 걸리는지 본다. 세션 저장소가 없는지도 함께 본다(IKA-133,
+ * IKA-139).
  */
 @SpringBootTest(
         properties = {
@@ -41,13 +40,13 @@ class RedisUnavailableIntegrationTest {
     }
 
     @Test
-    void sessionsStayInTheServletContainerNotRedis() {
-        // Redis 연결 팩토리는 있다(속도 제한 저장소용).
+    void noSessionStoreAtAll() {
+        // Redis 연결 팩토리는 있다(속도 제한, 리프레시 토큰용).
         assertThat(context.getBeansOfType(RedisConnectionFactory.class)).isNotEmpty();
-        // Spring Session이 켜지면 SessionRepository와 springSessionRepositoryFilter가 생긴다. 둘 다 없어야 세션이
-        // Tomcat 메모리에 남는다.
-        assertThat(context.getBeansOfType(SessionRepository.class)).isEmpty();
+        // IKA-139 Spring Session 모듈을 뺐다. 세션 저장소 필터가 없고 클래스도 없다.
         assertThat(context.containsBean("springSessionRepositoryFilter")).isFalse();
+        assertThatThrownBy(() -> Class.forName("org.springframework.session.SessionRepository"))
+                .isInstanceOf(ClassNotFoundException.class);
     }
 
     @Test
