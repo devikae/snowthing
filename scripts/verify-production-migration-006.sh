@@ -34,7 +34,8 @@ grep -q 'Migration already applied: 006_migration_fix_stream_proxy_path' <<< "$s
 
 [[ "$(mysql_test --execute="SELECT COUNT(*) FROM schema_migration WHERE version = '006_migration_fix_stream_proxy_path'")" == "1" ]]
 [[ "$(mysql_test --execute="SELECT COUNT(*) FROM resort_camera WHERE source_url LIKE '/api/%-stream/%'")" == "0" ]]
-[[ "$(mysql_test --execute="SELECT COUNT(*) FROM resort_camera WHERE source_url LIKE '/stream-proxy/%'")" == "34" ]]
+# 모든 마이그레이션을 적용한 뒤에 돈다. 073이 하이원 프록시 캠 3대(3, 9, 10번)를 더해 34 -> 37이 됐다.
+[[ "$(mysql_test --execute="SELECT COUNT(*) FROM resort_camera WHERE source_url LIKE '/stream-proxy/%'")" == "37" ]]
 [[ "$(mysql_test --execute="SELECT COUNT(*) FROM resort_camera rc JOIN resort r ON rc.resort_id = r.resort_id WHERE r.code = 'PHOENIX' AND rc.source_url = 'https://streaming.phoenixhnr.co.kr/hls/yh_02_02.m3u8'")" == "1" ]]
 [[ "$(mysql_test --execute="SELECT COUNT(*) FROM resort_camera rc JOIN resort r ON rc.resort_id = r.resort_id WHERE r.code = 'VIVALDI' AND rc.code = 'CAM_09' AND rc.source_url LIKE '%TW0014A15451%'")" == "1" ]]
 

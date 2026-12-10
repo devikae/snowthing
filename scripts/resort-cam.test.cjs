@@ -38,12 +38,13 @@ test('requested resort order comes first without mutating the API data or losing
 
 // IKA-100 (2026-11-20): 공식 페이지가 쓰는 원본에서도 영상이 나오지 않는 카메라는 공식 페이지에서 보기로 돌린다.
 // 이전에는 재생기를 유지했지만, 무주 02/03은 프록시 수정으로 다시 나오고 나머지는 원본이 꺼져 있다.
+// 2026-12-11 재점검: 지산 1, 4, 5와 웰리힐리 cam05는 송출이 돌아와 재생기로, 무주 08은 404라 공식 페이지로 바꿨다.
+// 오크밸리 옛 /cctv/ 주소는 모든 채널이 404다(073 마이그레이션이 새 주소로 바꾼다).
 test('off-air cameras confirmed on the official source open the official page instead of an empty player',()=>{
   for(const [resort,sourceType,sourceUrl] of [
-    ['JISAN','HLS','https://ant.livecity.co.kr:5443/jisancam/streams/jisan1.m3u8'],
-    ['JISAN','HLS','https://ant.livecity.co.kr:5443/jisancam/streams/jisan5.m3u8'],
+    ['MUJU','HLS','/stream-proxy/muju/08/playlist.m3u8'],
     ['OAK_VALLEY','HLS','https://cctv-oak9.ktcdn.co.kr/cctv/ch2.stream/chunklist.m3u8'],
-    ['WELLI_HILLI','HLS','https://live.wellihillipark.com/wellihillipark/_definst_/cam05.stream/playlist.m3u8'],
+    ['OAK_VALLEY','HLS','https://cctv-oak9.ktcdn.co.kr/cctv/ch5.stream/chunklist.m3u8'],
     ['VIVALDI','IFRAME','/vivaldi.html?channel=8&serial=TW0014A15451&autoplay=true'],
     ['VIVALDI','IFRAME','/vivaldi.html?channel=10&serial=TW0014A15451&autoplay=true'],
   ]){
@@ -58,9 +59,14 @@ test('off-air cameras confirmed on the official source open the official page in
 test('cameras still on air keep their player, including streams fixed by the proxy',()=>{
   for(const [resort,sourceType,sourceUrl] of [
     ['MUJU','HLS','/stream-proxy/muju/02/playlist.m3u8'],
+    ['JISAN','HLS','https://ant.livecity.co.kr:5443/jisancam/streams/jisan1.m3u8'],
     ['JISAN','HLS','https://ant.livecity.co.kr:5443/jisancam/streams/jisan2.m3u8'],
-    ['OAK_VALLEY','HLS','https://cctv-oak9.ktcdn.co.kr/cctv/ch5.stream/chunklist.m3u8'],
+    ['JISAN','HLS','https://ant.livecity.co.kr:5443/jisancam/streams/jisan5.m3u8'],
+    ['OAK_VALLEY','HLS','https://cctv-oak9.ktcdn.co.kr/ch5.stream/playlist.m3u8'],
     ['WELLI_HILLI','HLS','https://live.wellihillipark.com/wellihillipark/_definst_/cam04.stream/playlist.m3u8'],
+    ['WELLI_HILLI','HLS','https://live.wellihillipark.com/wellihillipark/_definst_/cam05.stream/playlist.m3u8'],
+    ['HIGH1','HLS','/stream-proxy/high1/3/playlist.m3u8'],
+    ['ELYSIAN','HLS','https://webcam01.elysian.co.kr/main.stream/playlist.m3u8?token=t'],
     ['VIVALDI','IFRAME','/vivaldi.html?channel=1&serial=TW0014A15451&autoplay=true'],
     ['VIVALDI','IFRAME','/vivaldi.html?channel=8&serial=XU0121A37904&autoplay=true'],
     ['VIVALDI','IFRAME','/vivaldi.html?channel=10&serial=TD0314A17496&autoplay=true'],
@@ -94,7 +100,7 @@ test('verified official camera changes update old sources without replacing cust
   const custom={...camera,sourceUrl:'https://custom.example/camera.m3u8'};
   assert.equal(updateOfficialCameraSource('PHOENIX',custom),custom);
   const alpensia=updateOfficialCameraSource('ALPENSIA',{...camera,sourceType:'YOUTUBE',sourceUrl:'https://www.youtube.com/embed/I3azd8f2HhM'});
-  assert.equal(alpensia.sourceUrl,'https://www.youtube.com/embed/vvRfdby4YxI');
+  assert.equal(alpensia.sourceUrl,'https://www.youtube.com/embed/kE62d_yM-t8');
   for (const [before,after] of [['2kTsKt35/','nKGZGiRD/'],['ry9aTdQh','dh6R7d4k/']]) {
     const result=updateOfficialCameraSource('EDEN_VALLEY',{...camera,sourceType:'IFRAME',sourceUrl:'https://rtsp.me/embed/'+before});
     assert.equal(result.sourceUrl,'https://rtsp.ru/embed/'+after);
