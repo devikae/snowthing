@@ -21,6 +21,9 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 public class RedisConnectionWarmup {
 
+    private static final int MAX_ATTEMPTS = 5;
+    private static final long RETRY_DELAY_MILLIS = 1_000;
+
     private final StringRedisTemplate redis;
     private final boolean needed;
 
@@ -37,11 +40,30 @@ public class RedisConnectionWarmup {
         if (!needed) {
             return;
         }
+        // 첫 시도는 차가운 JVM이라 시간 제한(200ms)을 넘기 쉽다(12-11 운영에서 첫 시도 실패 확인). 1초 간격으로 몇 번 더 시도한다.
+        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            try {
+                redis.execute((RedisCallback<String>) connection -> connection.ping());
+                log.info("Redis 연결 준비 완료 (시도 {}회)", attempt);
+                return;
+            } catch (RuntimeException exception) {
+                if (attempt == MAX_ATTEMPTS) {
+                    log.warn(
+                            "기동 시 Redis 연결 실패 ({}회 시도): {}",
+                            attempt,
+                            exception.getClass().getSimpleName());
+                    return;
+                }
+                sleep();
+            }
+        }
+    }
+
+    private static void sleep() {
         try {
-            redis.execute((RedisCallback<String>) connection -> connection.ping());
-            log.info("Redis 연결 준비 완료");
-        } catch (RuntimeException exception) {
-            log.warn("기동 시 Redis 연결 실패: {}", exception.getClass().getSimpleName());
+            Thread.sleep(RETRY_DELAY_MILLIS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
         }
     }
 }
