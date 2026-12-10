@@ -98,20 +98,26 @@ function hasExpiredHeader(response: Response) {
   return response.headers.get(TOKEN_EXPIRED_HEADER) === "1";
 }
 
+// 재시도는 브라우저 HTTP 캐시를 건너뛴다. 만료 토큰으로 받은 비회원 응답이 캐시에 남아 있으면 재발급 뒤에도 같은 응답을 받는다.
+function retryInit(init: RequestInit): RequestInit {
+  return { ...init, cache: "no-store" };
+}
+
 export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {}) {
   const method = (init.method ?? "GET").toUpperCase();
   const response = await sendWithCsrf(input, init);
   if (await isTokenExpired(response)) {
     if (!(await refreshTokens())) return response;
-    return sendWithCsrf(input, init);
+    return sendWithCsrf(input, retryInit(init));
   }
   if (!hasExpiredHeader(response)) return response;
+  // 백엔드는 만료 토큰으로 온 쓰기를 401 AUTH_022로 끊으므로(위에서 처리) 여기 오는 쓰기는 거의 없다. 혹시 오면 다시 보내지 않는다.
   if (isUnsafeMethod(method)) {
     void refreshTokens();
     return response;
   }
   if (!(await refreshTokens())) return response;
-  return sendWithCsrf(input, init);
+  return sendWithCsrf(input, retryInit(init));
 }
 
 /** 예전 이름. 쓰기 요청 화면이 이 이름으로 부른다. apiFetch와 같다. */

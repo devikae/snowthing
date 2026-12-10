@@ -20,7 +20,7 @@ const calls = [];
 let script = [];
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
-  calls.push({ url, method: init.method ?? "GET", csrf: new Headers(init.headers).get("X-XSRF-TOKEN") });
+  calls.push({ url, method: init.method ?? "GET", csrf: new Headers(init.headers).get("X-XSRF-TOKEN"), cache: init.cache });
   await new Promise((r) => setTimeout(r, 5));
   if (url.endsWith("/csrf")) return Response.json({ token: "t1" });
   const next = script.find((s) => url.endsWith(s.path) && s.times > 0);
@@ -119,6 +119,18 @@ await check("만료 헤더가 없는 200은 재발급하지 않음", async () =>
   script = [{ path: "/p6", status: 200, body: {}, times: 1 }];
   await apiFetch("http://x/api/v1/p6");
   assert(count("/auth/refresh") === 0, JSON.stringify(calls));
+});
+
+await check("재시도는 HTTP 캐시를 건너뜀(만료 헤더와 401 둘 다), 첫 요청은 그대로", async () => {
+  script = [{ path: "/c1", status: 200, body: {}, headers: EXPIRED, times: 1 }, { path: "/auth/refresh", status: 204, times: 1 }, { path: "/c1", status: 200, body: {}, times: 1 }];
+  await apiFetch("http://x/api/v1/c1");
+  let reqs = calls.filter((c) => c.url.endsWith("/c1"));
+  assert(reqs[0].cache === undefined && reqs[1].cache === "no-store", JSON.stringify(reqs));
+  calls.length = 0;
+  script = [{ path: "/c2", status: 401, body: expired.body, times: 1 }, { path: "/auth/refresh", status: 204, times: 1 }, { path: "/c2", status: 200, body: {}, times: 1 }];
+  await apiFetch("http://x/api/v1/c2");
+  reqs = calls.filter((c) => c.url.endsWith("/c2"));
+  assert(reqs[1].cache === "no-store", JSON.stringify(reqs));
 });
 
 console.log(failed ? `실패 ${failed}건` : "모두 통과");
