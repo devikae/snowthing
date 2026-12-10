@@ -48,6 +48,9 @@ public enum ErrorCode {
     SOCIAL_LINK_REAUTH_REQUIRED(HttpStatus.FORBIDDEN, "AUTH_021", "보안을 위해 다시 로그인한 뒤 연결해 주세요."),
     // IKA-134 서명은 맞지만 만료된 액세스 토큰만 있는 요청. 프론트(T5)는 이 코드일 때만 재발급을 시도한다.
     TOKEN_EXPIRED(HttpStatus.UNAUTHORIZED, "AUTH_022", "로그인 시간이 지났습니다. 다시 로그인해 주세요."),
+    // IKA-136 리프레시 토큰 저장소(Redis)에 닿지 못해 재발급이나 비밀번호 변경을 할 수 없을 때.
+    TOKEN_STORE_UNAVAILABLE(
+            HttpStatus.SERVICE_UNAVAILABLE, "AUTH_023", "요청을 일시적으로 처리할 수 없습니다. 잠시 후 다시 시도해 주세요."),
     MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER_001", "존재하지 않는 회원입니다."),
     MEMBER_SELF_SUSPEND_NOT_ALLOWED(HttpStatus.FORBIDDEN, "MEMBER_010", "자신의 계정은 정지할 수 없습니다."),
     MEMBER_ADMIN_SUSPEND_NOT_ALLOWED(HttpStatus.FORBIDDEN, "MEMBER_011", "관리자 계정은 정지할 수 없습니다."),
