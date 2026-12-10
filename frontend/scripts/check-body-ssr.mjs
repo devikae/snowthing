@@ -13,6 +13,8 @@ import os from "node:os";
 import path from "node:path";
 
 const POST_ID = "00000000-0000-4000-8000-000000000001";
+// 비회원 조회는 404지만 로그인한 사람에게는 보일 수 있는 글(관리자가 가린 글, 1:1 문의). IKA-137
+const HIDDEN_POST_ID = "00000000-0000-4000-8000-000000000003";
 const CONTENT = [
   "첫 문단입니다.",
   "![사진](https://example.com/photo.png)",
@@ -79,11 +81,11 @@ if (!targetUrl) {
   targetUrl = `http://127.0.0.1:${port}`;
 }
 
-async function fetchDetailHtml() {
+async function fetchDetailHtml(postId = POST_ID, headers = {}) {
   const deadline = Date.now() + 60_000;
   for (;;) {
     try {
-      const response = await fetch(`${targetUrl}/posts/${POST_ID}`, { signal: AbortSignal.timeout(10_000) });
+      const response = await fetch(`${targetUrl}/posts/${postId}`, { headers, signal: AbortSignal.timeout(10_000) });
       return { status: response.status, html: await response.text() };
     } catch (error) {
       if (Date.now() > deadline) throw error;
@@ -108,6 +110,12 @@ try {
     if (!body.includes('src="https://example.com/raw.png"')) failures.push("원시 HTML img가 남지 않았다.");
     if (/onerror|<script/i.test(body)) failures.push("정화가 동작하지 않았다(onerror 또는 script가 남았다).");
   }
+  // IKA-137 서버에서 404인 글도 로그인했을 수 있는 사람에게는 404로 끊지 않고 브라우저가 다시 부르게 둔다.
+  // 액세스 토큰(JWT)이 만료돼도 쿠키는 남아 있고, 브라우저가 재발급한 뒤 다시 부른다. 쿠키 값은 서버가 보지 않으므로 아무 값이나 쓴다.
+  const anonymous = await fetchDetailHtml(HIDDEN_POST_ID);
+  if (anonymous.status !== 404) failures.push(`쿠키 없이 가린 글을 열면 404여야 한다: ${anonymous.status}`);
+  const expiredAccess = await fetchDetailHtml(HIDDEN_POST_ID, { Cookie: "SNOWTHING_ACCESS=expired.jwt.value" });
+  if (expiredAccess.status === 404) failures.push("만료된 액세스 쿠키만 있어도 가린 글이 404로 끊겼다(로그인했을 수 있음으로 봐야 한다).");
 } catch (error) {
   failures.push(`글 상세 요청 실패: ${error}`);
 } finally {
@@ -128,5 +136,5 @@ if (failures.length > 0) {
   if (serverOutput) console.error(`서버 출력:\n${serverOutput}`);
   process.exit(1);
 }
-console.log("글 본문 서버 렌더링 점검 통과: 첫 HTML에 문단, 사진, 링크가 있고 정화가 동작한다.");
+console.log("글 본문 서버 렌더링 점검 통과: 첫 HTML에 문단, 사진, 링크가 있고 정화가 동작한다. 가린 글은 쿠키 없으면 404, 만료된 액세스 쿠키가 있으면 404가 아니다.");
 process.exit(0);

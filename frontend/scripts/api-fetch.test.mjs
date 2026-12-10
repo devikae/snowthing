@@ -10,25 +10,28 @@ const FE = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const OUT = mkdtempSync(join(tmpdir(), "api-fetch-test-"));
 const require = createRequire(join(FE, "package.json"));
 const ts = require("typescript");
-for (const name of ["api", "csrfFetch"]) {
+for (const name of ["api", "csrfFetch", "viewer"]) {
   const src = readFileSync(join(FE, "app/lib", name + ".ts"), "utf8");
   let js = ts.transpileModule(src, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
-  js = js.replace(/from "\.\/api"/g, 'from "./api.mjs"');
+  js = js.replace(/from "\.\/(api|csrfFetch|viewer)"/g, 'from "./$1.mjs"');
   writeFileSync(join(OUT, name + ".mjs"), js);
 }
 const calls = [];
+let csrfToken = "t1";
 let script = [];
 globalThis.fetch = async (url, init = {}) => {
   url = String(url);
   calls.push({ url, method: init.method ?? "GET", csrf: new Headers(init.headers).get("X-XSRF-TOKEN"), cache: init.cache });
   await new Promise((r) => setTimeout(r, 5));
-  if (url.endsWith("/csrf")) return Response.json({ token: "t1" });
+  if (url.endsWith("/csrf")) return Response.json({ token: csrfToken });
   const next = script.find((s) => url.endsWith(s.path) && s.times > 0);
   if (!next) throw new Error("unexpected " + url);
+  if (next.networkError) { next.times--; throw new TypeError("Failed to fetch"); }
   next.times--;
   return new Response(next.body ? JSON.stringify(next.body) : null, { status: next.status, headers: { "Content-Type": "application/json", ...(next.headers ?? {}) } });
 };
 const { apiFetch } = await import(pathToFileURL(join(OUT, "csrfFetch.mjs")).href);
+const { fetchViewer, peekViewer } = await import(pathToFileURL(join(OUT, "viewer.mjs")).href);
 const expired = { status: 401, body: { code: "AUTH_022" } };
 let failed = 0;
 async function check(name, fn) {
@@ -58,10 +61,38 @@ await check("재발급이 401이면 원래 401을 돌려주고 다시 보내지 
   assert(r.status === 401 && body.code === "AUTH_022", "status " + r.status);
   assert(count("/b") === 1 && count("/auth/refresh") === 1, JSON.stringify(calls));
 });
-await check("재발급이 503이어도 원래 401", async () => {
-  script = [{ path: "/b2", status: 401, body: expired.body, times: 1 }, { path: "/auth/refresh", status: 503, body: { code: "AUTH_023" }, times: 1 }];
-  const r = await apiFetch("http://x/api/v1/b2");
-  assert(r.status === 401 && count("/b2") === 1, "status " + r.status);
+await check("재발급이 503이면 503을 돌려주고(로그아웃처럼 보이지 않음) 다시 보내지 않음", async () => {
+  script = [{ path: "/b2", status: 401, body: expired.body, times: 2 }, { path: "/auth/refresh", status: 503, body: { code: "AUTH_023" }, times: 1 }];
+  const rs = await Promise.all([apiFetch("http://x/api/v1/b2"), apiFetch("http://x/api/v1/b2")]);
+  const bodies = await Promise.all(rs.map((r) => r.json()));
+  assert(rs.every((r) => r.status === 503) && bodies.every((b) => b.code === "AUTH_023"), rs.map((r) => r.status).join());
+  assert(count("/b2") === 2 && count("/auth/refresh") === 1, JSON.stringify(calls));
+});
+await check("재발급이 네트워크 오류면 요청도 네트워크 오류로 실패(401로 바꾸지 않음)", async () => {
+  script = [{ path: "/b3", status: 401, body: expired.body, times: 1 }, { path: "/auth/refresh", networkError: true, times: 1 }];
+  let thrown = null;
+  try { await apiFetch("http://x/api/v1/b3"); } catch (e) { thrown = e; }
+  assert(thrown instanceof TypeError, "thrown " + thrown);
+});
+await check("재발급이 401이면 내 정보 캐시를 비움(설계 F4)", async () => {
+  script = [{ path: "/members/me", status: 200, body: { publicId: "p" }, times: 1 }];
+  await fetchViewer();
+  assert(peekViewer()?.publicId === "p", "캐시가 채워지지 않음");
+  script = [{ path: "/g", status: 401, body: expired.body, times: 1 }, { path: "/auth/refresh", status: 401, body: { code: "AUTH_020" }, times: 1 }];
+  const r = await apiFetch("http://x/api/v1/g");
+  assert(r.status === 401 && peekViewer() === undefined, "캐시가 남음");
+});
+await check("재발급 POST가 낡은 CSRF 토큰으로 403을 받으면 새 토큰으로 다시 보내 성공", async () => {
+  csrfToken = "t2";
+  script = [{ path: "/h", status: 401, body: expired.body, times: 1 }, { path: "/auth/refresh", status: 403, body: { code: "AUTH_002" }, times: 1 }, { path: "/auth/refresh", status: 204, times: 1 }, { path: "/h", status: 200, body: {}, times: 1 }];
+  const r = await apiFetch("http://x/api/v1/h");
+  const refreshes = calls.filter((c) => c.url.endsWith("/auth/refresh"));
+  assert(r.status === 200 && refreshes.length === 2 && refreshes[1].csrf === "t2", JSON.stringify(calls));
+});
+await check("다시 보낼 수 없는 본문(스트림)은 재발급만 하고 원래 401을 돌려줌", async () => {
+  script = [{ path: "/i", status: 401, body: expired.body, times: 1 }, { path: "/auth/refresh", status: 204, times: 1 }];
+  const r = await apiFetch("http://x/api/v1/i", { method: "POST", body: new ReadableStream(), duplex: "half" });
+  assert(r.status === 401 && count("/i") === 1 && count("/auth/refresh") === 1, JSON.stringify(calls));
 });
 await check("토큰 없음 401(AUTH_020)은 재발급하지 않음", async () => {
   script = [{ path: "/c", status: 401, body: { code: "AUTH_020" }, times: 1 }];
@@ -77,7 +108,7 @@ await check("쓰기 요청은 재시도에도 CSRF 헤더와 본문을 그대로
   script = [{ path: "/e", status: 401, body: expired.body, times: 1 }, { path: "/auth/refresh", status: 204, times: 1 }, { path: "/e", status: 201, body: {}, times: 1 }];
   const r = await apiFetch("http://x/api/v1/e", { method: "POST", body: JSON.stringify({ a: 1 }) });
   const posts = calls.filter((c) => c.url.endsWith("/e"));
-  assert(r.status === 201 && posts.length === 2 && posts.every((c) => c.method === "POST" && c.csrf === "t1"), JSON.stringify(calls));
+  assert(r.status === 201 && posts.length === 2 && posts.every((c) => c.method === "POST" && c.csrf === csrfToken), JSON.stringify(calls));
 });
 await check("다음 만료 때 다시 재발급할 수 있음(single-flight가 풀림)", async () => {
   script = [{ path: "/f", status: 401, body: expired.body, times: 1 }, { path: "/auth/refresh", status: 204, times: 1 }, { path: "/f", status: 200, body: {}, times: 1 }];
@@ -131,6 +162,12 @@ await check("재시도는 HTTP 캐시를 건너뜀(만료 헤더와 401 둘 다)
   await apiFetch("http://x/api/v1/c2");
   reqs = calls.filter((c) => c.url.endsWith("/c2"));
   assert(reqs[1].cache === "no-store", JSON.stringify(reqs));
+});
+
+await check("만료 헤더 뒤 재발급이 503이면 받은 공개 응답을 그대로 쓰고 다시 보내지 않음", async () => {
+  script = [{ path: "/p7", status: 200, body: { who: "anon" }, headers: EXPIRED, times: 1 }, { path: "/auth/refresh", status: 503, body: { code: "AUTH_023" }, times: 1 }];
+  const r = await apiFetch("http://x/api/v1/p7");
+  assert(r.status === 200 && (await r.json()).who === "anon" && count("/p7") === 1, JSON.stringify(calls));
 });
 
 console.log(failed ? `실패 ${failed}건` : "모두 통과");
