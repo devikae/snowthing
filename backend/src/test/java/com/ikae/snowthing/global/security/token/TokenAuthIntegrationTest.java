@@ -313,6 +313,103 @@ class TokenAuthIntegrationTest {
     }
 
     @Test
+    @DisplayName(
+            "IKA-139 공개 캐시 API(public, max-age)도 만료 토큰 응답은 no-store로 고정해 캐시되지 않는다. 유효 토큰 응답은 원래 캐시 헤더 그대로")
+    void expiredTokenResponseIsNotCached() throws Exception {
+        String expired = expiredToken();
+        Cookie access = login(EMAIL).getResponse().getCookie(ACCESS);
+
+        MvcResult expiredResult =
+                mockMvc.perform(
+                                get("/api/v1/market-listings/preview")
+                                        .cookie(new Cookie(ACCESS, expired)))
+                        .andExpect(status().isOk())
+                        .andExpect(header().string(EXPIRED_HEADER, "1"))
+                        .andReturn();
+        assertThat(expiredResult.getResponse().getHeaders(HttpHeaders.CACHE_CONTROL))
+                .containsExactly("no-store");
+
+        mockMvc.perform(get("/api/v1/market-listings/preview").cookie(access))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "max-age=30, public"));
+    }
+
+    @Test
+    @DisplayName("IKA-139 만료 토큰으로 온 쓰기는 비회원으로 처리하지 않고 401 AUTH_022로 끊는다(공개 쓰기 포함)")
+    void expiredTokenWrite_Unauthorized() throws Exception {
+        String expired = expiredToken();
+
+        mockMvc.perform(
+                        post("/api/v1/reports")
+                                .with(csrf())
+                                .cookie(new Cookie(ACCESS, expired))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(EXPIRED_HEADER, "1"))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(jsonPath("$.code").value("AUTH_022"));
+        // CSRF 필터가 앞이라 CSRF 없는 쓰기는 지금처럼 403이다.
+        mockMvc.perform(
+                        post("/api/v1/reports")
+                                .cookie(new Cookie(ACCESS, expired))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{}"))
+                .andExpect(status().isForbidden());
+        // 위조 토큰은 만료가 아니므로 끊지 않고 비회원으로 넘긴다(검증 단계로 감).
+        MvcResult forged =
+                mockMvc.perform(
+                                post("/api/v1/reports")
+                                        .with(csrf())
+                                        .cookie(new Cookie(ACCESS, expired + "x"))
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content("{}"))
+                        .andReturn();
+        assertThat(forged.getResponse().getStatus()).isNotEqualTo(401);
+    }
+
+    @Test
+    @DisplayName("IKA-139 로그인, 재발급, 로그아웃 같은 인증 주소와 Bearer 요청은 만료 토큰이 실려 와도 끊지 않는다")
+    void expiredTokenWrite_AuthEndpointsAndBearerPass() throws Exception {
+        String expired = expiredToken();
+        Cookie expiredCookie = new Cookie(ACCESS, expired);
+
+        mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .with(csrf())
+                                .cookie(expiredCookie)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                MemberLoginRequest.builder()
+                                                        .email(EMAIL)
+                                                        .password(PASSWORD)
+                                                        .build())))
+                .andExpect(status().isOk());
+        Cookie refresh = login(EMAIL).getResponse().getCookie(REFRESH);
+        mockMvc.perform(post(REFRESH_PATH).with(csrf()).cookie(expiredCookie, refresh))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/v1/auth/logout").with(csrf()).cookie(expiredCookie))
+                .andExpect(status().isOk());
+        // Bearer 요청은 헤더 필터의 몫이라 쿠키의 만료 토큰을 보지 않는다(토큰이 틀려 401 AUTH_020이지 AUTH_022가 아님).
+        mockMvc.perform(
+                        post("/api/v1/posts")
+                                .header(HttpHeaders.AUTHORIZATION, "Bearer snt_not-a-real-token")
+                                .cookie(expiredCookie)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{}"))
+                .andExpect(header().doesNotExist(EXPIRED_HEADER));
+    }
+
+    private String expiredToken() {
+        Member member = memberRepository.findByEmail(EMAIL).orElseThrow();
+        return accessTokenService.issueAt(
+                member.getPublicId(),
+                "family-x",
+                Instant.now(),
+                Instant.now().minus(Duration.ofMinutes(20)));
+    }
+
+    @Test
     @DisplayName("토큰도 세션도 없으면 보호된 API는 지금처럼 401 AUTH_020, 공개 API는 200이다")
     void noToken_Unauthorized() throws Exception {
         mockMvc.perform(get(ME))

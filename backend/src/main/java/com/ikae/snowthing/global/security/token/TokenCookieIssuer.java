@@ -48,19 +48,12 @@ public class TokenCookieIssuer {
         this.secureCookies = secureCookies;
     }
 
-    public boolean isEnabled() {
-        return properties.enabled();
-    }
-
     /** 비밀번호나 소셜 로그인 성공 직후. 세션 처리가 끝난 뒤 부른다. authTime은 이번 로그인 시각이다. */
     public void issueOnLogin(
             HttpServletRequest request,
             HttpServletResponse response,
             Member member,
             Instant authTime) {
-        if (!properties.enabled()) {
-            return;
-        }
         issueTokens(response, member.getPublicId(), member.getId(), member.getRole(), authTime);
     }
 
@@ -69,9 +62,6 @@ public class TokenCookieIssuer {
      * 요청에 실리지 않으므로 sid로 찾는다. Redis 삭제가 실패해도 쿠키는 지운다. 그 family는 TTL까지 남지만 쿠키가 지워진 브라우저에서는 쓸 수 없다.
      */
     public void logout(HttpServletRequest request, HttpServletResponse response) {
-        if (!properties.enabled()) {
-            return;
-        }
         accessTokenService
                 .readIgnoringExpiry(readAccessCookie(request))
                 .map(AccessTokenClaims::sessionId)
@@ -116,9 +106,6 @@ public class TokenCookieIssuer {
 
     /** 액세스 쿠키의 sid(로그인 묶음 id). 만료됐어도 서명이 맞으면 읽는다. 로그아웃이 채팅 연결을 끊을 때 쓴다(IKA-138). */
     public java.util.Optional<String> readSessionId(HttpServletRequest request) {
-        if (!properties.enabled()) {
-            return java.util.Optional.empty();
-        }
         return accessTokenService
                 .readIgnoringExpiry(readAccessCookie(request))
                 .map(AccessTokenClaims::sessionId);

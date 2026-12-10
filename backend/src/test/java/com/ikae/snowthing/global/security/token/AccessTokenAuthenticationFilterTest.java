@@ -96,7 +96,7 @@ class AccessTokenAuthenticationFilterTest {
     @Test
     @DisplayName("IKA-139 서명은 맞고 만료만 된 토큰이면 만료 표시 속성과 응답 헤더를 붙이고 비로그인으로 넘긴다")
     void expiredTokenMarksResponse() throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/posts");
         MockHttpServletResponse response = new MockHttpServletResponse();
         given(tokenCookieIssuer.readAccessCookie(request)).willReturn("expired");
         given(accessTokenService.verify("expired")).willReturn(java.util.Optional.empty());
@@ -115,6 +115,7 @@ class AccessTokenAuthenticationFilterTest {
 
         assertThat(response.getHeader(AccessTokenAuthenticationFilter.TOKEN_EXPIRED_HEADER))
                 .isEqualTo("1");
+        assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
         assertThat(request.getAttribute(AccessTokenAuthenticationFilter.TOKEN_EXPIRED_ATTRIBUTE))
                 .isEqualTo(Boolean.TRUE);
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
