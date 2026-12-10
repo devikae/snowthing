@@ -1,0 +1,145 @@
+import { ImageResponse } from "next/og";
+import { loadKoreanFont } from "../../../lib/ogFont";
+import { isResortReportSeason } from "../../../lib/resortReports";
+import { kstDateKey } from "../../../lib/seasonOpening";
+import { resortSlug } from "../../../resort-cam/types";
+import { CARD_SIZE, cardVersion } from "../../card";
+import { findResort, getOpenings, getSlopeSpecs, getTodayReports, getWeather } from "../../data";
+import { formatKstTime, formatMonthDay, openingView, type OpeningView } from "../../format";
+
+// IKA-142 리조트 오늘 카드. 링크 미리보기(og:image)와 카카오톡 공유 이미지로 쓴다.
+// 설계: docs/conception/042_resort_share_card/01_design.md
+export const dynamic = "force-dynamic";
+
+const NAVY = "#0f2942";
+const SKY = "#38bdf8";
+const MUTED = "#94a3b8";
+const SOFT = "#e2e8f0";
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+const WEATHER_SOURCE = { OFFICIAL: "리조트 공식", KMA: "기상청" } as const;
+
+// 같은 시간대(v 값)의 카드는 다시 그리지 않는다. 미리보기 수집기가 몰려도 글꼴 요청과 렌더는 리조트당 한 시간에 한 번이다.
+// 지난 시간대 카드는 새 카드를 넣을 때 지운다(리조트 13곳이라 많아야 13개).
+const rendered = new Map<string, { version: string; png: ArrayBuffer }>();
+
+type Fact = { label: string; value: string; sub?: string };
+
+function openingLine(view: OpeningView): { main: string; tag?: string } | null {
+  switch (view.kind) {
+    case "upcoming":
+      return { main: view.dday === "D-DAY" ? "오늘 개장" : `개장 ${view.dday}`, tag: view.confirmed ? "확정" : "예상" };
+    case "opened":
+      return { main: `${formatMonthDay(view.date)} 개장` };
+    case "passedEstimate":
+      return { main: `개장 예상일 ${formatMonthDay(view.date)}`, tag: "공지 확인" };
+    default:
+      return null;
+  }
+}
+
+function todayLabel(today: string): string {
+  const [year, month, day] = today.split("-").map(Number);
+  const weekday = WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+  return `${month}월 ${day}일 (${weekday})`;
+}
+
+async function renderCard(code: string): Promise<{ png: ArrayBuffer; complete: boolean } | null> {
+  const { resort } = await findResort(code);
+  if (!resort) return null;
+  const now = new Date();
+  const today = kstDateKey(now);
+  const reportSeason = isResortReportSeason(now);
+  const [openings, weather, specs, reports] = await Promise.all([
+    getOpenings(),
+    getWeather(resort.code),
+    getSlopeSpecs(),
+    reportSeason ? getTodayReports() : Promise.resolve(null),
+  ]);
+
+  const opening = openingLine(openingView(openings?.resorts.find((item) => item.resortCode === resort.code), today));
+  const spec = specs?.find((item) => item.code === resort.code);
+  const reportCount = reports?.filter((item) => item.resortCode === resort.code).length ?? 0;
+
+  // 받지 못한 값은 칸을 빼고 그린다. "불러오지 못했습니다"를 이미지로 남기면 메신저가 그 그림을 오래 보관한다.
+  const facts: Fact[] = [];
+  if (weather) {
+    facts.push({
+      label: "기온",
+      value: `${weather.temperature.toFixed(1)}°C`,
+      sub: `${formatKstTime(weather.observedAt)} ${WEATHER_SOURCE[weather.source] ?? "관측"}`,
+    });
+  }
+  if (spec) facts.push({ label: "슬로프", value: `${spec.slopeCount}개` });
+  if (resort.cameras.length > 0) facts.push({ label: "슬로프캠", value: `${resort.cameras.length}개` });
+  if (reportCount > 0) facts.push({ label: "오늘 설질 제보", value: `${reportCount}건` });
+  const shown = facts.slice(0, 3);
+
+  const dateLabel = `${todayLabel(today)} 기준`;
+  const brand = "눈팅 SnowThing";
+  const address = `snowthing.org/resorts/${resortSlug(resort.code)}`;
+  const texts = [resort.regionName, resort.name, dateLabel, brand, address, opening?.main ?? "", opening?.tag ?? "", ...shown.flatMap((fact) => [fact.label, fact.value, fact.sub ?? ""])];
+  const font = await loadKoreanFont(texts.join(""));
+  // 한글 글꼴을 못 받으면 한글 줄을 빼고 주소와 숫자만 그린다. 네모 글자가 찍힌 카드보다 낫다.
+  const korean = font != null;
+
+  const image = new ImageResponse(
+    (
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: NAVY, color: "#fff", padding: "56px 72px", fontFamily: korean ? "NotoSansKR" : undefined }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 30, color: "#cbd5e1" }}>
+          <div style={{ display: "flex" }}>{korean ? resort.regionName : ""}</div>
+          <div style={{ display: "flex" }}>{korean ? dateLabel : today}</div>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex", fontSize: 92, lineHeight: 1.1 }}>{korean ? resort.name : resortSlug(resort.code).toUpperCase()}</div>
+          {korean && opening && (
+            <div style={{ display: "flex", alignItems: "center", marginTop: 20 }}>
+              <div style={{ display: "flex", fontSize: 56, color: SKY }}>{opening.main}</div>
+              {opening.tag && (
+                <div style={{ display: "flex", marginLeft: 18, border: `2px solid ${SKY}`, borderRadius: 999, padding: "4px 18px", fontSize: 28, color: SKY }}>{opening.tag}</div>
+              )}
+            </div>
+          )}
+        </div>
+        <div style={{ display: "flex" }}>
+          {shown.map((fact) => (
+            <div key={fact.label} style={{ display: "flex", flexDirection: "column", marginRight: 64 }}>
+              {korean && <div style={{ display: "flex", fontSize: 26, color: MUTED }}>{fact.label}</div>}
+              <div style={{ display: "flex", fontSize: 54, color: SOFT, marginTop: 4 }}>{fact.value}</div>
+              {korean && fact.sub && <div style={{ display: "flex", fontSize: 22, color: MUTED, marginTop: 2 }}>{fact.sub}</div>}
+            </div>
+          ))}
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 26, color: MUTED }}>
+          <div style={{ display: "flex" }}>{korean ? brand : "SnowThing"}</div>
+          <div style={{ display: "flex" }}>{address}</div>
+        </div>
+      </div>
+    ),
+    { ...CARD_SIZE, fonts: font ? [{ name: "NotoSansKR", data: font, weight: 700, style: "normal" }] : undefined },
+  );
+  // 개장일, 기온, 제원, 글꼴을 모두 받았을 때만 완성본이다. 하나라도 빠지면 다음 요청에서 다시 그린다.
+  const complete = korean && openings !== null && weather !== null && specs !== null;
+  return { png: await image.arrayBuffer(), complete };
+}
+
+export async function GET(_request: Request, { params }: { params: Promise<{ resortCode: string }> }) {
+  const { resortCode } = await params;
+  const version = cardVersion(new Date());
+  const cached = rendered.get(resortCode);
+  let png = cached?.version === version ? cached.png : null;
+  let complete = png !== null;
+  if (!png) {
+    const card = await renderCard(resortCode);
+    if (!card) return new Response("Not Found", { status: 404 });
+    png = card.png;
+    complete = card.complete;
+    if (complete) rendered.set(resortCode, { version, png });
+  }
+  return new Response(png, {
+    headers: {
+      "Content-Type": "image/png",
+      // 주소의 v 값이 한 시간마다 바뀌므로 한 시간 보관해도 지난 카드가 남지 않는다. 빠진 값이 있는 카드는 짧게만 둔다.
+      "Cache-Control": complete ? "public, max-age=3600" : "public, max-age=60",
+    },
+  });
+}

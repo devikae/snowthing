@@ -8,6 +8,8 @@ import { SEASON_PASS_PRICE_CHECKED_AT, currentPass } from "../../lib/seasonPassP
 import { SITE_URL, publicPageMetadata } from "../../lib/siteMetadata";
 import { cameraSlug, resortSlug } from "../../resort-cam/types";
 import { formatGradient, formatLength } from "../../slopes/specs";
+import KakaoShareButton from "../../components/KakaoShareButton";
+import { CARD_SIZE, cardPath, sharePath } from "../card";
 import { findResort, getOpenCarpools, getOpenings, getSlopeSpecs, getTodayReports, getWeather } from "../data";
 import { formatKstTime, formatOpeningDate, openingSummary, openingView, passPriceFor, won } from "../format";
 import { JoinPrompt } from "../JoinPrompt";
@@ -34,6 +36,7 @@ export async function generateMetadata({ params }: Params) {
     `${resort.name} 개장일, 날씨, 슬로프맵, 시즌권 가격`,
     `${resort.regionName} ${resort.name}${opening ? `(${opening})` : ""}의 개장일, 날씨, 슬로프캠, 슬로프맵, 오늘의 설질, 카풀, 시즌권 가격을 한 페이지에 모았습니다.`,
     `/resorts/${resortSlug(resort.code)}`,
+    { url: cardPath(resortSlug(resort.code), new Date()), ...CARD_SIZE, alt: `${resort.name} 오늘 개장일, 기온, 슬로프` },
   );
 }
 
@@ -106,6 +109,18 @@ export default async function ResortLandingPage({ params }: Params) {
           <p className={styles.lead}>
             {resort.name}의 개장일, 날씨, 슬로프, 설질, 카풀, 시즌권 가격을 한 페이지에 모았습니다.
           </p>
+          <div className={styles.share}>
+            <KakaoShareButton
+              title={`${resort.name} 오늘 상황`}
+              description={`${resort.regionName} ${resort.name}의 개장일, 기온, 슬로프캠, 오늘의 설질을 확인해 보세요.`}
+              url={sharePath(slug)}
+              imageUrl={cardPath(slug, now)}
+              imageWidth={CARD_SIZE.width}
+              imageHeight={CARD_SIZE.height}
+              buttonTitle="리조트 정보 보기"
+              label="카카오톡으로 공유"
+            />
+          </div>
         </header>
 
         <div className={styles.grid}>
