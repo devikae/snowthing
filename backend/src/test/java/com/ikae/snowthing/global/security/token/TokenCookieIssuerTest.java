@@ -72,6 +72,7 @@ class TokenCookieIssuerTest {
                 Duration.ofDays(30),
                 Duration.ofMinutes(60),
                 Duration.ofHours(8),
+                Duration.ofSeconds(60),
                 "SNOWTHING_ACCESS",
                 "SNOWTHING_REFRESH",
                 "/api/v1/auth/refresh");

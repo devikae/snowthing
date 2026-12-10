@@ -22,6 +22,7 @@ import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.repository.*;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
+import com.ikae.snowthing.global.security.token.MemberAuthRevoker;
 
 @ExtendWith(MockitoExtension.class)
 class MemberSettingsServiceTest {
@@ -32,6 +33,7 @@ class MemberSettingsServiceTest {
     @Mock MemberResortRepository memberResorts;
     @Mock MemberRidingStyleRepository memberStyles;
     @Mock PasswordEncoder encoder;
+    @Mock MemberAuthRevoker memberAuthRevoker;
     @Spy EmailNormalizer normalizer = new EmailNormalizer();
     @InjectMocks MemberService service;
     Member member;
@@ -93,6 +95,8 @@ class MemberSettingsServiceTest {
                                 new MemberPasswordChangeRequest("current", "12345678")))
                 .isEqualTo("member-uuid");
         assertThat(member.getPassword()).isEqualTo("new-hash");
+        // IKA-136 다른 기기의 리프레시 토큰도 지운다.
+        verify(memberAuthRevoker).revokeAllOrThrow("member-uuid");
     }
 
     @Test

@@ -104,6 +104,11 @@ public class TokenCookieIssuer {
                                         exception.getClass().getSimpleName());
                             }
                         });
+        clearCookies(response);
+    }
+
+    /** 두 토큰 쿠키를 지운다. 로그아웃과 재발급 거절(IKA-136)이 쓴다. */
+    public void clearCookies(HttpServletResponse response) {
         response.addCookie(cookie(properties.accessCookieName(), "", "/", Duration.ZERO));
         response.addCookie(
                 cookie(
@@ -113,14 +118,38 @@ public class TokenCookieIssuer {
                         Duration.ZERO));
     }
 
+    /** 재발급(IKA-136)이 새 액세스 쿠키를 내린다. 수명은 family의 남은 수명이다. */
+    public void writeAccessCookie(HttpServletResponse response, String token, Duration maxAge) {
+        response.addCookie(cookie(properties.accessCookieName(), token, "/", maxAge));
+    }
+
+    /** 재발급(IKA-136)이 회전한 리프레시 쿠키를 내린다. */
+    public void writeRefreshCookie(HttpServletResponse response, String value, Duration maxAge) {
+        response.addCookie(
+                cookie(
+                        properties.refreshCookieName(),
+                        value,
+                        properties.refreshCookiePath(),
+                        maxAge));
+    }
+
     /** 요청의 액세스 쿠키 값. 없으면 null. */
     public String readAccessCookie(HttpServletRequest request) {
+        return readCookie(request, properties.accessCookieName());
+    }
+
+    /** 요청의 리프레시 쿠키 값. Path가 재발급 주소라 그 요청에만 실린다. 없으면 null. */
+    public String readRefreshCookie(HttpServletRequest request) {
+        return readCookie(request, properties.refreshCookieName());
+    }
+
+    private static String readCookie(HttpServletRequest request, String name) {
         Cookie[] cookies = request.getCookies();
         if (cookies == null) {
             return null;
         }
         for (Cookie cookie : cookies) {
-            if (properties.accessCookieName().equals(cookie.getName())) {
+            if (name.equals(cookie.getName())) {
                 return cookie.getValue();
             }
         }

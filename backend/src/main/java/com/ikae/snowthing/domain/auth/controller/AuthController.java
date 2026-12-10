@@ -31,6 +31,7 @@ import com.ikae.snowthing.global.security.MemberSessionRegistry;
 import com.ikae.snowthing.global.security.RecentAuthentication;
 import com.ikae.snowthing.global.security.SnowthingRememberMeServices;
 import com.ikae.snowthing.global.security.token.TokenCookieIssuer;
+import com.ikae.snowthing.global.security.token.TokenRefreshService;
 import com.ikae.snowthing.global.web.ClientIpResolver;
 
 import lombok.RequiredArgsConstructor;
@@ -51,6 +52,7 @@ public class AuthController {
     private final ClientIpResolver clientIpResolver;
     private final SnowthingRememberMeServices rememberMeServices;
     private final TokenCookieIssuer tokenCookieIssuer;
+    private final TokenRefreshService tokenRefreshService;
     private final Clock clock;
 
     @PostMapping("/login")
@@ -102,5 +104,19 @@ public class AuthController {
 
         MemberLoginResponse response = authService.getMemberProfileByEmail(loginRequest.getEmail());
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * IKA-136 리프레시 쿠키로 액세스 토큰을 다시 받는다. 성공은 204와 새 쿠키, 실패는 401(다시 로그인) 또는 503(잠시 뒤 재시도). CSRF 검사를
+     * 받는다. 플래그가 꺼져 있으면 없는 주소처럼 404다.
+     */
+    @PostMapping("/refresh")
+    public ResponseEntity<Void> refresh(
+            HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+        if (!tokenCookieIssuer.isEnabled()) {
+            return ResponseEntity.notFound().build();
+        }
+        tokenRefreshService.refresh(httpRequest, httpResponse);
+        return ResponseEntity.noContent().build();
     }
 }

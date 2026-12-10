@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import com.ikae.snowthing.global.config.websocket.ChatConnectionRegistry;
 import com.ikae.snowthing.global.config.websocket.ChatSessionRevocationRegistry;
+import com.ikae.snowthing.global.security.token.MemberAuthRevoker;
 
 import lombok.RequiredArgsConstructor;
 
@@ -21,6 +22,7 @@ public class MemberSessionRegistry implements HttpSessionListener {
     private final ChatConnectionRegistry chatConnectionRegistry;
     private final ChatSessionRevocationRegistry chatSessionRevocationRegistry;
     private final RememberMeTokenRepository rememberMeTokenRepository;
+    private final MemberAuthRevoker memberAuthRevoker;
     private final ConcurrentHashMap<String, Set<HttpSession>> sessionsByMember =
             new ConcurrentHashMap<>();
     private final ConcurrentHashMap<HttpSession, String> memberBySession =
@@ -59,6 +61,8 @@ public class MemberSessionRegistry implements HttpSessionListener {
     public void invalidateAll(String memberPublicId) {
         invalidateSessions(memberPublicId);
         rememberMeTokenRepository.deleteByMember(memberPublicId);
+        // IKA-136 리프레시 토큰도 지운다. 남으면 세션이 끊긴 기기가 토큰 재발급으로 다시 들어온다.
+        memberAuthRevoker.revokeAll(memberPublicId);
     }
 
     private void invalidateSessions(String memberPublicId) {
