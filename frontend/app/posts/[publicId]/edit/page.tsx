@@ -7,7 +7,7 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 import { ToastEditorHandle } from "../../../components/ToastEditor";
 import { Footer, TopNav } from "../../../components/SiteChrome";
-import { csrfFetch } from "../../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../../lib/csrfFetch";
 import { markRecentWrite } from "../../../lib/recentWrite";
 import { useLeaveWarning } from "../../../lib/useLeaveWarning";
 import { useImageUploadLease } from "../../../lib/useImageUploadLease";
@@ -74,7 +74,7 @@ function PostEditForm({ publicId }: { publicId: string }) {
         try {
           let currentUserPublicId: string | null = null;
           try {
-            const meRes = await fetch(API_ENDPOINTS.members.me, { credentials: "include" });
+            const meRes = await apiFetch(API_ENDPOINTS.members.me, { credentials: "include" });
             if (meRes.ok) {
               const meData = await meRes.json();
               currentUserPublicId = meData.publicId || null;
@@ -84,7 +84,7 @@ function PostEditForm({ publicId }: { publicId: string }) {
             currentUserPublicId = null;
           }
 
-          const res = await fetch(API_ENDPOINTS.posts.detail(publicId), {
+          const res = await apiFetch(API_ENDPOINTS.posts.detail(publicId), {
             credentials: "include",
           });
           if (res.ok) {

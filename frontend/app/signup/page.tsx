@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Footer, TopNav } from "../components/SiteChrome";
-import { csrfFetch } from "../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../lib/csrfFetch";
 import { clearViewerCache } from "../lib/viewer";
 import { API_ENDPOINTS } from "../lib/api";
 import { errorText } from "../lib/errorText";
@@ -59,7 +59,7 @@ export default function SignUpPage() {
   const isPasswordMatch = password.length > 0 && password === passwordConfirm;
 
   useEffect(() => {
-    void Promise.all([fetch(API_ENDPOINTS.master.resorts), fetch(API_ENDPOINTS.master.ridingStyles)])
+    void Promise.all([apiFetch(API_ENDPOINTS.master.resorts), apiFetch(API_ENDPOINTS.master.ridingStyles)])
       .then(async ([resortResponse, styleResponse]) => {
         if (resortResponse.ok) setResorts(await resortResponse.json());
         if (styleResponse.ok) setRidingStyles(await styleResponse.json());

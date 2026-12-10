@@ -2,7 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { API_ENDPOINTS, SocialLoginProvider } from "../lib/api";
-import { csrfFetch } from "../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../lib/csrfFetch";
 import { errorText } from "../lib/errorText";
 import { readErrorMessage } from "../lib/http";
 import { confirm } from "../lib/feedback";
@@ -41,7 +41,7 @@ export function SocialAccountsSection() {
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch(API_ENDPOINTS.members.socialAccounts, { credentials: "include" });
+      const response = await apiFetch(API_ENDPOINTS.members.socialAccounts, { credentials: "include" });
       if (!response.ok) throw new Error(await readErrorMessage(response, "로그인 방법을 불러오지 못했습니다."));
       setData(await response.json());
     } catch (e) { setError(errorText(e, "로그인 방법을 불러오지 못했습니다.")); }

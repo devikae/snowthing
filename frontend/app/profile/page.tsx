@@ -12,7 +12,7 @@ import { MarketingConsentSection } from "../components/MarketingConsentSection";
 import { ScrappedPostsSection } from "../components/ScrappedPostsSection";
 import { SocialAccountsSection } from "../components/SocialAccountsSection";
 import { API_ENDPOINTS } from "../lib/api";
-import { csrfFetch } from "../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../lib/csrfFetch";
 import { errorText } from "../lib/errorText";
 import "./profile.css";
 import { readErrorMessage } from "../lib/http";
@@ -58,9 +58,9 @@ export default function ProfilePage() {
   const load = useCallback(async () => {
     try {
       const responses = await Promise.all([
-        fetch(API_ENDPOINTS.members.settings, { credentials: "include" }),
-        fetch(API_ENDPOINTS.master.resorts, { credentials: "include" }),
-        fetch(API_ENDPOINTS.master.ridingStyles, { credentials: "include" }),
+        apiFetch(API_ENDPOINTS.members.settings, { credentials: "include" }),
+        apiFetch(API_ENDPOINTS.master.resorts, { credentials: "include" }),
+        apiFetch(API_ENDPOINTS.master.ridingStyles, { credentials: "include" }),
       ]);
       if (responses[0].status === 401) { router.replace("/login?returnUrl=/profile"); return; }
       for (const response of responses) if (!response.ok) throw new Error(await readErrorMessage(response, "내 정보와 선택 항목을 불러오지 못했습니다. 다시 시도해 주세요."));

@@ -6,6 +6,7 @@ import styles from "./messages.module.css";
 import { errorText } from "../lib/errorText";
 import { readErrorMessage } from "../lib/http";
 import { confirm } from "../lib/feedback";
+import { apiFetch } from "../lib/csrfFetch";
 
 /** 설정 화면의 차단 목록. 차단한 회원과는 서로 쪽지를 보낼 수 없다. */
 export function BlockedMembersSection() {
@@ -15,7 +16,7 @@ export function BlockedMembersSection() {
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch(MESSAGE_ENDPOINTS.blocks, { credentials: "include", cache: "no-store" });
+      const response = await apiFetch(MESSAGE_ENDPOINTS.blocks, { credentials: "include", cache: "no-store" });
       if (!response.ok) throw new Error(await readErrorMessage(response, "차단 목록을 불러오지 못했습니다."));
       setBlocks(await response.json());
       setError("");

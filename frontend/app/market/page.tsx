@@ -11,6 +11,7 @@ import { readErrorMessage } from "../lib/http";
 import { formatKoreanDate } from "../lib/koreanDate";
 import { PRODUCT_CONDITION_LABELS } from "./marketOptions";
 import { readLocal, writeLocal } from "../lib/safeStorage";
+import { apiFetch } from "../lib/csrfFetch";
 
 type ViewMode = "list" | "album";
 
@@ -90,8 +91,8 @@ function MarketPageContent() {
       if (tradeStatus === "ALL") listParams.set("includeSold", "true");
       else if (tradeStatus) listParams.set("tradeStatus", tradeStatus);
       const [categoryResponse, listResponse] = await Promise.all([
-        fetch(API_ENDPOINTS.market.categories, { credentials: "include" }),
-        fetch(`${API_ENDPOINTS.market.list}?${listParams}`, { credentials: "include" }),
+        apiFetch(API_ENDPOINTS.market.categories, { credentials: "include" }),
+        apiFetch(`${API_ENDPOINTS.market.list}?${listParams}`, { credentials: "include" }),
       ]);
       if (categoryResponse.status === 401 || listResponse.status === 401) {
         redirectToLogin();

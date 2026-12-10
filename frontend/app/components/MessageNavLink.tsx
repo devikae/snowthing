@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { MESSAGE_ENDPOINTS, MESSAGES_UPDATED_EVENT } from "../lib/messageApi";
 import styles from "./messages.module.css";
 import { NoteIcon } from "./NoteIcon";
+import { apiFetch } from "../lib/csrfFetch";
 
 const POLL_INTERVAL_MS = 60_000;
 
@@ -22,7 +23,7 @@ export function MessageNavLink() {
     if (inFlight.current || document.visibilityState !== "visible") return;
     inFlight.current = true;
     try {
-      const response = await fetch(MESSAGE_ENDPOINTS.unreadCount, { credentials: "include", cache: "no-store" });
+      const response = await apiFetch(MESSAGE_ENDPOINTS.unreadCount, { credentials: "include", cache: "no-store" });
       if (response.ok) {
         const data: { count: number } = await response.json();
         setCount(data.count);

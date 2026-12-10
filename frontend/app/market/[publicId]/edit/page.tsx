@@ -9,7 +9,7 @@ import { Footer, TopNav } from "../../../components/SiteChrome";
 import { PageHeading } from "../../../components/PageHeading";
 import type { ToastEditorHandle } from "../../../components/ToastEditor";
 import { API_ENDPOINTS } from "../../../lib/api";
-import { csrfFetch } from "../../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../../lib/csrfFetch";
 import { useLeaveWarning } from "../../../lib/useLeaveWarning";
 import { useImageUploadLease } from "../../../lib/useImageUploadLease";
 import { errorText } from "../../../lib/errorText";
@@ -62,8 +62,8 @@ export default function MarketEditPage({ params }: { params: Promise<{ publicId:
   useEffect(() => {
     void (async () => {
       const [detailResponse, categoryResponse] = await Promise.all([
-        fetch(API_ENDPOINTS.market.detail(publicId), { credentials: "include" }),
-        fetch(API_ENDPOINTS.market.categories, { credentials: "include" }),
+        apiFetch(API_ENDPOINTS.market.detail(publicId), { credentials: "include" }),
+        apiFetch(API_ENDPOINTS.market.categories, { credentials: "include" }),
       ]);
       if (detailResponse.status === 401 || categoryResponse.status === 401) {
         router.replace(`/login?returnUrl=${encodeURIComponent(`/market/${publicId}/edit`)}`);

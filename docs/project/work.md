@@ -15,6 +15,25 @@
 - 검증: PR 본문 테스트 표와 같음
 - 남은 항목: PR CI, 머지 뒤 운영에서 소셜 로그인과 채팅 직접 확인, T7
 
+## 공통 요청 함수로 토큰 재발급 후 재시도 (IKA-137, T5, 2026-12-11)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)는 사용자 확인 후.
+- 계획: 설계 `docs/conception/040_msa_transition/02_token.md`의 T5. 액세스 만료(401 AUTH_022)를 만나면 재발급 한 번 뒤 원래 요청을 한 번 다시 보낸다. 브라우저의 직접 `fetch`를 모두 이 함수로 바꾼다.
+- 완료
+  - `app/lib/csrfFetch.ts`: `apiFetch`(CSRF, single-flight 재발급, 한 번 재시도). `csrfFetch`는 같은 함수의 다른 이름
+  - 직접 `fetch` 51개 파일 80곳을 `apiFetch`로 교체. `http.ts`의 `getJson`, `viewer.ts`, `push.ts`, 캐릭터 테스트 API 포함
+  - `sessionCookie.server.ts`: `SNOWTHING_ACCESS`가 있으면 로그인했을 수 있음으로 본다
+  - `frontend/scripts/api-fetch.test.mjs`: 가짜 fetch로 apiFetch 규칙 8가지 확인(`node scripts/api-fetch.test.mjs`)
+- 결정
+  - `csrfFetch.ts`와 `http.ts`를 한 파일로 합치지 않고 요청은 `apiFetch`, 응답 해석은 `http.ts`로 나눴다. 합치면 import 54곳이 이름만 바뀐다
+  - 프론트 테스트 도구가 없어 TypeScript 컴파일러로 옮겨 돌리는 node 스크립트로 확인했다. 대안은 vitest 도입(의존성 추가)
+- 발견된 이슈
+  - 공개 API는 액세스가 만료돼도 비회원 200을 준다. 화면의 첫 공개 조회가 비회원으로 그려질 수 있다(설계 문서 T5 구현 메모). T7 전에 다시 본다
+  - 로컬 Redis를 여러 세션이 함께 써서, 다른 세션 테스트의 정리 코드가 `auth:rt:*`를 지워 로컬 확인 중 재발급이 401이 됐다. 로컬 백엔드를 Redis DB 7번으로 띄워 피했다. 운영과는 무관
+- 사용자 결정: 머지와 운영 배포 시점
+- 검증: PR 본문과 같음. 실제 브라우저 화면은 돌리지 않았다
+- 남은 항목: PR CI, 머지 뒤 운영 브라우저 확인, T6, T7
+
 ## 토큰 재발급, 회전과 재사용 감지, 강제 로그아웃 (IKA-136, T4, 2026-12-11)
 
 - 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)는 사용자 확인 후.

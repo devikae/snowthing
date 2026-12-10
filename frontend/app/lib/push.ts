@@ -1,5 +1,5 @@
 import { API_V1_URL } from "./api";
-import { csrfFetch } from "./csrfFetch";
+import { apiFetch, csrfFetch } from "./csrfFetch";
 
 const PUSH_URL = `${API_V1_URL}/push`;
 const SERVICE_WORKER_URL = "/sw.js";
@@ -36,7 +36,7 @@ function pushSupported() {
 }
 
 async function fetchConfig(): Promise<PushConfig | null> {
-  const response = await fetch(`${PUSH_URL}/config`, { credentials: "include" });
+  const response = await apiFetch(`${PUSH_URL}/config`, { credentials: "include" });
   if (!response.ok) return null;
   return response.json();
 }
