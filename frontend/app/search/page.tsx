@@ -7,6 +7,7 @@ import { Footer, TopNav } from "../components/SiteChrome";
 import { formatCarpoolDateTime } from "../carpool/format";
 import { API_ENDPOINTS } from "../lib/api";
 import styles from "./search.module.css";
+import { track } from "../lib/analytics";
 import { apiFetch } from "../lib/csrfFetch";
 
 const PREVIEW_SIZE = 5;
@@ -92,6 +93,7 @@ function SearchContent() {
     event.preventDefault();
     const next = input.trim();
     if (inputTooShort) return;
+    if (next) track("search");
     if (next) window.location.assign(`/search?q=${encodeURIComponent(next)}`);
   };
   const loading = Boolean(keyword) && results?.keyword !== keyword;

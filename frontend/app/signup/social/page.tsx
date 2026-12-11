@@ -8,6 +8,7 @@ import { readErrorMessage } from "../../lib/http";
 import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { safeReturnUrl } from "../../lib/safeReturnUrl";
 import { consentPayload, EMPTY_CONSENT, hasRequiredConsent, RegistrationConsentForm } from "../RegistrationConsentForm";
+import { track } from "../../lib/analytics";
 
 const PROVIDER_NAMES: Record<string, string> = { GOOGLE: "구글", NAVER: "네이버", KAKAO: "카카오" };
 
@@ -33,6 +34,7 @@ export default function SocialSignUpPage() {
       const response = await csrfFetch(API_ENDPOINTS.auth.oauth2SignUp, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(consentPayload(consent)) });
       if (response.status === 410) { router.replace("/login?error=OAUTH_SIGNUP_EXPIRED"); return; }
       if (!response.ok) throw new Error(await readErrorMessage(response, "가입을 처리하지 못했습니다."));
+      track("sign_up", { method: provider?.toLowerCase() || "social" });
       const body = await response.json().catch(() => null);
       window.location.assign(safeReturnUrl(body?.returnUrl ?? null));
     } catch (error) {

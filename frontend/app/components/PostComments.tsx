@@ -16,6 +16,7 @@ import { useReplyTarget } from "./useReplyTarget";
 import { ReplyComposer } from "./ReplyComposer";
 import { getJson, readErrorMessage } from "../lib/http";
 import { confirm } from "../lib/feedback";
+import { track } from "../lib/analytics";
 
 interface WriterInfo {
   publicId: string | null;
@@ -126,6 +127,7 @@ export default function PostComments({ postPublicId }: { postPublicId: string })
         throw new Error(await readErrorMessage(response, "댓글을 등록하지 못했습니다."));
       }
       idempotencyKey.reset();
+      track("comment_create", { reply: Boolean(parentId) });
       const created: CommentItem = await response.json();
       if (parentId) {
         setComments((current) => current.map((root) => root.commentId === parentId
