@@ -13,8 +13,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.ikae.snowthing.domain.auth.apple.ProviderTokenRevokeRequested;
 import com.ikae.snowthing.domain.aimember.AiMemberRoster;
+import com.ikae.snowthing.domain.auth.apple.ProviderTokenRevokeRequested;
 import com.ikae.snowthing.domain.image.service.ProfileImageLifecycleService;
 import com.ikae.snowthing.domain.member.dto.MemberWithdrawalRequest;
 import com.ikae.snowthing.domain.member.entity.Member;

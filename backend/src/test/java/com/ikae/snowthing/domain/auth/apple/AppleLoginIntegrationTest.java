@@ -47,8 +47,8 @@ import com.ikae.snowthing.domain.member.repository.MemberSocialAccountRepository
 import com.ikae.snowthing.domain.member.service.MemberWithdrawalService;
 
 /**
- * Apple 네이티브 로그인, 켜진 로그인 수단, 탈퇴 때 Apple 토큰 철회(IKA-150). Apple 서버는 AppleClient를 목으로 바꿔 대신한다. 실제 MySQL과
- * Redis를 쓴다.
+ * Apple 네이티브 로그인, 켜진 로그인 수단, 탈퇴 때 Apple 토큰 철회(IKA-150). Apple 서버는 AppleClient를 목으로 바꿔 대신한다. 실제
+ * MySQL과 Redis를 쓴다.
  */
 @SpringBootTest(properties = "snowthing.auth.token.enabled=true")
 @AutoConfigureMockMvc
@@ -107,7 +107,8 @@ class AppleLoginIntegrationTest {
                         .providerUserId("001234.apple")
                         .providerEmail("apple-user@privaterelay.appleid.com")
                         .connectedAt(LocalDateTime.now())
-                        .providerRefreshToken(storedToken == null ? null : cipher.encrypt(storedToken))
+                        .providerRefreshToken(
+                                storedToken == null ? null : cipher.encrypt(storedToken))
                         .build());
         return member;
     }

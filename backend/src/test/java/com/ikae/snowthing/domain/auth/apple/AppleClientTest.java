@@ -36,7 +36,9 @@ import com.ikae.snowthing.global.exception.CustomException;
 import com.nimbusds.jose.crypto.ECDSAVerifier;
 import com.nimbusds.jwt.SignedJWT;
 
-/** Sign in with Apple 연동(IKA-150). Apple 서버는 MockRestServiceServer, id_token 서명 검증은 가짜 디코더로 대신한다. */
+/**
+ * Sign in with Apple 연동(IKA-150). Apple 서버는 MockRestServiceServer, id_token 서명 검증은 가짜 디코더로 대신한다.
+ */
 class AppleClientTest {
 
     private static final Instant NOW = Instant.parse("2026-12-12T00:00:00Z");
@@ -84,7 +86,8 @@ class AppleClientTest {
     }
 
     @Test
-    @DisplayName("client_secret은 .p8 키로 서명한 ES256 JWT이고 iss=팀 ID, sub=client_id, aud=Apple, kid=키 ID다")
+    @DisplayName(
+            "client_secret은 .p8 키로 서명한 ES256 JWT이고 iss=팀 ID, sub=client_id, aud=Apple, kid=키 ID다")
     void clientSecret_IsSignedEs256Jwt() throws Exception {
         SignedJWT jwt = SignedJWT.parse(client(null, null).clientSecret("org.snowthing.web"));
 
@@ -92,7 +95,8 @@ class AppleClientTest {
         assertThat(jwt.getHeader().getKeyID()).isEqualTo("KEY1234567");
         assertThat(jwt.getJWTClaimsSet().getIssuer()).isEqualTo("TEAM123456");
         assertThat(jwt.getJWTClaimsSet().getSubject()).isEqualTo("org.snowthing.web");
-        assertThat(jwt.getJWTClaimsSet().getAudience()).containsExactly("https://appleid.apple.com");
+        assertThat(jwt.getJWTClaimsSet().getAudience())
+                .containsExactly("https://appleid.apple.com");
         assertThat(jwt.getJWTClaimsSet().getExpirationTime().toInstant())
                 .isEqualTo(NOW.plusSeconds(300));
     }
@@ -166,16 +170,21 @@ class AppleClientTest {
                                         org.hamcrest.Matchers.containsString(
                                                 "client_id=org.snowthing.app")))
                 .andRespond(
-                        withSuccess("{\"refresh_token\":\"native-rt\"}", MediaType.APPLICATION_JSON));
+                        withSuccess(
+                                "{\"refresh_token\":\"native-rt\"}", MediaType.APPLICATION_JSON));
         AppleClient client =
                 client(
                         null,
                         decoderReturning(
                                 Map.of(
-                                        "sub", "001234.abcd",
-                                        "email", "me@icloud.com",
-                                        "email_verified", true,
-                                        "nonce", AppleClient.sha256Hex(RAW_NONCE))));
+                                        "sub",
+                                        "001234.abcd",
+                                        "email",
+                                        "me@icloud.com",
+                                        "email_verified",
+                                        true,
+                                        "nonce",
+                                        AppleClient.sha256Hex(RAW_NONCE))));
 
         OAuthUserProfile profile = client.verifyNative("identity", RAW_NONCE, "code", " 홍길동 ");
 
@@ -226,7 +235,8 @@ class AppleClientTest {
     @Test
     @DisplayName("네이티브: 인가 코드 교환이 실패해도 로그인은 되고 철회용 토큰만 없다")
     void verifyNative_CodeExchangeFails_StillLogsIn() {
-        server.expect(requestTo("https://appleid.apple.com/auth/token")).andRespond(withServerError());
+        server.expect(requestTo("https://appleid.apple.com/auth/token"))
+                .andRespond(withServerError());
         AppleClient client =
                 client(
                         null,
@@ -263,8 +273,7 @@ class AppleClientTest {
     @DisplayName("키가 하나라도 없으면 Apple 로그인은 꺼져 있다")
     void notConfigured_WhenKeyMissing() {
         AppleProperties empty = new AppleProperties("a", "b", "c", "", "d", "", null);
-        AppleClient client =
-                new AppleClient(empty, restClient, Clock.systemUTC(), null, null);
+        AppleClient client = new AppleClient(empty, restClient, Clock.systemUTC(), null, null);
 
         assertThat(client.isConfigured()).isFalse();
         assertThat(client.isNativeConfigured()).isFalse();

@@ -18,7 +18,8 @@ import lombok.RequiredArgsConstructor;
 /**
  * 켜진 소셜 로그인 수단(IKA-150). 웹과 앱이 설정되지 않은 버튼(키가 없는 Apple 등)을 숨기는 데 쓴다. 공개 API다.
  *
- * <p>{@code nativeApple}은 iOS 네이티브 Apple 로그인(번들 ID 설정)이 켜졌는지다. 웹과 안드로이드는 {@code providers}의 APPLE을 본다.
+ * <p>{@code nativeApple}은 iOS 네이티브 Apple 로그인(번들 ID 설정)이 켜졌는지다. 웹과 안드로이드는 {@code providers}의 APPLE을
+ * 본다.
  */
 @RestController
 @RequiredArgsConstructor

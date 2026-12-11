@@ -53,7 +53,7 @@ public record OAuth2Properties(
             case GOOGLE -> google;
             case NAVER -> naver;
             case KAKAO -> kakao;
-            // IKA-150 Apple은 고정 비밀값이 없어 AppleProperties로 따로 둔다.
+                // IKA-150 Apple은 고정 비밀값이 없어 AppleProperties로 따로 둔다.
             case APPLE -> null;
         };
     }

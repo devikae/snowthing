@@ -4,8 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * Apple이 처음 로그인 때만 주는 이름을 한 문자열로 만든다(IKA-150). 한글 이름은 성과 이름을 띄우지 않고 붙이고(홍길동), 그 밖은 이름 성 순서로 띄운다(John
- * Smith).
+ * Apple이 처음 로그인 때만 주는 이름을 한 문자열로 만든다(IKA-150). 한글 이름은 성과 이름을 띄우지 않고 붙이고(홍길동), 그 밖은 이름 성 순서로
+ * 띄운다(John Smith).
  */
 public final class AppleUserName {
 

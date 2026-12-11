@@ -35,10 +35,10 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import com.ikae.snowthing.domain.auth.app.AppAuthProperties;
-import com.ikae.snowthing.domain.auth.apple.AppleNameStash;
-import com.ikae.snowthing.domain.auth.apple.AppleUserName;
 import com.ikae.snowthing.domain.auth.app.AppTokenService;
 import com.ikae.snowthing.domain.auth.app.Pkce;
+import com.ikae.snowthing.domain.auth.apple.AppleNameStash;
+import com.ikae.snowthing.domain.auth.apple.AppleUserName;
 import com.ikae.snowthing.domain.auth.dto.SocialLinkStartRequest;
 import com.ikae.snowthing.domain.auth.dto.SocialSignUpRequest;
 import com.ikae.snowthing.domain.auth.oauth2.OAuth2ExternalClient;
@@ -192,13 +192,11 @@ public class OAuth2AuthController {
     }
 
     /**
-     * Apple은 이름, 이메일을 요청하면 콜백을 POST 폼(form_post)으로 보낸다(IKA-150). 다른 사이트에서 온 POST라 SameSite=Lax인 state 쿠키가 실리지
-     * 않으므로 여기서는 처음 로그인 때만 오는 이름을 맡겨 두고 같은 주소의 GET으로 넘긴다. 맨 위 수준 GET 이동에는 Lax 쿠키가 실려 아래 콜백이 state를
-     * 검증한다. CSRF 검사는 이 주소만 건너뛴다(SecurityConfig). 이 요청은 아무 상태도 바꾸지 않는다.
+     * Apple은 이름, 이메일을 요청하면 콜백을 POST 폼(form_post)으로 보낸다(IKA-150). 다른 사이트에서 온 POST라 SameSite=Lax인
+     * state 쿠키가 실리지 않으므로 여기서는 처음 로그인 때만 오는 이름을 맡겨 두고 같은 주소의 GET으로 넘긴다. 맨 위 수준 GET 이동에는 Lax 쿠키가 실려
+     * 아래 콜백이 state를 검증한다. CSRF 검사는 이 주소만 건너뛴다(SecurityConfig). 이 요청은 아무 상태도 바꾸지 않는다.
      */
-    @PostMapping(
-            value = "/callback/apple",
-            consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+    @PostMapping(value = "/callback/apple", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public ResponseEntity<Void> appleFormPostCallback(
             @RequestParam(required = false) String code,
             @RequestParam(required = false) String state,

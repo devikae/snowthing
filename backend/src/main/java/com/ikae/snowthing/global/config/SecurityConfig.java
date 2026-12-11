@@ -198,7 +198,8 @@ public class SecurityConfig {
                                                 "/api/v1/auth/app/web-session",
                                                 // IKA-150 몸통의 identity token만 본다. 쿠키를 만들지 않는다.
                                                 "/api/v1/auth/apple/native")
-                                        // IKA-150 Apple form_post 콜백은 다른 사이트 POST다. 상태를 바꾸지 않고 GET 콜백으로 넘기기만 한다.
+                                        // IKA-150 Apple form_post 콜백은 다른 사이트 POST다. 상태를 바꾸지 않고 GET
+                                        // 콜백으로 넘기기만 한다.
                                         .ignoringRequestMatchers(
                                                 request ->
                                                         HttpMethod.POST.matches(request.getMethod())

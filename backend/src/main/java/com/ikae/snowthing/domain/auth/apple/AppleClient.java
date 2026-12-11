@@ -3,9 +3,9 @@ package com.ikae.snowthing.domain.auth.apple;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyFactory;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.security.KeyFactory;
 import java.security.interfaces.ECPrivateKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.time.Clock;
@@ -34,7 +34,6 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import tools.jackson.databind.JsonNode;
 import com.ikae.snowthing.domain.auth.oauth2.OAuthUserProfile;
 import com.ikae.snowthing.domain.member.entity.SocialProvider;
 import com.ikae.snowthing.global.error.ErrorCode;
@@ -47,6 +46,7 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 
 import lombok.extern.slf4j.Slf4j;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Sign in with Apple 연동(IKA-150).
@@ -152,8 +152,8 @@ public class AppleClient {
     /**
      * iOS 네이티브 로그인(expo-apple-authentication)의 identity token을 검증한다. aud는 번들 ID다.
      *
-     * <p>nonce: 앱은 원본 nonce의 SHA-256 hex를 Apple에 넘기고 서버에는 원본을 보낸다. 토큰 안의 nonce가 SHA-256(원본)의 hex일 때만
-     * 통과한다. 토큰에 적힌 값을 그대로 보내는 재사용은 통과하지 못한다.
+     * <p>nonce: 앱은 원본 nonce의 SHA-256 hex를 Apple에 넘기고 서버에는 원본을 보낸다. 토큰 안의 nonce가 SHA-256(원본)의 hex일
+     * 때만 통과한다. 토큰에 적힌 값을 그대로 보내는 재사용은 통과하지 못한다.
      *
      * <p>authorizationCode가 있으면 탈퇴 때 철회할 리프레시 토큰으로 바꾼다. 없거나 실패하면 토큰 없이 로그인시킨다(WARN).
      */
@@ -162,7 +162,10 @@ public class AppleClient {
         if (!isNativeConfigured()) {
             throw new CustomException(ErrorCode.OAUTH_PROVIDER_NOT_CONFIGURED);
         }
-        if (identityToken == null || identityToken.isBlank() || rawNonce == null || rawNonce.isBlank()) {
+        if (identityToken == null
+                || identityToken.isBlank()
+                || rawNonce == null
+                || rawNonce.isBlank()) {
             throw new CustomException(ErrorCode.OAUTH_AUTHENTICATION_FAILED);
         }
         Jwt jwt = decode(nativeDecoder(), identityToken);
@@ -186,7 +189,9 @@ public class AppleClient {
             }
         }
         return toProfile(
-                jwt, AppleUserName.clean(fullName), storedToken(properties.bundleId(), refreshToken));
+                jwt,
+                AppleUserName.clean(fullName),
+                storedToken(properties.bundleId(), refreshToken));
     }
 
     private JsonNode requestToken(String clientId, String code, String redirectUri) {
@@ -232,7 +237,8 @@ public class AppleClient {
     }
 
     /**
-     * 철회는 토큰을 받은 client_id(웹 Services ID 또는 앱 번들 ID)로 해야 해서 함께 저장한다. 형식 {@code {clientId} {refreshToken}}.
+     * 철회는 토큰을 받은 client_id(웹 Services ID 또는 앱 번들 ID)로 해야 해서 함께 저장한다. 형식 {@code {clientId}
+     * {refreshToken}}.
      */
     static String storedToken(String clientId, String refreshToken) {
         return refreshToken == null ? null : clientId + " " + refreshToken;
@@ -249,12 +255,12 @@ public class AppleClient {
         }
     }
 
-    /**
-     * 저장해 둔 값({@code {clientId} {refreshToken}})으로 철회한다. 실패하면 false다. 탈퇴를 막지 않도록 예외를 던지지 않는다.
-     */
+    /** 저장해 둔 값({@code {clientId} {refreshToken}})으로 철회한다. 실패하면 false다. 탈퇴를 막지 않도록 예외를 던지지 않는다. */
     public boolean revoke(String storedToken) {
         int space = storedToken == null ? -1 : storedToken.indexOf(' ');
-        if (space <= 0 || properties == null || !properties.isNativeConfigured() && !isConfigured()) {
+        if (space <= 0
+                || properties == null
+                || !properties.isNativeConfigured() && !isConfigured()) {
             return false;
         }
         String clientId = storedToken.substring(0, space);
@@ -291,9 +297,7 @@ public class AppleClient {
                         .build();
         SignedJWT jwt =
                 new SignedJWT(
-                        new JWSHeader.Builder(JWSAlgorithm.ES256)
-                                .keyID(properties.keyId())
-                                .build(),
+                        new JWSHeader.Builder(JWSAlgorithm.ES256).keyID(properties.keyId()).build(),
                         claims);
         try {
             jwt.sign(new ECDSASigner(privateKey()));
@@ -360,7 +364,9 @@ public class AppleClient {
 
     // Apple은 불린을 문자열("true")로 보내기도 한다.
     private static boolean isTrue(Object value) {
-        return value instanceof Boolean bool ? bool : "true".equalsIgnoreCase(String.valueOf(value));
+        return value instanceof Boolean bool
+                ? bool
+                : "true".equalsIgnoreCase(String.valueOf(value));
     }
 
     private static String blankToNull(String value) {

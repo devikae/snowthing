@@ -10,7 +10,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param keyId Sign in with Apple 키 ID
  * @param privateKey 키 파일(.p8) 내용. PEM 그대로 또는 BEGIN, END 줄을 뺀 base64
  * @param redirectUri Apple에 등록한 반환 주소({@code .../api/v1/auth/oauth2/callback/apple})
- * @param bundleId iOS 앱 번들 ID. 네이티브 로그인(expo-apple-authentication) identity token의 aud다. 비면 네이티브 로그인만 꺼진다
+ * @param bundleId iOS 앱 번들 ID. 네이티브 로그인(expo-apple-authentication) identity token의 aud다. 비면 네이티브
+ *     로그인만 꺼진다
  * @param tokenEncryptionKey 저장하는 Apple 리프레시 토큰을 암호화하는 키. 비면 이메일 인증 비밀값에서 용도를 붙여 파생한다
  */
 @ConfigurationProperties(prefix = "snowthing.oauth2.apple")

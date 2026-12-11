@@ -188,8 +188,8 @@ public class SocialAuthService {
     }
 
     /**
-     * 기존 회원이 다시 로그인하며 새 제공자 리프레시 토큰(Apple)을 받았으면 바꿔 둔다. 탈퇴 때 철회할 토큰이 늘 최신이 되게 한다. 토큰이 없으면 아무것도
-     * 하지 않는다.
+     * 기존 회원이 다시 로그인하며 새 제공자 리프레시 토큰(Apple)을 받았으면 바꿔 둔다. 탈퇴 때 철회할 토큰이 늘 최신이 되게 한다. 토큰이 없으면 아무것도 하지
+     * 않는다.
      */
     @Transactional
     public void rememberProviderToken(OAuthUserProfile profile) {
@@ -197,7 +197,8 @@ public class SocialAuthService {
             return;
         }
         memberSocialAccountRepository
-                .findByProviderAndProviderUserId(profile.provider(), profile.providerUserId().trim())
+                .findByProviderAndProviderUserId(
+                        profile.provider(), profile.providerUserId().trim())
                 .ifPresent(
                         account ->
                                 account.updateProviderRefreshToken(

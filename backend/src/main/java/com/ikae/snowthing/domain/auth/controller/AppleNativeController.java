@@ -40,8 +40,8 @@ import lombok.RequiredArgsConstructor;
  *
  * <ul>
  *   <li>기존 회원: 바로 앱 토큰({@code /api/v1/auth/app/exchange}와 같은 모양).
- *   <li>처음 온 사용자: 동의를 받아야 하므로 가입 대기 정보를 Redis에 두고 {@code signupPath}를 준다. 앱은 API 주소 뒤에 붙여 시스템 브라우저로 열고,
- *       동의를 마치면 소셜 로그인과 같이 {@code snowthing://auth/callback?code=}로 돌아와 PKCE로 교환한다.
+ *   <li>처음 온 사용자: 동의를 받아야 하므로 가입 대기 정보를 Redis에 두고 {@code signupPath}를 준다. 앱은 API 주소 뒤에 붙여 시스템 브라우저로
+ *       열고, 동의를 마치면 소셜 로그인과 같이 {@code snowthing://auth/callback?code=}로 돌아와 PKCE로 교환한다.
  * </ul>
  */
 @RestController
