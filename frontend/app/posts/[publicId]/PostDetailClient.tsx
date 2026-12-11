@@ -27,6 +27,7 @@ import "@toast-ui/editor/dist/toastui-editor-viewer.css";
 import { getJson, readApiError, readErrorMessage } from "../../lib/http";
 import { confirm, toast } from "../../lib/feedback";
 import { track } from "../../lib/analytics";
+import { shareInApp } from "../../lib/appBridge";
 
 // 뷰어 코드를 받는 동안에는 서버가 만든 본문 HTML(없으면 평문 본문)이 자리를 채운다.
 const ToastViewer = dynamic(() => import("../../components/ToastViewer"), { ssr: false });
@@ -480,6 +481,7 @@ export default function PostDetailClient({
 
   const handleShare = async () => {
     const url = window.location.href;
+    if (shareInApp({ url, title: post?.title ?? document.title })) return;
     // 휴대폰에서는 카카오톡 등으로 바로 보낼 수 있는 공유 창을 먼저 연다. 데스크톱은 기존처럼 주소를 복사한다.
     if (typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches) {
       try {

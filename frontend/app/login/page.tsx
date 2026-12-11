@@ -14,6 +14,7 @@ import { toast } from "../lib/feedback";
 import { readApiError } from "../lib/http";
 import { detectInAppBrowser, externalBrowserUrl, type InAppBrowser } from "../lib/inAppBrowser";
 import { rememberSocialLogin, track } from "../lib/analytics";
+import { isAppWebView, requestAppLogin } from "../lib/appBridge";
 
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
 
@@ -88,6 +89,16 @@ export default function LoginPage() {
   }, []);
   const [loading, setLoading] = useState(false);
 
+  // 앱 웹뷰에서는 웹 로그인 화면 대신 앱 로그인 화면을 띄운다 (IKA-147). 앱은 로그인 뒤 returnUrl을 다시 연다.
+  const [appReturnUrl, setAppReturnUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isAppWebView()) return;
+    const returnUrl = safeReturnUrl(new URLSearchParams(window.location.search).get("returnUrl"));
+    requestAppLogin(returnUrl);
+    const timer = window.setTimeout(() => setAppReturnUrl(returnUrl), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const [inAppBrowser, setInAppBrowser] = useState<InAppBrowser | null>(null);
   const [showInAppGuide, setShowInAppGuide] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -151,6 +162,24 @@ export default function LoginPage() {
       setLoading(false);
     }
   };
+
+  if (appReturnUrl !== null) {
+    return (
+      <div className={`community-page ${styles.page}`}>
+        <main className={`community-container ${styles.main}`}>
+          <section className={styles.panel} aria-labelledby="login-heading">
+            <header className={styles.heading}>
+              <h1 id="login-heading">로그인이 필요해요</h1>
+              <p>앱 로그인 화면에서 로그인하면 보던 화면으로 돌아와요.</p>
+            </header>
+            <button type="button" className={`${styles.button} ${styles.primary}`} onClick={() => requestAppLogin(appReturnUrl)}>
+              로그인하기
+            </button>
+          </section>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className={`community-page ${styles.page}`}>

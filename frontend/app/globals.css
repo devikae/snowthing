@@ -4801,3 +4801,20 @@ html[data-theme="dark"] .weekly-weather-chance.is-level-3 { color: #bfdbfe; }
 }
 .carpool-search button:disabled,
 .market-search-row button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* 앱 웹뷰 (IKA-147). 앱은 네이티브 탭바를 쓰므로 사이트 헤더, 푸터, 웹 푸시와 설치 안내, 후원 버튼을 숨긴다.
+   html[data-app]은 layout.tsx의 appBootScript가 User-Agent의 SnowThingApp/을 보고 첫 화면 전에 단다. */
+html[data-app] .community-header,
+html[data-app] .community-footer,
+html[data-app] .push-toggle,
+html[data-app] .support-coffee { display: none !important; }
+/* 앱에서만 viewport-fit=cover가 붙어 화면이 노치와 홈 인디케이터 밑까지 깔린다. 그 영역만큼 띄운다. */
+html[data-app] body {
+  padding-top: env(safe-area-inset-top);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+}
+html[data-app] .community-page { min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+/* 앱 웹뷰에서만 보이는 요소. */
+html:not([data-app]) .app-only { display: none !important; }

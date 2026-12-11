@@ -3,9 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { csrfFetch } from "../lib/csrfFetch";
-import { API_ENDPOINTS } from "../lib/api";
-import { disablePushBeforeLogout } from "../lib/push";
+import { logoutAndGoHome } from "../lib/logout";
 import { clearViewerCache, fetchViewer, peekViewer } from "../lib/viewer";
 import { readLocal, writeLocal } from "../lib/safeStorage";
 import { RotatingWordmark } from "./RotatingWordmark";
@@ -216,15 +214,8 @@ export function TopNav({ active: activeOverride }: { active?: ActiveNav }) {
     if (keyword) router.push(`/search?q=${encodeURIComponent(keyword)}`);
   };
 
-  const handleLogout = async () => {
-    try {
-      await disablePushBeforeLogout();
-      await csrfFetch(API_ENDPOINTS.auth.logout, { method: "POST" });
-    } finally {
-      clearViewerCache();
-      setUser(null);
-      window.location.href = "/";
-    }
+  const handleLogout = () => {
+    void logoutAndGoHome();
   };
 
   return (

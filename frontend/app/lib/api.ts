@@ -9,6 +9,8 @@ export const API_ENDPOINTS = {
     login: `${API_V1_URL}/auth/login`,
     logout: `${API_V1_URL}/auth/logout`,
     refresh: `${API_V1_URL}/auth/refresh`,
+    // 앱 액세스 토큰(Bearer)으로 앱 웹뷰에 웹 로그인 쿠키를 만든다 (IKA-147).
+    appWebSession: `${API_V1_URL}/auth/app/web-session`,
     oauth2Authorize: (provider: SocialLoginProvider, returnUrl?: string | null) =>
       `${API_V1_URL}/auth/oauth2/authorize/${provider}${returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ""}`,
     oauth2Link: (provider: SocialLoginProvider) => `${API_V1_URL}/auth/oauth2/link/${provider}`,

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import KakaoShareButton from "../components/KakaoShareButton";
+import { shareInApp } from "../lib/appBridge";
 
 export default function ShareResult({ path, search, text }: { path: string; search: string; text: string }) {
   const [url, setUrl] = useState("");
@@ -8,6 +9,7 @@ export default function ShareResult({ path, search, text }: { path: string; sear
   const share = async () => {
     const resultUrl = new URL(path, window.location.origin); resultUrl.hash = search;
     setUrl(resultUrl.toString()); setNotice("");
+    if (shareInApp({ url: resultUrl.toString(), title: "Snowthing 계산 결과", text })) return;
     try {
       if (navigator.share) { await navigator.share({ title: "Snowthing 계산 결과", text, url: resultUrl.toString() }); setNotice("공유 창을 열었습니다."); }
       else { await navigator.clipboard.writeText(resultUrl.toString()); setNotice("결과 링크를 복사했습니다."); }
