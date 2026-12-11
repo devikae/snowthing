@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -37,13 +38,16 @@ class OpenMeteoForecastClientTest {
             new OpenMeteoForecastClient(null, new ObjectMapper());
 
     @Test
-    @DisplayName("지점 순서대로 리조트별 베이스와 정상 기온, 정상 강설량을 읽는다")
+    @DisplayName("지점 순서대로 리조트별 베이스와 정상 기온, 정상 강설량, 베이스 일출과 일몰, 지금 습도를 읽는다")
     void parsesBaseAndSummitPerResort() throws IOException {
-        Map<String, List<DailyForecast>> result =
+        Map<String, LocationForecast> result =
                 client.parse(fixture("open-meteo-daily.json"), LOCATIONS);
 
         assertThat(result).containsOnlyKeys("HIGH1", "YONGPYONG");
-        List<DailyForecast> high1 = result.get("HIGH1");
+        // 습도는 베이스 지점의 지금 값이다(정상 값이 아니다).
+        assertThat(result.get("HIGH1").humidity()).isEqualTo(91);
+        assertThat(result.get("YONGPYONG").humidity()).isEqualTo(93);
+        List<DailyForecast> high1 = result.get("HIGH1").days();
         assertThat(high1).hasSize(OpenMeteoForecastClient.FORECAST_DAYS);
         DailyForecast first = high1.getFirst();
         assertThat(first.date()).isEqualTo(LocalDate.of(2026, 12, 11));
@@ -52,9 +56,11 @@ class OpenMeteoForecastClientTest {
         assertThat(first.base().max()).isEqualTo(3.8);
         assertThat(first.summit().min()).isEqualTo(-5.8);
         assertThat(first.summit().max()).isEqualTo(-0.7);
+        assertThat(first.sunrise()).isEqualTo(LocalDateTime.of(2026, 12, 11, 7, 27));
+        assertThat(first.sunset()).isEqualTo(LocalDateTime.of(2026, 12, 11, 17, 7));
         // 강설량은 베이스(2.31)가 아니라 정상 값이다.
         assertThat(high1.get(3).snowfallCm()).isEqualTo(10.57);
-        assertThat(result.get("YONGPYONG").get(3).snowfallCm()).isEqualTo(21.77);
+        assertThat(result.get("YONGPYONG").days().get(3).snowfallCm()).isEqualTo(21.77);
     }
 
     @Test
@@ -79,7 +85,7 @@ class OpenMeteoForecastClientTest {
     }
 
     @Test
-    @DisplayName("값이 null인 날은 숫자를 비워 둔다")
+    @DisplayName("값이 null인 날과 지금 값이 없는 응답은 비워 둔다")
     void keepsNullValues() {
         String point =
                 "{\"daily\":{\"time\":[\"2026-12-11\"],\"weather_code\":[null],"
@@ -87,12 +93,15 @@ class OpenMeteoForecastClientTest {
                         + "\"snowfall_sum\":[null],\"precipitation_probability_max\":[null]}}";
         byte[] body = ("[" + point + "," + point + "]").getBytes(StandardCharsets.UTF_8);
 
-        DailyForecast day = client.parse(body, LOCATIONS.subList(0, 1)).get("HIGH1").getFirst();
+        LocationForecast forecast = client.parse(body, LOCATIONS.subList(0, 1)).get("HIGH1");
+        DailyForecast day = forecast.days().getFirst();
 
         assertThat(day.weatherCode()).isNull();
         assertThat(day.base().max()).isNull();
         assertThat(day.base().min()).isEqualTo(-1.0);
         assertThat(day.snowfallCm()).isNull();
+        assertThat(day.sunrise()).isNull();
+        assertThat(forecast.humidity()).isNull();
     }
 
     @Test
@@ -104,6 +113,9 @@ class OpenMeteoForecastClientTest {
                 .startsWith(OpenMeteoForecastClient.ENDPOINT)
                 .contains("latitude=37.2040383,37.19,37.6457553,37.63")
                 .contains("elevation=650,1340,750,1458")
+                .contains("daily=weather_code,")
+                .contains(",sunrise,sunset")
+                .contains("current=relative_humidity_2m")
                 .contains("timezone=Asia%2FSeoul")
                 .contains("forecast_days=8");
     }

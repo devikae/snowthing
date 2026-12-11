@@ -4,6 +4,8 @@ import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -34,7 +36,9 @@ public class OpenMeteoForecastClient {
 
     private static final String DAILY =
             "weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,"
-                    + "precipitation_probability_max";
+                    + "precipitation_probability_max,sunrise,sunset";
+
+    private static final String CURRENT = "relative_humidity_2m";
 
     private final WeatherHttpClient httpClient;
     private final ObjectMapper objectMapper;
@@ -44,8 +48,8 @@ public class OpenMeteoForecastClient {
         this.objectMapper = objectMapper;
     }
 
-    /** 리조트 코드별 날짜순 예보. 실패하면 {@link WeatherFetchException}. */
-    public Map<String, List<DailyForecast>> fetch(List<ResortLocation> locations) {
+    /** 리조트 코드별 지금 습도와 날짜순 예보. 실패하면 {@link WeatherFetchException}. */
+    public Map<String, LocationForecast> fetch(List<ResortLocation> locations) {
         return parse(httpClient.get(uri(locations)), locations);
     }
 
@@ -61,6 +65,8 @@ public class OpenMeteoForecastClient {
                         + join(points, point -> String.valueOf(point.elevation()))
                         + "&daily="
                         + DAILY
+                        + "&current="
+                        + CURRENT
                         + "&timezone="
                         + URLEncoder.encode("Asia/Seoul", StandardCharsets.UTF_8)
                         + "&forecast_days="
@@ -68,7 +74,7 @@ public class OpenMeteoForecastClient {
     }
 
     /** 응답 배열은 요청한 지점 순서(리조트마다 베이스, 정상)를 그대로 따른다. */
-    Map<String, List<DailyForecast>> parse(byte[] body, List<ResortLocation> locations) {
+    Map<String, LocationForecast> parse(byte[] body, List<ResortLocation> locations) {
         JsonNode root;
         try {
             root = objectMapper.readTree(body);
@@ -81,11 +87,15 @@ public class OpenMeteoForecastClient {
         if (!root.isArray() || root.size() != locations.size() * 2) {
             throw new WeatherFetchException("Open-Meteo 응답 지점 수가 요청과 다릅니다.");
         }
-        Map<String, List<DailyForecast>> result = new LinkedHashMap<>();
+        Map<String, LocationForecast> result = new LinkedHashMap<>();
         for (int i = 0; i < locations.size(); i++) {
-            JsonNode base = root.get(i * 2).path("daily");
+            JsonNode basePoint = root.get(i * 2);
+            JsonNode base = basePoint.path("daily");
             JsonNode summit = root.get(i * 2 + 1).path("daily");
-            result.put(locations.get(i).code(), days(base, summit));
+            result.put(
+                    locations.get(i).code(),
+                    new LocationForecast(
+                            integer(basePoint.path("current").path(CURRENT)), days(base, summit)));
         }
         return result;
     }
@@ -104,7 +114,9 @@ public class OpenMeteoForecastClient {
                             integer(base.path("precipitation_probability_max").path(j)),
                             temperature(base, j),
                             temperature(summit, j),
-                            number(summit.path("snowfall_sum").path(j))));
+                            number(summit.path("snowfall_sum").path(j)),
+                            dateTime(base.path("sunrise").path(j)),
+                            dateTime(base.path("sunset").path(j))));
         }
         return days;
     }
@@ -117,6 +129,18 @@ public class OpenMeteoForecastClient {
 
     private static Double number(JsonNode node) {
         return node.isNumber() ? node.doubleValue() : null;
+    }
+
+    /** "2026-12-11T07:27"처럼 timezone(Asia/Seoul) 기준 시각이 온다. 비었거나 모양이 다르면 null. */
+    private static LocalDateTime dateTime(JsonNode node) {
+        if (!node.isString()) {
+            return null;
+        }
+        try {
+            return LocalDateTime.parse(node.asText());
+        } catch (DateTimeParseException exception) {
+            return null;
+        }
     }
 
     private static Integer integer(JsonNode node) {

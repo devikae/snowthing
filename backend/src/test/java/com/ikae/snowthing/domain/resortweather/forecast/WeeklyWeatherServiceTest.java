@@ -60,7 +60,8 @@ class WeeklyWeatherServiceTest {
     @Test
     @DisplayName("좌표가 있는 리조트만 이름과 고도를 붙여 오늘부터 7일을 준다")
     void returnsSevenDaysForResortsWithLocation() {
-        when(client.fetch(anyList())).thenReturn(Map.of("HIGH1", days(LocalDate.of(2026, 12, 11))));
+        when(client.fetch(anyList()))
+                .thenReturn(Map.of("HIGH1", located(LocalDate.of(2026, 12, 11))));
 
         WeeklyWeatherResponse response = service.getWeeklyWeather().orElseThrow();
 
@@ -73,12 +74,14 @@ class WeeklyWeatherServiceTest {
         assertThat(high1.summitElevation()).isGreaterThan(high1.baseElevation());
         assertThat(high1.days()).hasSize(WeeklyWeatherService.DAYS);
         assertThat(high1.days().getFirst().date()).isEqualTo(LocalDate.of(2026, 12, 11));
+        assertThat(high1.humidity()).isEqualTo(72);
     }
 
     @Test
     @DisplayName("1시간 안에 다시 요청하면 외부 호출 없이 저장된 값을 준다")
     void freshValueIsServedWithoutFetching() {
-        when(client.fetch(anyList())).thenReturn(Map.of("HIGH1", days(LocalDate.of(2026, 12, 11))));
+        when(client.fetch(anyList()))
+                .thenReturn(Map.of("HIGH1", located(LocalDate.of(2026, 12, 11))));
 
         service.getWeeklyWeather();
         clock.advance(Duration.ofMinutes(59));
@@ -90,7 +93,8 @@ class WeeklyWeatherServiceTest {
     @Test
     @DisplayName("1시간이 지나면 저장된 값을 주면서 한 번 갱신한다")
     void agingValueTriggersRefresh() {
-        when(client.fetch(anyList())).thenReturn(Map.of("HIGH1", days(LocalDate.of(2026, 12, 11))));
+        when(client.fetch(anyList()))
+                .thenReturn(Map.of("HIGH1", located(LocalDate.of(2026, 12, 11))));
 
         service.getWeeklyWeather();
         clock.advance(Duration.ofHours(1));
@@ -103,7 +107,7 @@ class WeeklyWeatherServiceTest {
     @DisplayName("갱신이 실패하면 직전 값을 stale로 주고, 5분 동안 다시 부르지 않는다")
     void failedRefreshServesStaleAndBacksOff() {
         when(client.fetch(anyList()))
-                .thenReturn(Map.of("HIGH1", days(LocalDate.of(2026, 12, 11))))
+                .thenReturn(Map.of("HIGH1", located(LocalDate.of(2026, 12, 11))))
                 .thenThrow(new WeatherFetchException("외부 호출 실패"));
 
         service.getWeeklyWeather();
@@ -137,7 +141,7 @@ class WeeklyWeatherServiceTest {
     @DisplayName("6시간 넘게 갱신하지 못한 값은 내보내지 않는다")
     void expiredValueIsNotServed() {
         when(client.fetch(anyList()))
-                .thenReturn(Map.of("HIGH1", days(LocalDate.of(2026, 12, 11))))
+                .thenReturn(Map.of("HIGH1", located(LocalDate.of(2026, 12, 11))))
                 .thenThrow(new WeatherFetchException("외부 호출 실패"));
 
         service.getWeeklyWeather();
@@ -151,12 +155,15 @@ class WeeklyWeatherServiceTest {
     void dropsYesterdayAfterMidnight() {
         // 2026-12-11 23:30 KST에 받은 값
         clock.set(Instant.parse("2026-12-11T14:30:00Z"));
-        when(client.fetch(anyList())).thenReturn(Map.of("HIGH1", days(LocalDate.of(2026, 12, 11))));
+        when(client.fetch(anyList()))
+                .thenReturn(Map.of("HIGH1", located(LocalDate.of(2026, 12, 11))));
         service.getWeeklyWeather();
 
         clock.advance(Duration.ofMinutes(40));
         WeeklyWeatherResponse response = service.getWeeklyWeather().orElseThrow();
 
+        // 자정을 넘겨 날짜를 자를 때도 지금 습도는 그대로 넘어간다.
+        assertThat(response.resorts().getFirst().humidity()).isEqualTo(72);
         List<DailyForecast> days = response.resorts().getFirst().days();
         assertThat(days.getFirst().date()).isEqualTo(LocalDate.of(2026, 12, 12));
         assertThat(days).hasSize(WeeklyWeatherService.DAYS);
@@ -197,7 +204,7 @@ class WeeklyWeatherServiceTest {
                         invocation -> {
                             entered.countDown();
                             release.await(5, TimeUnit.SECONDS);
-                            return Map.of("HIGH1", days(LocalDate.of(2026, 12, 11)));
+                            return Map.of("HIGH1", located(LocalDate.of(2026, 12, 11)));
                         });
 
         ExecutorService pool = Executors.newFixedThreadPool(2);
@@ -235,7 +242,8 @@ class WeeklyWeatherServiceTest {
                     task.run();
                 };
         service = new WeeklyWeatherService(resortRepository, client, rejectFirst, clock);
-        when(client.fetch(anyList())).thenReturn(Map.of("HIGH1", days(LocalDate.of(2026, 12, 11))));
+        when(client.fetch(anyList()))
+                .thenReturn(Map.of("HIGH1", located(LocalDate.of(2026, 12, 11))));
 
         service.getWeeklyWeather();
         clock.advance(Duration.ofHours(1));
@@ -270,8 +278,14 @@ class WeeklyWeatherServiceTest {
                                         80,
                                         new DailyForecast.Temperature(-3.0, 1.0),
                                         new DailyForecast.Temperature(-8.0, -4.0),
-                                        2.5))
+                                        2.5,
+                                        null,
+                                        null))
                 .toList();
+    }
+
+    private static LocationForecast located(LocalDate first) {
+        return new LocationForecast(72, days(first));
     }
 
     private static Resort resort(String code, String name) {

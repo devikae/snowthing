@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { API_ENDPOINTS } from "../lib/api";
 import { apiFetch } from "../lib/csrfFetch";
+import { useKstMinute } from "../lib/useKstMinute";
+import { resortSlug } from "../resort-cam/types";
 import { readLocal, writeLocal } from "../lib/safeStorage";
 import { useKstToday } from "../lib/useKstToday";
 import {
@@ -12,6 +15,7 @@ import {
   formatTemperature,
   isSnowDay,
   snowSummary,
+  timeOfDay,
   weeklySnowfall,
   type DailyForecast,
   type DailyTemperature,
@@ -96,22 +100,50 @@ function hasSnowfall(days: DailyForecast[]): boolean {
   return days.some((day) => formatSnowfall(day.snowfallCm) !== null);
 }
 
-/** 왼쪽 오늘 카드. 첫날을 크게 보여 기준점을 잡는다. */
-function TodayCard({ resort, day, today }: { resort: ResortForecast; day: DailyForecast; today: string | null }) {
+/**
+ * 오늘 카드. 첫날을 크게 보여 기준점을 잡는다. 하늘은 지금 한국 시간을 리조트 일출, 일몰로 나눈 시간대를 따른다.
+ * compact(메인)이면 한 줄로 눕히고 날짜를 보조 문구로 옮기며, 7일 예보가 있는 슬로프캠으로 가는 링크를 단다.
+ */
+function TodayCard({
+  resort,
+  day,
+  today,
+  compact = false,
+}: {
+  resort: ResortForecast;
+  day: DailyForecast;
+  today: string | null;
+  compact?: boolean;
+}) {
   const { weekday, monthDay } = dayLabel(day.date, today);
   const look = dayLook(day);
   const snowfall = formatSnowfall(day.snowfallCm);
+  const minute = useKstMinute();
+  const time = minute === null ? "day" : timeOfDay(minute, day.sunrise, day.sunset);
+  const conditions = [
+    `강수 ${day.precipitationProbability === null ? "-" : `${day.precipitationProbability}%`}`,
+    resort.humidity == null ? null : `습도 ${resort.humidity}%`,
+  ]
+    .filter(Boolean)
+    .join(", ");
   return (
-    <div className={`weekly-weather-today sky-${look.glyph}`}>
-      <WeatherSky kind={look.glyph} />
-      <p className="weekly-weather-today-date">
-        {weekday} <span>{monthDay}</span>
-      </p>
+    <div className={`weekly-weather-today sky-${look.glyph} time-${time}${compact ? " is-compact" : ""}`}>
+      <WeatherSky kind={look.glyph} time={time} />
+      {!compact && (
+        <p className="weekly-weather-today-date">
+          {weekday} <span>{monthDay}</span>
+        </p>
+      )}
       <div className="weekly-weather-today-main">
-        <WeatherGlyph kind={look.glyph} size={56} />
+        <WeatherGlyph kind={look.glyph} size={compact ? 44 : 56} night={time === "night"} />
         <div>
           <strong>{look.label}</strong>
-          <span>강수 {day.precipitationProbability === null ? "-" : `${day.precipitationProbability}%`}</span>
+          {compact && (
+            <span>
+              {weekday} {monthDay}
+            </span>
+          )}
+          <span>{conditions}</span>
         </div>
       </div>
       <dl className={`weekly-weather-today-stats${snowfall ? " has-snow" : ""}`}>
@@ -135,6 +167,11 @@ function TodayCard({ resort, day, today }: { resort: ResortForecast; day: DailyF
           </div>
         )}
       </dl>
+      {compact && (
+        <Link className="weekly-weather-more" href={`/resort-cam/${resortSlug(resort.resortCode)}`}>
+          주간 예보 보기 →
+        </Link>
+      )}
     </div>
   );
 }
@@ -344,8 +381,9 @@ function ResortPicker({
  * 외부 날씨 API는 서버만 부른다. 받지 못하면 안내 문구만 보여 주고 메인의 다른 영역은 그대로 둔다.
  * resortCode를 주면 그 리조트로 고정한다(슬로프캠 화면). 리조트는 바깥 탭으로 바꾸므로 고르는 칸과 화살표를 숨기고,
  * 그 리조트 예보가 없거나 받지 못하면 아무것도 그리지 않아 웹캠을 가리지 않는다.
+ * compact(메인)이면 오늘만 한 줄로 보이고, 7일 예보는 슬로프캠 화면에서 본다(IKA-144).
  */
-export function MainWeeklyWeather({ resortCode }: { resortCode?: string } = {}) {
+export function MainWeeklyWeather({ resortCode, compact = false }: { resortCode?: string; compact?: boolean } = {}) {
   const today = useKstToday();
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [selected, setSelected] = useState<string | null>(null);
@@ -401,7 +439,7 @@ export function MainWeeklyWeather({ resortCode }: { resortCode?: string } = {}) 
   const step = (delta: number) => choose(resorts[(index + delta + resorts.length) % resorts.length].resortCode);
 
   return (
-    <section className="weekly-weather" aria-label="리조트 주간 날씨">
+    <section className={`weekly-weather${compact ? " is-compact" : ""}`} aria-label="리조트 주간 날씨">
       {/* 화살표는 오른쪽 끝에 붙여 둔다. 리조트 이름 길이가 바뀌어도 누르는 자리가 그대로다. */}
       <div className="weekly-weather-head">
         <div className="weekly-weather-title">
@@ -427,9 +465,9 @@ export function MainWeeklyWeather({ resortCode }: { resortCode?: string } = {}) 
       </div>
 
       <div className="weekly-weather-body">
-        <TodayCard resort={resort} day={resort.days[0]} today={today} />
+        <TodayCard resort={resort} day={resort.days[0]} today={today} compact={compact} />
         {/* 오늘 뒤로 남은 날이 없으면 머리 칸만 있는 빈 표를 그리지 않는다. */}
-        {resort.days.length > 1 && (
+        {!compact && resort.days.length > 1 && (
           <div className="weekly-weather-week">
             <WideTable resort={resort} days={resort.days.slice(1)} today={today} />
             <NarrowTable resort={resort} days={resort.days.slice(1)} today={today} />

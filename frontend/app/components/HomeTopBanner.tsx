@@ -52,12 +52,12 @@ export function HomeTopBanner() {
   if (openings && bannerOpenings(openings, today).length > 0) {
     return <OpeningDdayBanner />;
   }
-  return weatherPlacement(openings) === "TOP" ? <MainWeeklyWeather /> : null;
+  return weatherPlacement(openings) === "TOP" ? <MainWeeklyWeather compact /> : null;
 }
 
 /** 메인 맨 끝 자리. 관리자가 날씨 자리를 하단으로 골랐을 때만 주간 날씨를 보여 준다. 정해지기 전에는 아무것도 그리지 않는다. */
 export function HomeBottomWeather() {
   const openings = useSettledOpenings();
   if (openings === undefined || weatherPlacement(openings) !== "BOTTOM") return null;
-  return <MainWeeklyWeather />;
+  return <MainWeeklyWeather compact />;
 }
