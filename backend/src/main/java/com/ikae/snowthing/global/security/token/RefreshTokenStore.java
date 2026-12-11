@@ -82,7 +82,7 @@ public class RefreshTokenStore {
      *
      * KEYS[1] family 키. ARGV: 1 제시한 secret 해시, 2 새 secret 해시, 3 유예(ms), 4 일반 TTL(ms), 5 관리자 유휴(ms),
      * 6 관리자 절대(ms), 7 회원 목록 키 접두사, 8 family 키 접두사, 9 family id,
-     * 10 유예 때 다시 회전할지('1', 앱).
+     * 10 유예 때 다시 회전할지('1', 앱). 이때 그전 현재 값은 alt_hash로 남아 다음 회전에서 현재 값처럼 받는다.
      * 돌려주는 값: {결과, 회원, 관리자 여부, auth_time, 남은 TTL(ms)}. 결과는 rotated | grace | reused | invalid.
      *
      * 해시 비교는 Lua 문자열 비교라 상수 시간이 아니다. 비교 대상이 256비트 무작위 값의 SHA-256이라 시간 차로 원문을 알아낼 수 없다.
@@ -92,7 +92,7 @@ public class RefreshTokenStore {
             RedisScript.of(
                     """
                     local f = redis.call('HMGET', KEYS[1], 'member', 'current_hash', 'previous_hash',
-                      'rotated_at', 'admin', 'created_at', 'auth_time')
+                      'rotated_at', 'admin', 'created_at', 'auth_time', 'alt_hash')
                     if not f[1] then return {'invalid'} end
                     local t = redis.call('TIME')
                     local now = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)
@@ -106,16 +106,19 @@ public class RefreshTokenStore {
                       redis.call('SREM', memberKey, ARGV[9])
                       return {'invalid'}
                     end
-                    if f[2] == ARGV[1] then
-                      redis.call('HSET', KEYS[1], 'current_hash', ARGV[2], 'previous_hash', f[2],
-                        'rotated_at', tostring(now))
+                    local alt = f[8] and f[8] ~= '' and f[8] == ARGV[1]
+                    if f[2] == ARGV[1] or alt then
+                      redis.call('HSET', KEYS[1], 'current_hash', ARGV[2], 'previous_hash', ARGV[1],
+                        'rotated_at', tostring(now), 'alt_hash', '')
                       redis.call('PEXPIRE', KEYS[1], ttl)
                       if redis.call('PTTL', memberKey) < ttl then redis.call('PEXPIRE', memberKey, ttl) end
                       return {'rotated', f[1], f[5], f[7], tostring(ttl)}
                     end
                     if f[3] ~= '' and f[3] == ARGV[1] and now - tonumber(f[4]) <= tonumber(ARGV[3]) then
                       if ARGV[10] == '1' then
-                        redis.call('HSET', KEYS[1], 'current_hash', ARGV[2], 'rotated_at', tostring(now))
+                        -- 앱 재시도: 새 값을 주되 먼저 준 값(늦게 도착했을 수 있음)도 alt로 남겨 둘 다 다음 회전에 쓸 수 있게 한다.
+                        -- rotated_at은 처음 회전 시각 그대로라 유예 60초가 재시도로 늘어나지 않는다.
+                        redis.call('HSET', KEYS[1], 'current_hash', ARGV[2], 'alt_hash', f[2])
                         redis.call('PEXPIRE', KEYS[1], ttl)
                         if redis.call('PTTL', memberKey) < ttl then redis.call('PEXPIRE', memberKey, ttl) end
                         return {'rotated', f[1], f[5], f[7], tostring(ttl)}
@@ -169,9 +172,13 @@ public class RefreshTokenStore {
         return new IssuedRefreshToken(familyId + "." + secret, cookieMaxAge(admin));
     }
 
-    /** 로그인 묶음(family)이 아직 살아 있는지. 로그아웃, 강제 로그아웃, 만료면 false다. Redis 오류는 그대로 던진다. */
-    public boolean familyExists(String familyId) {
-        return familyId != null && Boolean.TRUE.equals(redis.hasKey(FAMILY_KEY_PREFIX + familyId));
+    /** 로그인 묶음(family)이 아직 살아 있고 그 회원의 것인지. 로그아웃, 강제 로그아웃, 만료, 다른 회원이면 false다. Redis 오류는 그대로 던진다. */
+    public boolean familyExists(String familyId, String publicId) {
+        if (familyId == null || publicId == null) {
+            return false;
+        }
+        Object member = redis.opsForHash().get(FAMILY_KEY_PREFIX + familyId, "member");
+        return publicId.equals(member);
     }
 
     /** family와 회원 목록의 그 항목을 지운다. 로그아웃이 액세스 토큰의 sid로 부른다. */
