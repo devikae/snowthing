@@ -4,7 +4,8 @@ import Link from "next/link";
 import { PageHeading } from "../components/PageHeading";
 import { useEffect, useRef, useState } from "react";
 import { CameraPlayer } from "./CameraPlayer";
-import { OpeningDdayTag, ResortWeatherChip } from "./ResortHeaderInfo";
+import { OpeningDdayTag } from "./ResortHeaderInfo";
+import { MainWeeklyWeather } from "../components/MainWeeklyWeather";
 import { useSlopeSpecResorts } from "../slopes/useSlopeSpecResorts";
 import styles from "./resortCam.module.css";
 import type { ResortCameraGroup } from "./types";
@@ -88,6 +89,9 @@ export function ResortCamView({
         </div>
       </nav>
 
+      {/* 선택한 리조트의 주간 날씨. 메인과 같은 카드를 리조트 하나로 고정해 쓴다. */}
+      <MainWeeklyWeather resortCode={selectedResort.code} />
+
       {/* 리조트 상세 섹션 */}
       <section className={styles.resortSection}>
         <header className={styles.resortHeader}>
@@ -107,7 +111,6 @@ export function ResortCamView({
             </div>
           </div>
           <div className={styles.resortHeaderActions}>
-            <ResortWeatherChip resortCode={selectedResort.code} />
             {/* 슬로프맵은 처음 온 사람도 찾도록 맨 앞에 채운 버튼으로 둔다. */}
             {hasSlopeSpec && (
               <Link className={styles.mapLink} href={`/slopes/${resortSlug(selectedResort.code)}`}>

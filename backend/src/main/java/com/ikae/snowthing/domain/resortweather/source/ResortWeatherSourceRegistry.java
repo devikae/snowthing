@@ -22,23 +22,6 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 public class ResortWeatherSourceRegistry {
 
-    /** 리조트 좌표. DataInitializer 리조트 마스터와 같은 값이다. 기상청 5km 격자로 바꿔 쓴다. */
-    private static final Map<String, double[]> BASE_COORDINATES =
-            Map.ofEntries(
-                    Map.entry("PHOENIX", new double[] {37.5805715, 128.3224144}),
-                    Map.entry("VIVALDI", new double[] {37.6450833, 127.6820210}),
-                    Map.entry("HIGH1", new double[] {37.2040383, 128.8388351}),
-                    Map.entry("YONGPYONG", new double[] {37.6457553, 128.6805217}),
-                    Map.entry("WELLI_HILLI", new double[] {37.4855523, 128.2477908}),
-                    Map.entry("JISAN", new double[] {37.2167759, 127.3451839}),
-                    Map.entry("KONJIAM", new double[] {37.3369199, 127.2935199}),
-                    Map.entry("MUJU", new double[] {35.8909032, 127.7368635}),
-                    Map.entry("EDEN_VALLEY", new double[] {35.4248266, 128.9852354}),
-                    Map.entry("ELYSIAN", new double[] {37.8211533, 127.5889848}),
-                    Map.entry("ALPENSIA", new double[] {37.6563744, 128.6733956}),
-                    Map.entry("OAK_VALLEY", new double[] {37.4031965, 127.8170565}),
-                    Map.entry("O2_RESORT", new double[] {37.1775331, 128.9480017}));
-
     /**
      * 공식 사이트에서 서버가 직접 읽을 수 있는 곳만 둔다. 에덴밸리 공식 JSON은 실황이 아닌 예보값이다. 휘닉스·오크밸리는 브라우저에서 기상청을 호출해 HTML에 값이
      * 없다. 알펜시아는 인증서 루트(OISTE WISeKey Global Root GB CA)가 JDK 신뢰 저장소에 없어 HTTPS 연결이 실패한다. 검증을 끄거나 신뢰
@@ -86,23 +69,28 @@ public class ResortWeatherSourceRegistry {
                     "기상청 서비스 키(SNOWTHING_KMA_SERVICE_KEY)가 없어 기온 대체 소스를 끕니다. 기상청만 쓰는 리조트는 기온을 보여 주지 않습니다.");
         }
         Map<String, List<ResortWeatherSource>> chains = new HashMap<>();
-        BASE_COORDINATES.forEach(
-                (resortCode, latLon) -> {
-                    List<ResortWeatherSource> chain = new ArrayList<>();
-                    OfficialPage page = OFFICIAL_PAGES.get(resortCode);
-                    if (page != null) {
-                        chain.add(new OfficialWeatherSource(httpClient, page.uri(), page.parser()));
-                    }
-                    if (kmaEnabled) {
-                        chain.add(
-                                new KmaNowcastSource(
-                                        httpClient,
-                                        objectMapper,
-                                        kmaServiceKey,
-                                        KmaGrid.fromLatLon(latLon[0], latLon[1])));
-                    }
-                    chains.put(resortCode, List.copyOf(chain));
-                });
+        ResortLocations.all()
+                .forEach(
+                        (resortCode, location) -> {
+                            List<ResortWeatherSource> chain = new ArrayList<>();
+                            OfficialPage page = OFFICIAL_PAGES.get(resortCode);
+                            if (page != null) {
+                                chain.add(
+                                        new OfficialWeatherSource(
+                                                httpClient, page.uri(), page.parser()));
+                            }
+                            if (kmaEnabled) {
+                                chain.add(
+                                        new KmaNowcastSource(
+                                                httpClient,
+                                                objectMapper,
+                                                kmaServiceKey,
+                                                KmaGrid.fromLatLon(
+                                                        location.base().latitude(),
+                                                        location.base().longitude())));
+                            }
+                            chains.put(resortCode, List.copyOf(chain));
+                        });
         this.sources = Map.copyOf(chains);
     }
 
