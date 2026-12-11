@@ -125,7 +125,7 @@ CREATE TABLE `api_token` (
 CREATE TABLE `app_push_device` (
   `app_push_device_id` bigint NOT NULL AUTO_INCREMENT,
   `member_id` bigint NOT NULL COMMENT '기기를 등록한 회원',
-  `token` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Expo 푸시 토큰',
+  `token` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT 'Expo 푸시 토큰(대소문자 구분)',
   `platform` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'ios 또는 android',
   `app_version` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '앱 버전',
   `created_at` datetime(6) NOT NULL,

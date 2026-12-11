@@ -40,7 +40,11 @@ public class AppPushDevice {
     @Column(name = "member_id", nullable = false)
     private Long memberId;
 
-    @Column(nullable = false, length = 255)
+    /** Expo 토큰은 대소문자를 구분한다. 기본 정렬(_ci)이면 대소문자만 다른 토큰이 한 행으로 합쳐진다. */
+    @Column(
+            nullable = false,
+            length = 255,
+            columnDefinition = "VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin")
     private String token;
 
     @Column(nullable = false, length = 10)
