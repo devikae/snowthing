@@ -11,7 +11,7 @@ import { PostAdjacentNav } from "./PostAdjacentNav";
 import { AuthorMenu } from "../../components/AuthorMenu";
 import { DeleteConfirmModal } from "../../components/DeleteConfirmModal";
 import dynamic from "next/dynamic";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { IDEMPOTENCY_HEADER, useIdempotencyKey } from "../../lib/idempotencyKey";
 import { API_ENDPOINTS } from "../../lib/api";
 import { fetchViewer, isAdminViewer } from "../../lib/viewer";
@@ -223,7 +223,7 @@ export default function PostDetailClient({
     }
 
     try {
-      const res = await fetch(API_ENDPOINTS.posts.comments(publicId, cursor), { credentials: "include" });
+      const res = await apiFetch(API_ENDPOINTS.posts.comments(publicId, cursor), { credentials: "include" });
 
       if (!res.ok) {
         throw new Error(await readErrorMessage(res, "댓글을 불러오지 못했습니다."));
@@ -328,7 +328,7 @@ export default function PostDetailClient({
           });
           void fetchComments();
 
-          const res = await fetch(API_ENDPOINTS.posts.detail(publicId), { credentials: "include", signal: AbortSignal.timeout(POST_LOAD_TIMEOUT_MS) });
+          const res = await apiFetch(API_ENDPOINTS.posts.detail(publicId), { credentials: "include", signal: AbortSignal.timeout(POST_LOAD_TIMEOUT_MS) });
           if (res.ok) {
             const data: PostDetail = await res.json();
             if (data.categoryCode === "CARPOOL") {

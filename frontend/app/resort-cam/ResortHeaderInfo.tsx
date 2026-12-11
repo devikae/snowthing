@@ -6,6 +6,7 @@ import { formatDday, upcomingOpening } from "../lib/seasonOpening";
 import { useKstToday } from "../lib/useKstToday";
 import { useSeasonOpenings } from "../lib/useSeasonOpenings";
 import styles from "./resortCam.module.css";
+import { apiFetch } from "../lib/csrfFetch";
 
 type ResortWeather = {
   temperature: number;
@@ -75,7 +76,7 @@ export function ResortWeatherChip({ resortCode }: { resortCode: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(API_ENDPOINTS.resortCams.weather(resortCode), { signal: controller.signal })
+    apiFetch(API_ENDPOINTS.resortCams.weather(resortCode), { signal: controller.signal })
       .then(async (response) => {
         const weather = response.status === 200 ? ((await response.json()) as ResortWeather) : null;
         setState({ code: resortCode, weather });

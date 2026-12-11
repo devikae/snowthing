@@ -7,7 +7,7 @@ import { Footer, TopNav } from "../components/SiteChrome";
 import { formatKoreanCalendarDate, formatReportTime, getResortReportDisplayName } from "../lib/resortReports";
 import { RESORT_MAP } from "../lib/resortTags";
 import { API_ENDPOINTS, OffsetPage, ResortReportItem } from "../lib/api";
-import { csrfFetch } from "../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../lib/csrfFetch";
 import { CompactSelect } from "../components/CompactSelect";
 import { readErrorMessage } from "../lib/http";
 import { confirm, toast } from "../lib/feedback";
@@ -43,7 +43,7 @@ export default function ResortReportsPage() {
   }, []);
 
   useEffect(() => {
-    void fetch(API_ENDPOINTS.master.resorts, { credentials: "include" })
+    void apiFetch(API_ENDPOINTS.master.resorts, { credentials: "include" })
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((data: ResortMaster[]) => {
         setResortList(Array.isArray(data) ? data : []);
@@ -56,7 +56,7 @@ export default function ResortReportsPage() {
   // 필터나 페이지를 빠르게 바꾸면 늦게 온 이전 응답이 새 목록을 덮지 않게 signal로 끊는다.
   const loadReports = useCallback(async (signal?: AbortSignal) => {
     try {
-      const response = await fetch(API_ENDPOINTS.resortReports.today(selectedResortId, page, PAGE_SIZE), { credentials: "include", signal });
+      const response = await apiFetch(API_ENDPOINTS.resortReports.today(selectedResortId, page, PAGE_SIZE), { credentials: "include", signal });
       if (!response.ok) throw new Error(String(response.status));
       const data: OffsetPage<ResortReportItem> = await response.json();
       if (signal?.aborted) return;

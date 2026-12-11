@@ -25,6 +25,7 @@ import {
   type InitialPostList,
   type PostItem,
 } from "./postListQuery";
+import { apiFetch } from "../lib/csrfFetch";
 
 function PostListContent({ initial }: { initial: InitialPostList | null }) {
   const router = useRouter();
@@ -63,7 +64,7 @@ function PostListContent({ initial }: { initial: InitialPostList | null }) {
   useEffect(() => {
     const controller = new AbortController();
     if (!serverNotices) {
-      void fetch(`${API_ENDPOINTS.posts.list}?${NOTICE_QUERY}`, { signal: controller.signal })
+      void apiFetch(`${API_ENDPOINTS.posts.list}?${NOTICE_QUERY}`, { signal: controller.signal })
         .then((response) => (response.ok ? response.json() : Promise.reject()))
         .then((data) => setNotices(Array.isArray(data.content) ? data.content : []))
         .catch(() => {
@@ -81,7 +82,7 @@ function PostListContent({ initial }: { initial: InitialPostList | null }) {
       setLoading(true);
       setError(null);
       try {
-        const response = await fetch(`${API_ENDPOINTS.posts.list}?${listQuery}`, {
+        const response = await apiFetch(`${API_ENDPOINTS.posts.list}?${listQuery}`, {
           credentials: "include",
           signal,
         });

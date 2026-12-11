@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { MESSAGE_ENDPOINTS } from "../lib/messageApi";
-import { csrfFetch } from "../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../lib/csrfFetch";
 import "../notifications/notifications.css";
 
 interface NotificationSetting {
@@ -22,7 +22,7 @@ export default function MessageMailToggle() {
 
   useEffect(() => {
     let active = true;
-    fetch(MESSAGE_ENDPOINTS.notificationSettings, { credentials: "include", cache: "no-store" })
+    apiFetch(MESSAGE_ENDPOINTS.notificationSettings, { credentials: "include", cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) return null;
         return (await response.json()) as NotificationSetting;

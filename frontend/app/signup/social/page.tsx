@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Footer, TopNav } from "../../components/SiteChrome";
 import { API_ENDPOINTS } from "../../lib/api";
 import { readErrorMessage } from "../../lib/http";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { safeReturnUrl } from "../../lib/safeReturnUrl";
 import { consentPayload, EMPTY_CONSENT, hasRequiredConsent, RegistrationConsentForm } from "../RegistrationConsentForm";
 import { track } from "../../lib/analytics";
@@ -20,7 +20,7 @@ export default function SocialSignUpPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    void fetch(API_ENDPOINTS.auth.oauth2SignUpPending, { credentials: "include" })
+    void apiFetch(API_ENDPOINTS.auth.oauth2SignUpPending, { credentials: "include" })
       .then(async (response) => {
         if (!response.ok) { router.replace("/login?error=OAUTH_SIGNUP_EXPIRED"); return; }
         setProvider((await response.json()).provider);

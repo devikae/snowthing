@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { PageHeading } from "../../components/PageHeading";
 import { API_ENDPOINTS } from "../../lib/api";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { confirm } from "../../lib/feedback";
 import { ask } from "../adminConfirm";
 import { formatDateTime, readErrorMessage } from "../adminTypes";
@@ -39,7 +39,7 @@ export default function AdminReportsPage() {
   const [holdDays, setHoldDays] = useState(30);
 
   const load = useCallback(async () => {
-    const response = await fetch(API_ENDPOINTS.admin.reports(status, page), { credentials: "include" });
+    const response = await apiFetch(API_ENDPOINTS.admin.reports(status, page), { credentials: "include" });
     if (!response.ok) throw new Error(await readErrorMessage(response, "신고 목록을 불러오지 못했습니다."));
     setData(await response.json());
   }, [status, page]);

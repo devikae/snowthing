@@ -5,7 +5,7 @@ import Link from "next/link";
 import KakaoShareButton from "../components/KakaoShareButton";
 import { PageHeading } from "../components/PageHeading";
 import { API_ENDPOINTS } from "../lib/api";
-import { csrfFetch } from "../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../lib/csrfFetch";
 import { getResortReportDisplayName } from "../lib/resortReports";
 import { fetchViewer } from "../lib/viewer";
 import { SeasonLog, SeasonVisit, shareUrl } from "./types";
@@ -60,14 +60,14 @@ export function SeasonLogApp() {
 
   useEffect(() => {
     void fetchViewer().then((viewer) => setLoggedIn(viewer != null));
-    void fetch(API_ENDPOINTS.master.resorts, { credentials: "include" })
+    void apiFetch(API_ENDPOINTS.master.resorts, { credentials: "include" })
       .then((response) => (response.ok ? response.json() : Promise.reject()))
       .then((data: ResortMaster[]) => setResorts(Array.isArray(data) ? data : []))
       .catch(() => setResorts([]));
   }, []);
 
   const load = useCallback(async () => {
-    const response = await fetch(API_ENDPOINTS.seasonLogs.me(season), { credentials: "include", cache: "no-store" });
+    const response = await apiFetch(API_ENDPOINTS.seasonLogs.me(season), { credentials: "include", cache: "no-store" });
     if (!response.ok) throw new Error(await readErrorMessage(response, "시즌 기록을 불러오지 못했습니다."));
     return (await response.json()) as SeasonLog;
   }, [season]);
