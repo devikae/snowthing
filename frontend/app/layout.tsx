@@ -6,6 +6,7 @@ import "./motion.css";
 import { SupportCoffeeButton } from "./components/SupportCoffeeButton";
 import { BoardsProvider } from "./components/BoardsProvider";
 import { FeedbackHost } from "./components/FeedbackHost";
+import { Analytics } from "./components/Analytics";
 import { fetchBoards } from "./lib/boards";
 
 /* eslint-disable @next/next/no-page-custom-font -- App Router의 최상위 레이아웃에서 모든 화면에 공통 폰트를 로드합니다. */
@@ -77,6 +78,7 @@ export default async function RootLayout({
         <BoardsProvider boards={boards}>{children}</BoardsProvider>
         <SupportCoffeeButton />
         <FeedbackHost />
+        <Analytics />
       </body>
     </html>
   );

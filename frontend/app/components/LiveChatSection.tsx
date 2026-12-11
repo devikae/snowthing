@@ -8,9 +8,10 @@ import { Client } from "@stomp/stompjs";
 import { API_BASE_URL, API_ENDPOINTS } from "../lib/api";
 import { RESORT_MAP, RESORT_OPTIONS } from "../lib/resortTags";
 import { localChatCommand, type LocalChatCommand } from "../lib/chatCommands";
-import { csrfFetch } from "../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../lib/csrfFetch";
 import { readErrorMessage } from "../lib/http";
 import { formatKoreanDate, toDate } from "../lib/koreanDate";
+import { track } from "../lib/analytics";
 
 export interface MemberProfile {
   publicId: string;
@@ -174,7 +175,7 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
   // 4. 웹소켓 STOMP 클라이언트 연결 생명주기
   useEffect(() => {
     let cancelled = false;
-    fetch(API_ENDPOINTS.public.configs)
+    apiFetch(API_ENDPOINTS.public.configs)
       .then((response) => (response.ok ? response.json() : null))
       .then((config: { anonymousChatEnabled?: boolean; chatEnabled?: boolean } | null) => {
         if (!cancelled && config) {
@@ -192,7 +193,7 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
   useEffect(() => {
     if (memberPublicId) return;
     let cancelled = false;
-    fetch(API_ENDPOINTS.chat.me, { credentials: "include" })
+    apiFetch(API_ENDPOINTS.chat.me, { credentials: "include" })
       .then((response) => (response.ok ? response.json() : null))
       .then((me: { guestNickname?: string | null } | null) => {
         if (!cancelled && me?.guestNickname) setMyGuestNickname(me.guestNickname);
@@ -293,7 +294,7 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
         });
 
         // 구독을 먼저 마친 뒤 최근 메시지를 합쳐 조회-구독 사이 유실과 중복을 줄인다.
-        fetch(API_ENDPOINTS.chat.recent)
+        apiFetch(API_ENDPOINTS.chat.recent)
           .then((response) => (response.ok ? response.json() : []))
           .then((recentMessages: ChatMessage[]) => {
             if (Array.isArray(recentMessages)) {
@@ -381,6 +382,7 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
       destination: "/pub/chat/messages",
       body: JSON.stringify(payload),
     });
+    track("live_chat_send", { member: Boolean(currentMember) });
 
     setInputContent("");
   };

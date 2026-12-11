@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { confirm, toast } from "../../lib/feedback";
 import { API_ENDPOINTS, BannerItem } from "../../lib/api";
 
@@ -26,7 +26,7 @@ export default function AdminBannersPage() {
   const [actionLoading, setActionLoading] = useState(false);
 
   const fetchBanners = useCallback((signal?: AbortSignal) => {
-    return fetch(API_ENDPOINTS.admin.banners, {
+    return apiFetch(API_ENDPOINTS.admin.banners, {
         credentials: "include",
         signal,
       })

@@ -8,6 +8,7 @@ import "../carpool/review.css";
 import { API_ENDPOINTS } from "../lib/api";
 import { errorText } from "../lib/errorText";
 import { readErrorMessage } from "../lib/http";
+import { apiFetch } from "../lib/csrfFetch";
 
 interface MyCarpoolReviews {
   rideCount: number;
@@ -31,7 +32,7 @@ export function CarpoolReviewSection() {
 
   useEffect(() => {
     let cancelled = false;
-    void fetch(API_ENDPOINTS.carpool.myReviews, { credentials: "include", cache: "no-store" })
+    void apiFetch(API_ENDPOINTS.carpool.myReviews, { credentials: "include", cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error(await readErrorMessage(response, "카풀 후기를 불러오지 못했습니다."));
         return (await response.json()) as MyCarpoolReviews;

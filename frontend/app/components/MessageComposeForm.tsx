@@ -7,6 +7,7 @@ import styles from "./messages.module.css";
 import { errorText } from "../lib/errorText";
 import { readErrorMessage } from "../lib/http";
 import { LoginExpiredNotice } from "./LoginExpiredNotice";
+import { track } from "../lib/analytics";
 
 interface MessageComposeFormProps {
   receiver: { publicId: string; nickname: string };
@@ -48,6 +49,7 @@ export function MessageComposeForm({ receiver, listing, quote, onSent, onCancel 
         return;
       }
       if (!response.ok) throw new Error(await readErrorMessage(response, "쪽지를 보내지 못했습니다."));
+      track("message_send", { from_listing: Boolean(listing) });
       setContent("");
       onSent();
     } catch (sendError) {

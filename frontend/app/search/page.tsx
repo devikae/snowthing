@@ -7,6 +7,8 @@ import { Footer, TopNav } from "../components/SiteChrome";
 import { formatCarpoolDateTime } from "../carpool/format";
 import { API_ENDPOINTS } from "../lib/api";
 import styles from "./search.module.css";
+import { track } from "../lib/analytics";
+import { apiFetch } from "../lib/csrfFetch";
 
 const PREVIEW_SIZE = 5;
 // 게시글 검색에는 카풀 글도 섞여 나온다. 카풀 칸과 겹치지 않게 넉넉히 받아 거른다.
@@ -27,7 +29,7 @@ interface Results {
 }
 
 async function fetchJson(url: string) {
-  const response = await fetch(url, { credentials: "include" });
+  const response = await apiFetch(url, { credentials: "include" });
   return { status: response.status, data: response.ok ? await response.json() : null };
 }
 
@@ -91,6 +93,7 @@ function SearchContent() {
     event.preventDefault();
     const next = input.trim();
     if (inputTooShort) return;
+    if (next) track("search");
     if (next) window.location.assign(`/search?q=${encodeURIComponent(next)}`);
   };
   const loading = Boolean(keyword) && results?.keyword !== keyword;
