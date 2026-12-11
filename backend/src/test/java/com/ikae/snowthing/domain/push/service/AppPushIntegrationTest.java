@@ -3,6 +3,7 @@ package com.ikae.snowthing.domain.push.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
@@ -85,6 +86,7 @@ class AppPushIntegrationTest {
     @MockitoBean private ExpoPushClient expoPushClient;
 
     @Autowired private MockMvc mockMvc;
+    @Autowired private AppPushListener appPushListener;
     @Autowired private PostService postService;
     @Autowired private CommentService commentService;
     @Autowired private DirectMessageService directMessageService;
@@ -280,8 +282,54 @@ class AppPushIntegrationTest {
 
         comment(createPost(), "댓글");
 
-        verify(expoPushClient, timeout(5_000)).post(eq(RECEIPTS), anyString());
+        verify(expoPushClient, timeout(5_000))
+                .post(eq(RECEIPTS), argThat(body -> body.contains("ticket-1")));
         waitUntil(() -> ownerOf(token).isEmpty());
+    }
+
+    @Test
+    @DisplayName("발송 뒤 같은 토큰으로 다시 등록한 기기는 늦게 온 receipt로 지우지 않는다")
+    void receiptDoesNotDeleteReRegisteredDevice() throws Exception {
+        String token = token("reinstalled");
+        LocalDateTime sentAt = LocalDateTime.now(java.time.ZoneId.of("Asia/Seoul")).minusMinutes(1);
+        register(author, token, "ios", null).andExpect(status().isNoContent());
+        when(expoPushClient.post(eq(RECEIPTS), anyString()))
+                .thenReturn(
+                        new ExpoPushClient.Response(
+                                200,
+                                "{\"data\":{\"old-ticket\":{\"status\":\"error\","
+                                        + "\"details\":{\"error\":\"DeviceNotRegistered\"}}}}"));
+
+        appPushListener.checkReceipts(java.util.Map.of("old-ticket", token), sentAt);
+        assertThat(ownerOf(token)).hasSize(1);
+
+        appPushListener.checkReceipts(
+                java.util.Map.of("old-ticket", token),
+                LocalDateTime.now(java.time.ZoneId.of("Asia/Seoul")).plusMinutes(1));
+        assertThat(ownerOf(token)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Expo 토큰은 대소문자를 구분해 따로 저장한다")
+    void tokenIsCaseSensitive() throws Exception {
+        String upper = "ExponentPushToken[CASE-" + RUN + "]";
+        String lower = "ExponentPushToken[case-" + RUN + "]";
+        register(author, upper, "ios", null).andExpect(status().isNoContent());
+        register(commenter, lower, "ios", null).andExpect(status().isNoContent());
+
+        assertThat(ownerOf(upper)).containsExactly(author.getMember().getId());
+        assertThat(ownerOf(lower)).containsExactly(commenter.getMember().getId());
+    }
+
+    @Test
+    @DisplayName("탈퇴한 회원의 세션으로는 기기를 등록하지 못한다")
+    void withdrawnMemberCannotRegister() throws Exception {
+        jdbc.update(
+                "UPDATE member SET status = 'WITHDRAWN' WHERE member_id = ?",
+                author.getMember().getId());
+
+        register(author, token("ghost"), "ios", null).andExpect(status().isUnauthorized());
+        assertThat(countOf(author)).isZero();
     }
 
     @Test
