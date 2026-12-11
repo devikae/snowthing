@@ -192,8 +192,8 @@ public class AppleClient {
     }
 
     /**
-     * 인가 코드로 받은 응답의 id_token이 identity token과 같은 사용자일 때만 리프레시 토큰을 쓴다. 서로 다른 로그인의 값이 섞이면 다른 사람의 토큰을 이
-     * 계정에 저장하게 되므로 버린다(로그인 자체는 identity token으로 이미 확인됨).
+     * 인가 코드로 받은 응답의 id_token이 identity token과 같은 사용자일 때만 리프레시 토큰을 쓴다. 서로 다른 로그인의 값이 섞이면 다른 사람의 토큰을
+     * 이 계정에 저장하게 되므로 버린다(로그인 자체는 identity token으로 이미 확인됨).
      */
     private String sameSubjectRefreshToken(JsonNode response, String subject) {
         if (response == null) {

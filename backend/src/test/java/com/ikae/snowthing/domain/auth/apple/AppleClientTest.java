@@ -171,7 +171,8 @@ class AppleClientTest {
                                                 "client_id=org.snowthing.app")))
                 .andRespond(
                         withSuccess(
-                                "{\"id_token\":\"same\",\"refresh_token\":\"native-rt\"}", MediaType.APPLICATION_JSON));
+                                "{\"id_token\":\"same\",\"refresh_token\":\"native-rt\"}",
+                                MediaType.APPLICATION_JSON));
         AppleClient client =
                 client(
                         null,
