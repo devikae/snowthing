@@ -399,12 +399,21 @@ public class OAuth2AuthController {
             pendingSignUpStore.restore(consumed);
             throw exception;
         }
-        pendingSignUpStore.clearCookie(httpResponse);
         String appRedirectUri = consumed.pending().appRedirectUri();
         if (appRedirectUri != null) {
             // IKA-148 앱에서 시작한 가입은 시스템 브라우저에 로그인을 남기지 않고 1회용 코드를 앱으로 보낸다.
-            String loginCode =
-                    appTokenService.issueExchangeCode(member, consumed.pending().codeChallenge());
+            String loginCode;
+            try {
+                loginCode =
+                        appTokenService.issueExchangeCode(
+                                member, consumed.pending().codeChallenge());
+            } catch (RuntimeException exception) {
+                // 회원은 이미 만들어졌다. 대기 정보를 되돌려 두면 다시 누를 때 completeSignUp이 연결된 회원을 그대로 돌려줘 중복 없이
+                // 코드만 다시 받는다.
+                pendingSignUpStore.restore(consumed);
+                throw exception;
+            }
+            pendingSignUpStore.clearCookie(httpResponse);
             String appRedirectUrl =
                     UriComponentsBuilder.fromUriString(appRedirectUri)
                             .queryParam("code", loginCode)
@@ -414,6 +423,7 @@ public class OAuth2AuthController {
             return ResponseEntity.ok(
                     new SocialSignUpResponse(consumed.pending().returnUrl(), appRedirectUrl));
         }
+        pendingSignUpStore.clearCookie(httpResponse);
         establishAuthenticatedSession(member, httpRequest, httpResponse);
         return ResponseEntity.ok(new SocialSignUpResponse(consumed.pending().returnUrl(), null));
     }

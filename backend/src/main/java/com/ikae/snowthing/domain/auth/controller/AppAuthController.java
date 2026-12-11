@@ -22,6 +22,7 @@ import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
 import com.ikae.snowthing.global.security.CustomUserDetails;
 import com.ikae.snowthing.global.security.RecentAuthentication;
+import com.ikae.snowthing.global.security.token.TokenCookieIssuer;
 
 import lombok.RequiredArgsConstructor;
 
@@ -40,6 +41,7 @@ public class AppAuthController {
 
     private final AppTokenService appTokenService;
     private final WebLoginSession webLoginSession;
+    private final TokenCookieIssuer tokenCookieIssuer;
 
     /** 소셜 로그인 뒤 딥링크로 받은 1회용 코드를 토큰으로 바꾼다. */
     @PostMapping("/exchange")
@@ -62,6 +64,11 @@ public class AppAuthController {
         if (user == null || user.getClass() != CustomUserDetails.class) {
             throw new CustomException(ErrorCode.LOGIN_REQUIRED);
         }
+        // 액세스 토큰 쿠키로 인증된 요청이면(토큰 필터가 auth_time을 남김) 그 로그인 묶음이 로그아웃되지 않았는지 본다.
+        if (httpRequest.getAttribute(RecentAuthentication.TOKEN_AUTH_TIME_ATTRIBUTE) != null) {
+            appTokenService.requireLiveFamily(
+                    tokenCookieIssuer.readSessionId(httpRequest).orElse(""));
+        }
         Instant authTime = RecentAuthentication.authenticatedAt(httpRequest).orElse(Instant.EPOCH);
         return noStore(
                 new CodeResponse(
@@ -71,7 +78,7 @@ public class AppAuthController {
                                 request == null ? null : request.codeChallenge())));
     }
 
-    /** 리프레시를 회전한다. refreshToken이 null이면 가진 값을 그대로 쓴다(동시 재발급의 유예 응답). */
+    /** 리프레시를 회전한다. 회전 응답을 잃은 재시도(60초 안)에도 새 리프레시를 준다. */
     @PostMapping("/refresh")
     public ResponseEntity<AppTokenResponse> refresh(@RequestBody RefreshRequest request) {
         return noStore(AppTokenResponse.from(appTokenService.refresh(request.refreshToken())));

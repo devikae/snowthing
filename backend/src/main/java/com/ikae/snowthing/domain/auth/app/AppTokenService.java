@@ -99,13 +99,14 @@ public class AppTokenService {
                 pair.refreshTtl());
     }
 
-    /** 리프레시를 회전한다. grace(직전 값이 60초 안에 다시 옴)면 새 리프레시는 없고 앱은 가진 값을 그대로 쓴다. */
+    /** 리프레시를 회전한다. 직전 값이 60초 안에 다시 오면(회전 응답을 잃은 재시도) 다시 회전해 새 리프레시를 준다. */
     public AppTokens refresh(String refreshToken) {
         requireAvailable();
         if (refreshToken == null || refreshToken.isBlank()) {
             throw new CustomException(ErrorCode.LOGIN_REQUIRED);
         }
-        TokenRefreshService.Refreshed refreshed = tokenRefreshService.rotate(refreshToken);
+        // 앱은 한 기기 하나의 클라이언트라, 회전 응답을 잃은 재시도(유예 안)에도 새 리프레시를 준다.
+        TokenRefreshService.Refreshed refreshed = tokenRefreshService.rotate(refreshToken, true);
         return new AppTokens(
                 refreshed.accessToken(),
                 tokenProperties.accessTokenTtl(),
@@ -153,7 +154,28 @@ public class AppTokenService {
                                                                 .isPresent()
                                                         ? ErrorCode.TOKEN_EXPIRED
                                                         : ErrorCode.LOGIN_REQUIRED));
+        // 로그아웃으로 지운 로그인 묶음의 액세스 토큰(남은 15분)으로 새 로그인을 만들어 수명을 늘리지 못하게 한다.
+        requireLiveFamily(claims.sessionId());
         return new WebSessionGrant(activeMember(claims.publicId()), claims.authTime());
+    }
+
+    /**
+     * 웹 로그인 쿠키로 앱 코드를 받을 때(/code) 쓴다. 액세스 토큰으로 인증된 요청이면 그 묶음이 살아 있어야 한다. 세션으로 인증된 요청은 로그아웃이 세션을
+     * 지우므로 따로 확인하지 않는다(sessionId가 null).
+     */
+    public void requireLiveFamily(String sessionId) {
+        if (sessionId == null) {
+            return;
+        }
+        boolean live;
+        try {
+            live = refreshTokenStore.familyExists(sessionId);
+        } catch (RuntimeException exception) {
+            throw new CustomException(ErrorCode.TOKEN_STORE_UNAVAILABLE);
+        }
+        if (!live) {
+            throw new CustomException(ErrorCode.LOGIN_REQUIRED);
+        }
     }
 
     private void requireAvailable() {

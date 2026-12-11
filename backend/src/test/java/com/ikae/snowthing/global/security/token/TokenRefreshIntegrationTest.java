@@ -1,6 +1,7 @@
 package com.ikae.snowthing.global.security.token;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.reset;
@@ -336,7 +337,7 @@ class TokenRefreshIntegrationTest {
         Cookie refresh = login().getResponse().getCookie(REFRESH);
         doThrow(new RedisConnectionFailureException("down"))
                 .when(refreshTokenStore)
-                .rotate(anyString());
+                .rotate(anyString(), anyBoolean());
 
         refresh(refresh)
                 .andExpect(status().isServiceUnavailable())

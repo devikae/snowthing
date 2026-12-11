@@ -391,4 +391,52 @@ class AppAuthIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("AUTH_029"));
     }
+
+    @Test
+    @DisplayName("회전 응답을 잃고 60초 안에 같은 값으로 다시 재발급하면 새 리프레시를 받고 로그인이 이어진다")
+    void refresh_RetryAfterLostResponse_Reissues() throws Exception {
+        String s0 = exchange(exchangeCode()).get("refreshToken").asText();
+        postJson("/api/v1/auth/app/refresh", Map.of("refreshToken", s0))
+                .andExpect(status().isOk()); // 이 응답을 잃었다고 본다
+
+        MvcResult retry =
+                postJson("/api/v1/auth/app/refresh", Map.of("refreshToken", s0))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                        .andReturn();
+        String s2 =
+                objectMapper
+                        .readTree(retry.getResponse().getContentAsString())
+                        .get("refreshToken")
+                        .asText();
+
+        postJson("/api/v1/auth/app/refresh", Map.of("refreshToken", s2)).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("앱 로그아웃 뒤 남은 액세스 토큰으로는 웹뷰 쿠키를 만들지 못한다")
+    void webSession_AfterLogout_Rejected() throws Exception {
+        String access = exchange(exchangeCode()).get("accessToken").asText();
+        postJson("/api/v1/auth/app/logout", Map.of("accessToken", access))
+                .andExpect(status().isNoContent());
+
+        webSession("Bearer " + access).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("웹에서 로그아웃한 액세스 쿠키로는 앱 교환 코드를 받지 못한다")
+    void code_AfterWebLogout_Rejected() throws Exception {
+        Cookie access = emailLogin().getResponse().getCookie("SNOWTHING_ACCESS");
+        mockMvc.perform(post("/api/v1/auth/logout").with(csrf()).cookie(access));
+
+        mockMvc.perform(
+                        post("/api/v1/auth/app/code")
+                                .with(csrf())
+                                .cookie(access)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                Map.of("codeChallenge", CHALLENGE))))
+                .andExpect(status().isUnauthorized());
+    }
 }
