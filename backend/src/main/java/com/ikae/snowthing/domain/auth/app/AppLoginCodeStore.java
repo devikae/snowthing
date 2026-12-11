@@ -72,8 +72,7 @@ public class AppLoginCodeStore {
         }
         try {
             return Optional.of(
-                    new Entry(
-                            parts[2], Instant.ofEpochSecond(Long.parseLong(parts[0])), parts[1]));
+                    new Entry(parts[2], Instant.ofEpochSecond(Long.parseLong(parts[0])), parts[1]));
         } catch (NumberFormatException exception) {
             return Optional.empty();
         }

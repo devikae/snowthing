@@ -7,8 +7,8 @@ import java.util.Base64;
 import java.util.regex.Pattern;
 
 /**
- * 앱 로그인 PKCE(RFC 7636, S256만). 앱은 로그인마다 code_verifier를 만들어 두고 challenge만 시작할 때 보낸다. 1회용 코드가 딥링크에서 다른
- * 앱에 가로채여도 verifier가 없으면 토큰으로 바꿀 수 없다.
+ * 앱 로그인 PKCE(RFC 7636, S256만). 앱은 로그인마다 code_verifier를 만들어 두고 challenge만 시작할 때 보낸다. 1회용 코드가 딥링크에서
+ * 다른 앱에 가로채여도 verifier가 없으면 토큰으로 바꿀 수 없다.
  */
 public final class Pkce {
 

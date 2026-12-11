@@ -183,7 +183,8 @@ class OAuth2AuthControllerTest {
     private ResponseEntity<Void> authorize(Jar jar, String provider, String returnUrl) {
         MockHttpServletResponse response = new MockHttpServletResponse();
         ResponseEntity<Void> result =
-                controller.authorize(provider, returnUrl, null, null, null, null, jar.request(), response);
+                controller.authorize(
+                        provider, returnUrl, null, null, null, null, jar.request(), response);
         jar.take(response);
         return result;
     }
@@ -562,7 +563,14 @@ class OAuth2AuthControllerTest {
 
         ResponseEntity<Void> authorizeResponse =
                 controller.authorize(
-                        "naver", "/carpool", null, null, null, null, authorizeRequest, authorizeHttpResponse);
+                        "naver",
+                        "/carpool",
+                        null,
+                        null,
+                        null,
+                        null,
+                        authorizeRequest,
+                        authorizeHttpResponse);
         jar.take(authorizeHttpResponse);
 
         assertThat(authorizeResponse.getStatusCode()).isEqualTo(HttpStatus.FOUND);
@@ -825,7 +833,14 @@ class OAuth2AuthControllerTest {
 
         ResponseEntity<Void> result =
                 controller.authorize(
-                        "apple", null, null, null, null, null, new MockHttpServletRequest(), response);
+                        "apple",
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        new MockHttpServletRequest(),
+                        response);
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.FOUND);
         assertThat(result.getHeaders().getLocation())
@@ -844,7 +859,14 @@ class OAuth2AuthControllerTest {
 
         ResponseEntity<Void> result =
                 controller.authorize(
-                        "google", null, null, null, null, null, new MockHttpServletRequest(), response);
+                        "google",
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        new MockHttpServletRequest(),
+                        response);
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.FOUND);
         assertThat(result.getHeaders().getLocation())
@@ -899,12 +921,14 @@ class OAuth2AuthControllerTest {
 
     // ===== IKA-148 앱 로그인 =====
 
-    private static final String CHALLENGE = Pkce.s256("app-login-code-verifier-0123456789-abcdefghijk");
+    private static final String CHALLENGE =
+            Pkce.s256("app-login-code-verifier-0123456789-abcdefghijk");
 
     @Test
     @DisplayName("앱 로그인은 PKCE S256 challenge가 없으면 시작하지 않는다")
     void authorizeApp_WithoutPkce_Rejected() {
-        for (String[] pkce : new String[][] {{null, null}, {CHALLENGE, "plain"}, {"short", "S256"}}) {
+        for (String[] pkce :
+                new String[][] {{null, null}, {CHALLENGE, "plain"}, {"short", "S256"}}) {
             MockHttpServletResponse response = new MockHttpServletResponse();
             ResponseEntity<Void> result =
                     controller.authorize(
@@ -935,7 +959,14 @@ class OAuth2AuthControllerTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         ResponseEntity<Void> result =
                 controller.authorize(
-                        provider, "/", "1", redirectUri, CHALLENGE, "S256", jar.request(), response);
+                        provider,
+                        "/",
+                        "1",
+                        redirectUri,
+                        CHALLENGE,
+                        "S256",
+                        jar.request(),
+                        response);
         jar.take(response);
         return result;
     }
@@ -1091,7 +1122,8 @@ class OAuth2AuthControllerTest {
 
         assertThat(response.getHeaders().getLocation())
                 .isEqualTo(URI.create("https://snowthing.org/signup/social"));
-        verify(pendingStore).save(httpResponse, profile, "/", "snowthing://auth/callback", CHALLENGE);
+        verify(pendingStore)
+                .save(httpResponse, profile, "/", "snowthing://auth/callback", CHALLENGE);
     }
 
     @Test
