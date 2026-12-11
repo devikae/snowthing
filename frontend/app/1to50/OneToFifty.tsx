@@ -8,7 +8,7 @@ import { readLocal, writeLocal } from "../lib/safeStorage";
 
 const RECORDS_URL = `${API_BASE_URL}/api/v1/public/one-to-fifty/records`;
 const NAME_KEY = "otf-name";
-const NAME_PATTERN = /^[a-zA-Z0-9가-힣]{2,10}$/;
+const NAME_PATTERN = /^[a-zA-Z0-9가-힣ㄱ-ㅎㅏ-ㅣ]{2,10}$/;
 
 interface Entry { name: string; timeMs: number }
 interface Ranking { rank: number | null; records: Entry[] }

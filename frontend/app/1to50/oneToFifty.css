@@ -4,8 +4,8 @@
 .otf-status { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; color: var(--snow-ink-soft); }
 .otf-status strong { font-size: 1.3rem; color: var(--snow-ink); }
 .otf-time { font-size: 1.3rem; font-weight: 700; color: var(--snow-ink); font-variant-numeric: tabular-nums; }
-.otf-board { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; aspect-ratio: 1; user-select: none; -webkit-user-select: none; }
-.otf-cell { border: 0; border-radius: 10px; background: #bae6fd; color: var(--alpine-navy); font-size: clamp(1.1rem, 5vw, 1.5rem); font-weight: 700; touch-action: manipulation; cursor: pointer; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
+.otf-board { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); gap: 6px; aspect-ratio: 1; user-select: none; -webkit-user-select: none; }
+.otf-cell { min-height: 0; border: 0; border-radius: 10px; background: #bae6fd; color: var(--alpine-navy); font-size: clamp(1.1rem, 5vw, 1.5rem); font-weight: 700; touch-action: manipulation; cursor: pointer; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
 .otf-cell.is-second { background: var(--alpine-sky); color: #fff; }
 .otf-cell.is-empty { background: var(--snow-surface-mid); cursor: default; }
 .otf-cell.is-wrong { background: var(--snow-error); color: #fff; }

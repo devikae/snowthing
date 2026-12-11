@@ -66,6 +66,13 @@ class OneToFiftyApiIntegrationTest {
         save("a", 20_000).andExpect(status().isBadRequest());
         save("관리자님", 20_000).andExpect(status().isBadRequest());
         save("눈사람", 1_000).andExpect(status().isBadRequest());
+        save("ㅅㅂ", 20_000).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void 한글_자음과_모음만_쓴_이름도_받는다() throws Exception {
+        save("ㅋㅋ", 20_000).andExpect(status().isOk());
+        save("ㅠㅠ보더", 21_000).andExpect(status().isOk());
     }
 
     private ResultActions save(String name, int timeMs) throws Exception {
