@@ -28,8 +28,8 @@ import lombok.RequiredArgsConstructor;
 /**
  * 앱 로그인 API(IKA-148). 앱은 쿠키 대신 토큰 값을 JSON 몸통으로 주고받는다.
  *
- * <p>{@code /code}를 뺀 POST는 CSRF 검사를 건너뛴다(SecurityConfig). 교환, 재발급, 로그아웃은 쿠키로 인증하지 않고 응답도 쿠키를 만들지 않아 다른 사이트가 피해자 브라우저로 보내도
- * 얻는 것이 없다. 쿠키를 만드는 웹뷰 로그인은 Authorization 헤더가 있어야 해 CORS 사전 요청에 막힌다.
+ * <p>{@code /code}를 뺀 POST는 CSRF 검사를 건너뛴다(SecurityConfig). 교환, 재발급, 로그아웃은 쿠키로 인증하지 않고 응답도 쿠키를 만들지
+ * 않아 다른 사이트가 피해자 브라우저로 보내도 얻는 것이 없다. 쿠키를 만드는 웹뷰 로그인은 Authorization 헤더가 있어야 해 CORS 사전 요청에 막힌다.
  */
 @RestController
 @RequestMapping("/api/v1/auth/app")

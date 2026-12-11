@@ -67,7 +67,10 @@ public final class RecentAuthentication {
         return false;
     }
 
-    /** 세션 기록을 먼저 보고, 없으면 액세스 토큰의 auth_time을 본다. 기준은 {@link #isWithin(HttpServletRequest, Instant, Duration)}과 같다. */
+    /**
+     * 세션 기록을 먼저 보고, 없으면 액세스 토큰의 auth_time을 본다. 기준은 {@link #isWithin(HttpServletRequest, Instant,
+     * Duration)}과 같다.
+     */
     public static Optional<Instant> authenticatedAt(HttpServletRequest request) {
         if (request == null) {
             return Optional.empty();
