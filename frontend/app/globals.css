@@ -4326,6 +4326,16 @@ html[data-theme="dark"] .weekly-weather-today.is-compact {
   white-space: nowrap;
 }
 
+/* 중간 자리(게시판 아래): 게시판 구분선과 설질 사이 가운데에 오도록 카드 자체 여백을 없애고 위쪽만 띄운다.
+   아래 간격은 설질 위젯의 위쪽 여백(32px)이 맡는다. */
+.home-weather-slot.is-middle {
+  padding-top: 32px;
+}
+
+.home-weather-slot.is-middle .weekly-weather {
+  margin: 0;
+}
+
 /* 6일 표 */
 .weekly-weather-table {
   width: 100%;
