@@ -3,7 +3,7 @@ import draftV1 from "../../../shared/registration-policies/draft-2026-11-01-v1.j
 import draftV2 from "../../../shared/registration-policies/draft-2026-11-07-v3.json";
 import officialV1 from "../../../shared/registration-policies/2026-11-10-v1.json";
 import officialV2 from "../../../shared/registration-policies/2026-11-10-v2.json";
-import officialV3 from "../../../shared/registration-policies/2026-12-19-v3.json";
+import officialV3 from "../../../shared/registration-policies/2026-12-11-v3.json";
 import termsDraftV1 from "../../../shared/registration-policies/terms-draft-2026-11-07-v2.json";
 import termsOfficialV1 from "../../../shared/registration-policies/terms-2026-11-10-v1.json";
 
