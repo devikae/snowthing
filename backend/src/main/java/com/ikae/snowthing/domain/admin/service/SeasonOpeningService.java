@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.ikae.snowthing.domain.admin.dto.SeasonOpeningItem;
 import com.ikae.snowthing.domain.admin.dto.SeasonOpeningResponse;
 import com.ikae.snowthing.domain.admin.dto.SeasonOpeningUpdateRequest;
+import com.ikae.snowthing.domain.admin.dto.WeatherPlacement;
 import com.ikae.snowthing.domain.admin.entity.SeasonOpening;
 import com.ikae.snowthing.domain.admin.entity.SystemConfig;
 import com.ikae.snowthing.domain.admin.log.AdminActionLogger;
@@ -36,6 +38,8 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>스위치는 system_config의 {@link #KEY_BANNER_ENABLED} 한 줄에 둔다. 줄이 없으면 켜진 것으로 본다. 예전 상수 배너는 늘 보였다.
  *   <li>개장 후 표시 스위치는 {@link #KEY_SHOW_AFTER_OPENING} 한 줄에 둔다. 줄이 없으면 꺼진 것으로 본다. 켜면 개장한 리조트를 "개장
  *       D+N"으로 배너에 남긴다.
+ *   <li>메인 주간 날씨 자리는 {@link #KEY_WEATHER_PLACEMENT} 한 줄에 둔다(IKA-144). 줄이 없거나 모르는 값이면 상단(TOP)이다.
+ *       마이그레이션 없이 관리자가 처음 저장할 때 줄을 만든다.
  *   <li>조회는 캐시 없이 DB에서 읽는다. 줄 수가 리조트 수(10개 안팎)라 가볍고, 관리자가 바꾼 값이 새로고침에 바로 보여야 한다.
  *   <li>저장은 목록 전체를 한 번에 받는다. 화면이 순서를 맞바꾸므로 한 줄씩 저장하면 중간에 순서가 겹친다.
  * </ul>
@@ -48,6 +52,7 @@ public class SeasonOpeningService {
     public static final String KEY_BANNER_ENABLED = "SEASON_OPENING_BANNER_ENABLED";
     public static final String KEY_BANNER_TITLE = "SEASON_OPENING_BANNER_TITLE";
     public static final String KEY_SHOW_AFTER_OPENING = "SEASON_OPENING_SHOW_AFTER_OPENING";
+    public static final String KEY_WEATHER_PLACEMENT = "MAIN_WEEKLY_WEATHER_PLACEMENT";
     public static final String DEFAULT_BANNER_TITLE = "개장까지";
     static final String TARGET_ID = "ALL";
     private static final LocalDate MIN_DATE = LocalDate.of(2020, 1, 1);
@@ -100,8 +105,20 @@ public class SeasonOpeningService {
                                 "BOOLEAN",
                                 "개장한 리조트도 개장 D+N으로 배너에 표시",
                                 updatedBy);
+        boolean placementChanged =
+                request.weatherPlacement() != null
+                        && updateConfig(
+                                KEY_WEATHER_PLACEMENT,
+                                request.weatherPlacement().name(),
+                                "STRING",
+                                "메인 주간 날씨 자리(TOP, BOTTOM, HIDDEN)",
+                                updatedBy);
 
-        if (switchChanged || titleChanged || afterOpeningChanged || !changed.isEmpty()) {
+        if (switchChanged
+                || titleChanged
+                || afterOpeningChanged
+                || placementChanged
+                || !changed.isEmpty()) {
             actionLogger.record(
                     AdminActionType.SEASON_OPENING_UPDATE,
                     AdminTargetType.SEASON_OPENING,
@@ -110,7 +127,8 @@ public class SeasonOpeningService {
                             request.bannerEnabled(),
                             changed,
                             titleChanged ? title : null,
-                            afterOpeningChanged ? request.showAfterOpening() : null));
+                            afterOpeningChanged ? request.showAfterOpening() : null,
+                            placementChanged ? request.weatherPlacement() : null));
         }
         log.info(
                 "Season openings updated: bannerEnabled={}, changed={}, by={}",
@@ -129,6 +147,7 @@ public class SeasonOpeningService {
                         .map(SystemConfig::getValue)
                         .orElse(DEFAULT_BANNER_TITLE),
                 isShowAfterOpening(),
+                weatherPlacement(),
                 List.copyOf(openings.stream().map(SeasonOpeningItem::from).toList()));
     }
 
@@ -144,6 +163,22 @@ public class SeasonOpeningService {
                 .findById(KEY_SHOW_AFTER_OPENING)
                 .map(config -> Boolean.parseBoolean(config.getValue()))
                 .orElse(false);
+    }
+
+    /** 저장된 날씨 자리. 줄이 없거나 손으로 넣은 모르는 값이면 상단으로 본다. */
+    private WeatherPlacement weatherPlacement() {
+        return configRepository
+                .findById(KEY_WEATHER_PLACEMENT)
+                .map(SystemConfig::getValue)
+                .flatMap(
+                        value -> {
+                            try {
+                                return Optional.of(WeatherPlacement.valueOf(value.strip()));
+                            } catch (IllegalArgumentException e) {
+                                return Optional.empty();
+                            }
+                        })
+                .orElse(WeatherPlacement.TOP);
     }
 
     /** 앞뒤 공백과 겹친 공백을 정리한다. 비어 있으면 기본 문구다. */
@@ -215,7 +250,8 @@ public class SeasonOpeningService {
             boolean bannerEnabled,
             List<String> changed,
             String newTitle,
-            Boolean newShowAfterOpening) {
+            Boolean newShowAfterOpening,
+            WeatherPlacement newPlacement) {
         StringBuilder reason = new StringBuilder(bannerEnabled ? "배너 켬" : "배너 끔");
         if (newTitle != null) {
             reason.append(", 문구 \"").append(newTitle).append('"');
@@ -223,9 +259,20 @@ public class SeasonOpeningService {
         if (newShowAfterOpening != null) {
             reason.append(newShowAfterOpening ? ", 개장 후 D+N 표시 켬" : ", 개장 후 D+N 표시 끔");
         }
+        if (newPlacement != null) {
+            reason.append(", 날씨 자리 ").append(placementLabel(newPlacement));
+        }
         if (!changed.isEmpty()) {
             reason.append(", 바뀐 리조트 ").append(String.join(", ", changed));
         }
         return reason.toString();
+    }
+
+    private static String placementLabel(WeatherPlacement placement) {
+        return switch (placement) {
+            case TOP -> "상단";
+            case BOTTOM -> "하단";
+            case HIDDEN -> "숨김";
+        };
     }
 }

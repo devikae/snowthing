@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { Footer, TopNav } from "./components/SiteChrome";
 import LiveChatSection, { MemberProfile } from "./components/LiveChatSection";
 import { CompactSelect } from "./components/CompactSelect";
-import { HomeTopBanner } from "./components/HomeTopBanner";
+import { HomeBottomWeather, HomeTopBanner } from "./components/HomeTopBanner";
 import { PostImageIcon } from "./components/PostImageIcon";
 import { PostListAuthor } from "./components/PostListAuthor";
 import { API_ENDPOINTS, OffsetPage, ResortReportItem } from "./lib/api";
@@ -607,6 +607,8 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
             )}
           </section>
         </div>
+        {/* 관리자가 날씨 자리를 하단으로 골랐을 때만 맨 끝에 주간 날씨가 나온다 (IKA-144). */}
+        <HomeBottomWeather />
       </main>
       <Footer />
     </div>

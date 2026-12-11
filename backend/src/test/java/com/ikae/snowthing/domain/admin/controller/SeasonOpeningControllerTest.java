@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.ikae.snowthing.domain.admin.dto.SeasonOpeningItem;
 import com.ikae.snowthing.domain.admin.dto.SeasonOpeningResponse;
+import com.ikae.snowthing.domain.admin.dto.WeatherPlacement;
 import com.ikae.snowthing.domain.admin.service.SeasonOpeningService;
 import com.ikae.snowthing.global.exception.GlobalExceptionHandler;
 import com.ikae.snowthing.global.notification.ServerErrorAlerter;
@@ -50,6 +51,7 @@ class SeasonOpeningControllerTest {
                                 true,
                                 "개장까지",
                                 true,
+                                WeatherPlacement.BOTTOM,
                                 List.of(
                                         new SeasonOpeningItem(
                                                 "YONGPYONG",
@@ -67,6 +69,7 @@ class SeasonOpeningControllerTest {
                 .andExpect(jsonPath("$.bannerEnabled").value(true))
                 .andExpect(jsonPath("$.bannerTitle").value("개장까지"))
                 .andExpect(jsonPath("$.showAfterOpening").value(true))
+                .andExpect(jsonPath("$.weatherPlacement").value("BOTTOM"))
                 .andExpect(jsonPath("$.resorts[0].resortCode").value("YONGPYONG"))
                 .andExpect(jsonPath("$.resorts[0].name").value("모나용평"))
                 .andExpect(jsonPath("$.resorts[0].openingDate").value("2026-11-22"))
@@ -77,7 +80,7 @@ class SeasonOpeningControllerTest {
     }
 
     @Test
-    @DisplayName("저장 요청에서 순서가 0이거나 스위치가 없거나 목록이 비거나 빈 원소가 있으면 서비스를 부르지 않고 400")
+    @DisplayName("저장 요청에서 순서가 0이거나 스위치가 없거나 목록이 비거나 빈 원소가 있거나 날씨 자리가 모르는 값이면 서비스를 부르지 않고 400")
     void rejectsMalformedRequest() throws Exception {
         List<String> bodies =
                 List.of(
@@ -86,7 +89,8 @@ class SeasonOpeningControllerTest {
                         "{\"bannerEnabled\":true,\"resorts\":[]}",
                         "{\"bannerEnabled\":true,\"resorts\":[null]}",
                         "{\"bannerEnabled\":true,\"resorts\":[{\"resortCode\":\"\",\"bannerOrder\":1}]}",
-                        "{\"bannerEnabled\":true,\"resorts\":[{\"resortCode\":\"HIGH1\",\"openingDate\":\"2026-13-40\",\"bannerOrder\":1}]}");
+                        "{\"bannerEnabled\":true,\"resorts\":[{\"resortCode\":\"HIGH1\",\"openingDate\":\"2026-13-40\",\"bannerOrder\":1}]}",
+                        "{\"bannerEnabled\":true,\"weatherPlacement\":\"LEFT\",\"resorts\":[{\"resortCode\":\"HIGH1\",\"bannerOrder\":1}]}");
         for (String body : bodies) {
             mockMvc.perform(
                             put("/api/v1/admin/season-openings")
