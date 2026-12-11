@@ -81,6 +81,48 @@ public class PendingSocialSignUpStore {
         response.addCookie(cookie(id, TTL));
     }
 
+    /**
+     * 쿠키 없이 저장하고 id를 돌려준다. Apple 네이티브 로그인(IKA-150)은 앱 API로 오므로 브라우저 쿠키를 바로 줄 수 없다. 앱이 시스템 브라우저로
+     * {@link #attach}하는 주소를 열어 쿠키를 받는다.
+     */
+    public String saveDetached(
+            OAuthUserProfile profile,
+            String returnUrl,
+            String appRedirectUri,
+            String codeChallenge) {
+        byte[] bytes = new byte[ID_BYTES];
+        secureRandom.nextBytes(bytes);
+        String id = ENCODER.encodeToString(bytes);
+        store(
+                id,
+                PendingSocialSignUp.of(
+                        profile,
+                        returnUrl,
+                        Instant.now(clock).plus(TTL),
+                        appRedirectUri,
+                        codeChallenge),
+                TTL);
+        return id;
+    }
+
+    /** {@link #saveDetached}로 둔 대기 정보가 있으면 그 id 쿠키를 내린다. 없거나 만료됐으면 false다. */
+    public boolean attach(HttpServletResponse response, String id) {
+        if (id == null || id.isBlank() || id.length() > 64) {
+            return false;
+        }
+        Long ttlSeconds;
+        try {
+            ttlSeconds = redis.getExpire(KEY_PREFIX + id);
+        } catch (RuntimeException exception) {
+            throw unavailable(exception);
+        }
+        if (ttlSeconds == null || ttlSeconds <= 0) {
+            return false;
+        }
+        response.addCookie(cookie(id, Duration.ofSeconds(ttlSeconds)));
+        return true;
+    }
+
     /** 지우지 않고 읽는다. 동의 화면이 제공자 이름을 보여줄 때 쓴다. */
     public Optional<PendingSocialSignUp> peek(HttpServletRequest request) {
         String id = cookieValue(request);
@@ -155,13 +197,15 @@ public class PendingSocialSignUpStore {
                 field(pending.returnUrl()),
                 field(Long.toString(pending.expiresAt().getEpochSecond())),
                 field(pending.appRedirectUri()),
-                field(pending.codeChallenge()));
+                field(pending.codeChallenge()),
+                field(pending.providerRefreshToken()));
     }
 
     private static Optional<PendingSocialSignUp> decode(String value) {
         String[] parts = value.split("\\.", -1);
         // 8, 9번째 칸(앱 주소, PKCE challenge, IKA-148)은 나중에 붙었다. 배포 직전에 저장한 7칸 값도 읽는다.
-        if (parts.length != 7 && parts.length != 9) {
+        // 10번째 칸(제공자 리프레시 토큰, IKA-150)도 나중에 붙었다.
+        if (parts.length != 7 && parts.length != 9 && parts.length != 10) {
             return Optional.empty();
         }
         try {
@@ -174,8 +218,9 @@ public class PendingSocialSignUpStore {
                             text(parts[4]),
                             text(parts[5]),
                             Instant.ofEpochSecond(Long.parseLong(text(parts[6]))),
-                            parts.length == 9 ? text(parts[7]) : null,
-                            parts.length == 9 ? text(parts[8]) : null));
+                            parts.length >= 9 ? text(parts[7]) : null,
+                            parts.length >= 9 ? text(parts[8]) : null,
+                            parts.length == 10 ? text(parts[9]) : null));
         } catch (RuntimeException exception) {
             return Optional.empty();
         }

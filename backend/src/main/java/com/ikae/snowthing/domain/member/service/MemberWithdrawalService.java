@@ -8,10 +8,12 @@ import java.util.List;
 import java.util.Set;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ikae.snowthing.domain.auth.apple.ProviderTokenRevokeRequested;
 import com.ikae.snowthing.domain.aimember.AiMemberRoster;
 import com.ikae.snowthing.domain.image.service.ProfileImageLifecycleService;
 import com.ikae.snowthing.domain.member.dto.MemberWithdrawalRequest;
@@ -47,6 +49,7 @@ public class MemberWithdrawalService {
     private final PasswordEncoder passwordEncoder;
     private final EmailNormalizer emailNormalizer;
     private final Clock clock;
+    private final ApplicationEventPublisher eventPublisher;
 
     /** 탈퇴하고 세션을 끊을 회원의 publicId를 돌려준다. */
     @Transactional
@@ -66,6 +69,14 @@ public class MemberWithdrawalService {
         socialAccounts.forEach(
                 account -> emails.add(emailNormalizer.normalize(account.getProviderEmail())));
 
+        // IKA-150 Apple 토큰은 소셜 계정 행을 지우기 전에 모아 두고, 탈퇴가 커밋된 뒤 철회한다(App Store 심사 5.1.1(v)).
+        // 저장된 토큰이 없는 Apple 계정(철회용 코드를 받지 못한 네이티브 로그인 등)은 철회하지 못한다. 이때도 탈퇴는 진행한다.
+        List<String> providerTokens =
+                socialAccounts.stream()
+                        .map(MemberSocialAccount::getProviderRefreshToken)
+                        .filter(java.util.Objects::nonNull)
+                        .toList();
+
         // "_"와 ".invalid"는 가입 규칙으로 만들 수 없어 실제 회원의 닉네임, 이메일과 겹치지 않는다.
         String anonymizedEmail = "withdrawn-" + memberId + "@withdrawn.invalid";
         String anonymizedNickname = "withdrawn_" + memberId;
@@ -79,6 +90,9 @@ public class MemberWithdrawalService {
         profileImages.queueForCleanup(member.getProfileImageUrl());
         withdrawnEmails.block(emails);
         member.withdraw(anonymizedEmail, anonymizedNickname);
+        if (!providerTokens.isEmpty()) {
+            eventPublisher.publishEvent(new ProviderTokenRevokeRequested(providerTokens));
+        }
         return member.getPublicId();
     }
 

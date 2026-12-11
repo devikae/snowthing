@@ -9,6 +9,7 @@ import com.ikae.snowthing.domain.member.entity.SocialProvider;
  *
  * @param appRedirectUri 앱 로그인(IKA-148)에서 시작한 가입이면 가입 뒤 1회용 코드를 보낼 앱 주소. 웹이면 null
  * @param codeChallenge 앱 가입이면 1회용 코드에 묶을 PKCE challenge
+ * @param providerRefreshToken 탈퇴 때 철회할 제공자 리프레시 토큰(IKA-150 Apple). 없으면 null
  */
 public record PendingSocialSignUp(
         SocialProvider provider,
@@ -19,7 +20,31 @@ public record PendingSocialSignUp(
         String returnUrl,
         Instant expiresAt,
         String appRedirectUri,
-        String codeChallenge) {
+        String codeChallenge,
+        String providerRefreshToken) {
+
+    public PendingSocialSignUp(
+            SocialProvider provider,
+            String providerUserId,
+            String email,
+            boolean emailAuthoritative,
+            String nickname,
+            String returnUrl,
+            Instant expiresAt,
+            String appRedirectUri,
+            String codeChallenge) {
+        this(
+                provider,
+                providerUserId,
+                email,
+                emailAuthoritative,
+                nickname,
+                returnUrl,
+                expiresAt,
+                appRedirectUri,
+                codeChallenge,
+                null);
+    }
 
     public PendingSocialSignUp(
             SocialProvider provider,
@@ -37,6 +62,7 @@ public record PendingSocialSignUp(
                 nickname,
                 returnUrl,
                 expiresAt,
+                null,
                 null,
                 null);
     }
@@ -61,10 +87,17 @@ public record PendingSocialSignUp(
                 returnUrl,
                 expiresAt,
                 appRedirectUri,
-                codeChallenge);
+                codeChallenge,
+                profile.providerRefreshToken());
     }
 
     public OAuthUserProfile toProfile() {
-        return new OAuthUserProfile(provider, providerUserId, email, emailAuthoritative, nickname);
+        return new OAuthUserProfile(
+                provider,
+                providerUserId,
+                email,
+                emailAuthoritative,
+                nickname,
+                providerRefreshToken);
     }
 }

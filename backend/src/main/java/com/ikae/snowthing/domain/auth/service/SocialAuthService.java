@@ -17,6 +17,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ikae.snowthing.domain.auth.apple.ProviderTokenCipher;
+import com.ikae.snowthing.domain.auth.apple.ProviderTokenRevokeRequested;
 import com.ikae.snowthing.domain.auth.oauth2.OAuthUserProfile;
 import com.ikae.snowthing.domain.member.dto.RegistrationConsentRequest;
 import com.ikae.snowthing.domain.member.dto.SocialAccountsResponse;
@@ -53,6 +55,7 @@ public class SocialAuthService {
     private final RegistrationConsentService consentService;
     private final WithdrawnEmailService withdrawnEmails;
     private final NotificationSettingService notificationSettings;
+    private final ProviderTokenCipher providerTokenCipher;
 
     /**
      * 콜백에서 호출한다. 연결된 회원이 있으면 돌려주고, 처음 온 사용자면 비어 있는 값을 돌려준다. 이때 회원을 만들지 않는다. 가입할 수 없는 사용자는 동의 화면까지
@@ -94,6 +97,8 @@ public class SocialAuthService {
                         .providerUserId(providerUserId)
                         .providerEmail(providerEmail)
                         .connectedAt(now)
+                        .providerRefreshToken(
+                                providerTokenCipher.encrypt(profile.providerRefreshToken()))
                         .build());
         eventPublisher.publishEvent(
                 new MemberSignedUpEvent(
@@ -141,6 +146,8 @@ public class SocialAuthService {
                             .providerUserId(providerUserId)
                             .providerEmail(emailNormalizer.normalize(profile.email()))
                             .connectedAt(LocalDateTime.now(clock))
+                            .providerRefreshToken(
+                                    providerTokenCipher.encrypt(profile.providerRefreshToken()))
                             .build());
         } catch (DataIntegrityViolationException exception) {
             // 확인과 저장 사이에 다른 요청이 먼저 저장한 경우다. 회원 행 잠금은 다른 회원의 요청까지 막지 못한다.
@@ -173,6 +180,29 @@ public class SocialAuthService {
             throw new CustomException(ErrorCode.SOCIAL_LAST_LOGIN_METHOD);
         }
         memberSocialAccountRepository.delete(target);
+        // IKA-150 Apple 연결을 끊으면 Apple 쪽 토큰도 철회한다. 커밋 뒤에 돈다.
+        if (target.getProviderRefreshToken() != null) {
+            eventPublisher.publishEvent(
+                    new ProviderTokenRevokeRequested(List.of(target.getProviderRefreshToken())));
+        }
+    }
+
+    /**
+     * 기존 회원이 다시 로그인하며 새 제공자 리프레시 토큰(Apple)을 받았으면 바꿔 둔다. 탈퇴 때 철회할 토큰이 늘 최신이 되게 한다. 토큰이 없으면 아무것도
+     * 하지 않는다.
+     */
+    @Transactional
+    public void rememberProviderToken(OAuthUserProfile profile) {
+        if (profile == null || profile.providerRefreshToken() == null) {
+            return;
+        }
+        memberSocialAccountRepository
+                .findByProviderAndProviderUserId(profile.provider(), profile.providerUserId().trim())
+                .ifPresent(
+                        account ->
+                                account.updateProviderRefreshToken(
+                                        providerTokenCipher.encrypt(
+                                                profile.providerRefreshToken())));
     }
 
     @Transactional(readOnly = true)
