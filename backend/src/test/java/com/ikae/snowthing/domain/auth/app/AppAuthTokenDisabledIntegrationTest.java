@@ -75,8 +75,7 @@ class AppAuthTokenDisabledIntegrationTest {
                         .andExpect(status().isFound())
                         .andReturn();
 
-        assertThat(result.getResponse().getRedirectedUrl())
-                .contains("error=APP_LOGIN_UNAVAILABLE");
+        assertThat(result.getResponse().getRedirectedUrl()).contains("error=APP_LOGIN_UNAVAILABLE");
     }
 
     @Test
