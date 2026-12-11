@@ -149,7 +149,7 @@ public class AppTokenService {
                                                         ? ErrorCode.TOKEN_EXPIRED
                                                         : ErrorCode.LOGIN_REQUIRED));
         // 로그아웃으로 지운 로그인 묶음의 액세스 토큰(남은 15분)으로 새 로그인을 만들어 수명을 늘리지 못하게 한다.
-        requireLiveFamily(claims.sessionId());
+        requireLiveFamily(claims.sessionId(), claims.publicId());
         return new WebSessionGrant(activeMember(claims.publicId()), claims.authTime());
     }
 
@@ -157,13 +157,13 @@ public class AppTokenService {
      * 웹 로그인 쿠키로 앱 코드를 받을 때(/code) 쓴다. 액세스 토큰으로 인증된 요청이면 그 묶음이 살아 있어야 한다. 세션으로 인증된 요청은 로그아웃이 세션을
      * 지우므로 따로 확인하지 않는다(sessionId가 null).
      */
-    public void requireLiveFamily(String sessionId) {
+    public void requireLiveFamily(String sessionId, String publicId) {
         if (sessionId == null) {
             return;
         }
         boolean live;
         try {
-            live = refreshTokenStore.familyExists(sessionId);
+            live = refreshTokenStore.familyExists(sessionId, publicId);
         } catch (RuntimeException exception) {
             throw new CustomException(ErrorCode.TOKEN_STORE_UNAVAILABLE);
         }

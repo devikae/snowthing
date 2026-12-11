@@ -439,4 +439,56 @@ class AppAuthIntegrationTest {
                                                 Map.of("codeChallenge", CHALLENGE))))
                 .andExpect(status().isUnauthorized());
     }
+
+    private String refreshOk(String token) throws Exception {
+        MvcResult result =
+                postJson("/api/v1/auth/app/refresh", Map.of("refreshToken", token))
+                        .andExpect(status().isOk())
+                        .andReturn();
+        return objectMapper
+                .readTree(result.getResponse().getContentAsString())
+                .get("refreshToken")
+                .asText();
+    }
+
+    @Test
+    @DisplayName("재시도 뒤 늦게 도착한 첫 회전 값(s1)으로도 이어서 재발급할 수 있다")
+    void refresh_DelayedFirstResponse_StillUsable() throws Exception {
+        String s0 = exchange(exchangeCode()).get("refreshToken").asText();
+        String s1 = refreshOk(s0); // 늦게 도착
+        refreshOk(s0); // 재시도로 s2를 받았지만 앱은 늦게 온 s1을 저장했다
+
+        refreshOk(s1);
+    }
+
+    @Test
+    @DisplayName("재시도해도 유예 60초는 처음 회전 시각에서 늘어나지 않는다")
+    void refresh_RetriesDoNotExtendGrace() throws Exception {
+        String s0 = exchange(exchangeCode()).get("refreshToken").asText();
+        refreshOk(s0);
+        refreshOk(s0);
+        String family = s0.split("\\.")[0];
+        String rotatedAt = (String) redis.opsForHash().get("auth:rt:fam:" + family, "rotated_at");
+        redis.opsForHash()
+                .put(
+                        "auth:rt:fam:" + family,
+                        "rotated_at",
+                        Long.toString(Long.parseLong(rotatedAt) - 61_000));
+
+        postJson("/api/v1/auth/app/refresh", Map.of("refreshToken", s0))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("다른 회원의 로그인 묶음 id를 가진 토큰으로는 웹뷰 쿠키를 만들지 못한다")
+    void webSession_FamilyOfAnotherMember_Rejected() throws Exception {
+        String otherFamily =
+                exchange(exchangeCode()).get("refreshToken").asText().split("\\.")[0];
+        redis.opsForHash().put("auth:rt:fam:" + otherFamily, "member", "someone-else");
+        String access =
+                accessTokenService.issue(
+                        member.getPublicId(), member.getId(), otherFamily, Instant.now());
+
+        webSession("Bearer " + access).andExpect(status().isUnauthorized());
+    }
 }

@@ -67,7 +67,7 @@ public class AppAuthController {
         // 액세스 토큰 쿠키로 인증된 요청이면(토큰 필터가 auth_time을 남김) 그 로그인 묶음이 로그아웃되지 않았는지 본다.
         if (httpRequest.getAttribute(RecentAuthentication.TOKEN_AUTH_TIME_ATTRIBUTE) != null) {
             appTokenService.requireLiveFamily(
-                    tokenCookieIssuer.readSessionId(httpRequest).orElse(""));
+                    tokenCookieIssuer.readSessionId(httpRequest).orElse(""), user.getPublicId());
         }
         Instant authTime = RecentAuthentication.authenticatedAt(httpRequest).orElse(Instant.EPOCH);
         return noStore(
