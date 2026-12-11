@@ -8,7 +8,7 @@ import { CommentProfileAvatar } from "../../components/CommentProfileAvatar";
 import PostComments from "../../components/PostComments";
 import { Footer, TopNav } from "../../components/SiteChrome";
 import { API_ENDPOINTS } from "../../lib/api";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { errorText } from "../../lib/errorText";
 import { fetchViewer, isAdminViewer } from "../../lib/viewer";
 import { ReportButton } from "../../components/ReportButton";
@@ -84,7 +84,7 @@ export default function CarpoolDetailClient() {
   useEffect(() => {
     if (!writerPublicId) return;
     let cancelled = false;
-    void fetch(API_ENDPOINTS.carpool.reviewSummary(writerPublicId), { credentials: "include" })
+    void apiFetch(API_ENDPOINTS.carpool.reviewSummary(writerPublicId), { credentials: "include" })
       .then((response) => (response.ok ? (response.json() as Promise<CarpoolReviewSummary>) : null))
       .then((summary) => {
         if (!cancelled) setWriterSummary(carpoolSummaryText(summary));
@@ -145,7 +145,7 @@ export default function CarpoolDetailClient() {
   };
 
   useEffect(() => {
-    void fetch(API_ENDPOINTS.carpool.detail(publicId), { credentials: "include" })
+    void apiFetch(API_ENDPOINTS.carpool.detail(publicId), { credentials: "include" })
       .then(async (response) => {
         if (response.status === 404) {
           setNotFound(true);

@@ -1,4 +1,5 @@
-// 브라우저에서 백엔드 API를 부를 때 반복되는 응답 처리 모음. 쓰기 요청(CSRF)은 csrfFetch.ts가 맡는다.
+// 브라우저에서 백엔드 API를 부를 때 반복되는 응답 처리 모음. 요청 자체(CSRF, 토큰 재발급)는 csrfFetch.ts의 apiFetch가 맡는다.
+import { apiFetch } from "./csrfFetch";
 
 type ApiErrorBody = { code?: string; message?: string };
 
@@ -48,7 +49,7 @@ export async function readApiError(response: Response, fallback: string, statusM
 
 /** 로그인 쿠키를 실어 GET으로 JSON을 받는다. 실패하면 failMessage로 Error를 던진다. */
 export async function getJson<T>(url: string, failMessage: string): Promise<T> {
-  const response = await fetch(url, { credentials: "include" });
+  const response = await apiFetch(url, { credentials: "include" });
   if (!response.ok) throw new Error(failMessage);
   return response.json() as Promise<T>;
 }

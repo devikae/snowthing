@@ -9,6 +9,7 @@ import styles from "../components/messages.module.css";
 import { errorText } from "../lib/errorText";
 import MessageMailToggle from "./MessageMailToggle";
 import { readErrorMessage } from "../lib/http";
+import { apiFetch } from "../lib/csrfFetch";
 
 const boxLabels: Record<MessageBox, string> = { RECEIVED: "받은 쪽지", SENT: "보낸 쪽지" };
 
@@ -24,7 +25,7 @@ function MessageList() {
 
   const load = useCallback(async (cursor: string | null) => {
     const url = box === "SENT" ? MESSAGE_ENDPOINTS.sent(cursor) : MESSAGE_ENDPOINTS.received(cursor);
-    const response = await fetch(url, { credentials: "include", cache: "no-store" });
+    const response = await apiFetch(url, { credentials: "include", cache: "no-store" });
     if (response.status === 401) {
       router.replace(`/login?returnUrl=${encodeURIComponent(box === "SENT" ? "/messages?box=sent" : "/messages")}`);
       return null;

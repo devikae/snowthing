@@ -17,6 +17,7 @@ import {
   type CarpoolPageResponse,
   type InitialCarpoolList,
 } from "./listQuery";
+import { apiFetch } from "../lib/csrfFetch";
 
 function CarpoolList({ initial }: { initial: InitialCarpoolList | null }) {
   const searchParams = useSearchParams();
@@ -50,7 +51,7 @@ function CarpoolList({ initial }: { initial: InitialCarpoolList | null }) {
   useEffect(() => {
     if (serverData) return;
     let stale = false;
-    void fetch(`${API_ENDPOINTS.carpool.list}?${listQuery}`, { credentials: "include" })
+    void apiFetch(`${API_ENDPOINTS.carpool.list}?${listQuery}`, { credentials: "include" })
       .then(async (response) => {
         if (response.status === 400 || response.status === 429) {
           return { rejected: await readErrorMessage(response, "카풀 모집글을 불러오지 못했습니다.") };

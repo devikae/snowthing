@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { API_ENDPOINTS } from "./api";
 import type { SeasonOpenings } from "./seasonOpening";
+import { apiFetch } from "./csrfFetch";
 
 let pending: Promise<SeasonOpenings | null> | null = null;
 
@@ -12,7 +13,7 @@ let pending: Promise<SeasonOpenings | null> | null = null;
  */
 export function fetchSeasonOpenings(): Promise<SeasonOpenings | null> {
   if (!pending) {
-    pending = fetch(API_ENDPOINTS.public.seasonOpenings, { cache: "no-store" })
+    pending = apiFetch(API_ENDPOINTS.public.seasonOpenings, { cache: "no-store" })
       .then(async (response) => (response.ok ? ((await response.json()) as SeasonOpenings) : null))
       .catch(() => null)
       .then((data) => {

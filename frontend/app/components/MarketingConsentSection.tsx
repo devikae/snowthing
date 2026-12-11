@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { API_ENDPOINTS } from "../lib/api";
-import { csrfFetch } from "../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../lib/csrfFetch";
 
 interface MarketingConsent { agreed: boolean; changedAt: string | null; }
 
@@ -12,7 +12,7 @@ export function MarketingConsentSection() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
-    void fetch(API_ENDPOINTS.members.marketingConsent, { credentials: "include" })
+    void apiFetch(API_ENDPOINTS.members.marketingConsent, { credentials: "include" })
       .then(async (response) => { if (response.ok) setConsent(await response.json()); else setMessage("수신 설정을 불러오지 못했습니다."); })
       .catch(() => setMessage("수신 설정을 불러오지 못했습니다."));
   }, []);

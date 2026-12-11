@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PageHeading } from "../../components/PageHeading";
 import { API_ENDPOINTS, type AdminPostFilter, type AdminPostItem } from "../../lib/api";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { confirm } from "../../lib/feedback";
 import { ask } from "../adminConfirm";
 import { formatDateTime, readErrorMessage } from "../adminTypes";
@@ -53,7 +53,7 @@ export default function AdminPostsPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(API_ENDPOINTS.admin.posts(filter, page), { credentials: "include" })
+    apiFetch(API_ENDPOINTS.admin.posts(filter, page), { credentials: "include" })
       .then(async (response) => {
         if (!response.ok) throw new Error(await readErrorMessage(response, "게시글 목록을 불러오지 못했습니다."));
         return (await response.json()) as AdminPostPage;
