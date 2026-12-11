@@ -1,3 +1,21 @@
+## Apple 로그인 추가 (IKA-150, 2026-12-12)
+
+- 상태: 구현, 테스트 통과, PR(IKA-148 PR #253 위에서 땀, 148 먼저 머지). 운영 키 등록과 Apple Developer 설정은 사용자 몫.
+- 계획: 웹과 앱(시스템 브라우저)은 기존 소셜 로그인 흐름에 APPLE을 더하고, iOS는 네이티브 identity token을 검증하는 API를 둔다. 탈퇴 때 Apple 토큰을 철회한다.
+- 완료
+  - `AppleClient`: form_post 인가, .p8 키로 서명한 ES256 client_secret, id_token(JWKS, iss, aud) 검증, 철회. 키(`SNOWTHING_APPLE_*`)가 없으면 Apple만 꺼진다.
+  - 웹 콜백: Apple은 POST 폼으로 오는데 SameSite=Lax state 쿠키가 실리지 않아, POST는 처음 로그인 때만 오는 이름을 Redis(`auth:apple-name:{state}`, 10분)에 맡기고 같은 주소 GET으로 303.
+  - iOS 네이티브 `POST /api/v1/auth/apple/native`: aud=번들 ID, nonce는 토큰 값이 SHA-256(원본)의 hex일 때만. 기존 회원은 앱 토큰, 처음 온 사용자는 `signupPath`(시스템 브라우저로 동의 화면, 가입 뒤 PKCE 교환).
+  - `GET /api/v1/auth/providers`: 켜진 로그인 수단과 `nativeApple`. 웹 로그인 화면과 로그인 연결 칸이 Apple 버튼을 이걸로 숨긴다.
+  - 철회: Apple 리프레시 토큰을 `member_social_account.provider_refresh_token`에 AES-GCM으로 암호화해 두고(받은 client_id와 함께), 탈퇴, 연결 해제가 커밋된 뒤 비동기로 철회한다.
+  - DB: `076_migration_social_login_apple.sql`(provider APPLE 허용, 토큰 칸 추가).
+- 결정
+  - Apple 이메일(릴레이 포함)은 Apple이 확인한 주소라 `emailAuthoritative`로 본다. 같은 이메일의 기존 회원이 있으면 기존처럼 연결 안내(`OAUTH_ACCOUNT_LINK_REQUIRED`)이고 자동으로 합치지 않는다.
+  - 이름: 한글은 성+이름 붙여 쓰기, 그 밖은 "이름 성". 닉네임 후보로만 쓴다.
+  - 철회용 토큰이 없는 Apple 계정(네이티브에서 authorizationCode가 null이었거나 교환 실패)은 탈퇴 때 철회하지 못하고 WARN만 남긴다. 탈퇴는 그대로 된다.
+- 사용자 할 일: Apple Developer에서 Services ID, 키(.p8), 반환 주소 `https://snowthing.org/api/v1/auth/oauth2/callback/apple` 등록, prod.env에 `SNOWTHING_APPLE_*`, 운영 DB에 076 적용.
+- 검증: 단위(AppleClient, 암호화, 이름), 통합(네이티브 로그인, 가입 경로, providers, 탈퇴 철회), 기존 소셜 테스트.
+
 ## 앱 소셜 로그인을 시스템 브라우저로 처리 (IKA-148, 2026-12-12)
 
 - 상태: 구현, 테스트 통과, PR. 머지는 사용자 확인 뒤.
