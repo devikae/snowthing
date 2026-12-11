@@ -225,6 +225,19 @@ public class SecurityConfig {
                                         .invalidateHttpSession(false)
                                         .clearAuthentication(true)
                                         .deleteCookies("JSESSIONID")
+                                        // IKA-138 토큰으로 붙은 채팅 연결을 sid로 끊고, 끊기 전에 온 메시지도 거절하게 표시한다.
+                                        .addLogoutHandler(
+                                                (request, response, authentication) ->
+                                                        tokenCookieIssuer
+                                                                .readSessionId(request)
+                                                                .ifPresent(
+                                                                        sid -> {
+                                                                            chatConnectionRegistry
+                                                                                    .disconnectTokenSession(
+                                                                                            sid);
+                                                                            chatSessionRevocationRegistry
+                                                                                    .revoke(sid);
+                                                                        }))
                                         // 세션을 무효화하기 전에 돌아야 세션에 남은 리프레시 family를 읽는다.
                                         .addLogoutHandler(
                                                 (request, response, authentication) ->

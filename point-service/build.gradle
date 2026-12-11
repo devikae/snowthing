@@ -28,6 +28,8 @@ dependencies {
     // 적립 큐 소비자(IKA-131). 백엔드와 같은 BOM 버전을 쓴다.
     implementation platform('software.amazon.awssdk:bom:2.46.7')
     implementation 'software.amazon.awssdk:sqs'
+    // 사용자 액세스 토큰(ES256) 공개키 검증(IKA-138). 백엔드와 같은 Nimbus 모듈이고 버전은 Spring Boot가 관리한다.
+    implementation 'org.springframework.security:spring-security-oauth2-jose'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'

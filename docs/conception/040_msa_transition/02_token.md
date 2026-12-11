@@ -219,9 +219,10 @@ T1 초안의 "결정이 필요한 항목"은 아래로 대체한다. 초안에�
 - 백엔드만 개인키를 가지고 서명한다. point-service는 공개키만 가진다. 공개키가 새도 토큰을 위조할 수 없다.
 - 헤더에 `kid`를 넣는다. 검증하는 쪽은 `kid`로 공개키를 고르고, 모르는 `kid`나 `ES256`이 아닌 `alg`는 거절한다.
 - 키 교체 순서
-  1. 새 키 쌍을 만들고 새 공개키를 검증 목록에 더한다(백엔드와 point-service 배포). 이때부터 옛 키와 새 키를 모두 받는다.
-  2. 백엔드 서명 키를 새 `kid`로 바꾼다.
-  3. 액세스 수명(15분)에 여유를 더한 뒤 옛 공개키를 검증 목록에서 뺀다.
+  1. 새 키 쌍을 만들고 새 공개키를 검증 목록에 더한다. 백엔드는 `SNOWTHING_TOKEN_VERIFICATION_JWKS`, point-service는 `SNOWTHING_POINT_USER_TOKEN_JWKS`(IKA-138)에 옛 공개키와 새 공개키를 둘 다 넣고 두 서비스를 다시 띄운다. 이때부터 옛 키와 새 키를 모두 받는다.
+  2. 두 서비스가 새 공개키를 받는지 확인한 뒤에만 백엔드 서명 키(`SNOWTHING_TOKEN_SIGNING_JWK`)를 새 `kid`로 바꾼다. 순서를 거꾸로 하면 point-service가 새 토큰을 모두 401로 거절한다.
+  3. 액세스 수명(15분)에 여유를 더한 뒤 두 서비스의 검증 목록에서 옛 공개키를 뺀다.
+  - point-service 목록에는 공개 부분(`kty`, `crv`, `x`, `y`, `kid`, `alg`, `use`)만 둔다. 개인 부분(`d`)이 들어가면 point-service가 기동을 거부한다.
   - 리프레시 토큰은 불투명 값이라 키 교체와 무관하다. 교체 중에도 아무도 로그아웃되지 않는다.
 - 비밀값: 개인키는 운영 `prod.env`와 `compose.prod.yml` environment 목록, `scripts/lib/prod-secrets.sh`에 함께 넣는다(`prod.env`만 바꾸면 컨테이너에 전달되지 않는다). 봇 위임 비밀값, 이메일 인증 비밀값과 섞지 않는다. 공개키는 비밀이 아니므로 point-service 설정에 PEM으로 둔다. 검증 서비스가 늘면 백엔드가 JWKS 주소를 여는 방법으로 바꾼다.
 
@@ -409,6 +410,17 @@ T1 초안과 2026-12-04 수정본에 있던 안이다. 이 문서의 확정 내�
 - 되돌리기: 채팅, 소셜, point-service를 서로 다른 커밋으로 나눠 하나씩 되돌릴 수 있게 한다. 세션이 살아 있어 되돌려도 로그인은 유지된다.
 - 보안 테스트: 토큰 없이 핸드셰이크(비회원 연결, 회원 기능 거절), 만료 토큰 핸드셰이크, 위조 토큰, 다른 Origin 핸드셰이크 거절, 로그아웃 뒤 SEND 거절, 강제 로그아웃 뒤 연결 끊김, state 위조, state 재사용, 다른 공급자 콜백, 만료 state, state 쿠키 변조, 연결 시작 회원과 콜백 회원 불일치, 가입 대기 id 위조와 만료, 가입 대기 두 번 사용, 최근 로그인 10분 경계, point-service가 위조 토큰과 다른 키 토큰과 만료 토큰을 거절, point-service가 `Bearer` 사용자 토큰을 받지 않음.
 
+- 구현 메모 (IKA-138, 2026-12-11)
+  - 커밋 셋으로 나눴다(소셜, 채팅, point-service). 하나씩 되돌릴 수 있다.
+  - 소셜: state 목록은 HMAC-SHA256 서명 쿠키 `SNOWTHING_OAUTH_STATE`(Path `/api/v1/auth/oauth2`, 10분). 키 `snowthing.auth.oauth-state.key`가 비면 이메일 인증 비밀값에서 용도 문자열로 파생해 새 환경 변수가 필요 없다. 서버가 기억하지 않으므로 콜백이 쓴 state를 뺀 쿠키를 다시 내려 재사용을 막는다. 쓰기 전 쿠키를 재생하는 경우는 막지 못하지만 제공자의 인가 코드가 한 번만 쓰여 로그인으로 이어지지 않는다.
+  - 소셜 가입 대기: Redis `auth:oauth-pending:{id}` 10분, 쿠키 `SNOWTHING_OAUTH_PENDING`에는 id만. 가입 완료는 `GETDEL`로 한 번만 꺼내고, 닉네임 중복 같은 검증 실패면 남은 시간만큼 되돌려 놓는다(다시 처음부터 하지 않게). Redis 장애면 신규 소셜 가입만 503 `AUTH_023`.
+  - 재인증은 이미 `auth_time`을 보고 있었다(T3). 10분 경계 테스트만 더했다.
+  - 채팅: 핸드셰이크 요청에도 토큰 필터가 돌아 Principal이 정해진다. 유효한 액세스 토큰이 지금 회원의 것이면 연결 속성 `tokenSid`에 sid를 담는다. 로그아웃은 sid로 그 연결을 끊고 폐기 목록에 sid를 넣어, 끊기 전에 도착한 SEND도 거절한다. `MemberAuthRevoker`가 회원 기준으로도 끊는다. 세션 연결은 T7까지 세션 id 그대로다.
+  - 프론트 채팅은 다시 붙기 전에 재발급을 한 번 시도한다(첫 연결은 하지 않음).
+  - point-service: 잔액 표가 회원 내부 id 기준이라 액세스 토큰에 `mid`(회원 내부 id) 클레임을 더했다. 2장의 "클레임 8개"에 하나가 는다. 대안은 point-service에 공개 ID 열을 더하고 기존 행을 채우는 것(포인트 DB 마이그레이션과 운영 데이터 보정)이었다. 내부 id는 비밀이 아니고 토큰은 HttpOnly 쿠키라 본인만 본다. 배포 전에 받은 토큰에는 `mid`가 없어 최대 15분 동안 이 경로가 401이고, 재발급하면 붙는다.
+  - point-service는 `SNOWTHING_ACCESS` 쿠키만 읽고 Authorization 헤더는 읽지 않는다. 만료된 진짜 토큰이면 401 `AUTH_022`, 그 밖은 `AUTH_020`이라 T5 공통 요청 함수의 재발급 규칙이 그대로 맞는다.
+  - Nginx 설정은 저장소에 없다(서버에만 있음). `/api/v1/points/` 경로를 point-service(127.0.0.1:8081)로 넘기는 location은 운영 반영 때 따로 넣는다.
+
 ### T7 세션 제거
 
 - 바꿀 파일: `SecurityConfig`(`STATELESS`, 세션 고정과 rememberMe 제거, `RequestAttributeSecurityContextRepository`), `SnowthingRememberMeServices`, `RememberMeSessionRegistrationFilter`, `MemberSessionRegistry` 삭제, `AuthController`와 `OAuth2AuthController`의 세션 코드, `AuthService.ensureStillActive` 정리, `application.yml` 세션 설정, `build.gradle`의 `spring-session-data-redis`, 세션 기반 테스트 20개 파일, 프론트 `sessionCookie.server.ts`의 옛 쿠키 이름
@@ -436,3 +448,4 @@ T1 초안과 2026-12-04 수정본에 있던 안이다. 이 문서의 확정 내�
   - 세션 사용자는 다음 요청에서 토큰을 받는다(강제 로그아웃 없음). T3는 IKA-134, point-service 직접 검증은 T6
 - 2026-12-11: T4(IKA-136) 구현 메모 추가
 - 2026-12-11: T5(IKA-137) 구현 메모 추가
+- 2026-12-11: T6(IKA-138) 구현 메모 추가, 액세스 토큰에 `mid` 클레임 추가

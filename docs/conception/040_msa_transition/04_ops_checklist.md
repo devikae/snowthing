@@ -379,3 +379,17 @@ aws cloudwatch put-metric-alarm --alarm-name snowthing-point-queue-stale \
 - point-service 값을 Parameter Store 필수 목록에 넣을지 (10단계)
 - 운영 검증용 적립 기록을 남길지 지울지 (14단계)
 - 포인트 스키마 마이그레이션을 `deploy-point-service.yml`에 넣는 후속 작업을 언제 할지 (9단계)
+
+## 토큰 서명 키 교체 (IKA-138 point-service 직접 검증 이후)
+
+point-service가 사용자 토큰을 공개키로 직접 검증하므로, 서명 키를 바꿀 때 백엔드만 바꾸면 point-service가 새 토큰을 거절한다. 순서는 `02_token.md` 5장 "키 교체 순서"를 따른다.
+
+1. 서버에서 새 P-256 키를 만든다. 개인키는 서버 밖으로 꺼내지 않는다.
+2. `/etc/snowthing/prod.env`를 백업하고 두 값을 바꾼다.
+   - `SNOWTHING_TOKEN_VERIFICATION_JWKS`: 옛 공개키와 새 공개키
+   - `SNOWTHING_POINT_USER_TOKEN_JWKS`: 옛 공개키와 새 공개키(공개 부분만)
+3. 백엔드와 point-service를 다시 띄운다. 이 단계에서는 서명 키가 그대로라 사용자 영향이 없다.
+4. 두 서비스 헬스 체크와 로그를 본 뒤 `SNOWTHING_TOKEN_SIGNING_JWK`를 새 키로 바꾸고 백엔드만 다시 띄운다.
+5. 20분 뒤 두 검증 목록에서 옛 공개키를 빼고 두 서비스를 다시 띄운다.
+6. 되돌리기: 4단계에서 문제가 보이면 서명 키를 옛 키로 되돌린다. 검증 목록에 두 키가 다 있어 그 사이 발급된 토큰도 계속 통과한다.
+
