@@ -4,7 +4,6 @@ import Link from "next/link";
 import { PageHeading } from "../components/PageHeading";
 import { useEffect, useRef, useState } from "react";
 import { CameraPlayer } from "./CameraPlayer";
-import { OpeningDdayTag } from "./ResortHeaderInfo";
 import { MainWeeklyWeather } from "../components/MainWeeklyWeather";
 import { useSlopeSpecResorts } from "../slopes/useSlopeSpecResorts";
 import styles from "./resortCam.module.css";
@@ -107,7 +106,6 @@ export function ResortCamView({
             </div>
             <div className={styles.resortTitle}>
               <h2>{selectedCamera ? selectedCamera.name : selectedResort.name}</h2>
-              <OpeningDdayTag resortCode={selectedResort.code} />
             </div>
           </div>
           <div className={styles.resortHeaderActions}>
