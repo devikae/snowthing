@@ -29,6 +29,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.ikae.snowthing.domain.admin.dto.SeasonOpeningResponse;
 import com.ikae.snowthing.domain.admin.dto.SeasonOpeningUpdateRequest;
 import com.ikae.snowthing.domain.admin.dto.SeasonOpeningUpdateRequest.Item;
+import com.ikae.snowthing.domain.admin.dto.WeatherPlacement;
 import com.ikae.snowthing.domain.admin.entity.SeasonOpening;
 import com.ikae.snowthing.domain.admin.entity.SystemConfig;
 import com.ikae.snowthing.domain.admin.log.AdminActionLogger;
@@ -168,6 +169,7 @@ class SeasonOpeningServiceTest {
                                 true,
                                 "  개장   임박 ",
                                 null,
+                                null,
                                 List.of(
                                         new Item("YONGPYONG", NOV_22, true, true, 1),
                                         new Item("HIGH1", NOV_24, true, true, 2))),
@@ -214,6 +216,7 @@ class SeasonOpeningServiceTest {
                                 true,
                                 null,
                                 true,
+                                null,
                                 List.of(
                                         new Item("YONGPYONG", NOV_22, true, true, 1),
                                         new Item("HIGH1", NOV_24, true, true, 2))),
@@ -340,6 +343,94 @@ class SeasonOpeningServiceTest {
                 ErrorCode.SEASON_OPENING_RESORT_MISMATCH);
     }
 
+    @Test
+    @DisplayName("날씨 자리 설정 줄이 없거나 모르는 값이면 상단(TOP)으로 본다")
+    void missingOrUnknownPlacementMeansTop() {
+        when(configRepository.findById(SeasonOpeningService.KEY_BANNER_ENABLED))
+                .thenReturn(Optional.of(bannerSwitch));
+        lenient()
+                .when(configRepository.findById(SeasonOpeningService.KEY_WEATHER_PLACEMENT))
+                .thenReturn(Optional.empty())
+                .thenReturn(Optional.of(placementConfig("LEFT")));
+
+        assertThat(service.getSeasonOpenings().weatherPlacement()).isEqualTo(WeatherPlacement.TOP);
+        assertThat(service.getSeasonOpenings().weatherPlacement()).isEqualTo(WeatherPlacement.TOP);
+    }
+
+    @Test
+    @DisplayName("날씨 자리를 하단으로 저장하면 설정 줄을 만들고 응답과 조치 기록에 남긴다")
+    void savesWeatherPlacement() {
+        when(configRepository.findById(SeasonOpeningService.KEY_BANNER_ENABLED))
+                .thenReturn(Optional.of(bannerSwitch));
+        SystemConfig[] stored = new SystemConfig[1];
+        when(configRepository.findById(SeasonOpeningService.KEY_WEATHER_PLACEMENT))
+                .thenAnswer(invocation -> Optional.ofNullable(stored[0]));
+        when(configRepository.save(any(SystemConfig.class)))
+                .thenAnswer(
+                        invocation -> {
+                            stored[0] = invocation.getArgument(0);
+                            return stored[0];
+                        });
+
+        SeasonOpeningResponse response =
+                service.update(
+                        new SeasonOpeningUpdateRequest(
+                                true,
+                                null,
+                                null,
+                                WeatherPlacement.BOTTOM,
+                                List.of(
+                                        new Item("YONGPYONG", NOV_22, true, true, 1),
+                                        new Item("HIGH1", NOV_24, true, true, 2))),
+                        "admin");
+
+        assertThat(stored[0].getValue()).isEqualTo("BOTTOM");
+        assertThat(response.weatherPlacement()).isEqualTo(WeatherPlacement.BOTTOM);
+        verify(actionLogger)
+                .record(
+                        AdminActionType.SEASON_OPENING_UPDATE,
+                        AdminTargetType.SEASON_OPENING,
+                        "ALL",
+                        "배너 켬, 날씨 자리 하단");
+    }
+
+    @Test
+    @DisplayName("날씨 자리를 보내지 않으면(예전 관리자 화면) 저장된 값을 바꾸지 않는다")
+    void keepsPlacementWhenOmitted() {
+        when(configRepository.findById(SeasonOpeningService.KEY_BANNER_ENABLED))
+                .thenReturn(Optional.of(bannerSwitch));
+        SystemConfig hidden = placementConfig("HIDDEN");
+        lenient()
+                .when(configRepository.findById(SeasonOpeningService.KEY_WEATHER_PLACEMENT))
+                .thenReturn(Optional.of(hidden));
+
+        SeasonOpeningResponse response =
+                service.update(
+                        request(
+                                true,
+                                new Item("YONGPYONG", NOV_22, true, true, 1),
+                                new Item("HIGH1", NOV_24, true, true, 2)),
+                        "admin");
+
+        assertThat(hidden.getValue()).isEqualTo("HIDDEN");
+        assertThat(response.weatherPlacement()).isEqualTo(WeatherPlacement.HIDDEN);
+        verify(configRepository, never())
+                .save(
+                        argThat(
+                                config ->
+                                        SeasonOpeningService.KEY_WEATHER_PLACEMENT.equals(
+                                                config.getKey())));
+    }
+
+    private static SystemConfig placementConfig(String value) {
+        return new SystemConfig(
+                SeasonOpeningService.KEY_WEATHER_PLACEMENT,
+                value,
+                "STRING",
+                "메인 주간 날씨 자리(TOP, BOTTOM, HIDDEN)",
+                "SYSTEM");
+    }
+
     private void assertRejected(SeasonOpeningUpdateRequest request, ErrorCode expected) {
         assertThatThrownBy(() -> service.update(request, "admin"))
                 .isInstanceOf(CustomException.class)
@@ -350,7 +441,7 @@ class SeasonOpeningServiceTest {
     }
 
     private static SeasonOpeningUpdateRequest request(boolean enabled, Item... items) {
-        return new SeasonOpeningUpdateRequest(enabled, null, null, List.of(items));
+        return new SeasonOpeningUpdateRequest(enabled, null, null, null, List.of(items));
     }
 
     private static SeasonOpening opening(

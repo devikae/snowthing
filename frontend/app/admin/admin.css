@@ -455,7 +455,8 @@
 }
 
 
-/* 개장일 관리 (IKA-87) */
+/* 개장일 관리 (IKA-87). 날씨 자리 선택(IKA-144)도 같은 모양을 쓴다. */
+.admin-season-title select,
 .admin-season-title input {
   width: 9em;
   border: 1px solid var(--snow-border);

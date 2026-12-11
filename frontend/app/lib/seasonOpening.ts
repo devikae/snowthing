@@ -18,9 +18,25 @@ export type SeasonOpenings = {
   bannerTitle?: string;
   /** 켜면 개장한 리조트도 배너에 "D+N"으로 남긴다. 예전 서버는 이 값을 주지 않으므로 없으면 끔. */
   showAfterOpening?: boolean;
+  /** 메인 주간 날씨 자리(IKA-144). 예전 서버는 이 값을 주지 않으므로 없으면 상단. */
+  weatherPlacement?: WeatherPlacement;
   /** 배너 순서, 같으면 등록 순. */
   resorts: SeasonOpening[];
 };
+
+/** 메인 주간 날씨 자리. 상단은 D-DAY 배너가 없을 때 그 자리, 하단은 메인 맨 끝, 숨김은 메인에서 뺀다. */
+export type WeatherPlacement = "TOP" | "BOTTOM" | "HIDDEN";
+
+export const WEATHER_PLACEMENT_LABELS: Record<WeatherPlacement, string> = {
+  TOP: "상단",
+  BOTTOM: "하단(맨 끝)",
+  HIDDEN: "숨김",
+};
+
+/** 응답에 값이 없거나(예전 서버) 개장일을 받지 못하면(null) 상단으로 본다. */
+export function weatherPlacement(data: SeasonOpenings | null): WeatherPlacement {
+  return data?.weatherPlacement ?? "TOP";
+}
 
 const DAY_MILLIS = 24 * 60 * 60 * 1000;
 

@@ -136,7 +136,7 @@ public class WeeklyWeatherService {
                             .map(resort -> ResortLocations.find(resort.getCode()))
                             .flatMap(Optional::stream)
                             .toList();
-            Map<String, List<DailyForecast>> forecasts =
+            Map<String, LocationForecast> forecasts =
                     locations.isEmpty() ? Map.of() : client.fetch(locations);
             List<ResortForecast> resortForecasts =
                     resorts.stream()
@@ -161,14 +161,15 @@ public class WeeklyWeatherService {
         return next;
     }
 
-    private static ResortForecast forecast(Resort resort, List<DailyForecast> days) {
+    private static ResortForecast forecast(Resort resort, LocationForecast fetched) {
         ResortLocation location = ResortLocations.find(resort.getCode()).orElseThrow();
         return new ResortForecast(
                 resort.getCode(),
                 resort.getName(),
                 location.base().elevation(),
                 location.summit().elevation(),
-                days);
+                fetched.humidity(),
+                fetched.days());
     }
 
     private static WeeklyWeatherResponse response(Snapshot current, Instant now) {

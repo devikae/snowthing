@@ -1,5 +1,5 @@
 import { useId, type CSSProperties } from "react";
-import type { WeatherGlyphKind } from "../lib/weeklyWeather";
+import type { TimeOfDay, WeatherGlyphKind } from "../lib/weeklyWeather";
 
 /** 렌더마다 위치가 바뀌지 않게 인덱스로 정하는 0~1 값. Math.random을 쓰면 다시 그릴 때마다 빗줄기가 튄다. */
 function spread(index: number, salt: number): number {
@@ -51,10 +51,24 @@ const CLOUD_OPACITY: Partial<Record<WeatherGlyphKind, number>> = {
 };
 
 /**
- * 오늘 카드 뒤에 까는 움직이는 하늘. 구름은 그린 모양이 아니라 프랙털 노이즈(feTurbulence)로 만들어 실제 하늘처럼 보이게 한다.
+ * 오늘 카드 뒤에 까는 움직이는 하늘. 시간대(time)에 따라 배경색은 CSS가 정하고, 맑은 밤에는 별을 띄운다. 구름은 그린 모양이 아니라 프랙털 노이즈(feTurbulence)로 만들어 실제 하늘처럼 보이게 한다.
  * 구름 두 겹이 다른 속도로 흐르고, 그 아래로 비와 눈이 내린다. 장식이라 스크린 리더에서 숨기고, 동작 줄이기 설정이면 CSS에서 멈춘다.
  */
-export function WeatherSky({ kind }: { kind: WeatherGlyphKind }) {
+function Stars({ count }: { count: number }) {
+  return Array.from({ length: count }, (_, i) => {
+    const duration = between(i, 2, 2, 5);
+    const style: CSSProperties = {
+      left: `${between(i, 1, 0, 100)}%`,
+      top: `${between(i, 6, 0, 70)}%`,
+      animationDuration: `${duration}s`,
+      animationDelay: `-${between(i, 3, 0, duration)}s`,
+    };
+    return <i key={i} className="weather-sky-star" style={style} />;
+  });
+}
+
+export function WeatherSky({ kind, time = "day" }: { kind: WeatherGlyphKind; time?: TimeOfDay }) {
+  const night = time === "night";
   // 필터 id가 페이지에서 겹치지 않게 컴포넌트마다 따로 만든다.
   const id = useId().replace(/:/g, "");
   const cloud = CLOUD_OPACITY[kind];
@@ -78,7 +92,8 @@ export function WeatherSky({ kind }: { kind: WeatherGlyphKind }) {
           </filter>
         </defs>
       </svg>
-      {(kind === "sun" || kind === "partly") && <i className="weather-sky-sun" />}
+      {/* 해와 달은 왼쪽 아이콘이 맡는다. 하늘에도 그리면 두 개로 보인다. 맑은 밤에는 별만 반짝인다. */}
+      {kind === "sun" && night && <Stars count={26} />}
       {cloud !== undefined && (
         <>
           <div className="weather-sky-clouds is-back">

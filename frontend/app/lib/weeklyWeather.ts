@@ -10,6 +10,9 @@ export interface DailyForecast {
   base: DailyTemperature;
   summit: DailyTemperature;
   snowfallCm: number | null;
+  /** 베이스 일출과 일몰, KST "2026-12-11T07:27:00". 예전 응답이나 빈 날은 없다. */
+  sunrise?: string | null;
+  sunset?: string | null;
 }
 
 export interface ResortForecast {
@@ -17,6 +20,8 @@ export interface ResortForecast {
   name: string;
   baseElevation: number;
   summitElevation: number;
+  /** 베이스의 지금 습도(%). 서버가 1시간마다 받아 두므로 그만큼 늦을 수 있다. */
+  humidity?: number | null;
   days: DailyForecast[];
 }
 
@@ -114,4 +119,28 @@ export function snowSummary(days: DailyForecast[], today: string | null): string
   const total = weeklySnowfall(days);
   const amount = total >= 0.5 ? `, ${days.length}일간 정상 ${Math.round(total)}cm` : "";
   return `${when}부터 눈 소식${amount}`;
+}
+
+/** 오늘 카드 하늘의 시간대. */
+export type TimeOfDay = "day" | "dusk" | "night";
+
+/** 일출이나 일몰이 없을 때 쓰는 시각(분). 한겨울 강원 산간 기준이다. */
+const FALLBACK_SUNRISE = 7 * 60 + 30;
+const FALLBACK_SUNSET = 17 * 60 + 20;
+
+function minuteOf(value: string | null | undefined, fallback: number): number {
+  const match = value ? /T(\d{2}):(\d{2})/.exec(value) : null;
+  return match ? Number(match[1]) * 60 + Number(match[2]) : fallback;
+}
+
+/**
+ * 지금 시각(KST 분)을 리조트의 일출과 일몰로 나눈다.
+ * 일출 30분 전부터 해질녘 전까지는 낮(아침도 낮과 같은 하늘), 일몰 1시간 30분 전부터 30분 뒤까지는 해질녘, 나머지는 밤이다.
+ */
+export function timeOfDay(minute: number, sunrise?: string | null, sunset?: string | null): TimeOfDay {
+  const rise = minuteOf(sunrise, FALLBACK_SUNRISE);
+  const set = minuteOf(sunset, FALLBACK_SUNSET);
+  if (minute >= set - 90 && minute < set + 30) return "dusk";
+  if (minute >= rise - 30 && minute < set - 90) return "day";
+  return "night";
 }
