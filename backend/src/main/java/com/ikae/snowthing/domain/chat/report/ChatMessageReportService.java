@@ -12,6 +12,7 @@ import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
 import com.ikae.snowthing.global.notification.DiscordNotifier;
 import com.ikae.snowthing.global.security.CustomUserDetails;
+import com.ikae.snowthing.global.web.ClientIpResolver;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -53,7 +54,11 @@ public class ChatMessageReportService {
                                         new CustomException(
                                                 ErrorCode.CONTENT_REPORT_TARGET_NOT_FOUND));
         Long memberId = user == null ? null : user.getMemberId();
-        String reporterKey = memberId != null ? "m:" + memberId : "ip:" + clientIp;
+        // 비회원은 요청 제한과 같은 기준(IPv6는 /64)으로 묶는다.
+        String reporterKey =
+                memberId != null
+                        ? "m:" + memberId
+                        : "ip:" + ClientIpResolver.normalizeForLimit(clientIp);
         if (reported.asMap().putIfAbsent(reporterKey + "|" + messageId, Boolean.TRUE) != null) {
             throw new CustomException(ErrorCode.CONTENT_REPORT_DUPLICATE);
         }

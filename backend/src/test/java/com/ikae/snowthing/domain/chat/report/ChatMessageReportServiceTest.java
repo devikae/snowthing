@@ -51,6 +51,18 @@ class ChatMessageReportServiceTest {
     }
 
     @Test
+    @DisplayName("비회원은 같은 IPv6 /64 대역이면 같은 사람으로 보고 중복을 막는다")
+    void groupsGuestIpv6ByPrefix() {
+        buffer.append(message("m-3", "광고"), "1.2.3.4");
+        ChatMessageReportRequest request = new ChatMessageReportRequest(ReportReason.SPAM, null);
+        service.report("m-3", request, null, "2001:db8:1:2::1");
+
+        assertThatThrownBy(() -> service.report("m-3", request, null, "2001:db8:1:2::2"))
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.CONTENT_REPORT_DUPLICATE);
+    }
+
+    @Test
     @DisplayName("최근 대화에 없는 메시지는 404다")
     void rejectsUnknownMessage() {
         assertThatThrownBy(
