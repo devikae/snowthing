@@ -35,6 +35,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.ikae.snowthing.domain.auth.app.AppAuthProperties;
+import com.ikae.snowthing.domain.auth.app.AppTokenService;
 import com.ikae.snowthing.domain.auth.dto.SocialLinkStartRequest;
 import com.ikae.snowthing.domain.auth.dto.SocialSignUpRequest;
 import com.ikae.snowthing.domain.auth.oauth2.OAuth2ExternalClient;
@@ -48,6 +50,7 @@ import com.ikae.snowthing.domain.auth.service.AuthService;
 import com.ikae.snowthing.domain.auth.service.OAuthAuthorizationIpRateLimiter;
 import com.ikae.snowthing.domain.auth.service.SocialAuthService;
 import com.ikae.snowthing.domain.auth.service.SocialLinkReauthService;
+import com.ikae.snowthing.domain.auth.service.WebLoginSession;
 import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.entity.MemberStatus;
 import com.ikae.snowthing.domain.member.entity.Role;
@@ -74,6 +77,7 @@ class OAuth2AuthControllerTest {
     private SnowthingRememberMeServices rememberMeServices;
     private OAuthStateCookie stateCookie;
     private PendingSocialSignUpStore pendingStore;
+    private AppTokenService appTokenService;
     private OAuth2AuthController controller;
 
     @BeforeEach
@@ -96,6 +100,8 @@ class OAuth2AuthControllerTest {
         stateCookie =
                 new OAuthStateCookie("oauth-state-test-key", "unused-fallback", false, fixedClock);
         pendingStore = mock(PendingSocialSignUpStore.class);
+        appTokenService = mock(AppTokenService.class);
+        given(appTokenService.isAvailable()).willReturn(true);
 
         controller =
                 new OAuth2AuthController(
@@ -103,15 +109,23 @@ class OAuth2AuthControllerTest {
                         socialAuthService,
                         authService,
                         oauth2Properties,
-                        securityContextRepository,
-                        memberSessionRegistry,
                         authorizationIpRateLimiter,
                         socialLinkReauthService,
-                        mock(TokenCookieIssuer.class),
                         clientIpResolver,
-                        rememberMeServices,
                         stateCookie,
                         pendingStore,
+                        new WebLoginSession(
+                                securityContextRepository,
+                                memberSessionRegistry,
+                                authService,
+                                rememberMeServices,
+                                mock(TokenCookieIssuer.class)),
+                        appTokenService,
+                        new AppAuthProperties(
+                                List.of(
+                                        "snowthing://auth/callback",
+                                        "exp://127.0.0.1:8081/--/auth/callback"),
+                                java.time.Duration.ofSeconds(60)),
                         fixedClock);
     }
 
@@ -168,7 +182,7 @@ class OAuth2AuthControllerTest {
     private ResponseEntity<Void> authorize(Jar jar, String provider, String returnUrl) {
         MockHttpServletResponse response = new MockHttpServletResponse();
         ResponseEntity<Void> result =
-                controller.authorize(provider, returnUrl, jar.request(), response);
+                controller.authorize(provider, returnUrl, null, null, jar.request(), response);
         jar.take(response);
         return result;
     }
@@ -546,7 +560,8 @@ class OAuth2AuthControllerTest {
         MockHttpServletResponse authorizeHttpResponse = new MockHttpServletResponse();
 
         ResponseEntity<Void> authorizeResponse =
-                controller.authorize("naver", "/carpool", authorizeRequest, authorizeHttpResponse);
+                controller.authorize(
+                        "naver", "/carpool", null, null, authorizeRequest, authorizeHttpResponse);
         jar.take(authorizeHttpResponse);
 
         assertThat(authorizeResponse.getStatusCode()).isEqualTo(HttpStatus.FOUND);
@@ -808,7 +823,8 @@ class OAuth2AuthControllerTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         ResponseEntity<Void> result =
-                controller.authorize("apple", null, new MockHttpServletRequest(), response);
+                controller.authorize(
+                        "apple", null, null, null, new MockHttpServletRequest(), response);
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.FOUND);
         assertThat(result.getHeaders().getLocation())
@@ -826,7 +842,8 @@ class OAuth2AuthControllerTest {
                 .check("203.0.113.10");
 
         ResponseEntity<Void> result =
-                controller.authorize("google", null, new MockHttpServletRequest(), response);
+                controller.authorize(
+                        "google", null, null, null, new MockHttpServletRequest(), response);
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.FOUND);
         assertThat(result.getHeaders().getLocation())
@@ -877,5 +894,222 @@ class OAuth2AuthControllerTest {
         int cookieBytes =
                 OAuthStateCookie.COOKIE_NAME.length() + 1 + jar.stateCookie.getValue().length();
         assertThat(cookieBytes).isLessThan(4000);
+    }
+
+    // ===== IKA-148 앱 로그인 =====
+
+    private ResponseEntity<Void> authorizeApp(Jar jar, String provider, String redirectUri) {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        ResponseEntity<Void> result =
+                controller.authorize(provider, "/", "1", redirectUri, jar.request(), response);
+        jar.take(response);
+        return result;
+    }
+
+    private Jar startAppLogin(SocialProvider provider) {
+        given(oauth2ExternalClient.buildAuthorizationUri(eq(provider), anyString()))
+                .willReturn(URI.create("https://provider.example/authorize"));
+        Jar jar = new Jar();
+        authorizeApp(jar, provider.name().toLowerCase(), null);
+        return jar;
+    }
+
+    @Test
+    @DisplayName("앱 로그인 시작은 기본 앱 주소를 state에 함께 서명해 둔다")
+    void authorizeApp_StoresDefaultRedirectUri() {
+        Jar jar = startAppLogin(SocialProvider.GOOGLE);
+
+        assertThat(states(jar))
+                .singleElement()
+                .extracting(OAuthAuthorizationState::appRedirectUri)
+                .isEqualTo("snowthing://auth/callback");
+    }
+
+    @Test
+    @DisplayName("허용 목록에 있는 다른 앱 주소는 그대로 쓴다")
+    void authorizeApp_AllowedCustomRedirectUri() {
+        given(oauth2ExternalClient.buildAuthorizationUri(eq(SocialProvider.KAKAO), anyString()))
+                .willReturn(URI.create("https://kauth.kakao.com/oauth/authorize"));
+        Jar jar = new Jar();
+
+        authorizeApp(jar, "kakao", "exp://127.0.0.1:8081/--/auth/callback");
+
+        assertThat(states(jar).get(0).appRedirectUri())
+                .isEqualTo("exp://127.0.0.1:8081/--/auth/callback");
+    }
+
+    @Test
+    @DisplayName("허용 목록 밖 앱 주소는 거부하고 그 주소로 보내지 않는다(오픈 리다이렉트 금지)")
+    void authorizeApp_RedirectUriNotAllowed_Rejected() {
+        Jar jar = new Jar();
+
+        ResponseEntity<Void> response = authorizeApp(jar, "google", "https://evil.example/steal");
+
+        assertThat(response.getHeaders().getLocation())
+                .isEqualTo(
+                        URI.create("https://snowthing.org/login?error=APP_REDIRECT_NOT_ALLOWED"));
+        assertThat(states(jar)).isEmpty();
+        verify(oauth2ExternalClient, never()).buildAuthorizationUri(any(), anyString());
+    }
+
+    @Test
+    @DisplayName("앞부분만 같은 주소도 허용 목록 밖이다")
+    void authorizeApp_PrefixOfAllowedUri_Rejected() {
+        ResponseEntity<Void> response =
+                authorizeApp(new Jar(), "google", "snowthing://auth/callback.evil");
+
+        assertThat(response.getHeaders().getLocation().toString())
+                .endsWith("error=APP_REDIRECT_NOT_ALLOWED");
+    }
+
+    @Test
+    @DisplayName("토큰 인증이 꺼져 있으면 앱 로그인을 시작하지 않는다")
+    void authorizeApp_TokenAuthDisabled_Rejected() {
+        given(appTokenService.isAvailable()).willReturn(false);
+
+        ResponseEntity<Void> response = authorizeApp(new Jar(), "google", null);
+
+        assertThat(response.getHeaders().getLocation().toString())
+                .endsWith("error=APP_LOGIN_UNAVAILABLE");
+    }
+
+    @Test
+    @DisplayName("앱 로그인 콜백은 웹 세션 없이 1회용 코드를 앱 주소로 보낸다")
+    void callbackApp_ExistingMember_RedirectsToAppWithCode() {
+        Jar jar = startAppLogin(SocialProvider.NAVER);
+        String state = states(jar).get(0).state();
+        OAuthUserProfile profile =
+                new OAuthUserProfile(SocialProvider.NAVER, "n-1", "a@naver.com", true, "보더");
+        Member member = activeMember("a@naver.com", "보더");
+        given(oauth2ExternalClient.fetchUserProfile(SocialProvider.NAVER, "code", state))
+                .willReturn(profile);
+        given(socialAuthService.findMemberForLogin(profile)).willReturn(Optional.of(member));
+        given(appTokenService.issueExchangeCode(member)).willReturn("one-time-code");
+
+        ResponseEntity<Void> response =
+                callback(jar, "naver", "code", state, new MockHttpServletResponse());
+
+        assertThat(response.getHeaders().getLocation())
+                .isEqualTo(URI.create("snowthing://auth/callback?code=one-time-code"));
+        verify(securityContextRepository, never()).saveContext(any(), any(), any());
+        verify(rememberMeServices, never()).loginSuccess(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("앱 로그인 중 제공자 오류는 앱 주소로 error를 보낸다")
+    void callbackApp_ProviderError_RedirectsToAppWithError() {
+        Jar jar = startAppLogin(SocialProvider.GOOGLE);
+        String state = states(jar).get(0).state();
+
+        ResponseEntity<Void> response =
+                controller.callback(
+                        "google",
+                        null,
+                        state,
+                        "access_denied",
+                        jar.request(),
+                        new MockHttpServletResponse());
+
+        assertThat(response.getHeaders().getLocation())
+                .isEqualTo(
+                        URI.create("snowthing://auth/callback?error=OAUTH_AUTHENTICATION_FAILED"));
+        verify(appTokenService, never()).issueExchangeCode(any());
+    }
+
+    @Test
+    @DisplayName("정지된 회원의 앱 로그인은 코드를 만들지 않고 앱으로 error를 보낸다")
+    void callbackApp_SuspendedMember_RedirectsWithError() {
+        Jar jar = startAppLogin(SocialProvider.GOOGLE);
+        String state = states(jar).get(0).state();
+        OAuthUserProfile profile =
+                new OAuthUserProfile(SocialProvider.GOOGLE, "g-9", "s@gmail.com", true, "보더");
+        Member member = activeMember("s@gmail.com", "보더");
+        given(oauth2ExternalClient.fetchUserProfile(SocialProvider.GOOGLE, "code", state))
+                .willReturn(profile);
+        given(socialAuthService.findMemberForLogin(profile)).willReturn(Optional.of(member));
+        willThrow(
+                        new com.ikae.snowthing.global.exception.AccountSuspendedException(
+                                java.time.LocalDateTime.parse("2026-10-20T00:00:00")))
+                .given(authService)
+                .ensureStillActive(any());
+
+        ResponseEntity<Void> response =
+                callback(jar, "google", "code", state, new MockHttpServletResponse());
+
+        assertThat(response.getHeaders().getLocation())
+                .isEqualTo(URI.create("snowthing://auth/callback?error=ACCOUNT_SUSPENDED"));
+        verify(appTokenService, never()).issueExchangeCode(any());
+    }
+
+    @Test
+    @DisplayName("앱에서 처음 온 사용자는 앱 주소를 대기 정보에 담고 동의 화면으로 간다")
+    void callbackApp_NewMember_SavesPendingWithAppRedirect() {
+        Jar jar = startAppLogin(SocialProvider.KAKAO);
+        String state = states(jar).get(0).state();
+        OAuthUserProfile profile =
+                new OAuthUserProfile(SocialProvider.KAKAO, "k-1", "n@kakao.com", true, "보더");
+        given(oauth2ExternalClient.fetchUserProfile(SocialProvider.KAKAO, "code", state))
+                .willReturn(profile);
+        given(socialAuthService.findMemberForLogin(profile)).willReturn(Optional.empty());
+        MockHttpServletResponse httpResponse = new MockHttpServletResponse();
+
+        ResponseEntity<Void> response = callback(jar, "kakao", "code", state, httpResponse);
+
+        assertThat(response.getHeaders().getLocation())
+                .isEqualTo(URI.create("https://snowthing.org/signup/social"));
+        verify(pendingStore).save(httpResponse, profile, "/", "snowthing://auth/callback");
+    }
+
+    @Test
+    @DisplayName("앱에서 시작한 가입을 마치면 웹 로그인 없이 코드가 담긴 앱 주소를 돌려준다")
+    void completeSignUp_AppPending_ReturnsAppRedirectWithCode() {
+        PendingSocialSignUp pending =
+                new PendingSocialSignUp(
+                        SocialProvider.NAVER,
+                        "naver-app",
+                        "app@naver.com",
+                        false,
+                        "앱보더",
+                        "/",
+                        Instant.parse("2026-10-19T05:10:00Z"),
+                        "snowthing://auth/callback");
+        given(pendingStore.consume(any()))
+                .willReturn(Optional.of(new PendingSocialSignUpStore.Consumed("id", pending)));
+        SocialSignUpRequest request = SocialSignUpRequest.builder().build();
+        Member member = activeMember("app@naver.com", "앱보더");
+        given(socialAuthService.completeSignUp(eq(pending.toProfile()), eq(request)))
+                .willReturn(member);
+        given(appTokenService.issueExchangeCode(member)).willReturn("signup-code");
+        MockHttpServletResponse httpResponse = new MockHttpServletResponse();
+
+        var response =
+                controller.completeSignUp(request, new MockHttpServletRequest(), httpResponse);
+
+        assertThat(response.getBody().appRedirectUrl())
+                .isEqualTo("snowthing://auth/callback?code=signup-code");
+        verify(pendingStore).clearCookie(httpResponse);
+        verify(securityContextRepository, never()).saveContext(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("웹 로그인 state는 앱 주소 없이 쓰고 읽는다")
+    void stateCookie_WebEntry_HasNoAppRedirect() {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        stateCookie.write(
+                response,
+                List.of(
+                        new OAuthAuthorizationState(
+                                SocialProvider.GOOGLE,
+                                "s",
+                                "/",
+                                Instant.parse("2026-10-19T05:09:00Z"),
+                                null)));
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setCookies(response.getCookie(OAuthStateCookie.COOKIE_NAME));
+
+        assertThat(stateCookie.read(request))
+                .singleElement()
+                .extracting(OAuthAuthorizationState::appRedirectUri)
+                .isNull();
     }
 }

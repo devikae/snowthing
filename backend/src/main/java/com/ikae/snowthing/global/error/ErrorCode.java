@@ -51,6 +51,13 @@ public enum ErrorCode {
     // IKA-136 리프레시 토큰 저장소(Redis)에 닿지 못해 재발급이나 비밀번호 변경을 할 수 없을 때.
     TOKEN_STORE_UNAVAILABLE(
             HttpStatus.SERVICE_UNAVAILABLE, "AUTH_023", "요청을 일시적으로 처리할 수 없습니다. 잠시 후 다시 시도해 주세요."),
+    // IKA-148 앱 로그인. 1회용 코드가 없거나 만료됐거나 이미 쓰였다.
+    APP_LOGIN_CODE_INVALID(
+            HttpStatus.UNAUTHORIZED, "AUTH_024", "로그인 코드가 만료되었거나 이미 사용되었습니다. 다시 로그인해 주세요."),
+    APP_REDIRECT_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "AUTH_025", "허용되지 않은 앱 주소입니다."),
+    // 토큰 인증 플래그가 꺼져 있으면 앱에 토큰을 줄 수 없다.
+    APP_LOGIN_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "AUTH_026", "앱 로그인을 일시적으로 사용할 수 없습니다."),
+    APP_WEBVIEW_REQUIRED(HttpStatus.FORBIDDEN, "AUTH_027", "앱에서만 사용할 수 있는 주소입니다."),
     MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER_001", "존재하지 않는 회원입니다."),
     MEMBER_SELF_SUSPEND_NOT_ALLOWED(HttpStatus.FORBIDDEN, "MEMBER_010", "자신의 계정은 정지할 수 없습니다."),
     MEMBER_ADMIN_SUSPEND_NOT_ALLOWED(HttpStatus.FORBIDDEN, "MEMBER_011", "관리자 계정은 정지할 수 없습니다."),

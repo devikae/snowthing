@@ -1,0 +1,352 @@
+package com.ikae.snowthing.domain.auth.app;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.Set;
+
+import jakarta.servlet.http.Cookie;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ikae.snowthing.domain.auth.dto.MemberLoginRequest;
+import com.ikae.snowthing.domain.member.dto.MemberSignUpRequest;
+import com.ikae.snowthing.domain.member.entity.Member;
+import com.ikae.snowthing.domain.member.repository.MemberRepository;
+import com.ikae.snowthing.domain.member.repository.MemberResortRepository;
+import com.ikae.snowthing.domain.member.repository.MemberRidingStyleRepository;
+import com.ikae.snowthing.domain.member.service.MemberService;
+import com.ikae.snowthing.global.security.token.AccessTokenClaims;
+import com.ikae.snowthing.global.security.token.AccessTokenService;
+
+/**
+ * 앱 로그인 API(IKA-148). 실제 Redis를 쓴다. 로컬은 docker compose --profile redis up -d, CI는 워크플로의 redis 서비스다.
+ *
+ * <p>소셜 콜백은 컨트롤러 단위 테스트가 본다. 여기서는 콜백이 만든 것과 같은 코드를 저장소로 직접 만들고, 앱처럼 CSRF 토큰 없이 부른다.
+ */
+@SpringBootTest(properties = "snowthing.auth.token.enabled=true")
+@AutoConfigureMockMvc
+class AppAuthIntegrationTest {
+
+    private static final String EMAIL = "app-login@snowthing.com";
+    private static final String APP_UA =
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 SnowThingApp/1.0.0";
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private ObjectMapper objectMapper;
+    @Autowired private MemberService memberService;
+    @Autowired private MemberRepository memberRepository;
+    @Autowired private MemberResortRepository memberResortRepository;
+    @Autowired private MemberRidingStyleRepository memberRidingStyleRepository;
+    @Autowired private JdbcTemplate jdbc;
+    @Autowired private StringRedisTemplate redis;
+    @Autowired private AppLoginCodeStore codeStore;
+    @Autowired private AccessTokenService accessTokenService;
+
+    private Member member;
+
+    @BeforeEach
+    void setUp() {
+        cleanUp();
+        memberService.signUp(
+                MemberSignUpRequest.builder()
+                        .email(EMAIL)
+                        .password("Password123!")
+                        .nickname("앱보더")
+                        .build());
+        member = memberRepository.findByEmail(EMAIL).orElseThrow();
+    }
+
+    @AfterEach
+    void tearDown() {
+        cleanUp();
+    }
+
+    private void cleanUp() {
+        jdbc.update("DELETE FROM persistent_logins");
+        memberResortRepository.deleteAll();
+        memberRidingStyleRepository.deleteAll();
+        memberRepository.deleteAll();
+        for (String pattern : new String[] {"auth:rt:*", AppLoginCodeStore.KEY_PREFIX + "*"}) {
+            Set<String> keys = redis.keys(pattern);
+            if (keys != null && !keys.isEmpty()) {
+                redis.delete(keys);
+            }
+        }
+    }
+
+    private String exchangeCode() {
+        return codeStore.issue(member.getPublicId(), Instant.now());
+    }
+
+    private ResultActions postJson(String path, Map<String, ?> body) throws Exception {
+        return mockMvc.perform(
+                post(path)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(body)));
+    }
+
+    private JsonNode exchange(String code) throws Exception {
+        MvcResult result =
+                postJson("/api/v1/auth/app/exchange", Map.of("code", code))
+                        .andExpect(status().isOk())
+                        .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    @Test
+    @DisplayName("교환 코드는 CSRF 없이 액세스, 리프레시 토큰으로 바뀌고 쿠키는 만들지 않는다")
+    void exchange_IssuesTokensInBody() throws Exception {
+        MvcResult result =
+                postJson("/api/v1/auth/app/exchange", Map.of("code", exchangeCode()))
+                        .andExpect(status().isOk())
+                        .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                        .andExpect(jsonPath("$.accessTokenExpiresIn").value(900))
+                        .andExpect(jsonPath("$.refreshTokenExpiresIn").value(2592000))
+                        .andReturn();
+
+        assertThat(result.getResponse().getCookies()).isEmpty();
+        JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
+        AccessTokenClaims claims =
+                accessTokenService.verify(body.get("accessToken").asText()).orElseThrow();
+        assertThat(claims.publicId()).isEqualTo(member.getPublicId());
+        String family = body.get("refreshToken").asText().split("\\.")[0];
+        assertThat(claims.sessionId()).isEqualTo(family);
+        assertThat(redis.hasKey("auth:rt:fam:" + family)).isTrue();
+    }
+
+    @Test
+    @DisplayName("같은 코드를 두 번 쓰면 두 번째는 거부한다")
+    void exchange_ReusedCode_Rejected() throws Exception {
+        String code = exchangeCode();
+        exchange(code);
+
+        postJson("/api/v1/auth/app/exchange", Map.of("code", code))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_024"));
+    }
+
+    @Test
+    @DisplayName("만료된 코드는 거부한다")
+    void exchange_ExpiredCode_Rejected() throws Exception {
+        String code = exchangeCode();
+        redis.delete(AppLoginCodeStore.KEY_PREFIX + code);
+
+        postJson("/api/v1/auth/app/exchange", Map.of("code", code))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_024"));
+    }
+
+    @Test
+    @DisplayName("코드는 짧은 TTL로 저장된다")
+    void exchangeCode_HasShortTtl() {
+        String code = exchangeCode();
+
+        assertThat(redis.getExpire(AppLoginCodeStore.KEY_PREFIX + code)).isBetween(55L, 60L);
+    }
+
+    @Test
+    @DisplayName("정지된 회원은 코드가 있어도 토큰을 받지 못한다")
+    void exchange_SuspendedMember_Rejected() throws Exception {
+        String code = exchangeCode();
+        jdbc.update("UPDATE member SET status = 'SUSPENDED' WHERE member_id = ?", member.getId());
+
+        postJson("/api/v1/auth/app/exchange", Map.of("code", code))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("리프레시를 회전하면 새 토큰이 나오고 옛 리프레시를 다시 쓰면 모두 끊는다")
+    void refresh_RotatesAndDetectsReuse() throws Exception {
+        JsonNode tokens = exchange(exchangeCode());
+        String oldRefresh = tokens.get("refreshToken").asText();
+
+        MvcResult result =
+                postJson("/api/v1/auth/app/refresh", Map.of("refreshToken", oldRefresh))
+                        .andExpect(status().isOk())
+                        .andReturn();
+        JsonNode rotated = objectMapper.readTree(result.getResponse().getContentAsString());
+        String newRefresh = rotated.get("refreshToken").asText();
+        assertThat(newRefresh).isNotEqualTo(oldRefresh);
+        assertThat(accessTokenService.verify(rotated.get("accessToken").asText())).isPresent();
+
+        // 유예 60초를 지난 것처럼 회전 시각을 옮긴 뒤 옛 값을 다시 쓴다.
+        String family = oldRefresh.split("\\.")[0];
+        redis.opsForHash().put("auth:rt:fam:" + family, "rotated_at", "0");
+        postJson("/api/v1/auth/app/refresh", Map.of("refreshToken", oldRefresh))
+                .andExpect(status().isUnauthorized());
+        postJson("/api/v1/auth/app/refresh", Map.of("refreshToken", newRefresh))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("앱 로그아웃은 이 기기의 리프레시를 지운다")
+    void logout_DeletesFamily() throws Exception {
+        JsonNode tokens = exchange(exchangeCode());
+
+        postJson(
+                        "/api/v1/auth/app/logout",
+                        Map.of("accessToken", tokens.get("accessToken").asText()))
+                .andExpect(status().isNoContent());
+
+        postJson(
+                        "/api/v1/auth/app/refresh",
+                        Map.of("refreshToken", tokens.get("refreshToken").asText()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private ResultActions webSession(String authorization) throws Exception {
+        var request = post("/api/v1/auth/app/web-session").header(HttpHeaders.USER_AGENT, APP_UA);
+        if (authorization != null) {
+            request.header(HttpHeaders.AUTHORIZATION, authorization);
+        }
+        return mockMvc.perform(request);
+    }
+
+    @Test
+    @DisplayName("웹뷰가 앱 액세스 토큰(Bearer)으로 부르면 웹 로그인과 같은 쿠키가 생기고 로그인 시각은 앱 로그인을 잇는다")
+    void webSession_IssuesWebCookies() throws Exception {
+        JsonNode tokens = exchange(exchangeCode());
+        String appAccess = tokens.get("accessToken").asText();
+
+        MvcResult result =
+                webSession("Bearer " + appAccess)
+                        .andExpect(status().isNoContent())
+                        .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                        .andReturn();
+
+        Cookie access = result.getResponse().getCookie("SNOWTHING_ACCESS");
+        Cookie refresh = result.getResponse().getCookie("SNOWTHING_REFRESH");
+        assertThat(access).isNotNull();
+        assertThat(access.isHttpOnly()).isTrue();
+        assertThat(access.getPath()).isEqualTo("/");
+        assertThat(refresh).isNotNull();
+        assertThat(refresh.getPath()).isEqualTo("/api/v1/auth/refresh");
+        AccessTokenClaims webClaims = accessTokenService.verify(access.getValue()).orElseThrow();
+        AccessTokenClaims appClaims = accessTokenService.verify(appAccess).orElseThrow();
+        // 웹뷰는 자기 로그인 묶음을 따로 갖는다. 웹 로그아웃이 앱 토큰을 끊지 않는다.
+        assertThat(webClaims.sessionId()).isNotEqualTo(appClaims.sessionId());
+        assertThat(webClaims.authTime()).isEqualTo(appClaims.authTime());
+
+        // 받은 쿠키로 회원 API를 부를 수 있다.
+        mockMvc.perform(get("/api/v1/members/me/settings").cookie(access))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Bearer가 없거나 틀린 토큰이면 쿠키를 만들지 않는다")
+    void webSession_MissingOrInvalidToken_Rejected() throws Exception {
+        MvcResult missing = webSession(null).andExpect(status().isUnauthorized()).andReturn();
+        assertThat(missing.getResponse().getCookie("SNOWTHING_ACCESS")).isNull();
+
+        webSession("Bearer not-a-token").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("만료된 앱 액세스 토큰은 TOKEN_EXPIRED라 앱이 재발급 뒤 다시 부른다")
+    void webSession_ExpiredToken_TokenExpired() throws Exception {
+        Instant past = Instant.now().minus(Duration.ofHours(1));
+        String expired =
+                ReflectionTestUtils.invokeMethod(
+                        accessTokenService,
+                        "issueAt",
+                        member.getPublicId(),
+                        member.getId(),
+                        "family-x",
+                        past,
+                        past);
+        webSession("Bearer " + expired)
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_022"));
+    }
+
+    @Test
+    @DisplayName("정지된 회원의 앱 토큰으로는 웹뷰 쿠키를 만들지 않는다")
+    void webSession_SuspendedMember_Rejected() throws Exception {
+        String appAccess = exchange(exchangeCode()).get("accessToken").asText();
+        jdbc.update("UPDATE member SET status = 'SUSPENDED' WHERE member_id = ?", member.getId());
+
+        webSession("Bearer " + appAccess).andExpect(status().isUnauthorized());
+    }
+
+    private MvcResult emailLogin() throws Exception {
+        return mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                MemberLoginRequest.builder()
+                                                        .email(EMAIL)
+                                                        .password("Password123!")
+                                                        .build())))
+                .andExpect(status().isOk())
+                .andReturn();
+    }
+
+    @Test
+    @DisplayName("웹뷰에서 이메일로 로그인한 회원은 교환 코드를 받아 앱 토큰으로 바꾼다")
+    void code_EmailLoginInWebView_ExchangesForAppTokens() throws Exception {
+        Cookie access = emailLogin().getResponse().getCookie("SNOWTHING_ACCESS");
+
+        MvcResult result =
+                mockMvc.perform(post("/api/v1/auth/app/code").with(csrf()).cookie(access))
+                        .andExpect(status().isOk())
+                        .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                        .andReturn();
+        String code =
+                objectMapper
+                        .readTree(result.getResponse().getContentAsString())
+                        .get("code")
+                        .asText();
+
+        JsonNode tokens = exchange(code);
+        AccessTokenClaims appClaims =
+                accessTokenService.verify(tokens.get("accessToken").asText()).orElseThrow();
+        AccessTokenClaims webClaims = accessTokenService.verify(access.getValue()).orElseThrow();
+        assertThat(appClaims.publicId()).isEqualTo(member.getPublicId());
+        // 앱은 웹과 다른 로그인 묶음을 갖고, 로그인 시각은 웹 로그인을 잇는다.
+        assertThat(appClaims.sessionId()).isNotEqualTo(webClaims.sessionId());
+        assertThat(appClaims.authTime()).isEqualTo(webClaims.authTime());
+    }
+
+    @Test
+    @DisplayName("교환 코드 발급은 CSRF 토큰이 없으면 거부한다")
+    void code_WithoutCsrf_Forbidden() throws Exception {
+        Cookie access = emailLogin().getResponse().getCookie("SNOWTHING_ACCESS");
+
+        mockMvc.perform(post("/api/v1/auth/app/code").cookie(access))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("로그인하지 않으면 교환 코드를 받지 못한다")
+    void code_Anonymous_Unauthorized() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/app/code").with(csrf()))
+                .andExpect(status().isUnauthorized());
+    }
+}

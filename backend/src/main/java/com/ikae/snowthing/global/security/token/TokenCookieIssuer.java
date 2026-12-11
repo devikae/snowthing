@@ -67,6 +67,31 @@ public class TokenCookieIssuer {
     }
 
     /**
+     * 쿠키 없이 토큰 값을 돌려준다(IKA-148 앱 로그인). 앱은 리프레시 없이는 로그인을 이어갈 수 없으므로 웹과 달리 리프레시 저장이 실패하면 로그인도 실패시킨다.
+     *
+     * @throws IllegalStateException 토큰 인증이 꺼져 있을 때
+     * @throws RuntimeException 리프레시 저장(Redis) 오류
+     */
+    public TokenPair issuePair(Member member, Instant authTime) {
+        if (!properties.enabled()) {
+            throw new IllegalStateException("토큰 인증이 꺼져 있다");
+        }
+        boolean admin = member.getRole() == Role.ROLE_ADMIN;
+        String familyId = RefreshTokenStore.newFamilyId();
+        RefreshTokenStore.IssuedRefreshToken refresh =
+                refreshTokenStore.issue(familyId, member.getPublicId(), admin, authTime);
+        String accessToken =
+                accessTokenService.issue(member.getPublicId(), member.getId(), familyId, authTime);
+        return new TokenPair(accessToken, refresh.cookieValue(), refresh.cookieMaxAge());
+    }
+
+    /**
+     * @param refreshToken {@code {familyId}.{secret}}. 웹 리프레시 쿠키 값과 같은 형식이다
+     * @param refreshTtl 리프레시 수명
+     */
+    public record TokenPair(String accessToken, String refreshToken, Duration refreshTtl) {}
+
+    /**
      * 세션으로만 인증된 요청에 토큰을 붙인다(강제 로그아웃 없는 전환, 02_token.md 12장). 로그인 유지 쿠키로 다시 만든 세션처럼 로그인 시각 기록이 없으면
      * auth_time을 0(1970년)으로 둔다. 그래서 최근 로그인 확인이 늘 실패해 지금 세션 규칙("기록 없으면 오래된 로그인")과 같아진다.
      */

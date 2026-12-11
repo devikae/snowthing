@@ -4,7 +4,11 @@ import java.time.Instant;
 
 import com.ikae.snowthing.domain.member.entity.SocialProvider;
 
-/** 동의를 마칠 때까지 서버(Redis)에만 두는 소셜 프로필(IKA-138). 클라이언트는 무작위 id만 가진다. */
+/**
+ * 동의를 마칠 때까지 서버(Redis)에만 두는 소셜 프로필(IKA-138). 클라이언트는 무작위 id만 가진다.
+ *
+ * @param appRedirectUri 앱 로그인(IKA-148)에서 시작한 가입이면 가입 뒤 1회용 코드를 보낼 앱 주소. 웹이면 null
+ */
 public record PendingSocialSignUp(
         SocialProvider provider,
         String providerUserId,
@@ -12,10 +16,35 @@ public record PendingSocialSignUp(
         boolean emailAuthoritative,
         String nickname,
         String returnUrl,
-        Instant expiresAt) {
+        Instant expiresAt,
+        String appRedirectUri) {
+
+    public PendingSocialSignUp(
+            SocialProvider provider,
+            String providerUserId,
+            String email,
+            boolean emailAuthoritative,
+            String nickname,
+            String returnUrl,
+            Instant expiresAt) {
+        this(
+                provider,
+                providerUserId,
+                email,
+                emailAuthoritative,
+                nickname,
+                returnUrl,
+                expiresAt,
+                null);
+    }
 
     public static PendingSocialSignUp of(
             OAuthUserProfile profile, String returnUrl, Instant expiresAt) {
+        return of(profile, returnUrl, expiresAt, null);
+    }
+
+    public static PendingSocialSignUp of(
+            OAuthUserProfile profile, String returnUrl, Instant expiresAt, String appRedirectUri) {
         return new PendingSocialSignUp(
                 profile.provider(),
                 profile.providerUserId(),
@@ -23,7 +52,8 @@ public record PendingSocialSignUp(
                 profile.emailAuthoritative(),
                 profile.nickname(),
                 returnUrl,
-                expiresAt);
+                expiresAt,
+                appRedirectUri);
     }
 
     public OAuthUserProfile toProfile() {

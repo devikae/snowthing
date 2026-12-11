@@ -28,6 +28,7 @@ import lombok.RequiredArgsConstructor;
 public class BotDelegationAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String BEARER_PREFIX = "Bearer ";
+    private static final String APP_AUTH_PATH_PREFIX = "/api/v1/auth/app/";
     private static final List<Pattern> ALLOWED_READ_PATHS =
             List.of(
                     Pattern.compile("^/api/v1/master/(?:resorts|riding-styles)$"),
@@ -51,7 +52,9 @@ public class BotDelegationAuthenticationFilter extends OncePerRequestFilter {
         String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (authorization == null
                 || !authorization.startsWith(BEARER_PREFIX)
-                || ApiTokenAuthenticationFilter.isApiTokenRequest(request)) {
+                || ApiTokenAuthenticationFilter.isApiTokenRequest(request)
+                // IKA-148 앱 로그인 API는 Bearer로 앱 액세스 토큰을 받아 스스로 검증한다.
+                || request.getRequestURI().startsWith(APP_AUTH_PATH_PREFIX)) {
             filterChain.doFilter(request, response);
             return;
         }
