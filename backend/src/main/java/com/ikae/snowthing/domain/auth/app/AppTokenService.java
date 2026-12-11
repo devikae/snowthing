@@ -50,8 +50,8 @@ public class AppTokenService {
     }
 
     /** 소셜 로그인을 방금 마친 회원에게 토큰 교환 코드를 만든다. */
-    public String issueExchangeCode(Member member) {
-        return issueExchangeCode(member, Instant.now(clock));
+    public String issueExchangeCode(Member member, String codeChallenge) {
+        return issueExchangeCode(member, Instant.now(clock), codeChallenge);
     }
 
     /**
@@ -59,18 +59,25 @@ public class AppTokenService {
      *
      * @param authTime 웹 로그인 시각. 앱 토큰의 auth_time으로 이어진다
      */
-    public String issueExchangeCode(Member member, Instant authTime) {
+    public String issueExchangeCode(Member member, Instant authTime, String codeChallenge) {
         requireAvailable();
+        if (!Pkce.isValidChallenge(codeChallenge)) {
+            throw new CustomException(ErrorCode.APP_PKCE_REQUIRED);
+        }
         requireActive(member);
-        return codeStore.issue(member.getPublicId(), authTime);
+        return codeStore.issue(member.getPublicId(), authTime, codeChallenge);
     }
 
-    public AppTokens exchange(String code) {
+    /** 코드를 먼저 꺼내(지워) verifier가 틀려도 같은 코드로 다시 시도할 수 없게 한다. */
+    public AppTokens exchange(String code, String codeVerifier) {
         requireAvailable();
         AppLoginCodeStore.Entry entry =
                 codeStore
                         .consume(code)
                         .orElseThrow(() -> new CustomException(ErrorCode.APP_LOGIN_CODE_INVALID));
+        if (!Pkce.matches(codeVerifier, entry.codeChallenge())) {
+            throw new CustomException(ErrorCode.APP_PKCE_INVALID);
+        }
         Member member = activeMember(entry.publicId());
         TokenCookieIssuer.TokenPair pair;
         try {

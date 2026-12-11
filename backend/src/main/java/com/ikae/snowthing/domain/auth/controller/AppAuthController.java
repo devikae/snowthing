@@ -44,7 +44,9 @@ public class AppAuthController {
     /** 소셜 로그인 뒤 딥링크로 받은 1회용 코드를 토큰으로 바꾼다. */
     @PostMapping("/exchange")
     public ResponseEntity<AppTokenResponse> exchange(@RequestBody CodeRequest request) {
-        return noStore(AppTokenResponse.from(appTokenService.exchange(request.code())));
+        return noStore(
+                AppTokenResponse.from(
+                        appTokenService.exchange(request.code(), request.codeVerifier())));
     }
 
     /**
@@ -53,14 +55,20 @@ public class AppAuthController {
      */
     @PostMapping("/code")
     public ResponseEntity<CodeResponse> issueCode(
-            @AuthenticationPrincipal CustomUserDetails user, HttpServletRequest httpRequest) {
+            @RequestBody(required = false) CodeChallengeRequest request,
+            @AuthenticationPrincipal CustomUserDetails user,
+            HttpServletRequest httpRequest) {
         // 봇 위임과 API 토큰 주체는 회원 본인의 로그인이 아니다.
         if (user == null || user.getClass() != CustomUserDetails.class) {
             throw new CustomException(ErrorCode.LOGIN_REQUIRED);
         }
         Instant authTime = RecentAuthentication.authenticatedAt(httpRequest).orElse(Instant.EPOCH);
         return noStore(
-                new CodeResponse(appTokenService.issueExchangeCode(user.getMember(), authTime)));
+                new CodeResponse(
+                        appTokenService.issueExchangeCode(
+                                user.getMember(),
+                                authTime,
+                                request == null ? null : request.codeChallenge())));
     }
 
     /** 리프레시를 회전한다. refreshToken이 null이면 가진 값을 그대로 쓴다(동시 재발급의 유예 응답). */
@@ -102,7 +110,9 @@ public class AppAuthController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);
     }
 
-    public record CodeRequest(String code) {}
+    public record CodeRequest(String code, String codeVerifier) {}
+
+    public record CodeChallengeRequest(String codeChallenge) {}
 
     public record CodeResponse(String code) {}
 

@@ -53,6 +53,8 @@ import com.ikae.snowthing.global.security.token.AccessTokenService;
 class AppAuthIntegrationTest {
 
     private static final String EMAIL = "app-login@snowthing.com";
+    private static final String VERIFIER = "app-login-code-verifier-0123456789-abcdefghijk";
+    private static final String CHALLENGE = Pkce.s256(VERIFIER);
     private static final String APP_UA =
             "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 SnowThingApp/1.0.0";
 
@@ -100,7 +102,7 @@ class AppAuthIntegrationTest {
     }
 
     private String exchangeCode() {
-        return codeStore.issue(member.getPublicId(), Instant.now());
+        return codeStore.issue(member.getPublicId(), Instant.now(), CHALLENGE);
     }
 
     private ResultActions postJson(String path, Map<String, ?> body) throws Exception {
@@ -112,7 +114,9 @@ class AppAuthIntegrationTest {
 
     private JsonNode exchange(String code) throws Exception {
         MvcResult result =
-                postJson("/api/v1/auth/app/exchange", Map.of("code", code))
+                postJson(
+                                "/api/v1/auth/app/exchange",
+                                Map.of("code", code, "codeVerifier", VERIFIER))
                         .andExpect(status().isOk())
                         .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString());
@@ -122,7 +126,9 @@ class AppAuthIntegrationTest {
     @DisplayName("교환 코드는 CSRF 없이 액세스, 리프레시 토큰으로 바뀌고 쿠키는 만들지 않는다")
     void exchange_IssuesTokensInBody() throws Exception {
         MvcResult result =
-                postJson("/api/v1/auth/app/exchange", Map.of("code", exchangeCode()))
+                postJson(
+                                "/api/v1/auth/app/exchange",
+                                Map.of("code", exchangeCode(), "codeVerifier", VERIFIER))
                         .andExpect(status().isOk())
                         .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                         .andExpect(jsonPath("$.accessTokenExpiresIn").value(900))
@@ -145,7 +151,7 @@ class AppAuthIntegrationTest {
         String code = exchangeCode();
         exchange(code);
 
-        postJson("/api/v1/auth/app/exchange", Map.of("code", code))
+        postJson("/api/v1/auth/app/exchange", Map.of("code", code, "codeVerifier", VERIFIER))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("AUTH_024"));
     }
@@ -156,7 +162,7 @@ class AppAuthIntegrationTest {
         String code = exchangeCode();
         redis.delete(AppLoginCodeStore.KEY_PREFIX + code);
 
-        postJson("/api/v1/auth/app/exchange", Map.of("code", code))
+        postJson("/api/v1/auth/app/exchange", Map.of("code", code, "codeVerifier", VERIFIER))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("AUTH_024"));
     }
@@ -175,7 +181,7 @@ class AppAuthIntegrationTest {
         String code = exchangeCode();
         jdbc.update("UPDATE member SET status = 'SUSPENDED' WHERE member_id = ?", member.getId());
 
-        postJson("/api/v1/auth/app/exchange", Map.of("code", code))
+        postJson("/api/v1/auth/app/exchange", Map.of("code", code, "codeVerifier", VERIFIER))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -314,7 +320,14 @@ class AppAuthIntegrationTest {
         Cookie access = emailLogin().getResponse().getCookie("SNOWTHING_ACCESS");
 
         MvcResult result =
-                mockMvc.perform(post("/api/v1/auth/app/code").with(csrf()).cookie(access))
+                mockMvc.perform(
+                                post("/api/v1/auth/app/code")
+                                        .with(csrf())
+                                        .cookie(access)
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(
+                                                objectMapper.writeValueAsString(
+                                                        Map.of("codeChallenge", CHALLENGE))))
                         .andExpect(status().isOk())
                         .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                         .andReturn();
@@ -348,5 +361,34 @@ class AppAuthIntegrationTest {
     void code_Anonymous_Unauthorized() throws Exception {
         mockMvc.perform(post("/api/v1/auth/app/code").with(csrf()))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("code_verifier가 없거나 틀리면 400이고 그 코드는 버려진다")
+    void exchange_PkceMismatch_RejectedAndCodeBurned() throws Exception {
+        String code = exchangeCode();
+
+        postJson("/api/v1/auth/app/exchange", Map.of("code", code))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("AUTH_028"));
+        postJson("/api/v1/auth/app/exchange", Map.of("code", code, "codeVerifier", VERIFIER))
+                .andExpect(status().isUnauthorized());
+
+        String other = exchangeCode();
+        postJson(
+                        "/api/v1/auth/app/exchange",
+                        Map.of("code", other, "codeVerifier", VERIFIER.replace('a', 'b')))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("AUTH_028"));
+    }
+
+    @Test
+    @DisplayName("이메일 로그인 회원도 codeChallenge 없이는 코드를 받지 못한다")
+    void code_WithoutChallenge_BadRequest() throws Exception {
+        Cookie access = emailLogin().getResponse().getCookie("SNOWTHING_ACCESS");
+
+        mockMvc.perform(post("/api/v1/auth/app/code").with(csrf()).cookie(access))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("AUTH_029"));
     }
 }

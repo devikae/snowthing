@@ -110,8 +110,8 @@ public class OAuthStateCookie {
         List<OAuthAuthorizationState> states = new ArrayList<>();
         for (String entry : payload.split(ENTRY_SEPARATOR)) {
             String[] fields = entry.split(FIELD_SEPARATOR, -1);
-            // 6번째 칸은 앱 로그인(IKA-148)에만 있다.
-            if (fields.length != 5 && fields.length != 6) {
+            // 6, 7번째 칸(앱 주소, PKCE challenge)은 앱 로그인(IKA-148)에만 있다.
+            if (fields.length != 5 && fields.length != 7) {
                 return List.of();
             }
             OAuthAuthorizationState state =
@@ -121,9 +121,10 @@ public class OAuthStateCookie {
                             new String(DECODER.decode(fields[2]), StandardCharsets.UTF_8),
                             Instant.ofEpochSecond(Long.parseLong(fields[3])),
                             NO_MEMBER.equals(fields[4]) ? null : Long.valueOf(fields[4]),
-                            fields.length == 6
+                            fields.length == 7
                                     ? new String(DECODER.decode(fields[5]), StandardCharsets.UTF_8)
-                                    : null);
+                                    : null,
+                            fields.length == 7 ? fields[6] : null);
             if (now.isBefore(state.expiresAt())) {
                 states.add(state);
             }
@@ -145,12 +146,15 @@ public class OAuthStateCookie {
                             state.linkMemberId() == null
                                     ? NO_MEMBER
                                     : state.linkMemberId().toString());
-            // 앱 로그인(IKA-148)일 때만 6번째 칸을 붙인다. 웹 로그인 쿠키는 이전 형식 그대로라 되돌려 배포해도 읽힌다.
+            // 앱 로그인(IKA-148)일 때만 앱 주소와 PKCE challenge(base64url이라 구분자가 없다)를 붙인다. 웹 로그인 쿠키는 이전 형식
+            // 그대로라 되돌려 배포해도 읽힌다.
             if (state.appRedirectUri() != null) {
                 entry +=
                         FIELD_SEPARATOR
                                 + ENCODER.encodeToString(
-                                        state.appRedirectUri().getBytes(StandardCharsets.UTF_8));
+                                        state.appRedirectUri().getBytes(StandardCharsets.UTF_8))
+                                + FIELD_SEPARATOR
+                                + state.codeChallenge();
             }
             entries.add(entry);
         }

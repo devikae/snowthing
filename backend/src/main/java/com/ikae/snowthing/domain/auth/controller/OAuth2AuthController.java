@@ -35,6 +35,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import com.ikae.snowthing.domain.auth.app.AppAuthProperties;
 import com.ikae.snowthing.domain.auth.app.AppTokenService;
+import com.ikae.snowthing.domain.auth.app.Pkce;
 import com.ikae.snowthing.domain.auth.dto.SocialLinkStartRequest;
 import com.ikae.snowthing.domain.auth.dto.SocialSignUpRequest;
 import com.ikae.snowthing.domain.auth.oauth2.OAuth2ExternalClient;
@@ -95,13 +96,23 @@ public class OAuth2AuthController {
             @RequestParam(required = false) String returnUrl,
             @RequestParam(required = false) String app,
             @RequestParam(required = false) String redirectUri,
+            @RequestParam(name = "code_challenge", required = false) String codeChallenge,
+            @RequestParam(name = "code_challenge_method", required = false)
+                    String codeChallengeMethod,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
         try {
             SocialProvider socialProvider = SocialProvider.from(provider);
             // IKA-148 앱은 시스템 브라우저로 ?app=1을 붙여 연다. 돌아갈 앱 주소는 허용 목록에서만 고른다(오픈 리다이렉트 금지).
             String appRedirectUri = null;
+            String appCodeChallenge = null;
             if (isAppFlow(app)) {
+                // PKCE S256 필수. 1회용 코드가 딥링크에서 다른 앱에 가로채여도 토큰으로 바꾸지 못하게 한다.
+                if (!Pkce.METHOD_S256.equals(codeChallengeMethod)
+                        || !Pkce.isValidChallenge(codeChallenge)) {
+                    throw new CustomException(ErrorCode.APP_PKCE_REQUIRED);
+                }
+                appCodeChallenge = codeChallenge;
                 appRedirectUri =
                         appAuthProperties
                                 .resolveRedirectUri(redirectUri)
@@ -128,7 +139,8 @@ public class OAuth2AuthController {
                             safeReturnUrl,
                             Instant.now(clock).plus(STATE_TTL),
                             null,
-                            appRedirectUri));
+                            appRedirectUri,
+                            appCodeChallenge));
 
             return ResponseEntity.status(HttpStatus.FOUND).location(authorizationUri).build();
         } catch (CustomException exception) {
@@ -237,11 +249,16 @@ public class OAuth2AuthController {
             Optional<Member> member = socialAuthService.findMemberForLogin(profile);
             if (member.isEmpty()) {
                 pendingSignUpStore.save(
-                        httpResponse, profile, savedState.returnUrl(), appRedirectUri);
+                        httpResponse,
+                        profile,
+                        savedState.returnUrl(),
+                        appRedirectUri,
+                        savedState.codeChallenge());
                 return redirectToFrontend("/signup/social");
             }
             authService.ensureStillActive(member.get().getPublicId());
-            String loginCode = appTokenService.issueExchangeCode(member.get());
+            String loginCode =
+                    appTokenService.issueExchangeCode(member.get(), savedState.codeChallenge());
             return redirectToApp(appRedirectUri, "code", loginCode);
         } catch (AccountSuspendedException exception) {
             return redirectToApp(appRedirectUri, "error", exception.getErrorCode().name());
@@ -348,7 +365,8 @@ public class OAuth2AuthController {
         String appRedirectUri = consumed.pending().appRedirectUri();
         if (appRedirectUri != null) {
             // IKA-148 앱에서 시작한 가입은 시스템 브라우저에 로그인을 남기지 않고 1회용 코드를 앱으로 보낸다.
-            String loginCode = appTokenService.issueExchangeCode(member);
+            String loginCode =
+                    appTokenService.issueExchangeCode(member, consumed.pending().codeChallenge());
             String appRedirectUrl =
                     UriComponentsBuilder.fromUriString(appRedirectUri)
                             .queryParam("code", loginCode)

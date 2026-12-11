@@ -37,6 +37,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.ikae.snowthing.domain.auth.app.AppAuthProperties;
 import com.ikae.snowthing.domain.auth.app.AppTokenService;
+import com.ikae.snowthing.domain.auth.app.Pkce;
 import com.ikae.snowthing.domain.auth.dto.SocialLinkStartRequest;
 import com.ikae.snowthing.domain.auth.dto.SocialSignUpRequest;
 import com.ikae.snowthing.domain.auth.oauth2.OAuth2ExternalClient;
@@ -182,7 +183,7 @@ class OAuth2AuthControllerTest {
     private ResponseEntity<Void> authorize(Jar jar, String provider, String returnUrl) {
         MockHttpServletResponse response = new MockHttpServletResponse();
         ResponseEntity<Void> result =
-                controller.authorize(provider, returnUrl, null, null, jar.request(), response);
+                controller.authorize(provider, returnUrl, null, null, null, null, jar.request(), response);
         jar.take(response);
         return result;
     }
@@ -561,7 +562,7 @@ class OAuth2AuthControllerTest {
 
         ResponseEntity<Void> authorizeResponse =
                 controller.authorize(
-                        "naver", "/carpool", null, null, authorizeRequest, authorizeHttpResponse);
+                        "naver", "/carpool", null, null, null, null, authorizeRequest, authorizeHttpResponse);
         jar.take(authorizeHttpResponse);
 
         assertThat(authorizeResponse.getStatusCode()).isEqualTo(HttpStatus.FOUND);
@@ -824,7 +825,7 @@ class OAuth2AuthControllerTest {
 
         ResponseEntity<Void> result =
                 controller.authorize(
-                        "apple", null, null, null, new MockHttpServletRequest(), response);
+                        "apple", null, null, null, null, null, new MockHttpServletRequest(), response);
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.FOUND);
         assertThat(result.getHeaders().getLocation())
@@ -843,7 +844,7 @@ class OAuth2AuthControllerTest {
 
         ResponseEntity<Void> result =
                 controller.authorize(
-                        "google", null, null, null, new MockHttpServletRequest(), response);
+                        "google", null, null, null, null, null, new MockHttpServletRequest(), response);
 
         assertThat(result.getStatusCode()).isEqualTo(HttpStatus.FOUND);
         assertThat(result.getHeaders().getLocation())
@@ -898,10 +899,43 @@ class OAuth2AuthControllerTest {
 
     // ===== IKA-148 앱 로그인 =====
 
+    private static final String CHALLENGE = Pkce.s256("app-login-code-verifier-0123456789-abcdefghijk");
+
+    @Test
+    @DisplayName("앱 로그인은 PKCE S256 challenge가 없으면 시작하지 않는다")
+    void authorizeApp_WithoutPkce_Rejected() {
+        for (String[] pkce : new String[][] {{null, null}, {CHALLENGE, "plain"}, {"short", "S256"}}) {
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            ResponseEntity<Void> result =
+                    controller.authorize(
+                            "google",
+                            "/",
+                            "1",
+                            null,
+                            pkce[0],
+                            pkce[1],
+                            new MockHttpServletRequest(),
+                            response);
+
+            assertThat(result.getHeaders().getLocation().toString())
+                    .endsWith("error=APP_PKCE_REQUIRED");
+            assertThat(response.getCookie(OAuthStateCookie.COOKIE_NAME)).isNull();
+        }
+    }
+
+    @Test
+    @DisplayName("앱 로그인 state에는 PKCE challenge가 함께 서명된다")
+    void authorizeApp_StoresChallenge() {
+        Jar jar = startAppLogin(SocialProvider.NAVER);
+
+        assertThat(states(jar).get(0).codeChallenge()).isEqualTo(CHALLENGE);
+    }
+
     private ResponseEntity<Void> authorizeApp(Jar jar, String provider, String redirectUri) {
         MockHttpServletResponse response = new MockHttpServletResponse();
         ResponseEntity<Void> result =
-                controller.authorize(provider, "/", "1", redirectUri, jar.request(), response);
+                controller.authorize(
+                        provider, "/", "1", redirectUri, CHALLENGE, "S256", jar.request(), response);
         jar.take(response);
         return result;
     }
@@ -984,7 +1018,7 @@ class OAuth2AuthControllerTest {
         given(oauth2ExternalClient.fetchUserProfile(SocialProvider.NAVER, "code", state))
                 .willReturn(profile);
         given(socialAuthService.findMemberForLogin(profile)).willReturn(Optional.of(member));
-        given(appTokenService.issueExchangeCode(member)).willReturn("one-time-code");
+        given(appTokenService.issueExchangeCode(member, CHALLENGE)).willReturn("one-time-code");
 
         ResponseEntity<Void> response =
                 callback(jar, "naver", "code", state, new MockHttpServletResponse());
@@ -1013,7 +1047,7 @@ class OAuth2AuthControllerTest {
         assertThat(response.getHeaders().getLocation())
                 .isEqualTo(
                         URI.create("snowthing://auth/callback?error=OAUTH_AUTHENTICATION_FAILED"));
-        verify(appTokenService, never()).issueExchangeCode(any());
+        verify(appTokenService, never()).issueExchangeCode(any(), any());
     }
 
     @Test
@@ -1038,7 +1072,7 @@ class OAuth2AuthControllerTest {
 
         assertThat(response.getHeaders().getLocation())
                 .isEqualTo(URI.create("snowthing://auth/callback?error=ACCOUNT_SUSPENDED"));
-        verify(appTokenService, never()).issueExchangeCode(any());
+        verify(appTokenService, never()).issueExchangeCode(any(), any());
     }
 
     @Test
@@ -1057,7 +1091,7 @@ class OAuth2AuthControllerTest {
 
         assertThat(response.getHeaders().getLocation())
                 .isEqualTo(URI.create("https://snowthing.org/signup/social"));
-        verify(pendingStore).save(httpResponse, profile, "/", "snowthing://auth/callback");
+        verify(pendingStore).save(httpResponse, profile, "/", "snowthing://auth/callback", CHALLENGE);
     }
 
     @Test
@@ -1072,14 +1106,15 @@ class OAuth2AuthControllerTest {
                         "앱보더",
                         "/",
                         Instant.parse("2026-10-19T05:10:00Z"),
-                        "snowthing://auth/callback");
+                        "snowthing://auth/callback",
+                        CHALLENGE);
         given(pendingStore.consume(any()))
                 .willReturn(Optional.of(new PendingSocialSignUpStore.Consumed("id", pending)));
         SocialSignUpRequest request = SocialSignUpRequest.builder().build();
         Member member = activeMember("app@naver.com", "앱보더");
         given(socialAuthService.completeSignUp(eq(pending.toProfile()), eq(request)))
                 .willReturn(member);
-        given(appTokenService.issueExchangeCode(member)).willReturn("signup-code");
+        given(appTokenService.issueExchangeCode(member, CHALLENGE)).willReturn("signup-code");
         MockHttpServletResponse httpResponse = new MockHttpServletResponse();
 
         var response =
