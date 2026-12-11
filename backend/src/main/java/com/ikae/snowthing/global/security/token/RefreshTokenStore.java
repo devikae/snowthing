@@ -200,8 +200,8 @@ public class RefreshTokenStore {
     }
 
     /**
-     * @param reissueOnGrace 앱(IKA-148)용. 직전 값이 유예 60초 안에 다시 오면 회전 응답을 잃어버린 재시도로 보고 새 secret으로 다시 회전한다.
-     *     잃어버린 값은 앱에 닿지 않았으므로 무효가 된다. 웹은 여러 탭이 동시에 재발급하므로 false(유예 응답)다
+     * @param reissueOnGrace 앱(IKA-148)용. 직전 값이 유예 60초 안에 다시 오면 회전 응답을 잃어버린 재시도로 보고 새 secret으로 다시
+     *     회전한다. 잃어버린 값은 앱에 닿지 않았으므로 무효가 된다. 웹은 여러 탭이 동시에 재발급하므로 false(유예 응답)다
      */
     public RotationResult rotate(String cookieValue, boolean reissueOnGrace) {
         int dot = cookieValue == null ? -1 : cookieValue.indexOf('.');

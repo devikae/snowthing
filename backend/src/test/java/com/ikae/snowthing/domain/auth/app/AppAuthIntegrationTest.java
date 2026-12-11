@@ -410,8 +410,7 @@ class AppAuthIntegrationTest {
                         .get("refreshToken")
                         .asText();
 
-        postJson("/api/v1/auth/app/refresh", Map.of("refreshToken", s2))
-                .andExpect(status().isOk());
+        postJson("/api/v1/auth/app/refresh", Map.of("refreshToken", s2)).andExpect(status().isOk());
     }
 
     @Test
