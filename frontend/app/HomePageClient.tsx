@@ -241,10 +241,31 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
     return () => window.clearTimeout(timer);
   }, [loadFeed]);
 
-  const selectFeed = (tab: HomeFeedTab) => {
+  const showFeed = useCallback((tab: HomeFeedTab) => {
     setActiveFeed(tab.key);
     if (!requestedFeeds.current.has(tab.key)) void loadFeed(tab);
+  }, [loadFeed]);
+
+  // 고른 탭을 주소(?tab=)에 남긴다. 글을 보고 뒤로가기하면 같은 탭으로 돌아오고, 주소를 공유해도 그 탭이 열린다.
+  const selectFeed = (tab: HomeFeedTab) => {
+    showFeed(tab);
+    const url = new URL(window.location.href);
+    if (tab.key === "all") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", tab.key);
+    window.history.replaceState(null, "", url);
   };
+
+  // 서버는 전체글 탭으로 그리므로, 주소에 탭이 있으면 화면이 뜬 뒤 그 탭으로 바꾼다. 없는 게시판 코드는 무시한다.
+  const restoredTab = useRef(false);
+  useEffect(() => {
+    if (restoredTab.current) return;
+    restoredTab.current = true;
+    const key = new URLSearchParams(window.location.search).get("tab");
+    const tab = key ? feedTabs.find((item) => item.key === key) : undefined;
+    if (!tab || tab.key === "all") return;
+    const timer = window.setTimeout(() => showFeed(tab), 0);
+    return () => window.clearTimeout(timer);
+  }, [feedTabs, showFeed]);
 
   return (
     <div className="community-page">
@@ -257,6 +278,20 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
         <div className="home-tier-1">
           <section className="home-feed tier-1-left">
             <div className="post-board">
+              {/* 모바일 전용 제목 줄. 아래 카풀과 동행과 같은 버튼, 링크 모양으로 글쓰기와 전체 보기를 둔다. PC는 탭 옆 버튼을 그대로 쓴다. */}
+              <div className="section-head home-board-head">
+                <div className="section-head-title">
+                  <h2>게시판</h2>
+                </div>
+                <div className="section-actions">
+                  <Link href={writeHref} className="btn-outline-pill">
+                    글쓰기
+                  </Link>
+                  <Link href={activeFeedConfig.moreHref} className="board-tabs-more">
+                    전체 보기 →
+                  </Link>
+                </div>
+              </div>
               <nav className="board-tabs" aria-label="홈 게시판 선택">
                 <div className="filter-pills" style={{ "--home-tab-cols": mobileTabColumns(feedTabs.length) } as CSSProperties}>
                   {feedTabs.map((tab) => (
@@ -367,6 +402,12 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
                   })
                 )}
               </div>
+              {/* 홈은 15개까지만 보인다. 더 볼 글은 페이지가 있는 게시판 목록으로 보낸다. */}
+              {!feedLoading[activeFeed] && !feedErrors[activeFeed] && activePosts.length >= HOME_FEED_SIZE && (
+                <Link href={activeFeedConfig.moreHref} className="home-feed-more">
+                  {activeFeed === "all" ? "전체글" : `${activeFeedConfig.label} 글`} 더 보기 →
+                </Link>
+              )}
             </div>
           </section>
 
