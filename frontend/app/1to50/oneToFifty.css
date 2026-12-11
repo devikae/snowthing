@@ -1,0 +1,28 @@
+.otf { max-width: 440px; margin: 0 auto; padding: 24px 16px 48px; }
+.otf h1 { margin: 0 0 4px; font-size: 1.6rem; color: var(--snow-ink); }
+.otf-help { margin: 0 0 16px; color: var(--snow-muted); font-size: .9rem; }
+.otf-status { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; color: var(--snow-ink-soft); }
+.otf-status strong { font-size: 1.3rem; color: var(--snow-ink); }
+.otf-time { font-size: 1.3rem; font-weight: 700; color: var(--snow-ink); font-variant-numeric: tabular-nums; }
+.otf-board { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr); gap: 6px; aspect-ratio: 1; user-select: none; -webkit-user-select: none; }
+.otf-cell { min-height: 0; border: 0; border-radius: 10px; background: #bae6fd; color: var(--alpine-navy); font-size: clamp(1.1rem, 5vw, 1.5rem); font-weight: 700; touch-action: manipulation; cursor: pointer; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
+.otf-cell.is-second { background: var(--alpine-sky); color: #fff; }
+.otf-cell.is-empty { background: var(--snow-surface-mid); cursor: default; }
+.otf-cell.is-wrong { background: var(--snow-error); color: #fff; }
+.otf-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border-radius: 10px; background: color-mix(in srgb, var(--snow-canvas) 82%, transparent); }
+.otf-result { margin: 0; font-size: 2rem; font-weight: 800; color: var(--snow-ink); font-variant-numeric: tabular-nums; }
+.otf-start { padding: 12px 36px; border: 0; border-radius: 999px; background: var(--alpine-navy); color: #fff; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+.otf-save { display: flex; gap: 8px; margin-top: 16px; }
+.otf-save input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--snow-border-strong); border-radius: 8px; background: var(--snow-canvas); color: var(--snow-ink); font-size: 1rem; }
+.otf-save button { padding: 10px 18px; border: 0; border-radius: 8px; background: var(--alpine-sky); color: #fff; font-weight: 700; cursor: pointer; }
+.otf-save button:disabled { opacity: .6; }
+.otf-error { margin: 8px 0 0; color: var(--snow-error); font-size: .9rem; }
+.otf-rank { margin: 12px 0 0; font-weight: 700; color: var(--snow-ink); }
+.otf-ranking { margin-top: 28px; }
+.otf-ranking h2 { margin: 0 0 8px; font-size: 1.1rem; color: var(--snow-ink); }
+.otf-ranking ol { margin: 0; padding: 0; list-style: none; }
+.otf-ranking li { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--snow-border); color: var(--snow-ink); }
+.otf-no { width: 24px; color: var(--snow-muted); font-variant-numeric: tabular-nums; }
+.otf-name { flex: 1; }
+.otf-ms { font-variant-numeric: tabular-nums; font-weight: 600; }
+.otf-empty { margin: 0; color: var(--snow-muted); }

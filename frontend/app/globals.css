@@ -3755,6 +3755,908 @@ html[data-theme="dark"] .snow-empty-copy strong {
   }
 }
 
+/* 메인 주간 날씨 (IKA-135). 개장 D-DAY 배너가 꺼져 있을 때 같은 자리에 놓인다. */
+.weekly-weather {
+  margin-top: 14px;
+  /* 아래 게시판 탭과 붙어 보이지 않게 조금 띄운다. */
+  margin-bottom: 8px;
+  border: 1px solid var(--snow-border);
+  border-radius: 12px;
+  /* 라이트에서 위쪽에 옅은 하늘색을 깔아 게시판 카드와 구분한다. */
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--community-accent) 9%, transparent), transparent 120px),
+    var(--snow-canvas);
+  padding: 12px 16px 10px;
+  color: var(--snow-ink);
+}
+
+/* 다크에서는 위쪽 하늘색이 탁한 띠로 보여 단색으로 둔다. 오늘 카드의 하늘이 이미 날씨 색을 맡는다. */
+html[data-theme="dark"] .weekly-weather {
+  background: var(--snow-canvas);
+}
+
+.weekly-weather.is-loading {
+  min-height: 210px;
+  background: var(--snow-surface-low);
+}
+
+.weekly-weather-empty {
+  margin: 0;
+  color: var(--snow-muted);
+  font-size: 14px;
+}
+
+.weekly-weather-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.weekly-weather-title {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  min-width: 0;
+}
+
+.weekly-weather-picker {
+  position: relative;
+  flex: none;
+}
+
+.weekly-weather-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 4px 4px 4px 6px;
+  color: var(--snow-ink);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.weekly-weather-trigger:hover,
+.weekly-weather-trigger[aria-expanded="true"] {
+  background: var(--snow-surface-mid);
+}
+
+.weekly-weather-trigger .material-symbols-outlined {
+  color: var(--snow-muted);
+  font-size: 20px;
+}
+
+/* 슬로프캠처럼 리조트가 정해진 화면에서는 고르는 칸 대신 이름만 둔다. 글자 크기는 고르는 칸과 같다. */
+.weekly-weather-fixed-name {
+  flex: none;
+  padding: 4px 0;
+  color: var(--snow-ink);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+/* 리조트 고르기 패널. 13곳이 스크롤 없이 보이게 바둑판으로 놓는다. */
+.weekly-weather-panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  left: -6px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: min(540px, calc(100vw - 64px));
+  border: 1px solid var(--snow-border);
+  border-radius: 12px;
+  background: var(--snow-canvas);
+  padding: 8px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+}
+
+.weekly-weather-panel button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--snow-surface-low);
+  padding: 6px 10px;
+  color: var(--snow-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.weekly-weather-panel button:hover {
+  border-color: var(--snow-border-strong);
+}
+
+.weekly-weather-panel button.active {
+  border-color: var(--community-accent);
+  background: var(--community-accent);
+  color: #fff;
+}
+
+.weekly-weather-panel-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.weekly-weather-panel-snow {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 1px;
+  color: var(--community-accent);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.weekly-weather-panel button.active .weekly-weather-panel-snow {
+  color: #fff;
+}
+
+/* 요약은 배지 없이 이름 옆 보조 문구로 둔다. 눈 소식이 있으면 강조색 글자만 쓴다. */
+.weekly-weather-summary {
+  color: var(--snow-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.weekly-weather-summary.is-snow {
+  color: var(--community-accent);
+  font-weight: 700;
+}
+
+.weekly-weather-arrows {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.weekly-weather-arrow {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--snow-border);
+  border-radius: 999px;
+  background: var(--snow-canvas);
+  color: var(--snow-ink-soft);
+  cursor: pointer;
+  transition: border-color 0.16s ease, var(--press);
+}
+
+.weekly-weather-arrow:hover {
+  border-color: var(--snow-border-strong);
+  color: var(--snow-ink);
+}
+
+.weekly-weather-arrow .material-symbols-outlined {
+  font-size: 22px;
+}
+
+/* 몸통: PC는 왼쪽 오늘 카드(약 32%)와 오른쪽 6일 표. 넓은 화면에서 7칸을 고르게 펴면 시선이 좌우로 흩어진다. */
+.weekly-weather-body {
+  display: grid;
+  grid-template-columns: minmax(240px, 32%) minmax(0, 1fr);
+  gap: 20px;
+  margin-top: 12px;
+}
+
+/* 오늘 카드는 오른쪽 표 높이만큼 늘어난다. 기온 칸을 아래에 붙여 표의 마지막 줄과 바닥을 맞춘다. */
+.weekly-weather-today {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--snow-border);
+  border-radius: 12px;
+  background: var(--snow-canvas);
+  padding: 14px 16px;
+}
+
+.weekly-weather-today-date {
+  margin: 0;
+  color: var(--snow-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.weekly-weather-today-date span {
+  margin-left: 4px;
+  color: var(--snow-muted);
+  font-weight: 500;
+}
+
+.weekly-weather-today-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.weekly-weather-today-main strong {
+  display: block;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.weekly-weather-today-main span {
+  color: var(--snow-muted);
+  font-size: 13px;
+}
+
+/* 정상, 베이스, 적설을 가로 세 칸으로 놓아 오늘 카드 높이를 오른쪽 표와 맞춘다. */
+.weekly-weather-today-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  border-top: 1px solid var(--snow-border);
+  padding-top: 10px;
+}
+
+.weekly-weather-today-stats.has-snow {
+  grid-template-columns: 1.2fr 1fr 0.8fr;
+}
+
+.weekly-weather-today-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.weekly-weather-today-stats > div + div {
+  border-left: 1px solid var(--snow-border);
+  padding-left: 12px;
+}
+
+.weekly-weather-today-stats dt {
+  color: var(--snow-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.weekly-weather-today-stats dd {
+  margin: 0;
+}
+
+.weekly-weather-today-stats .is-main .weekly-weather-temp b {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.weekly-weather-today-stats .is-main .weekly-weather-temp small {
+  font-size: 14px;
+}
+
+.weekly-weather-today-stats .weekly-weather-temp b {
+  font-size: 16px;
+}
+
+.weekly-weather-today-stats .weekly-weather-snow {
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.weekly-weather-today-stats .weekly-weather-none {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* 오늘 카드의 움직이는 하늘. 라이트는 흰 바탕에 회색 구름, 다크는 날씨별 진한 하늘에 흰 구름과 흰 글자로 둔다. */
+.weekly-weather-today {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.weekly-weather-today > :not(.weather-sky) {
+  position: relative;
+}
+
+.weekly-weather-today.sky-sun { background: linear-gradient(180deg, #e3eefc, var(--snow-canvas) 85%); }
+.weekly-weather-today.sky-partly { background: linear-gradient(180deg, #eaf1f8, var(--snow-canvas) 85%); }
+.weekly-weather-today.sky-cloud { background: linear-gradient(180deg, #f1f4f7, var(--snow-canvas) 85%); }
+.weekly-weather-today.sky-fog { background: linear-gradient(180deg, #f6f7f9, var(--snow-canvas) 85%); }
+.weekly-weather-today.sky-drizzle { background: linear-gradient(180deg, #eef1f5, var(--snow-canvas) 85%); }
+.weekly-weather-today.sky-rain { background: linear-gradient(180deg, #eceff3, var(--snow-canvas) 85%); }
+.weekly-weather-today.sky-snow { background: linear-gradient(180deg, #f1f5fa, var(--snow-canvas) 85%); }
+.weekly-weather-today.sky-storm { background: linear-gradient(180deg, #e6eaef, var(--snow-canvas) 85%); }
+
+.weather-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  /* 하늘은 위쪽에서 가장 진하고 아래로 갈수록 사라진다. 날씨 이름과 기온 숫자가 배경에 묻히지 않게 한다. */
+  -webkit-mask-image: linear-gradient(to bottom, #000, rgba(0, 0, 0, .55) 40%, rgba(0, 0, 0, .12) 75%, transparent);
+  mask-image: linear-gradient(to bottom, #000, rgba(0, 0, 0, .55) 40%, rgba(0, 0, 0, .12) 75%, transparent);
+}
+
+.weather-sky > * {
+  position: absolute;
+  display: block;
+}
+
+.weather-sky-defs {
+  width: 0;
+  height: 0;
+}
+
+.weather-sky-clouds svg,
+.weather-sky-fog svg {
+  display: block;
+}
+
+/* 구름 층은 카드 두 배 너비로 깔고 절반만큼 흘려 끝없이 이어지게 한다. 노이즈가 이어 붙도록 stitchTiles를 쓴다. */
+.weather-sky-clouds {
+  top: -20px;
+  left: -20px;
+  width: 200%;
+  height: 150%;
+  animation: weather-sky-drift linear infinite;
+  /* 라이트에서는 흰 노이즈를 어둡게 눌러 흰 바탕 위 회색 구름으로 만들고, 글자가 묻히지 않게 옅게 둔다. */
+  filter: brightness(.7) contrast(.9);
+  opacity: .5;
+}
+
+/* 하늘 위 아이콘이 배경 구름과 섞이지 않게 오늘 카드 안에서만 구름 아이콘을 진하게 한다. */
+.weekly-weather-today .weather-glyph .wx-cloud { fill: #b3bfcd; }
+.weekly-weather-today .weather-glyph .wx-fog { fill: #8b98a8; }
+
+/* 뇌우는 정지 화면에서도 비와 갈리도록 구름을 더 짙고 어둡게 깐다. 번쩍임은 가끔이라 이것만으로는 구분되지 않는다. */
+.sky-storm .weather-sky-clouds { filter: brightness(.45) contrast(1.05); opacity: .8; }
+.weekly-weather-today.time-night.sky-storm .weather-sky-clouds { filter: brightness(.55); opacity: .75; }
+
+.weather-sky-clouds.is-back { animation-duration: 90s; }
+.weather-sky-clouds.is-front { animation-duration: 60s; }
+
+/* 안개는 가로로 늘어진 띠라 흐림의 얼룩진 구름과 모양이 다르다. 띠가 보이도록 구름보다 진하게 둔다. */
+.weather-sky-fog {
+  top: 5%;
+  left: -20px;
+  width: 200%;
+  height: 110%;
+  opacity: .95;
+  filter: brightness(.6) contrast(1.05);
+  animation: weather-sky-drift 70s linear infinite;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 40%);
+  mask-image: linear-gradient(to bottom, transparent, #000 40%);
+}
+
+/* 라이트 빗줄기는 밝은 하늘에 묻히지 않게 진한 청회색으로 둔다. */
+.weather-sky-drop {
+  top: -20px;
+  width: 2px;
+  height: 16px;
+  border-radius: 1px;
+  background: linear-gradient(transparent, rgba(51, 78, 115, .8));
+  animation: weather-sky-fall linear infinite;
+}
+
+.weather-sky-drop.is-thin {
+  width: 1.5px;
+  height: 11px;
+}
+
+.weather-sky-flake {
+  top: -10px;
+  border-radius: 50%;
+  background: #9db7da;
+  animation: weather-sky-snow linear infinite;
+}
+
+.weather-sky-flash {
+  inset: 0;
+  background: rgba(255, 255, 255, .6);
+  opacity: 0;
+  animation: weather-sky-flash 7s linear infinite;
+}
+
+@keyframes weather-sky-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes weather-sky-fall {
+  from { transform: translate(0, 0) rotate(10deg); }
+  to { transform: translate(-40px, 260px) rotate(10deg); }
+}
+
+@keyframes weather-sky-snow {
+  0% { transform: translate(0, 0); }
+  50% { transform: translate(14px, 120px); }
+  100% { transform: translate(-6px, 250px); }
+}
+
+@keyframes weather-sky-flash {
+  0%, 88%, 92%, 100% { opacity: 0; }
+  89%, 91% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weather-sky > * {
+    animation: none;
+  }
+}
+
+/* 다크: overflow로 자르면 테두리 자리에 하늘이 덮이지 않아 진한 띠가 생긴다. 테두리를 없애고 그만큼 여백을 늘린다. */
+html[data-theme="dark"] .weekly-weather-today {
+  --snow-ink: #ffffff;
+  --snow-ink-soft: rgba(255, 255, 255, .88);
+  --snow-muted: rgba(255, 255, 255, .78);
+  --snow-faint: rgba(255, 255, 255, .62);
+  --snow-border: rgba(255, 255, 255, .26);
+  --community-accent: #bae6fd;
+  border: 0;
+  padding: 15px 17px;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .weekly-weather-today.sky-sun { background: linear-gradient(180deg, #2f5f8f, #4f7fae); }
+html[data-theme="dark"] .weekly-weather-today.sky-partly { background: linear-gradient(180deg, #36628c, #5a80a8); }
+html[data-theme="dark"] .weekly-weather-today.sky-cloud { background: linear-gradient(180deg, #4f5d6d, #6f7f90); }
+html[data-theme="dark"] .weekly-weather-today.sky-fog { background: linear-gradient(180deg, #56606b, #737d88); }
+html[data-theme="dark"] .weekly-weather-today.sky-drizzle { background: linear-gradient(180deg, #3c4a58, #5a6b7c); }
+html[data-theme="dark"] .weekly-weather-today.sky-rain { background: linear-gradient(180deg, #33414f, #4f6072); }
+html[data-theme="dark"] .weekly-weather-today.sky-snow { background: linear-gradient(180deg, #24365a, #4b6489); }
+html[data-theme="dark"] .weekly-weather-today.sky-storm { background: linear-gradient(180deg, #262f3b, #414d5c); }
+html[data-theme="dark"] .weather-sky-clouds { filter: none; opacity: .55; }
+html[data-theme="dark"] .sky-storm .weather-sky-clouds { filter: brightness(.6); opacity: .85; }
+html[data-theme="dark"] .weather-sky-fog { opacity: .8; filter: none; }
+html[data-theme="dark"] .weather-sky-drop { background: linear-gradient(transparent, rgba(255, 255, 255, .65)); }
+html[data-theme="dark"] .weather-sky-flake { background: rgba(255, 255, 255, .92); }
+html[data-theme="dark"] .weekly-weather-today .weather-glyph .wx-cloud { fill: #d5dde7; }
+/* 다크 하늘 위 흰 글자와 아이콘에 옅은 그림자를 줘 밝은 구름 위에서도 읽히게 한다. */
+html[data-theme="dark"] .weekly-weather-today > :not(.weather-sky) { text-shadow: 0 1px 3px rgba(15, 23, 42, .45); }
+html[data-theme="dark"] .weekly-weather-today .weather-glyph :is(.wx-rain, .wx-snow, .wx-fog) { fill: #e6ecf2; }
+
+/* 시간대 하늘 (IKA-144). 낮(아침 포함)은 위의 날씨별 하늘을 그대로 쓰고, 해질녘과 밤만 덮는다. 해질녘은 분홍빛, 밤은 남색이다.
+   맑은 하늘(해, 구름 조금)과 흐린 하늘(그 밖)을 나눠 색을 준다. 밤은 라이트에서도 어두운 하늘에 흰 글자다. */
+.weekly-weather-today.time-dusk:is(.sky-sun, .sky-partly) { background: linear-gradient(180deg, #fde4dc, #fdf2ec 55%, var(--snow-canvas)); }
+.weekly-weather-today.time-dusk:not(.sky-sun, .sky-partly) { background: linear-gradient(180deg, #ece3e4, #f6f1f1 60%, var(--snow-canvas)); }
+.weekly-weather-today.time-night:is(.sky-sun, .sky-partly) { background: linear-gradient(180deg, #25335a, #3d4f7c); }
+.weekly-weather-today.time-night:not(.sky-sun, .sky-partly) { background: linear-gradient(180deg, #2c3449, #434d66); }
+html[data-theme="dark"] .weekly-weather-today.time-dusk:is(.sky-sun, .sky-partly) { background: linear-gradient(180deg, #3c3a64, #8a6a86 70%, #c58a7c); }
+html[data-theme="dark"] .weekly-weather-today.time-dusk:not(.sky-sun, .sky-partly) { background: linear-gradient(180deg, #45475e, #6f6676 70%, #857579); }
+html[data-theme="dark"] .weekly-weather-today.time-night:is(.sky-sun, .sky-partly) { background: linear-gradient(180deg, #0b1230, #1d2a4f); }
+html[data-theme="dark"] .weekly-weather-today.time-night:not(.sky-sun, .sky-partly) { background: linear-gradient(180deg, #12172a, #262f45); }
+
+/* 맑은 밤 하늘의 별 */
+.weather-sky-star {
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: #ffffff;
+  animation: weather-sky-twinkle ease-in-out infinite alternate;
+}
+
+@keyframes weather-sky-twinkle {
+  from { opacity: .2; }
+  to { opacity: 1; }
+}
+
+.weather-glyph .wx-moon { fill: #fde68a; }
+
+/* 밤은 라이트에서도 어두운 하늘이라 다크와 같이 흰 글자, 흰 구름, 흰 비와 눈을 쓴다. 테두리를 없애는 이유는 다크와 같다. */
+.weekly-weather-today.time-night {
+  --snow-ink: #ffffff;
+  --snow-ink-soft: rgba(255, 255, 255, .88);
+  --snow-muted: rgba(255, 255, 255, .78);
+  --snow-faint: rgba(255, 255, 255, .62);
+  --snow-border: rgba(255, 255, 255, .26);
+  --community-accent: #bae6fd;
+  border: 0;
+  padding: 15px 17px;
+  color: #ffffff;
+}
+
+.weekly-weather-today.time-night > :not(.weather-sky) { text-shadow: 0 1px 3px rgba(15, 23, 42, .45); }
+.weekly-weather-today.time-night .weather-sky-clouds { filter: none; opacity: .4; }
+.weekly-weather-today.time-night .weather-sky-fog { filter: none; opacity: .7; }
+.weekly-weather-today.time-night .weather-sky-drop { background: linear-gradient(transparent, rgba(255, 255, 255, .65)); }
+.weekly-weather-today.time-night .weather-sky-flake { background: rgba(255, 255, 255, .92); }
+.weekly-weather-today.time-night .weather-glyph .wx-cloud { fill: #d5dde7; }
+.weekly-weather-today.time-night .weather-glyph :is(.wx-rain, .wx-snow, .wx-fog) { fill: #e6ecf2; }
+
+/* 메인의 작은 카드: 오늘만 한 줄로 눕히고 7일 예보는 슬로프캠으로 보낸다. */
+.weekly-weather.is-compact .weekly-weather-body {
+  display: block;
+}
+
+.weekly-weather-today.is-compact {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "main stats more";
+  align-items: center;
+  gap: 8px 24px;
+  min-height: 92px;
+  padding: 10px 16px;
+}
+
+.weekly-weather-today.is-compact.time-night,
+html[data-theme="dark"] .weekly-weather-today.is-compact {
+  padding: 11px 17px;
+}
+
+.weekly-weather-today.is-compact .weekly-weather-today-main {
+  grid-area: main;
+}
+
+.weekly-weather-today.is-compact .weekly-weather-today-main strong {
+  font-size: 18px;
+}
+
+.weekly-weather-today.is-compact .weekly-weather-today-main span {
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.weekly-weather-today.is-compact .weekly-weather-today-stats {
+  grid-area: stats;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  border-top: 0;
+  padding-top: 0;
+}
+
+.weekly-weather-today.is-compact .weekly-weather-today-stats > div {
+  padding-right: 18px;
+}
+
+.weekly-weather-today.is-compact .weekly-weather-today-stats > div + div {
+  padding-left: 18px;
+}
+
+.weekly-weather-more {
+  grid-area: more;
+  align-self: end;
+  color: var(--snow-ink);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+/* 중간 자리(게시판 아래): 게시판 구분선과 설질 사이 가운데에 오도록 카드 자체 여백을 없애고 위쪽만 띄운다.
+   아래 간격은 설질 위젯의 위쪽 여백(32px)이 맡는다. */
+.home-weather-slot.is-middle {
+  padding-top: 32px;
+}
+
+.home-weather-slot.is-middle .weekly-weather {
+  margin: 0;
+}
+
+/* 6일 표 */
+.weekly-weather-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+.weekly-weather-table th,
+.weekly-weather-table td {
+  padding: 5px 2px;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.weekly-weather-table thead th {
+  font-weight: 400;
+}
+
+.weekly-weather-table.is-narrow {
+  display: none;
+}
+
+.weekly-weather-table.is-wide tbody tr > * {
+  border-top: 1px solid var(--snow-border-strong);
+}
+
+.weekly-weather-table.is-wide tbody tr.is-sub > * {
+  border-top-color: var(--snow-border);
+}
+
+.weekly-weather-rowhead {
+  width: 92px;
+  color: var(--snow-ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left !important;
+  white-space: nowrap;
+}
+
+.weekly-weather-rowhead small {
+  margin-left: 2px;
+  color: var(--snow-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.weekly-weather-day {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.weekly-weather-day b {
+  font-weight: 600;
+}
+
+.weekly-weather-day small {
+  color: var(--snow-muted);
+  font-size: 11px;
+}
+
+/* 토요일 파랑, 일요일 빨강. 날짜까지 같은 색으로 맞춘다. */
+.weekly-weather-day.is-sat,
+.weekly-weather-day.is-sat small {
+  color: #2563eb;
+}
+
+.weekly-weather-day.is-sun,
+.weekly-weather-day.is-sun small {
+  color: var(--snow-error);
+}
+
+html[data-theme="dark"] .weekly-weather-day.is-sat,
+html[data-theme="dark"] .weekly-weather-day.is-sat small {
+  color: #60a5fa;
+}
+
+html[data-theme="dark"] .weekly-weather-day.is-sun,
+html[data-theme="dark"] .weekly-weather-day.is-sun small {
+  color: #fb7185;
+}
+
+.weekly-weather-glyph {
+  display: flex;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+/* 면 아이콘 색. 해는 앰버, 구름은 쿨그레이, 눈은 아이스 블루, 비는 청회색. */
+.weather-glyph .wx-sun {
+  fill: #f59e0b;
+}
+
+.weather-glyph .wx-cloud {
+  fill: #cbd5e1;
+}
+
+.weather-glyph .wx-fog {
+  fill: #94a3b8;
+}
+
+.weather-glyph .wx-rain {
+  fill: #64748b;
+}
+
+.weather-glyph .wx-snow {
+  fill: #38bdf8;
+}
+
+html[data-theme="dark"] .weather-glyph .wx-cloud {
+  fill: #64748b;
+}
+
+html[data-theme="dark"] .weather-glyph .wx-rain {
+  fill: #94a3b8;
+}
+
+/* 위계: 정상 기온과 적설이 주인공, 베이스와 강수는 한 단계 작고 흐리게 */
+/* 최고는 진하게, 최저는 옅고 가늘게 해 두 숫자가 한눈에 갈리게 한다. */
+.weekly-weather-temp {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.weekly-weather-temp b {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.weekly-weather-temp small {
+  color: var(--snow-faint);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.weekly-weather-table .is-main .weekly-weather-temp b {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.weekly-weather-table .is-main .weekly-weather-temp small {
+  font-size: 13px;
+}
+
+.weekly-weather-table .is-sub .weekly-weather-temp b {
+  color: var(--snow-ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 강수 확률은 보조 정보라 회색으로 둔다. 파란색은 적설에만 써서 눈이 바로 적설로 가게 한다. */
+.weekly-weather-chance {
+  color: var(--snow-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 강수 확률 70% 이상은 파란색 3단계로 보인다. 확률이 높을수록 라이트는 진하게, 다크는 밝게 해 눈에 더 띄게 한다. */
+.weekly-weather-chance.is-level-1 { color: #7ea6cf; font-weight: 700; }
+.weekly-weather-chance.is-level-2 { color: #3b7fc4; font-weight: 700; }
+.weekly-weather-chance.is-level-3 { color: #1d4f91; font-weight: 800; }
+html[data-theme="dark"] .weekly-weather-chance.is-level-1 { color: #9cc3e8; }
+html[data-theme="dark"] .weekly-weather-chance.is-level-2 { color: #60a5fa; }
+html[data-theme="dark"] .weekly-weather-chance.is-level-3 { color: #bfdbfe; }
+
+.weekly-weather-snow {
+  color: var(--community-accent);
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* 눈이 없는 칸은 자리만 지키게 아주 흐리게 둔다. */
+.weekly-weather-none {
+  color: var(--snow-faint);
+  font-size: 12px;
+  opacity: 0.45;
+}
+
+.weekly-weather-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 10px 0 0;
+  color: var(--snow-muted);
+  font-size: 12px;
+}
+
+.weekly-weather-meta b {
+  color: var(--snow-ink);
+}
+
+.weekly-weather-meta a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* 모바일: 오늘 카드를 위에, 남은 날은 하루 한 줄. 화살표는 손가락으로 누르기 쉽게 키운다. */
+@media (max-width: 640px) {
+  .weekly-weather {
+    padding: 12px 12px 10px;
+  }
+
+  .weekly-weather-head {
+    align-items: flex-start;
+  }
+
+  .weekly-weather-title {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .weekly-weather-arrow {
+    width: 40px;
+    height: 40px;
+  }
+
+  .weekly-weather-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: calc(100vw - 50px);
+  }
+
+  .weekly-weather-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .weekly-weather-today {
+    padding: 12px 14px;
+  }
+
+  html[data-theme="dark"] .weekly-weather-today,
+  .weekly-weather-today.time-night {
+    padding: 13px 15px;
+  }
+
+  /* 휴대폰의 작은 카드는 위에 날씨와 링크, 아래에 기온을 둔다. */
+  .weekly-weather-today.is-compact {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "main more" "stats stats";
+  }
+
+  .weekly-weather-today.is-compact .weekly-weather-today-stats {
+    grid-template-columns: repeat(3, auto);
+  }
+
+  .weekly-weather-table.is-wide {
+    display: none;
+  }
+
+  .weekly-weather-table.is-narrow {
+    display: table;
+  }
+
+  .weekly-weather-table.is-narrow thead th {
+    color: var(--snow-muted);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .weekly-weather-table.is-narrow th:first-child {
+    width: 52px;
+  }
+
+  .weekly-weather-table.is-narrow thead th:first-child {
+    width: 82px;
+  }
+
+  .weekly-weather-table.is-narrow tbody td:nth-child(2) {
+    width: 30px;
+  }
+
+  .weekly-weather-table.is-narrow tbody tr > * {
+    border-top: 1px solid var(--snow-border);
+    padding: 6px 1px;
+  }
+
+  .weekly-weather-table.is-narrow .weekly-weather-day {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    line-height: 1.2;
+  }
+
+  .weekly-weather-table.is-narrow .weekly-weather-glyph {
+    margin: 0;
+  }
+
+  .weekly-weather-table.is-narrow .weekly-weather-temp {
+    gap: 3px;
+  }
+
+  .weekly-weather-table.is-narrow .is-main .weekly-weather-temp b {
+    font-size: 14px;
+  }
+
+  .weekly-weather-table.is-narrow .is-main .weekly-weather-temp small,
+  .weekly-weather-table.is-narrow .is-sub .weekly-weather-temp b {
+    font-size: 12px;
+  }
+
+  .weekly-weather-table.is-narrow .weekly-weather-snow {
+    font-size: 13px;
+  }
+}
+
 /* 메인 피드 위 최신 공지 한 줄. 아래 첫 글과 붙지 않게 띄운다. */
 .home-latest-notice {
   margin-bottom: 10px;

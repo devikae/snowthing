@@ -8,7 +8,7 @@ import styles from "./catalog.module.css";
 type CategoryFilter = "전체" | CatalogCategory;
 type OriginFilter = "전체" | "일본" | "해외";
 
-const CATEGORY_FILTERS: CategoryFilter[] = ["전체", "데크", "바인딩", "부츠"];
+const CATEGORY_FILTERS: CategoryFilter[] = ["전체", "데크", "바인딩", "부츠", "스키"];
 const ORIGIN_FILTERS: OriginFilter[] = ["전체", "일본", "해외"];
 
 function Segment<T extends string>({ label, options, value, onChange }: { label: string; options: T[]; value: T; onChange: (next: T) => void }) {

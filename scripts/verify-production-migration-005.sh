@@ -35,8 +35,12 @@ grep -q 'Migration already applied: 005_migration_resort_cam' <<< "$second_run_o
 [[ "$(mysql_test --execute="SELECT COUNT(*) FROM schema_migration WHERE version = '005_migration_resort_cam'")" == "1" ]]
 [[ "$(mysql_test --execute="SELECT COUNT(*) FROM resort WHERE code IS NOT NULL AND is_active = TRUE")" == "13" ]]
 # 이 검사는 모든 마이그레이션을 적용한 뒤에 돈다. 072가 모나용평 캠 2개(HLS)를 더해 87 -> 89가 됐다.
-[[ "$(mysql_test --execute="SELECT COUNT(*) FROM resort_camera WHERE is_active = TRUE")" == "89" ]]
-[[ "$(mysql_test --execute="SELECT GROUP_CONCAT(rc.code ORDER BY rc.display_order, rc.resort_camera_id) FROM resort_camera rc JOIN resort r ON rc.resort_id = r.resort_id WHERE r.code = 'YONGPYONG'")" == "CAM_04,CAM_06,CAM_03,CAM_07,CAM_01,CAM_02,CAM_05" ]]
+# 073이 비발디 1(IFRAME), 하이원 3, 모나용평 4, 엘리시안 7(HLS)을 더하고 엘리시안 1대를 유튜브에서 HLS로 바꿔 104가 됐다.
+[[ "$(mysql_test --execute="SELECT COUNT(*) FROM resort_camera WHERE is_active = TRUE")" == "104" ]]
+[[ "$(mysql_test --execute="SELECT GROUP_CONCAT(rc.code ORDER BY rc.display_order, rc.resort_camera_id) FROM resort_camera rc JOIN resort r ON rc.resort_id = r.resort_id WHERE r.code = 'YONGPYONG'")" == "CAM_04,CAM_06,CAM_03,CAM_07,CAM_11,CAM_08,CAM_10,CAM_09,CAM_01,CAM_02,CAM_05" ]]
+# 하이원은 원본 채널 번호(1~18) 순서로 보인다.
+[[ "$(mysql_test --execute="SELECT GROUP_CONCAT(SUBSTRING_INDEX(SUBSTRING_INDEX(rc.source_url, '/', 4), '/', -1) ORDER BY rc.display_order, rc.resort_camera_id) FROM resort_camera rc JOIN resort r ON rc.resort_id = r.resort_id WHERE r.code = 'HIGH1'")" == "1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18" ]]
+[[ "$(mysql_test --execute="SELECT COUNT(*) FROM resort_camera WHERE source_url LIKE 'https://cctv-oak9.ktcdn.co.kr/cctv/%'")" == "0" ]]
 
 assert_source_count() {
   local source_type="$1"
@@ -49,9 +53,9 @@ assert_source_count() {
   fi
 }
 
-assert_source_count HLS 69
-assert_source_count IFRAME 18
-assert_source_count YOUTUBE 2
+assert_source_count HLS 84
+assert_source_count IFRAME 19
+assert_source_count YOUTUBE 1
 assert_source_count EXTERNAL_LINK 0
 
 echo "Production migration 005 verification passed."

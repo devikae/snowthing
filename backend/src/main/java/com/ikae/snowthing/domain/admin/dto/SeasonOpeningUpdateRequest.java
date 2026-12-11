@@ -21,6 +21,8 @@ public record SeasonOpeningUpdateRequest(
         @Size(max = SeasonOpeningUpdateRequest.BANNER_TITLE_MAX) String bannerTitle,
         // 개장한 리조트도 "개장 D+N"으로 배너에 남길지. 보내지 않으면(예전 관리자 화면) 저장된 값을 그대로 둔다.
         Boolean showAfterOpening,
+        // 메인 주간 날씨 자리. 보내지 않으면(예전 관리자 화면) 저장된 값을 그대로 둔다. 정해진 값이 아니면 본문을 읽지 못해 400이다.
+        WeatherPlacement weatherPlacement,
         @NotEmpty @Size(max = 50) List<@NotNull @Valid Item> resorts) {
 
     public record Item(
