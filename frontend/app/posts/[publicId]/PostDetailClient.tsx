@@ -491,9 +491,10 @@ export default function PostDetailClient({
     }
     try {
       await navigator.clipboard.writeText(url);
-      setReactionMsg("게시글 주소를 복사했습니다.");
+      // 안내를 본문 아래 문구가 아니라 토스트로 띄운다. 공유 버튼은 글 위쪽에 있어 아래 문구는 보이지 않았다.
+      toast.success("게시글 주소를 복사했습니다.");
     } catch {
-      setReactionMsg("주소를 복사하지 못했습니다.");
+      toast.error("주소를 복사하지 못했습니다.");
     }
   };
 

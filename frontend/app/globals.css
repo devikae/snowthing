@@ -1454,6 +1454,13 @@ html[data-theme="dark"] .header-board-menu > summary.nav-active {
   line-height: 1;
 }
 
+/* 모바일 홈 게시판 제목 줄. PC에서는 숨기고 탭 옆 더보기, 글쓰기를 쓴다. */
+.home-board-head { display: none; }
+
+/* 홈 글 목록 끝 더 보기: 선이나 상자 없이 흐린 글자 한 줄 */
+.home-feed-more { display: block; padding: 16px 0 4px; color: var(--snow-muted); font-size: 13px; font-weight: 600; text-align: center; transition: color 0.14s ease; }
+.home-feed-more:hover { color: var(--snow-ink); }
+
 /* 더보기와 글쓰기는 함께 움직인다. 탭 옆에 자리가 없으면 둘이 같이 다음 줄로 간다. */
 .board-tabs-actions { display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 12px; }
 
@@ -1994,7 +2001,8 @@ html[data-theme="dark"] .home-live-chat .live-chat-feed {
 /* PC 두 칸 화면: 채팅 목록을 고정 높이 대신 남는 높이만큼 늘려, 왼쪽 글 목록이 길어도 입력칸과 사이가 비지 않게 한다 */
 @media (min-width: 1025px) {
   .home-live-chat .live-chat-card { flex: 1; height: auto; min-height: 0; }
-  .home-live-chat .live-chat-shell { flex: 1 1 0; min-height: 0; }
+  /* 왼쪽 글이 적은 탭(공지 등)에서도 채팅 영역이 줄어들어 잘리지 않게 최소 높이를 둔다. 피드 420px + 입력칸 */
+  .home-live-chat .live-chat-shell { flex: 1 1 0; min-height: 480px; }
   .home-live-chat .live-chat-feed { flex: 1 1 0; height: auto; max-height: none; min-height: 420px; }
 }
 
@@ -4695,9 +4703,14 @@ html[data-theme="dark"] .weekly-weather-chance.is-level-3 { color: #bfdbfe; }
 }
 
 @media (max-width: 700px) {
-  /* 메인 게시판 탭은 한 줄을 다 쓰고, 더보기와 글쓰기는 다음 줄에 둔다. */
-  .home-tier-1 .board-tabs { flex-wrap: wrap; }
+  /* 메인 게시판 탭은 한 줄을 다 쓴다. */
+  /* 다크 모드 선택자가 nowrap을 다시 덮지 않게 함께 적는다. 빠지면 버튼 줄이 화면 오른쪽 밖으로 밀려 잘린다. */
+  .home-tier-1 .board-tabs,
+  html[data-theme="dark"] .home-tier-1 .board-tabs { flex-wrap: wrap; }
   .home-tier-1 .board-tabs > .filter-pills { flex: 1 0 100%; }
+  /* 모바일은 제목 줄이 글쓰기와 전체 보기를 맡으므로 탭 아래 버튼 줄을 숨긴다. */
+  .home-tier-1 .home-board-head { display: flex; margin-bottom: 14px; }
+  .home-tier-1 .board-tabs > .board-tabs-actions { display: none; }
   /* 스크롤할 탭이 남아 있으면 끝에 그림자를 보여 준다. */
   .filter-pills,
   .home-tier-1 .board-tabs > .filter-pills {
