@@ -57,6 +57,7 @@ import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.entity.SocialProvider;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.AccountSuspendedException;
+import com.ikae.snowthing.global.exception.CustomAuthException;
 import com.ikae.snowthing.global.exception.CustomException;
 import com.ikae.snowthing.global.security.BotDelegatedUserDetails;
 import com.ikae.snowthing.global.security.CustomUserDetails;
@@ -297,6 +298,9 @@ public class OAuth2AuthController {
         } catch (AccountSuspendedException exception) {
             return redirectToApp(appRedirectUri, "error", exception.getErrorCode().name());
         } catch (CustomException exception) {
+            return redirectToApp(appRedirectUri, "error", exception.getErrorCode().name());
+        } catch (CustomAuthException exception) {
+            // 확인 사이에 회원이 사라진 경우(MEMBER_NOT_FOUND). 시스템 브라우저에 500을 남기지 않고 앱으로 돌려보낸다.
             return redirectToApp(appRedirectUri, "error", exception.getErrorCode().name());
         }
     }

@@ -1184,6 +1184,30 @@ class OAuth2AuthControllerTest {
                 .isNull();
     }
 
+    @Test
+    @DisplayName("앱 로그인 중 회원이 사라지면(MEMBER_NOT_FOUND) 500 대신 앱으로 error를 보낸다")
+    void callbackApp_MemberGone_RedirectsWithError() {
+        Jar jar = startAppLogin(SocialProvider.GOOGLE);
+        String state = states(jar).get(0).state();
+        OAuthUserProfile profile =
+                new OAuthUserProfile(SocialProvider.GOOGLE, "g-gone", "g@gmail.com", true, "보더");
+        given(oauth2ExternalClient.fetchUserProfile(SocialProvider.GOOGLE, "code", state))
+                .willReturn(profile);
+        given(socialAuthService.findMemberForLogin(profile))
+                .willReturn(Optional.of(activeMember("g@gmail.com", "보더")));
+        willThrow(
+                        new com.ikae.snowthing.global.exception.CustomAuthException(
+                                ErrorCode.MEMBER_NOT_FOUND))
+                .given(authService)
+                .ensureStillActive(any());
+
+        ResponseEntity<Void> response =
+                callback(jar, "google", "code", state, new MockHttpServletResponse());
+
+        assertThat(response.getHeaders().getLocation())
+                .isEqualTo(URI.create("snowthing://auth/callback?error=MEMBER_NOT_FOUND"));
+    }
+
     // ===== IKA-150 Apple =====
 
     @Test
