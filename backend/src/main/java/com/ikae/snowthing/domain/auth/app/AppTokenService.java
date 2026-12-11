@@ -3,6 +3,7 @@ package com.ikae.snowthing.domain.auth.app;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
@@ -114,7 +115,10 @@ public class AppTokenService {
                 refreshed.refreshToken() == null ? null : refreshed.remaining());
     }
 
-    /** 액세스 토큰의 sid로 이 기기의 리프레시 family를 지운다. 만료됐어도 서명이 맞으면 지운다. 틀린 토큰은 조용히 넘긴다. */
+    /**
+     * 액세스 토큰의 sid로 이 기기의 리프레시 family를 지운다. 거기 매달린 웹뷰 family도 함께 지워진다. 만료됐어도 서명이 맞으면 지운다(앱이 오래 꺼져 있다
+     * 로그아웃해도 끊기게). 별도 인증 없이 받는 것은 의도다: 서명이 맞는 토큰을 가진 쪽이 할 수 있는 일은 그 로그인을 끊는 것뿐이다. 틀린 토큰은 조용히 넘긴다.
+     */
     public void logout(String accessToken) {
         if (!isAvailable() || accessToken == null || accessToken.isBlank()) {
             return;
@@ -154,9 +158,14 @@ public class AppTokenService {
                                                                 .isPresent()
                                                         ? ErrorCode.TOKEN_EXPIRED
                                                         : ErrorCode.LOGIN_REQUIRED));
-        // 로그아웃으로 지운 로그인 묶음의 액세스 토큰(남은 15분)으로 새 로그인을 만들어 수명을 늘리지 못하게 한다.
-        requireLiveFamily(claims.sessionId(), claims.publicId());
-        return new WebSessionGrant(activeMember(claims.publicId()), claims.authTime());
+        // 앱이 받은 family(앱 로그인)의 토큰만 받는다. 웹 쿠키로 받은 토큰이나 로그아웃으로 지운 family의 토큰(남은 15분)으로 새 로그인을
+        // 만들어 수명을 늘리지 못하게 한다.
+        RefreshTokenStore.FamilyInfo family = liveFamily(claims.sessionId(), claims.publicId());
+        if (family.client() != RefreshTokenStore.Client.APP) {
+            throw new CustomException(ErrorCode.LOGIN_REQUIRED);
+        }
+        return new WebSessionGrant(
+                activeMember(claims.publicId()), claims.authTime(), claims.sessionId());
     }
 
     /**
@@ -167,15 +176,18 @@ public class AppTokenService {
         if (sessionId == null) {
             return;
         }
-        boolean live;
+        liveFamily(sessionId, publicId);
+    }
+
+    private RefreshTokenStore.FamilyInfo liveFamily(String sessionId, String publicId) {
+        Optional<RefreshTokenStore.FamilyInfo> family;
         try {
-            live = refreshTokenStore.familyExists(sessionId, publicId);
+            family = refreshTokenStore.family(sessionId);
         } catch (RuntimeException exception) {
             throw new CustomException(ErrorCode.TOKEN_STORE_UNAVAILABLE);
         }
-        if (!live) {
-            throw new CustomException(ErrorCode.LOGIN_REQUIRED);
-        }
+        return family.filter(info -> info.publicId().equals(publicId))
+                .orElseThrow(() -> new CustomException(ErrorCode.LOGIN_REQUIRED));
     }
 
     private void requireAvailable() {
@@ -208,5 +220,8 @@ public class AppTokenService {
     public record AppTokens(
             String accessToken, Duration accessTtl, String refreshToken, Duration refreshTtl) {}
 
-    public record WebSessionGrant(Member member, Instant authTime) {}
+    /**
+     * @param appFamilyId 근거가 된 앱 family. 웹뷰 family를 여기에 매단다
+     */
+    public record WebSessionGrant(Member member, Instant authTime, String appFamilyId) {}
 }
