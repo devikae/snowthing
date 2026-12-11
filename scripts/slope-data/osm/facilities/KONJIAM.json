@@ -1,0 +1,150 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:29:59Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 4638174386,
+   "lat": 37.3294909,
+   "lon": 127.280816,
+   "tags": {
+    "amenity": "cafe",
+    "internet_access:fee": "no",
+    "name": "곤지암카페테리아",
+    "name:ko": "곤지암카페테리아",
+    "smoking": "outside"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4789209294,
+   "lat": 37.3379194,
+   "lon": 127.2944004,
+   "tags": {
+    "amenity": "cafe",
+    "level": "0"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14165476001,
+   "lat": 37.3397645,
+   "lon": 127.288831,
+   "tags": {
+    "name": "Tickets",
+    "shop": "ticket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 486251294,
+   "bounds": {
+    "minlat": 37.3378781,
+    "minlon": 127.2930156,
+    "maxlat": 37.3383195,
+    "maxlon": 127.2938747
+   },
+   "tags": {
+    "building": "yes",
+    "name": "West Village",
+    "source": "survey, Bing",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 486251295,
+   "bounds": {
+    "minlat": 37.3378297,
+    "minlon": 127.2942648,
+    "maxlat": 37.3382617,
+    "maxlon": 127.2951961
+   },
+   "tags": {
+    "building": "yes",
+    "name": "East Village",
+    "source": "survey, Bing",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1021846347,
+   "bounds": {
+    "minlat": 37.3330146,
+    "minlon": 127.2950618,
+    "maxlat": 37.3335644,
+    "maxlon": 127.2958311
+   },
+   "tags": {
+    "building": "yes",
+    "golf": "clubhouse",
+    "height": "10",
+    "name": "곤지암GC"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1145144001,
+   "bounds": {
+    "minlat": 37.3386426,
+    "minlon": 127.2938498,
+    "maxlat": 37.3389682,
+    "maxlon": 127.2949631
+   },
+   "tags": {
+    "amenity": "parking",
+    "name": "주차장7",
+    "name:en": "Parking Lot 7"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1145144004,
+   "bounds": {
+    "minlat": 37.3383406,
+    "minlon": 127.2949024,
+    "maxlat": 37.3389052,
+    "maxlon": 127.2960815
+   },
+   "tags": {
+    "amenity": "parking",
+    "name": "주차장6",
+    "name:en": "Parking Lot 6"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1146839393,
+   "bounds": {
+    "minlat": 37.3362265,
+    "minlon": 127.2948074,
+    "maxlat": 37.3365846,
+    "maxlon": 127.2960899
+   },
+   "tags": {
+    "amenity": "parking",
+    "building": "yes",
+    "parking": "multi-storey"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1199778205,
+   "bounds": {
+    "minlat": 37.3374199,
+    "minlon": 127.2887745,
+    "maxlat": 37.339385,
+    "maxlon": 127.2918168
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  }
+ ]
+}

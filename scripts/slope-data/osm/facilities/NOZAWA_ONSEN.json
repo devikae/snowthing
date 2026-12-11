@@ -1,0 +1,1049 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:26:59Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 1065023548,
+   "lat": 36.9056903,
+   "lon": 138.4826263,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1065023549,
+   "lat": 36.9000022,
+   "lon": 138.4858449,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1065023551,
+   "lat": 36.9051069,
+   "lon": 138.4940793,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1065030411,
+   "lat": 36.9225678,
+   "lon": 138.4780183,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1065030413,
+   "lat": 36.907033,
+   "lon": 138.482224,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1065030431,
+   "lat": 36.9150838,
+   "lon": 138.4442117,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1065030432,
+   "lat": 36.9100741,
+   "lon": 138.4537335,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1095282466,
+   "lat": 36.9143496,
+   "lon": 138.4423142,
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3150511812,
+   "lat": 36.9258445,
+   "lon": 138.4533811,
+   "tags": {
+    "aerialway": "station",
+    "ele": "660",
+    "name": "日陰駅",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3150511813,
+   "lat": 36.921423,
+   "lon": 138.4767699,
+   "tags": {
+    "aerialway": "station",
+    "ele": "1230",
+    "name": "上ノ平駅",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3150511818,
+   "lat": 36.9254397,
+   "lon": 138.4679267,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3150511828,
+   "lat": 36.9199219,
+   "lon": 138.4713706,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3150511829,
+   "lat": 36.9153801,
+   "lon": 138.4750805,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4216597189,
+   "lat": 36.9200151,
+   "lon": 138.4518177,
+   "tags": {
+    "description": "Access to Nagasaka Gondola with ticket office, bathrooms and rental shop.",
+    "name": "Nagasaka Gondola Base",
+    "shop": "ticket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4216597190,
+   "lat": 36.9072045,
+   "lon": 138.4809741,
+   "tags": {
+    "amenity": "cafe",
+    "cuisine": "pastries_&_coffee",
+    "name": "Servus"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4216597191,
+   "lat": 36.9073932,
+   "lon": 138.4808346,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "pizza,_rice,_steak,_dessert,_coffee",
+    "name": "Nagasaka Gondola Food Court"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4216611851,
+   "lat": 36.9238872,
+   "lon": 138.4787581,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Buna"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4216611853,
+   "lat": 36.9232665,
+   "lon": 138.4478408,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "italian",
+    "name": "レストラン風の家",
+    "name:en": "Kaze No Le",
+    "name:ja": "レストラン風の家",
+    "website": "http://kazenoie.info/"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4216611854,
+   "lat": 36.9232953,
+   "lon": 138.4477838,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "japanese",
+    "name": "喰庵",
+    "name:en": "Kuuan"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4224990598,
+   "lat": 36.9242415,
+   "lon": 138.4470381,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "ビリケン食堂",
+    "name:en": "Billiken"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4224990599,
+   "lat": 36.9228194,
+   "lon": 138.4474491,
+   "tags": {
+    "amenity": "cafe",
+    "name": "ハウスサンアントンジャムファクトリー",
+    "name:en": "Haus St. Anton Cafe & Jam Factory",
+    "opening_hours": "Mo-Su 08:30-21:00"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4224990600,
+   "lat": 36.9224677,
+   "lon": 138.4471165,
+   "tags": {
+    "amenity": "fast_food",
+    "cuisine": "bakery;ice_cream"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4224990601,
+   "lat": 36.9229845,
+   "lon": 138.4467777,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "ramen;chinese",
+    "name": "王龍飯店",
+    "name:en": "Wanryu Ramen"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4225001715,
+   "lat": 36.9239618,
+   "lon": 138.4447085,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "Okonomiyaki",
+    "name": "通草亭お好み焼店",
+    "name:en": "Akebi-tei Okonomiyaki",
+    "opening_hours": "Mo-Su 17:30-22:00"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4225002827,
+   "lat": 36.9207779,
+   "lon": 138.4521993,
+   "tags": {
+    "amenity": "cafe",
+    "name": "The Craft Room"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4682622062,
+   "lat": 36.9243838,
+   "lon": 138.4483264,
+   "tags": {
+    "amenity": "cafe",
+    "name": "なっぱカフェ 78cafe",
+    "name:en": "nappa cafe 78",
+    "opening_hours": "Fr-Tu 10:00-17:00",
+    "website": "http://nappa-cafe.com"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4682624539,
+   "lat": 36.922997,
+   "lon": 138.4467014,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "sushi",
+    "name": "浜長",
+    "name:en": "Hamacho"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4761715821,
+   "lat": 36.9226048,
+   "lon": 138.4471052,
+   "tags": {
+    "amenity": "cafe",
+    "name:en": "Foot Bar",
+    "opening_hours": "Mo-Su 17:00-24:00"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4937219476,
+   "lat": 36.8979861,
+   "lon": 138.4861648,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5552503921,
+   "lat": 36.9244775,
+   "lon": 138.4468129,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "japanese",
+    "name:en": "Yoshimi Soba"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6182967985,
+   "lat": 36.9206348,
+   "lon": 138.477032,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "japanese",
+    "internet_access": "wlan",
+    "name": "Uenotaria Restaurant",
+    "name:en": "Uenotaira Restaurant"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6189020485,
+   "lat": 36.9202028,
+   "lon": 138.451539,
+   "tags": {
+    "amenity": "cafe",
+    "cuisine": "coffee_shop",
+    "internet_access": "wlan",
+    "name:en": "Mt Dock Cafe and Ski Rental"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6192235586,
+   "lat": 36.9216285,
+   "lon": 138.4462567,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "japanese",
+    "name": "フォルテシモ",
+    "name:en": "Fortissimo",
+    "opening_hours": "Mo-Su 11:00-21:00"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6207348086,
+   "lat": 36.9224186,
+   "lon": 138.4468339,
+   "tags": {
+    "amenity": "fast_food",
+    "cuisine": "kebab",
+    "name:en": "Kebab House"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6213031585,
+   "lat": 36.9194545,
+   "lon": 138.4497435,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "japanese",
+    "name:en": "Neo Bar"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8322489832,
+   "lat": 36.9200954,
+   "lon": 138.4525549,
+   "tags": {
+    "aerialway": "station",
+    "ele": "627",
+    "name": "長坂駅",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8322489833,
+   "lat": 36.9066223,
+   "lon": 138.4817707,
+   "tags": {
+    "aerialway": "station",
+    "name": "やまびこ駅",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8427367518,
+   "lat": 36.9232842,
+   "lon": 138.445853,
+   "tags": {
+    "amenity": "restaurant",
+    "name:en": "Juntos Mexican Restaurant & Bar"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8427367519,
+   "lat": 36.9245084,
+   "lon": 138.4459862,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "ゴチソウ",
+    "name:en": "GO-CHI-SOU Pizza BAR",
+    "opening_hours": "Fr-Sa 17:00-21:00"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8427367520,
+   "lat": 36.9217168,
+   "lon": 138.4461277,
+   "tags": {
+    "amenity": "restaurant",
+    "name:en": "Sweet Home Restaurant"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8427367521,
+   "lat": 36.9167262,
+   "lon": 138.4434366,
+   "tags": {
+    "addr:housenumber": "下高井郡野沢温泉村豊郷６５７７",
+    "addr:postcode": "389-2502",
+    "amenity": "fast_food",
+    "name": "大阪とんきち",
+    "name:en": "Tonkichi Okonomiyaki",
+    "opening_hours": "Mo-Su 17:30-22:00",
+    "phone": "0269-85-4433"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8427367522,
+   "lat": 36.9172722,
+   "lon": 138.4423508,
+   "tags": {
+    "amenity": "fast_food",
+    "name:en": "Burger & Steak Tommy’s",
+    "opening_hours": "Mo-Su 17:00-22:30"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8427367523,
+   "lat": 36.9230816,
+   "lon": 138.4474476,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "soba",
+    "name": "そば処 大茂ん",
+    "name:en": "Sobadokoro Daimon"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8427403217,
+   "lat": 36.9226686,
+   "lon": 138.4474548,
+   "tags": {
+    "amenity": "fast_food",
+    "name:en": "Genki Burger"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8427403417,
+   "lat": 36.9224297,
+   "lon": 138.4470529,
+   "tags": {
+    "amenity": "restaurant",
+    "name:en": "Wakagiri Japanese Restaurant"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8905740218,
+   "lat": 36.9233102,
+   "lon": 138.4453951,
+   "tags": {
+    "amenity": "cafe",
+    "name": "七良兵衛珈琲",
+    "name:en": "SHICHIROHEI COFFEE",
+    "opening_hours": "Fr-Mo 18:00-22:00",
+    "website": "https://shirakaba8.com/cafe/"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8905740219,
+   "lat": 36.9235159,
+   "lon": 138.4467066,
+   "tags": {
+    "addr:block_number": "9277",
+    "addr:housenumber": "1",
+    "addr:postcode": "389-2502",
+    "addr:quarter": "豊郷",
+    "amenity": "restaurant",
+    "level": "1",
+    "name": "でぇすけ",
+    "name:en": "Dēsuke",
+    "opening_hours": "We-Mo 18:00-00:00"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8905740419,
+   "lat": 36.9229696,
+   "lon": 138.4468701,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "ザ・コーナー・ステーキハウス",
+    "name:en": "The Corner Steak House",
+    "name:ja": "ザ・コーナー・ステーキハウス"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8905740420,
+   "lat": 36.9236079,
+   "lon": 138.4466819,
+   "tags": {
+    "addr:block_number": "9277",
+    "addr:city": "野沢温泉村",
+    "addr:housenumber": "1",
+    "addr:postcode": "389-2502",
+    "addr:quarter": "豊郷",
+    "amenity": "restaurant",
+    "name": "心幸食",
+    "name:en": "Shinko-Q",
+    "opening_hours": "Fr-We 12:00-20:00"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8905740423,
+   "lat": 36.9250169,
+   "lon": 138.4455235,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "食事処 新屋"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8905740430,
+   "lat": 36.9215026,
+   "lon": 138.4455219,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "池光食堂"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8905740434,
+   "lat": 36.9222502,
+   "lon": 138.443253,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Happy Mountain Curry"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8905740435,
+   "lat": 36.9225874,
+   "lon": 138.447235,
+   "tags": {
+    "amenity": "cafe",
+    "name": "You Bakery & Coffee"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8905740519,
+   "lat": 36.922537,
+   "lon": 138.4469905,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "手打 庄平そば",
+    "opening_hours": "Mo-Su 11:00-19:00"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8905740531,
+   "lat": 36.9225407,
+   "lon": 138.4465138,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "barbecue;steak_house",
+    "name": "焼肉 萬里",
+    "opening_hours": "Mo-Su 18:00-21:00"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8905740532,
+   "lat": 36.9231729,
+   "lon": 138.4480991,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "東洋ラーメン",
+    "name:en": "Toyo Ramen"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8905740617,
+   "lat": 36.9235013,
+   "lon": 138.4466842,
+   "tags": {
+    "amenity": "cafe",
+    "name": "Melia",
+    "opening_hours": "Th-Tu 10:00-17:00"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8905740818,
+   "lat": 36.9156295,
+   "lon": 138.4394262,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "寛処 にしお",
+    "name:en": "Nishio",
+    "opening_hours": "Sa-We 08:00-17:00"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8905740820,
+   "lat": 36.9235106,
+   "lon": 138.447762,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "italian",
+    "name": "TRATTORIA BIVACCO"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13530669213,
+   "lat": 36.9229574,
+   "lon": 138.4469576,
+   "tags": {
+    "addr:block_number": "9518",
+    "addr:city": "野沢温泉村",
+    "addr:county": "下高井郡",
+    "addr:postcode": "389-2502",
+    "addr:province": "長野",
+    "addr:quarter": "豊郷",
+    "amenity": "restaurant",
+    "contact:facebook": "https://www.facebook.com/profile.php?id=61584908747755",
+    "cuisine": "chicken;pizza;noodle;pasta;sausage;udon;fries;crepe;ramen",
+    "name": "Dining Bar Okawari",
+    "opening_hours": "16:00-24:00"
+   }
+  },
+  {
+   "type": "way",
+   "id": 310084708,
+   "bounds": {
+    "minlat": 36.9211869,
+    "minlon": 138.4766605,
+    "maxlat": 36.9215257,
+    "maxlon": 138.4773901
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station",
+    "source": "bing 2014"
+   }
+  },
+  {
+   "type": "way",
+   "id": 310084711,
+   "bounds": {
+    "minlat": 36.9216337,
+    "minlon": 138.4769461,
+    "maxlat": 36.9218482,
+    "maxlon": 138.4772865
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "source": "bing 2014"
+   }
+  },
+  {
+   "type": "way",
+   "id": 503280488,
+   "bounds": {
+    "minlat": 36.9182748,
+    "minlon": 138.4503025,
+    "maxlat": 36.9191711,
+    "maxlon": 138.4512895
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 503280489,
+   "bounds": {
+    "minlat": 36.9179124,
+    "minlon": 138.4508657,
+    "maxlat": 36.9188087,
+    "maxlon": 138.4518903
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 503280490,
+   "bounds": {
+    "minlat": 36.9173548,
+    "minlon": 138.4515095,
+    "maxlat": 36.9181654,
+    "maxlon": 138.4528506
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1087372192,
+   "bounds": {
+    "minlat": 36.9213637,
+    "minlon": 138.4475759,
+    "maxlat": 36.9216637,
+    "maxlon": 138.4478711
+   },
+   "tags": {
+    "building": "yes",
+    "museum": "person",
+    "name": "おぼろ月夜の館",
+    "tourism": "museum",
+    "website": "http://www.dia.janis.or.jp/~hanzan/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1087744235,
+   "bounds": {
+    "minlat": 36.9242064,
+    "minlon": 138.446302,
+    "maxlat": 36.9243816,
+    "maxlon": 138.4464985
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "fee": "no",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1087744239,
+   "bounds": {
+    "minlat": 36.9249533,
+    "minlon": 138.4448628,
+    "maxlat": 36.9253894,
+    "maxlon": 138.4456657
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1087744241,
+   "bounds": {
+    "minlat": 36.9253323,
+    "minlon": 138.4448285,
+    "maxlat": 36.9258958,
+    "maxlon": 138.4453783
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "野沢グランドホテル",
+    "tourism": "hotel",
+    "website": "http://www.nozawagrand.com/",
+    "wikidata": "Q11645754",
+    "wikipedia": "ja:野沢グランドホテル"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1087753311,
+   "bounds": {
+    "minlat": 36.9228009,
+    "minlon": 138.4409092,
+    "maxlat": 36.9233069,
+    "maxlon": 138.4416553
+   },
+   "tags": {
+    "building": "yes",
+    "leisure": "sports_hall",
+    "name": "野沢温泉村体育館"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1087753312,
+   "bounds": {
+    "minlat": 36.9225313,
+    "minlon": 138.4401835,
+    "maxlat": 36.9230381,
+    "maxlon": 138.4407706
+   },
+   "tags": {
+    "amenity": "townhall",
+    "building": "yes",
+    "name": "野沢温泉村役場",
+    "townhall:type": "village"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1087753315,
+   "bounds": {
+    "minlat": 36.9230304,
+    "minlon": 138.4403009,
+    "maxlat": 36.923414,
+    "maxlon": 138.4409706
+   },
+   "tags": {
+    "access": "private",
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1087815369,
+   "bounds": {
+    "minlat": 36.9244853,
+    "minlon": 138.4477244,
+    "maxlat": 36.9245713,
+    "maxlon": 138.4478778
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "capacity": "3",
+    "capacity:disabled": "3",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1087845874,
+   "bounds": {
+    "minlat": 36.9273925,
+    "minlon": 138.4557041,
+    "maxlat": 36.9276683,
+    "maxlon": 138.4560248
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "ホテルシュナイダー",
+    "name:en": "Schneider Hotel, Bar & Restaurant",
+    "tourism": "hotel",
+    "website": "https://schneiderhotel.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1087845875,
+   "bounds": {
+    "minlat": 36.9281488,
+    "minlon": 138.4522945,
+    "maxlat": 36.9285127,
+    "maxlon": 138.4526946
+   },
+   "tags": {
+    "building": "garage",
+    "name": "北ノ入雪上車車庫"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1087923751,
+   "bounds": {
+    "minlat": 36.9164491,
+    "minlon": 138.4874304,
+    "maxlat": 36.9166297,
+    "maxlon": 138.4879608
+   },
+   "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "fee": "no",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1087923752,
+   "bounds": {
+    "minlat": 36.9168667,
+    "minlon": 138.4887086,
+    "maxlat": 36.9171358,
+    "maxlon": 138.4893672
+   },
+   "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "fee": "no",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1312954627,
+   "bounds": {
+    "minlat": 36.9225614,
+    "minlon": 138.4426805,
+    "maxlat": 36.9230119,
+    "maxlon": 138.4436992
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1312954631,
+   "bounds": {
+    "minlat": 36.921807,
+    "minlon": 138.4449853,
+    "maxlat": 36.9220643,
+    "maxlon": 138.4452779
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1454087422,
+   "bounds": {
+    "minlat": 36.9255337,
+    "minlon": 138.4497627,
+    "maxlat": 36.9256337,
+    "maxlon": 138.4499028
+   },
+   "tags": {
+    "amenity": "parking",
+    "fee": "no",
+    "surface": "unpaved"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1487796163,
+   "bounds": {
+    "minlat": 36.9206146,
+    "minlon": 138.4514556,
+    "maxlat": 36.9207446,
+    "maxlon": 138.4517138
+   },
+   "tags": {
+    "building": "yes",
+    "internet_access": "yes",
+    "internet_access:fee": "no",
+    "name": "野沢温泉ロッヂ",
+    "name:en": "Nozawa Onsen Lodge",
+    "phone": "+815088906608",
+    "tourism": "hotel",
+    "website": "https://www.nozawa-onsen.co.jp/lodge"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1492037404,
+   "bounds": {
+    "minlat": 36.9220231,
+    "minlon": 138.4459063,
+    "maxlat": 36.9221861,
+    "maxlon": 138.4462583
+   },
+   "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "fee": "yes",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 14481117,
+   "bounds": {
+    "minlat": 36.9227311,
+    "minlon": 138.4493143,
+    "maxlat": 36.9229947,
+    "maxlon": 138.4497202
+   },
+   "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "fee": "yes",
+    "parking": "surface",
+    "type": "multipolygon"
+   }
+  }
+ ]
+}

@@ -82,5 +82,31 @@
     "477491142": "2호기",
     "477491143": "3호기"
   },
-  "_lifts_source": "2026-11-24 공식 리프트 안내와 슬로프맵으로 확인: https://www.alpensia.com/ski/introduction-slope.do (ALPHA 설명: 'ALPHA 코스로 올라가는 1호기 리프트'), https://www.alpensia.com/ski/introduction.do ('초심자 전용 슬로프(Alpha)와 리프트(1호기)'), https://www.alpensia.com/images/ski/place_slope.jpg (official slope map)"
+  "_lifts_source": "2026-11-24 공식 리프트 안내와 슬로프맵으로 확인: https://www.alpensia.com/ski/introduction-slope.do (ALPHA 설명: 'ALPHA 코스로 올라가는 1호기 리프트'), https://www.alpensia.com/ski/introduction.do ('초심자 전용 슬로프(Alpha)와 리프트(1호기)'), https://www.alpensia.com/images/ski/place_slope.jpg (official slope map)",
+  "_facilities": [
+    {
+      "kind": "base",
+      "name": "스키하우스",
+      "lift": "1호기",
+      "end": "bottom",
+      "source": "https://www.alpensia.com/guide/place-info.do (스키700 탭), https://www.alpensia.com/ski/use-info.do, https://www.alpensia.com/ski/ski-patrol.do",
+      "note": "공식 위치 안내에서 '홀리데이 인 스위트 203동(스키하우스, 상황실, 의무실, 수리실)'이 1호기 하단 바로 아래. 렌탈(203동 스키하우스 내부), 의무실(203동 1F)도 같은 건물. 건물(OSM w286474062)은 하단역에서 북쪽 약 50m라 맵 범위 밖이어서 1호기 하단에 둔다"
+    },
+    {
+      "kind": "restaurant",
+      "name": "힐라운지",
+      "lift": "3호기",
+      "end": "top",
+      "source": "https://www.alpensia.com/guide/place-info.do (스키700 탭), https://www.alpensia.com/images/ski/place_slope.jpg",
+      "note": "공식 위치 안내에서 힐라운지 핀이 3호기(가장 동쪽, FOXTROT/ECHO) 정상역 옆. 공식 슬로프맵의 정상 건물"
+    },
+    {
+      "kind": "patrol",
+      "name": "패트롤 브라보 초소",
+      "lift": "2호기",
+      "end": "top",
+      "source": "https://www.alpensia.com/guide/place-info.do (스키700 탭 패트롤1), https://www.alpensia.com/ski/ski-patrol.do",
+      "note": "공식 위치 안내의 패트롤1 핀이 2호기 정상역 옆, BRAVO 시작점. 패트롤 페이지 이름은 '패트롤 스테이션 브라보 초소'"
+    }
+  ]
 }

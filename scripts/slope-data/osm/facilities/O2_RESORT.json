@@ -1,0 +1,50 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:38:14Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "way",
+   "id": 791217764,
+   "bounds": {
+    "minlat": 37.1735547,
+    "minlon": 128.9501629,
+    "maxlat": 37.1756918,
+    "maxlon": 128.9528666
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 791217765,
+   "bounds": {
+    "minlat": 37.1755636,
+    "minlon": 128.9486609,
+    "maxlat": 37.1778717,
+    "maxlon": 128.9507101
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1121521265,
+   "bounds": {
+    "minlat": 37.1677932,
+    "minlon": 128.927383,
+    "maxlat": 37.1680894,
+    "maxlon": 128.9277718
+   },
+   "tags": {
+    "building": "yes",
+    "name": "스위트셔틀"
+   }
+  }
+ ]
+}

@@ -1,0 +1,96 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:40:15Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 14142122564,
+   "lat": 37.407514,
+   "lon": 127.8094016,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14142122565,
+   "lat": 37.4081209,
+   "lon": 127.8147033,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14142122573,
+   "lat": 37.4065623,
+   "lon": 127.8093593,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14142122574,
+   "lat": 37.402618,
+   "lon": 127.8119513,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14142122575,
+   "lat": 37.406683,
+   "lon": 127.809621,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14142122576,
+   "lat": 37.4023475,
+   "lon": 127.8186604,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1554480108,
+   "bounds": {
+    "minlat": 37.4075776,
+    "minlon": 127.8060453,
+    "maxlat": 37.4084636,
+    "maxlon": 127.8072125
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1554480109,
+   "bounds": {
+    "minlat": 37.4081921,
+    "minlon": 127.8061525,
+    "maxlat": 37.4096432,
+    "maxlon": 127.807272
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  }
+ ]
+}

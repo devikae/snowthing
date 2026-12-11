@@ -1,0 +1,405 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:29:00Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 5189482214,
+   "lat": 37.5783189,
+   "lon": 128.3204513,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5189482215,
+   "lat": 37.5819718,
+   "lon": 128.3256447,
+   "tags": {
+    "aerialway": "station",
+    "name": "팽귄",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5189482216,
+   "lat": 37.5740152,
+   "lon": 128.3109382,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5189482217,
+   "lat": 37.578862,
+   "lon": 128.3195829,
+   "tags": {
+    "aerialway": "station",
+    "name": "이글",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5189482218,
+   "lat": 37.5744,
+   "lon": 128.3101389,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5189482219,
+   "lat": 37.5814319,
+   "lon": 128.3134702,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5189482220,
+   "lat": 37.5816806,
+   "lon": 128.3125395,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5189482321,
+   "lat": 37.584599,
+   "lon": 128.3223751,
+   "tags": {
+    "aerialway": "station",
+    "name": "스페로우",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5189482326,
+   "lat": 37.5742321,
+   "lon": 128.3107665,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5189482329,
+   "lat": 37.5836085,
+   "lon": 128.3249205,
+   "tags": {
+    "aerialway": "station",
+    "name": "몽블랑",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5189488173,
+   "lat": 37.5740749,
+   "lon": 128.3223298,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5189488174,
+   "lat": 37.5816168,
+   "lon": 128.3260008,
+   "tags": {
+    "aerialway": "station",
+    "name": "팔콘",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5189488175,
+   "lat": 37.5797399,
+   "lon": 128.3186763,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5189488176,
+   "lat": 37.5837509,
+   "lon": 128.3236143,
+   "tags": {
+    "aerialway": "station",
+    "name": "호크",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13018279470,
+   "lat": 37.5863366,
+   "lon": 128.3236917,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "korean",
+    "name": "평창한우다래"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13394419905,
+   "lat": 37.5874707,
+   "lon": 128.3230869,
+   "tags": {
+    "addr:city": "평창군",
+    "addr:housenumber": "103",
+    "addr:postcode": "25306",
+    "addr:street": "태기로",
+    "addr:town": "봉평면",
+    "amenity": "restaurant",
+    "name": "맥스그릴"
+   }
+  },
+  {
+   "type": "way",
+   "id": 535362942,
+   "bounds": {
+    "minlat": 37.583398,
+    "minlon": 128.3246577,
+    "maxlat": 37.5838332,
+    "maxlon": 128.3252294
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "name": "휘닉스파크 곤돌라",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 545575734,
+   "bounds": {
+    "minlat": 37.5801007,
+    "minlon": 128.3276739,
+    "maxlat": 37.5807532,
+    "maxlon": 128.3282679
+   },
+   "tags": {
+    "addr:city": "평창군",
+    "addr:housenumber": "174",
+    "addr:province": "강원특별자치도",
+    "addr:street": "태기로",
+    "addr:subdistrict": "면온리",
+    "addr:town": "봉평면",
+    "building": "yes",
+    "name": "휘닉스파크 그린동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 545575735,
+   "bounds": {
+    "minlat": 37.5796739,
+    "minlon": 128.3283678,
+    "maxlat": 37.5801893,
+    "maxlon": 128.3291601
+   },
+   "tags": {
+    "addr:city": "평창군",
+    "addr:housenumber": "174",
+    "addr:province": "강원특별자치도",
+    "addr:street": "태기로",
+    "addr:subdistrict": "면온리",
+    "addr:town": "봉평면",
+    "building": "yes",
+    "name": "휘닉스파크 오렌지동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 545575743,
+   "bounds": {
+    "minlat": 37.5835792,
+    "minlon": 128.3240473,
+    "maxlat": 37.5844492,
+    "maxlon": 128.3248666
+   },
+   "tags": {
+    "building": "yes",
+    "height": "5",
+    "name": "휘닉스파크 유스호스텔"
+   }
+  },
+  {
+   "type": "way",
+   "id": 545575744,
+   "bounds": {
+    "minlat": 37.5836243,
+    "minlon": 128.3219145,
+    "maxlat": 37.586479,
+    "maxlon": 128.3268572
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 545575745,
+   "bounds": {
+    "minlat": 37.5798844,
+    "minlon": 128.32772,
+    "maxlat": 37.5811265,
+    "maxlon": 128.3294808
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 554120159,
+   "bounds": {
+    "minlat": 37.5808327,
+    "minlon": 128.3268516,
+    "maxlat": 37.581752,
+    "maxlon": 128.3278042
+   },
+   "tags": {
+    "addr:city": "평창군",
+    "addr:housenumber": "174",
+    "addr:province": "강원특별자치도",
+    "addr:street": "태기로",
+    "addr:subdistrict": "면온리",
+    "addr:town": "봉평면",
+    "building": "yes",
+    "layer": "1",
+    "name": "휘닉스파크 블루동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 554120161,
+   "bounds": {
+    "minlat": 37.5830867,
+    "minlon": 128.3250648,
+    "maxlat": 37.5836504,
+    "maxlon": 128.326427
+   },
+   "tags": {
+    "area": "yes",
+    "building": "yes",
+    "building:levels": "3",
+    "layer": "1",
+    "name": "휘닉스파크 스키하우스",
+    "piste:type": "skitour"
+   }
+  },
+  {
+   "type": "way",
+   "id": 603181987,
+   "bounds": {
+    "minlat": 37.5847798,
+    "minlon": 128.3261352,
+    "maxlat": 37.5850784,
+    "maxlon": 128.3266295
+   },
+   "tags": {
+    "addr:city": "평창군",
+    "addr:housenumber": "151",
+    "addr:province": "강원특별자치도",
+    "addr:street": "태기로",
+    "addr:town": "봉평면",
+    "building": "apartments",
+    "building:levels": "14",
+    "name": "조강해피벨리",
+    "name:zh": "中港欢乐谷"
+   }
+  },
+  {
+   "type": "way",
+   "id": 603181992,
+   "bounds": {
+    "minlat": 37.5856019,
+    "minlon": 128.3251958,
+    "maxlat": 37.5857369,
+    "maxlon": 128.3254199
+   },
+   "tags": {
+    "addr:city": "평창군",
+    "addr:housenumber": "135",
+    "addr:province": "강원특별자치도",
+    "addr:street": "태기로",
+    "addr:town": "봉평면",
+    "building": "residential",
+    "name": "화이트뷰",
+    "name:zh": "平昌白雪宾馆"
+   }
+  },
+  {
+   "type": "way",
+   "id": 966748316,
+   "bounds": {
+    "minlat": 37.5858152,
+    "minlon": 128.3084859,
+    "maxlat": 37.58593,
+    "maxlon": 128.3086049
+   },
+   "tags": {
+    "addr:city": "평창군",
+    "addr:housenumber": "1116-3",
+    "addr:postcode": "25306",
+    "addr:province": "강원특별자치도",
+    "addr:street": "안흥동길",
+    "addr:town": "봉평면",
+    "building": "church",
+    "name": "숲속의 장로교회"
+   }
+  },
+  {
+   "type": "way",
+   "id": 966748332,
+   "bounds": {
+    "minlat": 37.5875978,
+    "minlon": 128.3102596,
+    "maxlat": 37.5877535,
+    "maxlon": 128.3104961
+   },
+   "tags": {
+    "addr:city": "평창군",
+    "addr:housenumber": "1096",
+    "addr:postcode": "25306",
+    "addr:province": "강원특별자치도",
+    "addr:street": "안흥동길 101",
+    "addr:town": "봉평면",
+    "building": "yes",
+    "name": "나드리펜션"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1462840612,
+   "bounds": {
+    "minlat": 37.5776221,
+    "minlon": 128.330811,
+    "maxlat": 37.5778714,
+    "maxlon": 128.3311508
+   },
+   "tags": {
+    "building": "yes",
+    "name": "중앙통제실"
+   }
+  }
+ ]
+}
