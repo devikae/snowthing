@@ -1,10 +1,17 @@
 package com.ikae.snowthing.domain.push.config;
 
+import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -45,6 +52,8 @@ public class AppPushConfig {
                         .connectTimeout(properties.timeout())
                         .followRedirects(HttpClient.Redirect.NEVER)
                         .build();
+        // 연결과 헤더(timeout)에 본문 읽기까지 더한 전체 마감.
+        Duration deadline = properties.timeout().multipliedBy(2);
         return (uri, json) -> {
             HttpRequest.Builder request =
                     HttpRequest.newBuilder(uri)
@@ -57,10 +66,23 @@ public class AppPushConfig {
             if (!properties.accessToken().isEmpty()) {
                 request.header("Authorization", "Bearer " + properties.accessToken());
             }
-            HttpResponse<String> response =
-                    client.send(
+            // 요청 timeout은 응답 헤더까지만 잰다. 본문이 멈춰도 풀 스레드가 묶이지 않게 본문까지 포함한 마감을 따로 건다.
+            CompletableFuture<HttpResponse<String>> pending =
+                    client.sendAsync(
                             request.build(),
                             HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            HttpResponse<String> response;
+            try {
+                response = pending.get(deadline.toMillis(), TimeUnit.MILLISECONDS);
+            } catch (TimeoutException e) {
+                pending.cancel(true);
+                throw new HttpTimeoutException("Expo 응답이 " + deadline + " 안에 끝나지 않았습니다.");
+            } catch (ExecutionException e) {
+                if (e.getCause() instanceof IOException io) {
+                    throw io;
+                }
+                throw new IOException(e.getCause());
+            }
             return new ExpoPushClient.Response(response.statusCode(), response.body());
         };
     }
