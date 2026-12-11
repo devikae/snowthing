@@ -20,6 +20,10 @@
 | `render_osm.py` | OSM 선에 ID를 붙인 확인용 그림 |
 | `grid_overlay.py` | 공식 슬로프맵 위에 좌표 격자를 겹친 그림 |
 | `verify_map.py` | 만들어진 코스 맵을 슬로프 이름과 함께 그린 확인용 그림 |
+| `terrain.py` | 고도 자료로 등고선과 3D 높이 격자를 만든다 (IKA-143) |
+| `facilities.py` | 맵 안 시설 위치. 일본은 OSM, 국내는 `manual`의 `_facilities` (IKA-143) |
+| `osm/facilities/{RESORT_CODE}.json` | 시설용 Overpass 응답. 없으면 빌드가 한 번 받는다 |
+| `dem/` | 고도 자료 캐시와 `--only` 확인용 맵. 커밋하지 않는다 |
 
 ## 다시 만들기
 
@@ -28,6 +32,9 @@ python -X utf8 scripts/slope-data/build_slope_data.py
 ```
 
 - 저장소 루트에서 실행한다. 리조트마다 `슬로프 수, OSM 연결 수, 맵 있음`을 출력한다.
+- 055가 운영에 적용된 뒤로는 맵만 바꿀 때 `--maps-only`를 붙인다(SQL을 쓰지 않는다). `--only=CODE`는 한 리조트의 확인용 맵만 `dem/preview/`에 쓴다.
+- 지형에는 `numpy`, `Pillow`, `contourpy`, `rasterio`가 필요하다(`pip install contourpy rasterio`). 처음 실행 때 고도 자료를 받아 `dem/`에 캐시한다. 선만 만들려면 `--no-terrain`.
+- 고도 출처: 일본은 국토지리원 표고 타일(5m, 없으면 10m), 국내는 Copernicus DEM GLO-30. 맵 출처 문구에 자동으로 붙는다.
 - 모든 리조트를 다 만든 뒤에만 파일을 쓴다. 중간에 실패하면 기존 맵과 SQL은 그대로 남는다.
 - 맵을 만들지 못한 리조트의 예전 맵 파일은 지운다.
 - 055가 운영에 적용된 뒤에는 이 파일을 고칠 수 없다(마이그레이션 실행기가 파일 체크섬을 기록한다). 그 뒤에 데이터를 바꾸려면 새 번호 마이그레이션을 만든다.

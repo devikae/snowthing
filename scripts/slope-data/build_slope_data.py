@@ -6,10 +6,13 @@
 
 출력
 - frontend/public/slope-maps/{resort-code}.json: 코스 맵 선. 위도와 경도를 미터 평면으로 바꾸고, 정상이 위(작은 y)로 오게 회전했다.
+- frontend/public/slope-maps/terrain/{resort-code}.bin: 3D 높이 격자(IKA-143, terrain.py).
 - database/production/055_migration_slope_data.sql: 슬로프 제원, OSM 선 연결, 슬로프 사이 관계.
 
 관계는 OSM 선으로 자동 계산한 초안이다. 결과를 눈으로 검수한 뒤 커밋한다.
 실행: python -X utf8 scripts/slope-data/build_slope_data.py
+- --maps-only: 맵 파일만 쓰고 SQL은 쓰지 않는다. 055는 운영에 적용돼 고칠 수 없으므로 맵만 바꿀 때 쓴다.
+- --no-terrain: 고도 자료를 받지 않고 선만 만든다.
 """
 
 from __future__ import annotations
@@ -17,22 +20,32 @@ from __future__ import annotations
 import json
 import math
 import re
+import sys
 import unicodedata
 import zlib
 from pathlib import Path
+
+import facilities
+import terrain
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 MAP_DIR = ROOT / "frontend" / "public" / "slope-maps"
 SQL_PATH = ROOT / "database" / "production" / "055_migration_slope_data.sql"
+# IKA-143: 055 적용 뒤 새로 넣는 일본 리조트(specs의 resorts에 displayOrder가 있는 리조트)는 이 파일로만 넣는다.
+# 055는 운영에 적용돼 고칠 수 없다. 새 리조트 줄은 055에서 빠진다.
+NEW_RESORTS_SQL_PATH = ROOT / "database" / "production" / "075_migration_slope_new_jp_resorts.sql"
 CHECKED_AT = "2026-11-20"
+# IKA-143에서 더한 일본 리조트(075)를 공식 자료로 확인한 날
+NEW_CHECKED_AT = "2026-12-11"
 
 # 붙어 있다고 보는 거리, 나란히로 보는 거리 (m)
 TOUCH_M = 25
 NEAR_M = 90
 # 연결된 선의 중심에서 이보다 먼 같은 이름 선은 이웃 리조트 것으로 본다. 맵은 남은 선 둘레만 그린다.
 # 니세코는 한 산을 네 리조트가 나눠 써서 좁게 잡고, 산이 여러 개인 루스츠 같은 곳은 넓게 둔다.
-CLUSTER_RADIUS_M = {"NISEKO_HIRAFU": 2500}
+# IKA-143: 니세코 빌리지, 안누푸리, 하나조노도 같은 산을 나눠 쓴다.
+CLUSTER_RADIUS_M = {"NISEKO_HIRAFU": 2500, "NISEKO_VILLAGE": 2500, "NISEKO_ANNUPURI": 2500, "NISEKO_HANAZONO": 2500}
 DEFAULT_CLUSTER_RADIUS_M = 6000
 MAP_MARGIN_M = 300
 # 이름에 있으면 본 코스와 다른 코스로 보는 말(괄호 안에 붙는 경우가 많다).
@@ -146,11 +159,15 @@ def to_decimal(value, digits=1):
 # ---------- 기하 ----------
 
 
-def project(elements):
+def projection_k(elements):
     lat0 = sum(p["lat"] for e in elements for p in e["geometry"]) / sum(
         len(e["geometry"]) for e in elements
     )
-    k = math.cos(math.radians(lat0))
+    return math.cos(math.radians(lat0))
+
+
+def project(elements):
+    k = projection_k(elements)
     return lambda p: (p["lon"] * 111320 * k, -p["lat"] * 110540)
 
 
@@ -241,6 +258,66 @@ def load_specs():
     return by_resort, jp_codes
 
 
+def load_new_resorts():
+    """specs의 resorts 중 displayOrder가 있는 것. 055 이후에 새로 넣는 리조트다(075)."""
+    out = []
+    for path in sorted((HERE / "specs").glob("jp_*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            out += [r for r in data.get("resorts", []) if r.get("displayOrder") is not None]
+    return out
+
+
+def slope_sql(row, checked=CHECKED_AT):
+    (code, name, local, official, diff, length, avg, mx, width, lift, ways, url, order) = row
+    return (
+        "INSERT IGNORE INTO `slope` (`resort_id`, `name`, `name_local`, `official_difficulty`,"
+        " `difficulty`, `length_m`, `avg_gradient`, `max_gradient`, `width_m`, `lift_name`,"
+        " `osm_way_ids`, `source_url`, `checked_at`, `display_order`, `created_at`, `updated_at`)"
+        f" SELECT r.`resort_id`, {sql_str(name)}, {sql_str(local)}, {sql_str(official)},"
+        f" {sql_str(diff)}, {sql_str(length)}, {sql_str(avg)}, {sql_str(mx)}, {sql_str(width)},"
+        f" {sql_str(lift)}, {sql_str(ways)}, {sql_str(url)}, '{checked}', {order}, NOW(6), NOW(6)"
+        f" FROM `resort` r WHERE r.`code` = {sql_str(code)};"
+    )
+
+
+def connection_sql(row):
+    code, a, b, relation, distance = row
+    return (
+        "INSERT IGNORE INTO `slope_connection` (`slope_id`, `related_slope_id`, `relation`,"
+        " `distance_m`, `created_at`, `updated_at`)"
+        f" SELECT a.`slope_id`, b.`slope_id`, {sql_str(relation)}, {sql_str(distance)}, NOW(6), NOW(6)"
+        " FROM `slope` a JOIN `slope` b ON b.`resort_id` = a.`resort_id`"
+        " JOIN `resort` r ON r.`resort_id` = a.`resort_id`"
+        f" WHERE r.`code` = {sql_str(code)} AND a.`name` = {sql_str(a)} AND b.`name` = {sql_str(b)};"
+    )
+
+
+def new_resorts_sql(new_resorts, slope_rows, connection_rows):
+    codes = {r["resortCode"] for r in new_resorts}
+    lines = [
+        "-- IKA-143 일본 리조트 추가: 리조트, 슬로프 제원과 관계. 설계: docs/conception/043_slope_terrain/01_design.md",
+        "-- scripts/slope-data/build_slope_data.py로 만든다. 직접 고치지 말고 specs나 manual을 고친 뒤 다시 만든다.",
+        "-- 055와 같은 규칙이다. 제원은 리조트 공식 자료(출처는 source_url), 공식 값이 없으면 NULL.",
+        "-- 일본 리조트는 054처럼 비활성으로 넣는다. 슬로프 제원 화면은 해외 리조트를 활성 여부와 상관없이 보여 준다.",
+        "-- 실행 순서: 055, 069 다음. 앱보다 먼저 적용해도 된다(새 줄만 넣는다). 여러 번 실행해도 안전하다(INSERT IGNORE).",
+        "SET NAMES utf8mb4;",
+        "",
+        "INSERT IGNORE INTO `resort` (`name`, `region`, `code`, `display_order`, `is_active`, `country`)",
+        "VALUES",
+    ]
+    values = [
+        f"    ({sql_str(r['nameKo'])}, {sql_str(r['region'])}, {sql_str(r['resortCode'])}, {int(r['displayOrder'])}, FALSE, 'JP')"
+        for r in sorted(new_resorts, key=lambda r: r["displayOrder"])
+    ]
+    lines.append(",\n".join(values) + ";")
+    lines.append("")
+    lines += [slope_sql(row, NEW_CHECKED_AT) for row in slope_rows if row[0] in codes]
+    lines.append("")
+    lines += [connection_sql(row) for row in connection_rows if row[0] in codes]
+    return "\n".join(lines) + "\n"
+
+
 def is_area(e):
     g = e["geometry"]
     return e["tags"].get("area") == "yes" or (g[0] == g[-1] and len(g) > 3)
@@ -306,6 +383,14 @@ def load_manual(code):
     return result
 
 
+def load_manual_raw(code):
+    """manual/{CODE}.json 원본. 시설(_facilities)처럼 슬로프 표 밖의 항목을 읽을 때 쓴다."""
+    path = HERE / "manual" / f"{code}.json"
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def load_lift_names(code):
     """manual/{CODE}.json의 "_lifts": {"OSM 리프트 way ID": "공식 리프트 이름" 또는 null}.
 
@@ -350,7 +435,7 @@ def fit_anchors(anchors):
     return lambda x, y: (la[0] * x + la[1] * y + la[2], lo[0] * x + lo[1] * y + lo[2])
 
 
-def build_map(code, slopes, official_only=False):
+def build_map(code, slopes, official_only=False, country="KR", with_terrain=True):
     path = HERE / "osm" / f"{code}.json"
     if not path.exists():
         return None, {}
@@ -399,6 +484,8 @@ def build_map(code, slopes, official_only=False):
     min_x = min(p[0] for p in all_points)
     min_y = min(p[1] for p in all_points)
     shifted = {i: [(x - min_x, y - min_y) for x, y in pts] for i, pts in rotated.items()}
+    # 지형을 같은 좌표에 맞추려고 원점 이동량을 모두 더해 둔다(terrain.Frame).
+    offset = [min_x, min_y]
 
     # 공식 이름과 OSM 이름을 맞춘다. 한 슬로프가 여러 선으로 나뉜 경우가 있어 모두 모은다.
     def names_of(tags):
@@ -482,6 +569,7 @@ def build_map(code, slopes, official_only=False):
         elements = [e for e in elements if inside(shifted[e["id"]])]
         min_x = min(p[0] for e in elements for p in shifted[e["id"]])
         min_y = min(p[1] for e in elements for p in shifted[e["id"]])
+        offset = [offset[0] + min_x, offset[1] + min_y]
         shifted = {
             e["id"]: [(x - min_x, y - min_y) for x, y in shifted[e["id"]]] for e in elements
         }
@@ -562,6 +650,7 @@ def build_map(code, slopes, official_only=False):
         oy = min(p[1] for w in ways_out for p in w["pts"])
         for w in ways_out:
             w["pts"] = [[round(x - ox, 1), round(y - oy, 1)] for x, y in w["pts"]]
+        offset = [offset[0] + ox, offset[1] + oy]
         width = max(p[0] for w in ways_out for p in w["pts"])
         height = max(p[1] for w in ways_out for p in w["pts"])
     else:
@@ -576,8 +665,38 @@ def build_map(code, slopes, official_only=False):
         "height": round(height, 1),
         "ways": ways_out,
     }
+    if with_terrain and ways_out:
+        frame = terrain.Frame(projection_k(raw), c, s, offset[0], offset[1])
+        add_terrain(map_json, frame, country, code)
+        map_json["facilities"] = facilities.build_facilities(
+            code, country, load_manual_raw(code), frame, map_json["width"], map_json["height"], map_json["ways"]
+        )
     slope_lines = {name: [shifted[w] for w in ways] for name, ways in matched.items()}
     return map_json, (matched, slope_lines)
+
+
+def add_terrain(map_json, frame, country, code):
+    """등고선과 선 양 끝 고도를 맵에 더하고, 3D 높이 격자는 _mesh로 넘긴다(main이 따로 쓴다)."""
+    t = terrain.build_terrain(frame, country, code, map_json["width"], map_json["height"])
+    map_json["attribution"] += ", " + terrain.ATTRIBUTION[country]
+    map_json["elevation"] = {"min": t["min"], "max": t["max"]}
+    bad = []
+    for w in map_json["ways"]:
+        z0, z1 = round(t["at"](*w["pts"][0])), round(t["at"](*w["pts"][-1]))
+        # 리프트 방향은 고도로 정한다. 주변 슬로프로 추정하던 방향(lift_is_reversed)보다 확실하다.
+        # 슬로프는 관계(slope_connection)가 선 방향으로 계산돼 있어 뒤집지 않고 의심만 알린다.
+        if w["kind"] == "lift" and z1 < z0 - 5:
+            w["pts"].reverse()
+            z0, z1 = z1, z0
+        w["ele"] = [z0, z1]
+        # 리프트는 아래에서 위로, 슬로프는 위에서 아래로 그린다. 반대면 좌표가 어긋났거나 선 방향 문제다.
+        if (w["kind"] == "lift" and z1 < z0 - 5) or (w["kind"] == "piste" and z1 > z0 + 5):
+            bad.append(f"{w['kind']} {w['name']} {z0}->{z1}")
+    map_json["contours"] = t["contours"]
+    map_json["_mesh"] = t["mesh"]
+    print(f"{code}: 고도 {t['min']}~{t['max']}m, 등고선 {len(t['contours'])}개, 방향 의심 {len(bad)}")
+    for line in bad:
+        print(f"  방향 의심: {line}")
 
 
 def sql_str(value):
@@ -589,16 +708,30 @@ def sql_str(value):
 
 
 def main():
+    maps_only = "--maps-only" in sys.argv
+    with_terrain = "--no-terrain" not in sys.argv
+    only = [a.split("=", 1)[1] for a in sys.argv if a.startswith("--only=")]
     specs, jp_codes = load_specs()
+    if only:
+        # 한 리조트만 확인할 때. 파일은 쓰지 않는다.
+        maps_only = True
+        specs = {code: v for code, v in specs.items() if code in only[0].split(",")}
+    staged_meshes: dict[str, bytes] = {}
     # 모든 리조트를 다 만든 뒤에만 파일을 쓴다. 중간에 실패하면 기존 맵과 SQL을 그대로 둔다.
     staged_maps: dict[str, str] = {}
     slope_rows = []
     connection_rows = []
     report = []
     for code, slopes in specs.items():
-        map_json, match = build_map(code, slopes, official_only=code not in jp_codes)
+        country = "JP" if code in jp_codes else "KR"
+        map_json, match = build_map(
+            code, slopes, official_only=country == "KR", country=country, with_terrain=with_terrain
+        )
         matched, slope_lines = match if match else ({}, {})
         if map_json:
+            mesh = map_json.pop("_mesh", None)
+            if mesh:
+                staged_meshes[f"{code.lower().replace('_', '-')}.bin"] = mesh
             staged_maps[f"{code.lower().replace('_', '-')}.json"] = json.dumps(
                 map_json, ensure_ascii=False, separators=(",", ":")
             )
@@ -654,27 +787,21 @@ def main():
         "SET NAMES utf8mb4;",
         "",
     ]
-    for row in slope_rows:
-        (code, name, local, official, diff, length, avg, mx, width, lift, ways, url, order) = row
-        lines.append(
-            "INSERT IGNORE INTO `slope` (`resort_id`, `name`, `name_local`, `official_difficulty`,"
-            " `difficulty`, `length_m`, `avg_gradient`, `max_gradient`, `width_m`, `lift_name`,"
-            " `osm_way_ids`, `source_url`, `checked_at`, `display_order`, `created_at`, `updated_at`)"
-            f" SELECT r.`resort_id`, {sql_str(name)}, {sql_str(local)}, {sql_str(official)},"
-            f" {sql_str(diff)}, {sql_str(length)}, {sql_str(avg)}, {sql_str(mx)}, {sql_str(width)},"
-            f" {sql_str(lift)}, {sql_str(ways)}, {sql_str(url)}, '{CHECKED_AT}', {order}, NOW(6), NOW(6)"
-            f" FROM `resort` r WHERE r.`code` = {sql_str(code)};"
-        )
+    new_resorts = load_new_resorts()
+    new_codes = {r["resortCode"] for r in new_resorts}
+    # 새 리조트 줄은 055에 넣지 않는다(075로만 넣는다).
+    lines += [slope_sql(row) for row in slope_rows if row[0] not in new_codes]
     lines.append("")
-    for code, a, b, relation, distance in connection_rows:
-        lines.append(
-            "INSERT IGNORE INTO `slope_connection` (`slope_id`, `related_slope_id`, `relation`,"
-            " `distance_m`, `created_at`, `updated_at`)"
-            f" SELECT a.`slope_id`, b.`slope_id`, {sql_str(relation)}, {sql_str(distance)}, NOW(6), NOW(6)"
-            " FROM `slope` a JOIN `slope` b ON b.`resort_id` = a.`resort_id`"
-            " JOIN `resort` r ON r.`resort_id` = a.`resort_id`"
-            f" WHERE r.`code` = {sql_str(code)} AND a.`name` = {sql_str(a)} AND b.`name` = {sql_str(b)};"
-        )
+    lines += [connection_sql(row) for row in connection_rows if row[0] not in new_codes]
+    if only:
+        for code, total, matched_count, has_map in report:
+            print(f"{code}: 슬로프 {total}, OSM 연결 {matched_count}, 맵 {'있음' if has_map else '없음'}")
+        for name, body in staged_maps.items():
+            preview = HERE / "dem" / "preview"
+            preview.mkdir(parents=True, exist_ok=True)
+            (preview / name).write_text(body, encoding="utf-8")
+            print(f"확인용 맵: {preview / name}")
+        return
     MAP_DIR.mkdir(parents=True, exist_ok=True)
     for name, body in staged_maps.items():
         (MAP_DIR / name).write_text(body, encoding="utf-8")
@@ -683,7 +810,20 @@ def main():
         if stale.name not in staged_maps:
             stale.unlink()
             print(f"낡은 맵 파일 삭제: {stale.name}")
-    SQL_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if with_terrain:
+        mesh_dir = MAP_DIR / "terrain"
+        mesh_dir.mkdir(exist_ok=True)
+        for name, body in staged_meshes.items():
+            (mesh_dir / name).write_bytes(body)
+        for stale in mesh_dir.glob("*.bin"):
+            if stale.name not in staged_meshes:
+                stale.unlink()
+    if not maps_only:
+        SQL_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # 075는 아직 운영에 적용되지 않은 새 파일이라 --maps-only에서도 맵과 함께 다시 쓴다.
+    if new_resorts:
+        NEW_RESORTS_SQL_PATH.write_text(new_resorts_sql(new_resorts, slope_rows, connection_rows), encoding="utf-8")
+        print(f"새 리조트 SQL: {NEW_RESORTS_SQL_PATH.name} ({', '.join(sorted(new_codes))})")
 
     for code, total, matched_count, has_map in report:
         print(f"{code}: 슬로프 {total}, OSM 연결 {matched_count}, 맵 {'있음' if has_map else '없음'}")
