@@ -70,6 +70,8 @@ interface CommentItem {
   writerIp: string;
   content: string;
   isDeleted: boolean;
+  /** 내가 차단한 회원의 댓글이면 true. 내용은 서버가 가려서 보낸다 (IKA-151). */
+  blockedWriter?: boolean;
   replyCount: number;
   previewReplies: CommentItem[];
   hasMoreReplies: boolean;
@@ -1160,7 +1162,7 @@ function CommentRow({
             />
           ) : (
             <>
-              <p className={item.isDeleted ? "deleted" : ""}>{item.content}</p>
+              <p className={item.isDeleted || item.blockedWriter ? "deleted" : ""}>{item.content}</p>
               <div className="comment-youtube-actions">
                 <button type="button" onClick={() => openReply(item)}>{isReplyingTo(item) ? "답글 취소" : "답글"}</button>
                 {canEdit && <button type="button" onClick={() => handleStartEditComment(item)}>수정</button>}
@@ -1317,7 +1319,7 @@ function ReplyRow({
               onCancel={handleCancelEditComment}
               onSubmit={() => void handleUpdateComment(item)}
             />
-          ) : <p className={item.isDeleted ? "deleted" : ""}>{item.content}</p>}
+          ) : <p className={item.isDeleted || item.blockedWriter ? "deleted" : ""}>{item.content}</p>}
           {!item.isDeleted && !isEditing && <div className="comment-youtube-actions">
             <button type="button" onClick={onReply}>{isReplying ? "답글 취소" : "답글"}</button>
             {canEdit && <button type="button" onClick={() => handleStartEditComment(item)}>수정</button>}

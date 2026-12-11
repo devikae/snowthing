@@ -8,7 +8,7 @@ import { readErrorMessage } from "../lib/http";
 import { confirm } from "../lib/feedback";
 import { apiFetch } from "../lib/csrfFetch";
 
-/** 설정 화면의 차단 목록. 차단한 회원과는 서로 쪽지를 보낼 수 없다. */
+/** 설정 화면의 차단 목록. 차단한 회원의 실명 글과 댓글은 가려지고 서로 쪽지를 보낼 수 없다 (IKA-151). */
 export function BlockedMembersSection() {
   const [blocks, setBlocks] = useState<BlockedMember[] | null>(null);
   const [error, setError] = useState("");
@@ -49,7 +49,7 @@ export function BlockedMembersSection() {
     <section className="profile-section">
       <div>
         <h2>차단한 회원</h2>
-        <p>차단한 회원과는 서로 쪽지를 보낼 수 없습니다.</p>
+        <p>차단한 회원의 글, 댓글, 라이브톡 메시지는 보이지 않고 서로 쪽지를 보낼 수 없습니다.</p>
       </div>
       <div>
         {error && <p className={styles.error} role="alert">{error}</p>}

@@ -241,6 +241,29 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
     return () => window.clearTimeout(timer);
   }, [loadFeed]);
 
+  // 서버가 그린 첫 목록은 로그인 정보 없이 만든다. 로그인한 회원이면 차단한 회원의 글이 빠진 목록으로 조용히 한 번 다시 읽는다 (IKA-151).
+  // 불러오는 중 표시를 띄우지 않고, 실패하면 서버가 그린 목록을 그대로 둔다.
+  const hasInitialPosts = initial.posts !== null;
+  useEffect(() => {
+    if (!hasInitialPosts) return;
+    let cancelled = false;
+    const params = new URLSearchParams({ page: "1", size: String(HOME_FEED_SIZE), ...ALL_FEED_TAB.query });
+    void fetchViewer()
+      .then(async (viewer) => {
+        if (cancelled || !viewer) return;
+        const response = await apiFetch(`${API_ENDPOINTS.posts.list}?${params}`, { credentials: "include" });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!cancelled && Array.isArray(data.content)) {
+          setFeeds((current) => ({ ...current, all: data.content.slice(0, HOME_FEED_SIZE) }));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [hasInitialPosts]);
+
   const showFeed = useCallback((tab: HomeFeedTab) => {
     setActiveFeed(tab.key);
     if (!requestedFeeds.current.has(tab.key)) void loadFeed(tab);

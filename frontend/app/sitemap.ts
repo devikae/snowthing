@@ -30,6 +30,7 @@ const STATIC_PATHS = [
   "/catalog",
   "/terms",
   "/privacy",
+  "/support",
 ];
 
 const LIST_TIMEOUT_MS = 3000;
