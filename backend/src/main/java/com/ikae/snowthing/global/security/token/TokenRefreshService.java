@@ -69,9 +69,17 @@ public class TokenRefreshService {
      *     TOKEN_STORE_UNAVAILABLE}
      */
     public Refreshed rotate(String refreshValue) {
+        return rotate(refreshValue, false);
+    }
+
+    /**
+     * @param reissueOnGrace 앱이면 true. 유예 안의 재시도에도 새 리프레시를 준다({@link RefreshTokenStore#rotate(String,
+     *     boolean)})
+     */
+    public Refreshed rotate(String refreshValue, boolean reissueOnGrace) {
         RefreshTokenStore.RotationResult result;
         try {
-            result = refreshTokenStore.rotate(refreshValue);
+            result = refreshTokenStore.rotate(refreshValue, reissueOnGrace);
         } catch (RuntimeException exception) {
             log.warn("리프레시 재발급 저장소 오류: {}", exception.getClass().getSimpleName());
             throw new CustomException(ErrorCode.TOKEN_STORE_UNAVAILABLE);

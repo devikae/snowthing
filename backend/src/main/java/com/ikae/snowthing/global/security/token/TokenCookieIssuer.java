@@ -82,7 +82,16 @@ public class TokenCookieIssuer {
                 refreshTokenStore.issue(familyId, member.getPublicId(), admin, authTime);
         String accessToken =
                 accessTokenService.issue(member.getPublicId(), member.getId(), familyId, authTime);
-        return new TokenPair(accessToken, refresh.cookieValue(), refresh.cookieMaxAge());
+        // 쿠키 보관 기간(관리자 8시간)이 아니라 family가 처음 실제로 살아 있는 시간(관리자는 유휴 60분)을 알려 준다.
+        Duration usableTtl =
+                admin
+                        ? min(properties.adminRefreshIdleTtl(), properties.adminRefreshAbsoluteTtl())
+                        : properties.refreshTokenTtl();
+        return new TokenPair(accessToken, refresh.cookieValue(), usableTtl);
+    }
+
+    private static Duration min(Duration a, Duration b) {
+        return a.compareTo(b) <= 0 ? a : b;
     }
 
     /**

@@ -81,7 +81,8 @@ public class RefreshTokenStore {
      * 시각은 앱 시계가 아니라 Redis TIME이다(서버가 늘어나도 시계가 하나).
      *
      * KEYS[1] family 키. ARGV: 1 제시한 secret 해시, 2 새 secret 해시, 3 유예(ms), 4 일반 TTL(ms), 5 관리자 유휴(ms),
-     * 6 관리자 절대(ms), 7 회원 목록 키 접두사, 8 family 키 접두사, 9 family id.
+     * 6 관리자 절대(ms), 7 회원 목록 키 접두사, 8 family 키 접두사, 9 family id,
+     * 10 유예 때 다시 회전할지('1', 앱).
      * 돌려주는 값: {결과, 회원, 관리자 여부, auth_time, 남은 TTL(ms)}. 결과는 rotated | grace | reused | invalid.
      *
      * 해시 비교는 Lua 문자열 비교라 상수 시간이 아니다. 비교 대상이 256비트 무작위 값의 SHA-256이라 시간 차로 원문을 알아낼 수 없다.
@@ -113,6 +114,12 @@ public class RefreshTokenStore {
                       return {'rotated', f[1], f[5], f[7], tostring(ttl)}
                     end
                     if f[3] ~= '' and f[3] == ARGV[1] and now - tonumber(f[4]) <= tonumber(ARGV[3]) then
+                      if ARGV[10] == '1' then
+                        redis.call('HSET', KEYS[1], 'current_hash', ARGV[2], 'rotated_at', tostring(now))
+                        redis.call('PEXPIRE', KEYS[1], ttl)
+                        if redis.call('PTTL', memberKey) < ttl then redis.call('PEXPIRE', memberKey, ttl) end
+                        return {'rotated', f[1], f[5], f[7], tostring(ttl)}
+                      end
                       return {'grace', f[1], f[5], f[7], tostring(redis.call('PTTL', KEYS[1]))}
                     end
                     local ids = redis.call('SMEMBERS', memberKey)
@@ -162,6 +169,11 @@ public class RefreshTokenStore {
         return new IssuedRefreshToken(familyId + "." + secret, cookieMaxAge(admin));
     }
 
+    /** 로그인 묶음(family)이 아직 살아 있는지. 로그아웃, 강제 로그아웃, 만료면 false다. Redis 오류는 그대로 던진다. */
+    public boolean familyExists(String familyId) {
+        return familyId != null && Boolean.TRUE.equals(redis.hasKey(FAMILY_KEY_PREFIX + familyId));
+    }
+
     /** family와 회원 목록의 그 항목을 지운다. 로그아웃이 액세스 토큰의 sid로 부른다. */
     public void deleteFamily(String familyId) {
         redis.execute(
@@ -184,6 +196,14 @@ public class RefreshTokenStore {
      * </ul>
      */
     public RotationResult rotate(String cookieValue) {
+        return rotate(cookieValue, false);
+    }
+
+    /**
+     * @param reissueOnGrace 앱(IKA-148)용. 직전 값이 유예 60초 안에 다시 오면 회전 응답을 잃어버린 재시도로 보고 새 secret으로 다시 회전한다.
+     *     잃어버린 값은 앱에 닿지 않았으므로 무효가 된다. 웹은 여러 탭이 동시에 재발급하므로 false(유예 응답)다
+     */
+    public RotationResult rotate(String cookieValue, boolean reissueOnGrace) {
         int dot = cookieValue == null ? -1 : cookieValue.indexOf('.');
         if (dot <= 0 || dot == cookieValue.length() - 1) {
             return RotationResult.invalid();
@@ -203,7 +223,8 @@ public class RefreshTokenStore {
                         Long.toString(properties.adminRefreshAbsoluteTtl().toMillis()),
                         MEMBER_KEY_PREFIX,
                         FAMILY_KEY_PREFIX,
-                        familyId);
+                        familyId,
+                        reissueOnGrace ? "1" : "0");
         if (raw == null || raw.isEmpty()) {
             return RotationResult.invalid();
         }

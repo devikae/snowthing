@@ -1203,4 +1203,39 @@ class OAuth2AuthControllerTest {
         assertThat(response.getHeaders().getLocation())
                 .isEqualTo(URI.create("snowthing://auth/callback?error=MEMBER_NOT_FOUND"));
     }
+
+    @Test
+    @DisplayName("앱 가입에서 코드 발급이 실패하면 대기 정보를 되돌리고 대기 쿠키는 지우지 않는다")
+    void completeSignUp_AppCodeFailure_RestoresPending() {
+        PendingSocialSignUp pending =
+                new PendingSocialSignUp(
+                        SocialProvider.NAVER,
+                        "naver-app",
+                        "app@naver.com",
+                        false,
+                        "앱보더",
+                        "/",
+                        Instant.parse("2026-10-19T05:10:00Z"),
+                        "snowthing://auth/callback",
+                        CHALLENGE);
+        PendingSocialSignUpStore.Consumed consumed =
+                new PendingSocialSignUpStore.Consumed("id", pending);
+        given(pendingStore.consume(any())).willReturn(Optional.of(consumed));
+        Member member = activeMember("app@naver.com", "앱보더");
+        given(socialAuthService.completeSignUp(any(), any())).willReturn(member);
+        willThrow(new CustomException(ErrorCode.TOKEN_STORE_UNAVAILABLE))
+                .given(appTokenService)
+                .issueExchangeCode(member, CHALLENGE);
+        MockHttpServletResponse httpResponse = new MockHttpServletResponse();
+
+        assertThatThrownBy(
+                        () ->
+                                controller.completeSignUp(
+                                        SocialSignUpRequest.builder().build(),
+                                        new MockHttpServletRequest(),
+                                        httpResponse))
+                .isInstanceOf(CustomException.class);
+        verify(pendingStore).restore(consumed);
+        verify(pendingStore, never()).clearCookie(any());
+    }
 }
