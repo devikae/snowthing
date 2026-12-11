@@ -5,10 +5,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
-/**
- * 1부터 50까지 사람이 누르는 데 몇 초는 걸리므로 너무 짧은 기록은 받지 않는다. 게임 이름은 회원 닉네임과 달리 ㅋㅋ 같은 자음,
- * 모음만 쓴 이름도 받는다.
- */
+/** 1부터 50까지 사람이 누르는 데 몇 초는 걸리므로 너무 짧은 기록은 받지 않는다. 게임 이름은 회원 닉네임과 달리 ㅋㅋ 같은 자음, 모음만 쓴 이름도 받는다. */
 public record OneToFiftyRecordRequest(
         @NotNull(message = NAME_MESSAGE)
                 @Pattern(regexp = OneToFiftyRecordRequest.NAME_REGEXP, message = NAME_MESSAGE)
