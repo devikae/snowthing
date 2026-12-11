@@ -128,6 +128,7 @@ class CommentResponseTest {
                 false,
                 LocalDateTime.now(),
                 false,
-                null);
+                null,
+                false);
     }
 }
