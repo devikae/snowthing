@@ -55,9 +55,16 @@ export function HomeTopBanner() {
   return weatherPlacement(openings) === "TOP" ? <MainWeeklyWeather compact /> : null;
 }
 
-/** 메인 맨 끝 자리. 관리자가 날씨 자리를 하단으로 골랐을 때만 주간 날씨를 보여 준다. 정해지기 전에는 아무것도 그리지 않는다. */
-export function HomeBottomWeather() {
+/**
+ * 메인 아래쪽 자리(중간: 게시판 아래 오늘의 설질 위, 하단: 메인 맨 끝). 관리자가 고른 자리와 같을 때만 주간 날씨를 보여 준다.
+ * 정해지기 전에는 아무것도 그리지 않는다. 개장일을 받지 못하면 기본값(상단)이라 여기에는 나오지 않는다.
+ */
+export function HomeSlotWeather({ placement }: { placement: "MIDDLE" | "BOTTOM" }) {
   const openings = useSettledOpenings();
-  if (openings === undefined || weatherPlacement(openings) !== "BOTTOM") return null;
-  return <MainWeeklyWeather compact />;
+  if (openings === undefined || weatherPlacement(openings) !== placement) return null;
+  return (
+    <div className={`home-weather-slot is-${placement.toLowerCase()}`}>
+      <MainWeeklyWeather compact />
+    </div>
+  );
 }

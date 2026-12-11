@@ -24,11 +24,12 @@ export type SeasonOpenings = {
   resorts: SeasonOpening[];
 };
 
-/** 메인 주간 날씨 자리. 상단은 D-DAY 배너가 없을 때 그 자리, 하단은 메인 맨 끝, 숨김은 메인에서 뺀다. */
-export type WeatherPlacement = "TOP" | "BOTTOM" | "HIDDEN";
+/** 메인 주간 날씨 자리. 상단은 D-DAY 배너가 없을 때 그 자리, 중간은 게시판 아래(오늘의 설질 위), 하단은 메인 맨 끝, 숨김은 메인에서 뺀다. */
+export type WeatherPlacement = "TOP" | "MIDDLE" | "BOTTOM" | "HIDDEN";
 
 export const WEATHER_PLACEMENT_LABELS: Record<WeatherPlacement, string> = {
   TOP: "상단",
+  MIDDLE: "중간(게시판 아래)",
   BOTTOM: "하단(맨 끝)",
   HIDDEN: "숨김",
 };

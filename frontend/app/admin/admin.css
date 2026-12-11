@@ -465,6 +465,11 @@
   font-size: 13px;
 }
 
+/* 날씨 자리 선택은 "중간(게시판 아래)"처럼 길어 문구 입력칸 폭에 묶지 않고 글자에 맞춘다. */
+.admin-season-title select {
+  width: auto;
+}
+
 .admin-season-switch,
 .admin-season-title,
 .admin-season-fields label {

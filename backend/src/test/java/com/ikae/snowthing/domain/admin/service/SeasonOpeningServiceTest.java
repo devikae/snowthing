@@ -395,6 +395,38 @@ class SeasonOpeningServiceTest {
     }
 
     @Test
+    @DisplayName("날씨 자리를 중간(게시판 아래)으로 저장하면 응답과 조치 기록에 남는다")
+    void savesMiddlePlacement() {
+        when(configRepository.findById(SeasonOpeningService.KEY_BANNER_ENABLED))
+                .thenReturn(Optional.of(bannerSwitch));
+        SystemConfig top = placementConfig("TOP");
+        lenient()
+                .when(configRepository.findById(SeasonOpeningService.KEY_WEATHER_PLACEMENT))
+                .thenReturn(Optional.of(top));
+
+        SeasonOpeningResponse response =
+                service.update(
+                        new SeasonOpeningUpdateRequest(
+                                true,
+                                null,
+                                null,
+                                WeatherPlacement.MIDDLE,
+                                List.of(
+                                        new Item("YONGPYONG", NOV_22, true, true, 1),
+                                        new Item("HIGH1", NOV_24, true, true, 2))),
+                        "admin");
+
+        assertThat(top.getValue()).isEqualTo("MIDDLE");
+        assertThat(response.weatherPlacement()).isEqualTo(WeatherPlacement.MIDDLE);
+        verify(actionLogger)
+                .record(
+                        AdminActionType.SEASON_OPENING_UPDATE,
+                        AdminTargetType.SEASON_OPENING,
+                        "ALL",
+                        "배너 켬, 날씨 자리 중간");
+    }
+
+    @Test
     @DisplayName("날씨 자리를 보내지 않으면(예전 관리자 화면) 저장된 값을 바꾸지 않는다")
     void keepsPlacementWhenOmitted() {
         when(configRepository.findById(SeasonOpeningService.KEY_BANNER_ENABLED))

@@ -111,7 +111,7 @@ public class SeasonOpeningService {
                                 KEY_WEATHER_PLACEMENT,
                                 request.weatherPlacement().name(),
                                 "STRING",
-                                "메인 주간 날씨 자리(TOP, BOTTOM, HIDDEN)",
+                                "메인 주간 날씨 자리(TOP, MIDDLE, BOTTOM, HIDDEN)",
                                 updatedBy);
 
         if (switchChanged
@@ -271,6 +271,7 @@ public class SeasonOpeningService {
     private static String placementLabel(WeatherPlacement placement) {
         return switch (placement) {
             case TOP -> "상단";
+            case MIDDLE -> "중간";
             case BOTTOM -> "하단";
             case HIDDEN -> "숨김";
         };
