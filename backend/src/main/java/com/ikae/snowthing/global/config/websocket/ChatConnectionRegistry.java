@@ -23,6 +23,7 @@ public class ChatConnectionRegistry {
     private final Map<String, WebSocketSession> sessionsById = new HashMap<>();
     private final Map<Long, String> sessionIdByMemberId = new HashMap<>();
     private final Map<String, String> sessionIdByHttpSessionId = new HashMap<>();
+    private final Map<String, String> sessionIdByTokenSid = new HashMap<>();
 
     public ChatConnectionRegistry(
             @Value("${snowthing.chat.max-connections:500}") int maxConnections) {
@@ -50,6 +51,11 @@ public class ChatConnectionRegistry {
             if (httpSessionId != null) {
                 sessionIdByHttpSessionId.put(httpSessionId, session.getId());
             }
+            String tokenSid =
+                    (String) session.getAttributes().get(ChatHandshakeInterceptor.ATTR_TOKEN_SID);
+            if (tokenSid != null) {
+                sessionIdByTokenSid.put(tokenSid, session.getId());
+            }
 
             String replacedSessionId =
                     memberId != null ? sessionIdByMemberId.put(memberId, session.getId()) : null;
@@ -69,6 +75,15 @@ public class ChatConnectionRegistry {
         synchronized (this) {
             String webSocketSessionId = sessionIdByHttpSessionId.get(httpSessionId);
             session = detach(webSocketSessionId);
+        }
+        closeQuietly(session, MEMBER_LOGOUT);
+    }
+
+    /** 토큰으로 붙은 연결을 로그인 묶음(sid) 기준으로 끊는다(IKA-138 로그아웃). */
+    public void disconnectTokenSession(String tokenSid) {
+        WebSocketSession session;
+        synchronized (this) {
+            session = detach(sessionIdByTokenSid.get(tokenSid));
         }
         closeQuietly(session, MEMBER_LOGOUT);
     }
@@ -112,6 +127,11 @@ public class ChatConnectionRegistry {
                 (String) removed.getAttributes().get(ChatHandshakeInterceptor.ATTR_HTTP_SESSION_ID);
         if (httpSessionId != null) {
             sessionIdByHttpSessionId.remove(httpSessionId, sessionId);
+        }
+        String tokenSid =
+                (String) removed.getAttributes().get(ChatHandshakeInterceptor.ATTR_TOKEN_SID);
+        if (tokenSid != null) {
+            sessionIdByTokenSid.remove(tokenSid, sessionId);
         }
         return removed;
     }

@@ -116,6 +116,33 @@ class ChatConnectionRegistryTest {
         assertThat(registry.connectionCount()).isZero();
     }
 
+    @Test
+    @DisplayName("토큰으로 붙은 연결은 sid로 찾아 끊고, 다른 sid 연결은 그대로 둔다(IKA-138)")
+    void disconnectTokenSessionClosesOnlyThatSid() throws Exception {
+        ChatConnectionRegistry registry = new ChatConnectionRegistry(MAX_CONNECTIONS);
+        WebSocketSession mine = tokenSession(FIRST_SESSION_ID, "sid-mine");
+        WebSocketSession other = tokenSession(SECOND_SESSION_ID, "sid-other");
+        registry.register(mine);
+        registry.register(other);
+
+        registry.disconnectTokenSession("sid-mine");
+
+        verify(mine).close(ChatConnectionRegistry.MEMBER_LOGOUT);
+        verify(other, never()).close(ChatConnectionRegistry.MEMBER_LOGOUT);
+        assertThat(registry.connectionCount()).isEqualTo(1);
+        // 연결이 끝나 맵에서 빠지면 같은 sid로 다시 불러도 아무것도 하지 않는다.
+        registry.disconnectTokenSession("sid-mine");
+        assertThat(registry.connectionCount()).isEqualTo(1);
+    }
+
+    private WebSocketSession tokenSession(String sessionId, String sid) {
+        WebSocketSession session = baseSession(sessionId);
+        when(session.getPrincipal()).thenReturn(mock(Principal.class));
+        when(session.getAttributes())
+                .thenReturn(new HashMap<>(Map.of(ChatHandshakeInterceptor.ATTR_TOKEN_SID, sid)));
+        return session;
+    }
+
     private WebSocketSession memberSession(String sessionId, long memberId, String httpSessionId) {
         Member member = mock(Member.class);
         when(member.getId()).thenReturn(memberId);

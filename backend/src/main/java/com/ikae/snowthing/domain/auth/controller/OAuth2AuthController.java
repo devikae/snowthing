@@ -1,6 +1,5 @@
 package com.ikae.snowthing.domain.auth.controller;
 
-import java.io.Serializable;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
@@ -42,7 +41,11 @@ import com.ikae.snowthing.domain.auth.dto.SocialLinkStartRequest;
 import com.ikae.snowthing.domain.auth.dto.SocialSignUpRequest;
 import com.ikae.snowthing.domain.auth.oauth2.OAuth2ExternalClient;
 import com.ikae.snowthing.domain.auth.oauth2.OAuth2Properties;
+import com.ikae.snowthing.domain.auth.oauth2.OAuthAuthorizationState;
+import com.ikae.snowthing.domain.auth.oauth2.OAuthStateCookie;
 import com.ikae.snowthing.domain.auth.oauth2.OAuthUserProfile;
+import com.ikae.snowthing.domain.auth.oauth2.PendingSocialSignUp;
+import com.ikae.snowthing.domain.auth.oauth2.PendingSocialSignUpStore;
 import com.ikae.snowthing.domain.auth.service.AuthService;
 import com.ikae.snowthing.domain.auth.service.OAuthAuthorizationIpRateLimiter;
 import com.ikae.snowthing.domain.auth.service.SocialAuthService;
@@ -67,14 +70,16 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class OAuth2AuthController {
 
-    static final String SESSION_STATE_ATTRIBUTE = "SNOWTHING_OAUTH2_AUTH_STATE";
-    static final String SESSION_PENDING_SIGNUP_ATTRIBUTE = "SNOWTHING_OAUTH2_PENDING_SIGNUP";
     static final String PROFILE_PATH = "/profile";
     private static final Duration STATE_TTL = Duration.ofMinutes(10);
     private static final int DEFAULT_SESSION_TIMEOUT_SECONDS =
             (int) Duration.ofHours(1).toSeconds();
     private static final int STATE_BYTES_LENGTH = 32;
     private static final int MAX_PENDING_AUTHORIZATIONS = 5;
+    // IKA-138 state를 쿠키에 담으므로 길이를 UTF-8 바이트로 묶는다(한글은 글자당 3바이트). 5개가 모두 최대 길이여도 쿠키가 4KB 아래(약 2.2KB)에
+    // 남는다.
+    // 더 길면 브라우저가 쿠키를 조용히 버려 콜백이 state 오류로 실패한다. 넘으면 기본 경로로 보낸다.
+    static final int MAX_RETURN_URL_BYTES = 256;
 
     private final OAuth2ExternalClient oauth2ExternalClient;
     private final SocialAuthService socialAuthService;
@@ -87,6 +92,8 @@ public class OAuth2AuthController {
     private final TokenCookieIssuer tokenCookieIssuer;
     private final ClientIpResolver clientIpResolver;
     private final SnowthingRememberMeServices rememberMeServices;
+    private final OAuthStateCookie oauthStateCookie;
+    private final PendingSocialSignUpStore pendingSignUpStore;
     private final Clock clock;
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -94,7 +101,8 @@ public class OAuth2AuthController {
     public ResponseEntity<Void> authorize(
             @PathVariable String provider,
             @RequestParam(required = false) String returnUrl,
-            HttpServletRequest httpRequest) {
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
         try {
             SocialProvider socialProvider = SocialProvider.from(provider);
             authorizationIpRateLimiter.check(clientIpResolver.resolve(httpRequest));
@@ -103,10 +111,10 @@ public class OAuth2AuthController {
             URI authorizationUri =
                     oauth2ExternalClient.buildAuthorizationUri(socialProvider, state);
 
-            HttpSession session = httpRequest.getSession(true);
             addPendingAuthorization(
-                    session,
-                    new OAuth2AuthorizationSession(
+                    httpRequest,
+                    httpResponse,
+                    new OAuthAuthorizationState(
                             socialProvider,
                             state,
                             safeReturnUrl,
@@ -122,7 +130,7 @@ public class OAuth2AuthController {
     /**
      * 로그인한 회원이 다른 소셜 로그인을 연결할 때 쓴다. CSRF 토큰을 받는 POST로 시작하고, 이동할 주소만 돌려준다.
      *
-     * <p>연결할 회원 id는 클라이언트 값이 아니라 지금 세션의 인증 정보에서 꺼내 state와 함께 서버 세션에 둔다.
+     * <p>연결할 회원 id는 클라이언트 값이 아니라 지금 인증 정보에서 꺼내 state와 함께 서명한 쿠키에 둔다(IKA-138). 서명이 있어 바꿔치기할 수 없다.
      *
      * <p>시작 전에 본인을 다시 확인한다. 비밀번호가 있으면 현재 비밀번호를, 소셜 전용이면 최근 10분 안의 로그인을 요구한다.
      */
@@ -131,7 +139,8 @@ public class OAuth2AuthController {
             @PathVariable String provider,
             @Valid @RequestBody(required = false) SocialLinkStartRequest request,
             @AuthenticationPrincipal CustomUserDetails user,
-            HttpServletRequest httpRequest) {
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse) {
         Long memberId = requireSessionMemberId(user);
         SocialProvider socialProvider = SocialProvider.from(provider);
         String clientIp = clientIpResolver.resolve(httpRequest);
@@ -146,8 +155,9 @@ public class OAuth2AuthController {
         URI authorizationUri = oauth2ExternalClient.buildAuthorizationUri(socialProvider, state);
 
         addPendingAuthorization(
-                httpRequest.getSession(true),
-                new OAuth2AuthorizationSession(
+                httpRequest,
+                httpResponse,
+                new OAuthAuthorizationState(
                         socialProvider,
                         state,
                         PROFILE_PATH,
@@ -166,8 +176,8 @@ public class OAuth2AuthController {
             HttpServletResponse httpResponse) {
         try {
             SocialProvider socialProvider = SocialProvider.from(provider);
-            OAuth2AuthorizationSession savedState =
-                    consumeAndValidateState(httpRequest, socialProvider, state);
+            OAuthAuthorizationState savedState =
+                    consumeAndValidateState(httpRequest, httpResponse, socialProvider, state);
             if (savedState.linkMemberId() != null) {
                 return completeLink(socialProvider, savedState, code, state, error);
             }
@@ -180,14 +190,7 @@ public class OAuth2AuthController {
                     oauth2ExternalClient.fetchUserProfile(socialProvider, code, state);
             Optional<Member> member = socialAuthService.findMemberForLogin(profile);
             if (member.isEmpty()) {
-                httpRequest
-                        .getSession(true)
-                        .setAttribute(
-                                SESSION_PENDING_SIGNUP_ATTRIBUTE,
-                                PendingSocialSignUp.of(
-                                        profile,
-                                        savedState.returnUrl(),
-                                        Instant.now(clock).plus(STATE_TTL)));
+                pendingSignUpStore.save(httpResponse, profile, savedState.returnUrl());
                 return redirectToFrontend("/signup/social");
             }
 
@@ -203,7 +206,7 @@ public class OAuth2AuthController {
 
     private ResponseEntity<Void> completeLink(
             SocialProvider provider,
-            OAuth2AuthorizationSession savedState,
+            OAuthAuthorizationState savedState,
             String code,
             String state,
             String error) {
@@ -255,8 +258,11 @@ public class OAuth2AuthController {
     @GetMapping("/signup/pending")
     public ResponseEntity<PendingSocialSignUpResponse> pendingSignUp(
             HttpServletRequest httpRequest) {
-        return ResponseEntity.ok(
-                new PendingSocialSignUpResponse(requirePendingSignUp(httpRequest).provider()));
+        PendingSocialSignUp pending =
+                pendingSignUpStore
+                        .peek(httpRequest)
+                        .orElseThrow(() -> new CustomException(ErrorCode.OAUTH_SIGNUP_EXPIRED));
+        return ResponseEntity.ok(new PendingSocialSignUpResponse(pending.provider()));
     }
 
     @PostMapping("/signup")
@@ -264,25 +270,22 @@ public class OAuth2AuthController {
             @Valid @RequestBody SocialSignUpRequest request,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
-        PendingSocialSignUp pending = requirePendingSignUp(httpRequest);
-        Member member = socialAuthService.completeSignUp(pending.toProfile(), request);
-        HttpSession session = httpRequest.getSession(false);
-        if (session != null) {
-            session.removeAttribute(SESSION_PENDING_SIGNUP_ATTRIBUTE);
+        // 한 번만 꺼낸다(GETDEL). 같은 대기 정보로 두 번 가입할 수 없다.
+        PendingSocialSignUpStore.Consumed consumed =
+                pendingSignUpStore
+                        .consume(httpRequest)
+                        .orElseThrow(() -> new CustomException(ErrorCode.OAUTH_SIGNUP_EXPIRED));
+        Member member;
+        try {
+            member = socialAuthService.completeSignUp(consumed.pending().toProfile(), request);
+        } catch (RuntimeException exception) {
+            // 닉네임 중복 같은 검증 실패면 남은 시간만큼 되돌려 놓아 처음부터 다시 하지 않게 한다.
+            pendingSignUpStore.restore(consumed);
+            throw exception;
         }
+        pendingSignUpStore.clearCookie(httpResponse);
         establishAuthenticatedSession(member, httpRequest, httpResponse);
-        return ResponseEntity.ok(new SocialSignUpResponse(pending.returnUrl()));
-    }
-
-    private PendingSocialSignUp requirePendingSignUp(HttpServletRequest httpRequest) {
-        HttpSession session = httpRequest.getSession(false);
-        if (session != null
-                && session.getAttribute(SESSION_PENDING_SIGNUP_ATTRIBUTE)
-                        instanceof PendingSocialSignUp pending
-                && Instant.now(clock).isBefore(pending.expiresAt())) {
-            return pending;
-        }
-        throw new CustomException(ErrorCode.OAUTH_SIGNUP_EXPIRED);
+        return ResponseEntity.ok(new SocialSignUpResponse(consumed.pending().returnUrl()));
     }
 
     private ResponseEntity<Void> redirectToFrontend(String path) {
@@ -291,65 +294,47 @@ public class OAuth2AuthController {
                 .build();
     }
 
-    private OAuth2AuthorizationSession consumeAndValidateState(
-            HttpServletRequest httpRequest, SocialProvider provider, String requestState) {
-        HttpSession session = httpRequest.getSession(false);
-        if (session == null) {
-            throw new CustomException(ErrorCode.OAUTH_STATE_INVALID);
-        }
-        Object attribute = session.getAttribute(SESSION_STATE_ATTRIBUTE);
-        if (!(attribute instanceof OAuth2AuthorizationSessions savedStates)) {
+    private OAuthAuthorizationState consumeAndValidateState(
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse,
+            SocialProvider provider,
+            String requestState) {
+        // 서명이 틀리거나 만료된 state는 읽을 때 빠진다.
+        List<OAuthAuthorizationState> savedStates = oauthStateCookie.read(httpRequest);
+        if (savedStates.isEmpty()) {
             throw new CustomException(ErrorCode.OAUTH_STATE_INVALID);
         }
 
-        Instant now = Instant.now(clock);
-        OAuth2AuthorizationSession matchedState = null;
-        List<OAuth2AuthorizationSession> remainingStates = new ArrayList<>();
-        for (OAuth2AuthorizationSession candidate : savedStates.pending()) {
+        OAuthAuthorizationState matchedState = null;
+        List<OAuthAuthorizationState> remainingStates = new ArrayList<>();
+        for (OAuthAuthorizationState candidate : savedStates) {
             boolean matches = constantTimeEquals(candidate.state(), requestState);
-            if (matches && candidate.provider() == provider) {
-                if (matchedState == null) {
-                    matchedState = candidate;
-                }
-            } else if (now.isBefore(candidate.expiresAt())) {
+            if (matches && candidate.provider() == provider && matchedState == null) {
+                matchedState = candidate;
+            } else {
                 remainingStates.add(candidate);
             }
         }
-        storePendingAuthorizations(session, remainingStates);
+        // 쓴 state를 뺀 목록을 다시 내려 같은 state를 두 번 쓰지 못하게 한다.
+        oauthStateCookie.write(httpResponse, remainingStates);
 
-        if (matchedState == null
-                || matchedState.provider() != provider
-                || !now.isBefore(matchedState.expiresAt())) {
+        if (matchedState == null) {
             throw new CustomException(ErrorCode.OAUTH_STATE_INVALID);
         }
         return matchedState;
     }
 
     private void addPendingAuthorization(
-            HttpSession session, OAuth2AuthorizationSession authorization) {
-        Instant now = Instant.now(clock);
-        List<OAuth2AuthorizationSession> pending = new ArrayList<>();
-        Object attribute = session.getAttribute(SESSION_STATE_ATTRIBUTE);
-        if (attribute instanceof OAuth2AuthorizationSessions savedStates) {
-            savedStates.pending().stream()
-                    .filter(saved -> now.isBefore(saved.expiresAt()))
-                    .forEach(pending::add);
-        }
+            HttpServletRequest httpRequest,
+            HttpServletResponse httpResponse,
+            OAuthAuthorizationState authorization) {
+        List<OAuthAuthorizationState> pending = new ArrayList<>(oauthStateCookie.read(httpRequest));
         int overflow = pending.size() - MAX_PENDING_AUTHORIZATIONS + 1;
         if (overflow > 0) {
             pending.subList(0, overflow).clear();
         }
         pending.add(authorization);
-        storePendingAuthorizations(session, pending);
-    }
-
-    private void storePendingAuthorizations(
-            HttpSession session, List<OAuth2AuthorizationSession> pending) {
-        if (pending.isEmpty()) {
-            session.removeAttribute(SESSION_STATE_ATTRIBUTE);
-            return;
-        }
-        session.setAttribute(SESSION_STATE_ATTRIBUTE, new OAuth2AuthorizationSessions(pending));
+        oauthStateCookie.write(httpResponse, pending);
     }
 
     private boolean constantTimeEquals(String savedState, String requestState) {
@@ -420,7 +405,8 @@ public class OAuth2AuthController {
             return "/";
         }
         String trimmed = returnUrl.trim();
-        if (!trimmed.startsWith("/")
+        if (trimmed.getBytes(StandardCharsets.UTF_8).length > MAX_RETURN_URL_BYTES
+                || !trimmed.startsWith("/")
                 || trimmed.startsWith("//")
                 || trimmed.contains("\\")
                 || trimmed.contains("\r")
@@ -440,50 +426,4 @@ public class OAuth2AuthController {
     public record SocialSignUpResponse(String returnUrl) {}
 
     public record SocialLinkStartResponse(String authorizationUrl) {}
-
-    /** 동의를 마칠 때까지 소셜 프로필을 서버 세션에만 둔다. 클라이언트가 값을 고칠 수 없다. */
-    record PendingSocialSignUp(
-            SocialProvider provider,
-            String providerUserId,
-            String email,
-            boolean emailAuthoritative,
-            String nickname,
-            String returnUrl,
-            Instant expiresAt)
-            implements Serializable {
-
-        static PendingSocialSignUp of(
-                OAuthUserProfile profile, String returnUrl, Instant expiresAt) {
-            return new PendingSocialSignUp(
-                    profile.provider(),
-                    profile.providerUserId(),
-                    profile.email(),
-                    profile.emailAuthoritative(),
-                    profile.nickname(),
-                    returnUrl,
-                    expiresAt);
-        }
-
-        OAuthUserProfile toProfile() {
-            return new OAuthUserProfile(
-                    provider, providerUserId, email, emailAuthoritative, nickname);
-        }
-    }
-
-    /** linkMemberId가 있으면 로그인이 아니라 그 회원에게 소셜 계정을 연결하는 요청이다. */
-    record OAuth2AuthorizationSession(
-            SocialProvider provider,
-            String state,
-            String returnUrl,
-            Instant expiresAt,
-            Long linkMemberId)
-            implements Serializable {}
-
-    record OAuth2AuthorizationSessions(List<OAuth2AuthorizationSession> pending)
-            implements Serializable {
-
-        OAuth2AuthorizationSessions {
-            pending = List.copyOf(pending);
-        }
-    }
 }

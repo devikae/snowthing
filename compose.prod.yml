@@ -196,6 +196,8 @@ services:
       - SNOWTHING_POINT_DB_PASSWORD=${SNOWTHING_POINT_DB_PASSWORD:-}
       # 백엔드가 포인트 조회에 붙이는 단기 서명 토큰의 비밀값. 백엔드에도 같은 값을 넣는다(P5).
       - SNOWTHING_POINT_SERVICE_TOKEN_SECRET=${SNOWTHING_POINT_SERVICE_TOKEN_SECRET:-}
+      # IKA-138 사용자 액세스 토큰 검증용 공개키 JWK Set(비밀 아님). 비어 있으면 /api/v1/points/me가 늘 401이다.
+      - SNOWTHING_POINT_USER_TOKEN_JWKS=${SNOWTHING_POINT_USER_TOKEN_JWKS:-}
       # 적립 큐. 소비자는 기본 꺼짐이고, 큐 주소가 비어 있으면 켜도 읽지 않는다(P7).
       - SNOWTHING_POINT_QUEUE_URL=${SNOWTHING_POINT_QUEUE_URL:-}
       - SNOWTHING_POINT_CONSUMER_ENABLED=${SNOWTHING_POINT_CONSUMER_ENABLED:-false}

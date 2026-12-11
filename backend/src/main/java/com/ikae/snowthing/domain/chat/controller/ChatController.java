@@ -62,7 +62,11 @@ public class ChatController {
         if (sessionAttributes != null) {
             String httpSessionId =
                     (String) sessionAttributes.get(ChatHandshakeInterceptor.ATTR_HTTP_SESSION_ID);
-            if (chatSessionRevocationRegistry.isRevoked(httpSessionId)) {
+            String tokenSid =
+                    (String) sessionAttributes.get(ChatHandshakeInterceptor.ATTR_TOKEN_SID);
+            // 로그아웃한 세션이나 로그인 묶음(IKA-138)으로 붙은 연결은 끊기 전에 온 메시지도 거절한다.
+            if (chatSessionRevocationRegistry.isRevoked(httpSessionId)
+                    || chatSessionRevocationRegistry.isRevoked(tokenSid)) {
                 throw new CustomException(ErrorCode.CHAT_UNAUTHORIZED);
             }
             clientIp = (String) sessionAttributes.get(ChatHandshakeInterceptor.ATTR_CLIENT_IP);

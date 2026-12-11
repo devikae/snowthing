@@ -126,7 +126,12 @@ public class AccessTokenAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
         tokenCookieIssuer.upgradeSession(
-                request, response, publicId, user.getMember().getRole(), session);
+                request,
+                response,
+                publicId,
+                user.getMember().getId(),
+                user.getMember().getRole(),
+                session);
     }
 
     private static boolean isAuthenticated(Authentication authentication) {

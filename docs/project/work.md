@@ -1,3 +1,20 @@
+## 채팅, 소셜 로그인, point-service 토큰 전환 (IKA-138, T6, 2026-12-11)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지와 운영 반영은 사용자 확인 후.
+- 계획: 설계 `docs/conception/040_msa_transition/02_token.md` 8, 9, 10장과 T6. 채팅, 소셜 로그인, 재인증이 세션 없이 토큰만으로 돌게 하고, point-service가 공개키로 사용자 토큰을 직접 검증한다.
+- 완료
+  - 소셜: `OAuthStateCookie`(서명 쿠키 state 목록), `PendingSocialSignUpStore`(Redis 가입 대기, GETDEL), 컨트롤러가 세션을 쓰지 않음
+  - 채팅: 핸드셰이크 sid, `ChatConnectionRegistry.disconnectTokenSession`, 로그아웃 sid 끊기와 폐기, `MemberAuthRevoker` 회원 기준 끊기, 프론트 재연결 전 재발급
+  - point-service: `UserTokenVerifier`(ES256 공개키, kid, iss, aud, exp), `GET /api/v1/points/me`, 액세스 토큰 `mid` 클레임, compose 환경 변수
+- 결정
+  - 액세스 토큰에 회원 내부 id(`mid`)를 더했다. 이유: point-service 잔액 표가 내부 id 기준. 대안: point-service에 공개 ID 열 추가와 운영 데이터 보정. 영향: 배포 전 토큰은 15분 동안 point-service 직접 경로가 401
+  - state 서명 키는 기존 이메일 인증 비밀값에서 파생(새 환경 변수 없음). 대안: 전용 비밀값 추가
+  - 소셜 가입 실패 시 대기 정보를 되돌려 놓는다. 대안: GETDEL 뒤 버림(닉네임 중복이면 처음부터 다시)
+- 발견된 이슈: Nginx 설정이 저장소에 없어 `/api/v1/points/` 경로는 서버에서 직접 넣어야 한다
+- 사용자 결정: 머지 시점, 운영 Nginx 경로 추가, `SNOWTHING_POINT_USER_TOKEN_JWKS` 등록
+- 검증: PR 본문 테스트 표와 같음
+- 남은 항목: PR CI, 머지 뒤 운영에서 소셜 로그인과 채팅 직접 확인, T7
+
 ## GA4 이용 통계와 처리방침 v3 (IKA-140, 2026-12-11)
 
 - 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지는 사용자 확인 후.

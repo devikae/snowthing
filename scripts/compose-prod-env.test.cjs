@@ -215,3 +215,12 @@ test('토큰 인증 변수는 backend로 전달되고 플래그 기본값은 fal
   }
   assert.match(section, /- SNOWTHING_TOKEN_AUTH_ENABLED=\$\{SNOWTHING_TOKEN_AUTH_ENABLED:-false\}/);
 });
+
+// IKA-138 point-service는 사용자 토큰을 공개키로만 검증한다. 값이 비어도 compose 검사는 통과해야 한다.
+test('사용자 토큰 공개키 변수는 point-service로만 전달되고 필수값(:?)이 아니다', () => {
+  assert.match(
+    serviceSection('point-service'),
+    /^\s+- SNOWTHING_POINT_USER_TOKEN_JWKS=\$\{SNOWTHING_POINT_USER_TOKEN_JWKS:-\}/m,
+  );
+  assert.doesNotMatch(serviceSection('backend'), /SNOWTHING_POINT_USER_TOKEN_JWKS/);
+});

@@ -55,6 +55,9 @@ public class AccessTokenService {
 
     static final String SESSION_ID_CLAIM = "sid";
     static final String AUTH_TIME_CLAIM = "auth_time";
+    // IKA-138 point-service가 자기 스키마(회원 내부 id 기준)에서 잔액을 읽는 데 쓴다. 공개 ID와 내부 id 매핑이 point-service에
+    // 없어서다.
+    static final String MEMBER_ID_CLAIM = "mid";
     private static final Duration CLOCK_SKEW = Duration.ofSeconds(30);
 
     private final TokenAuthProperties properties;
@@ -87,12 +90,22 @@ public class AccessTokenService {
 
     /** 지금 시각으로 새 액세스 토큰을 만든다. authTime은 비밀번호나 소셜로 마지막에 직접 인증한 시각, sessionId는 리프레시 family id다. */
     public String issue(String publicId, String sessionId, Instant authTime) {
-        return issueAt(publicId, sessionId, authTime, clock.instant());
+        return issue(publicId, null, sessionId, authTime);
+    }
+
+    /** memberId는 회원 내부 id(mid 클레임). point-service가 쓴다. null이면 넣지 않는다. */
+    public String issue(String publicId, Long memberId, String sessionId, Instant authTime) {
+        return issueAt(publicId, memberId, sessionId, authTime, clock.instant());
     }
 
     String issueAt(String publicId, String sessionId, Instant authTime, Instant issuedAt) {
+        return issueAt(publicId, null, sessionId, authTime, issuedAt);
+    }
+
+    String issueAt(
+            String publicId, Long memberId, String sessionId, Instant authTime, Instant issuedAt) {
         requireEnabled();
-        JwtClaimsSet claims =
+        JwtClaimsSet.Builder builder =
                 JwtClaimsSet.builder()
                         .issuer(properties.issuer())
                         .audience(List.of(properties.audience()))
@@ -101,8 +114,11 @@ public class AccessTokenService {
                         .expiresAt(issuedAt.plus(properties.accessTokenTtl()))
                         .id(UUID.randomUUID().toString())
                         .claim(SESSION_ID_CLAIM, sessionId)
-                        .claim(AUTH_TIME_CLAIM, authTime.getEpochSecond())
-                        .build();
+                        .claim(AUTH_TIME_CLAIM, authTime.getEpochSecond());
+        if (memberId != null) {
+            builder.claim(MEMBER_ID_CLAIM, memberId);
+        }
+        JwtClaimsSet claims = builder.build();
         JwsHeader header =
                 JwsHeader.with(SignatureAlgorithm.ES256)
                         .keyId(signingKey.getKeyID())
