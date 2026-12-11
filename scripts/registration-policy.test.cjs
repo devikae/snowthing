@@ -38,7 +38,10 @@ test('upcoming documents are published snapshots the frontend registers',()=>{
   assert.match(name,/^[a-z0-9-]+$/);
   const doc=read(name);
   assert.equal(doc.version,name);assert.equal(doc.draft,false,name);
-  assert(frontend.includes(name+'.json'),name);
+  const lines=frontend.split(/\r?\n/);
+  const imported=lines.map(line=>line.match(/^import (\w+) from "[^"]*\/([a-z0-9-]+)\.json";$/)).find(match=>match&&match[2]===name);
+  assert(imported,name+' import');
+  assert(lines.some(line=>line.trim()==='['+imported[1]+'.version]: '+imported[1]+','),name+' registry entry');
   const text=fs.readFileSync(path.join(directory,name+'.json'),'utf8');
   assert(text.includes('만 14세 미만은 가입할 수 없습니다'),name);
   assert(!text.includes('법정대리인'),name);
