@@ -482,8 +482,7 @@ class AppAuthIntegrationTest {
     @Test
     @DisplayName("다른 회원의 로그인 묶음 id를 가진 토큰으로는 웹뷰 쿠키를 만들지 못한다")
     void webSession_FamilyOfAnotherMember_Rejected() throws Exception {
-        String otherFamily =
-                exchange(exchangeCode()).get("refreshToken").asText().split("\\.")[0];
+        String otherFamily = exchange(exchangeCode()).get("refreshToken").asText().split("\\.")[0];
         redis.opsForHash().put("auth:rt:fam:" + otherFamily, "member", "someone-else");
         String access =
                 accessTokenService.issue(
