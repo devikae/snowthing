@@ -6,7 +6,7 @@ export const CATALOG_BASE_URL = (
   process.env.NEXT_PUBLIC_CATALOG_BASE_URL || "https://images.snowthing.org/public/catalogs"
 ).replace(/\/$/, "");
 
-export type CatalogCategory = "데크" | "바인딩" | "부츠";
+export type CatalogCategory = "데크" | "바인딩" | "부츠" | "스키";
 
 export interface CatalogSection {
   key: string;

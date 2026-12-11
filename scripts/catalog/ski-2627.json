@@ -1,0 +1,17 @@
+[
+  {"file": "armada.pdf", "code": "armada", "name": "ARMADA", "origin": "미국", "categories": ["스키"], "sourceUrl": "https://steep.jp/wp-content/uploads/2026/05/FW26_HG_Catalog_%E6%97%A5%E6%9C%AC%E8%AA%9E-2.pdf", "sourceLabel": "일본 수입사 배포본", "lang": "ja"},
+  {"file": "libtech.pdf", "code": "libtech-ski", "name": "LIB TECH SKI", "origin": "미국", "categories": ["스키"], "sourceUrl": "https://steep.jp/wp-content/uploads/2026/05/JAPAN-LIBSKI2026-NY.pdf", "sourceLabel": "일본 수입사 배포본", "lang": "ja"},
+  {"file": "k2.pdf", "code": "k2-ski", "name": "K2 SKI", "origin": "미국", "categories": ["스키"], "sourceUrl": "https://k2sports.a.bigcontent.io/v1/static/k2_2627_product-catalog_ski", "sourceLabel": "브랜드 공식", "lang": "en"},
+  {"file": "atomic.pdf", "code": "atomic", "name": "ATOMIC", "origin": "오스트리아", "categories": ["스키"], "sourceUrl": "https://steep.jp/wp-content/uploads/2026/05/2627_Atomic_workbook_Alpine.pdf", "sourceLabel": "일본 수입사 배포본 (스키 바인딩 부츠 용품 합본)", "lang": "ja",
+    "sections": [
+      {"key": "intro", "label": "소개", "start": 1, "end": 11},
+      {"key": "ski", "label": "스키", "start": 12, "end": 47},
+      {"key": "bent", "label": "Bent 프리스타일", "start": 37, "end": 38},
+      {"key": "binding", "label": "바인딩", "start": 48, "end": 65},
+      {"key": "boots", "label": "부츠", "start": 66, "end": 89},
+      {"key": "gear", "label": "폴 헬멧 고글 의류", "start": 90, "end": 136}
+    ]},
+  {"file": "salomon.pdf", "code": "salomon-ski", "name": "SALOMON SKI", "origin": "프랑스", "categories": ["스키"], "sourceUrl": "https://www.tanabesports.jp/ts/wp-content/uploads/2026/03/26-27_SALOMON_SKI_user.pdf", "sourceLabel": "일본 판매점 배포본", "lang": "ja"},
+  {"file": "faction.pdf", "code": "faction", "name": "FACTION", "origin": "스위스", "categories": ["스키"], "sourceUrl": "https://steep.jp/wp-content/uploads/2026/05/2627_FAC_Catalogue_JP_LR-1.pdf", "sourceLabel": "일본 수입사 배포본", "lang": "ja"},
+  {"file": "line.pdf", "code": "line", "name": "LINE", "origin": "미국", "categories": ["스키"], "sourceUrl": "https://steep.jp/wp-content/uploads/2026/05/F26_LINE_JPN_CATALOG_4.pdf", "sourceLabel": "일본 수입사 배포본", "lang": "ja"}
+]
