@@ -15,8 +15,8 @@ import com.ikae.snowthing.global.security.SharedRequestLimiter;
  * 앱 로그인 API(/api/v1/auth/app/*) 요청 한도(IKA-148). IP 기준 분당 60회, 회원 기준 분당 20회. 창은 서버 여러 대가 함께 쓰는
  * SharedRequestLimiter(MySQL 또는 Redis)에 둔다.
  *
- * <p>코드, 토큰은 256비트라 추측 공격용이 아니라, 웹뷰 로그인과 코드 발급이 호출마다 Redis, DB에 쓰는 것을 묶어 두려는 한도다. 테스트는 같은 IP로
- * 반복하므로 {@code snowthing.auth.app.rate-limit-enabled=false}로 끈다.
+ * <p>코드, 토큰은 256비트라 추측 공격용이 아니라, 웹뷰 로그인과 코드 발급이 호출마다 Redis, DB에 쓰는 것을 묶어 두려는 한도다. 테스트는 같은 IP로 반복하므로
+ * {@code snowthing.auth.app.rate-limit-enabled=false}로 끈다.
  */
 @Component
 public class AppRequestLimiter {

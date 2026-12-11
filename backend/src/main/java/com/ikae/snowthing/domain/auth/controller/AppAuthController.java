@@ -16,8 +16,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.ikae.snowthing.domain.auth.app.AppTokenService;
 import com.ikae.snowthing.domain.auth.app.AppRequestLimiter;
+import com.ikae.snowthing.domain.auth.app.AppTokenService;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
 import com.ikae.snowthing.global.security.CustomUserDetails;
@@ -39,6 +39,7 @@ import lombok.RequiredArgsConstructor;
 public class AppAuthController {
 
     private static final String BEARER_PREFIX = "Bearer ";
+
     /** 앱 웹뷰가 User-Agent 끝에 붙이는 표시(IKA-145 약속). */
     static final String APP_USER_AGENT_MARK = "SnowThingApp/";
 
@@ -107,13 +108,13 @@ public class AppAuthController {
     }
 
     /**
-     * 앱 웹뷰 안에서 부른다. 앱 액세스 토큰({@code Authorization: Bearer})으로 웹뷰 쿠키 저장소에 액세스, 리프레시 쿠키를 내린다(IKA-147 브리지의
-     * {@code session} 메시지).
+     * 앱 웹뷰 안에서 부른다. 앱 액세스 토큰({@code Authorization: Bearer})으로 웹뷰 쿠키 저장소에 액세스, 리프레시 쿠키를 내린다(IKA-147
+     * 브리지의 {@code session} 메시지).
      *
      * <ul>
      *   <li>앱 로그인으로 받은 family의 토큰만 받는다. 웹 쿠키로 받은 토큰, 로그아웃한 family의 토큰은 401이다.
-     *   <li>웹뷰의 리프레시 family는 그 앱 family에 매달린다. 앱 로그아웃, 강제 로그아웃, 재사용 감지로 앱 family가 지워지면 웹뷰도 재발급이
-     *       막혀 끊긴다(남은 액세스 토큰 15분 안). 앱 family 하나에 웹뷰 family는 하나뿐이라 다시 불러도 쌓이지 않는다.
+     *   <li>웹뷰의 리프레시 family는 그 앱 family에 매달린다. 앱 로그아웃, 강제 로그아웃, 재사용 감지로 앱 family가 지워지면 웹뷰도 재발급이 막혀
+     *       끊긴다(남은 액세스 토큰 15분 안). 앱 family 하나에 웹뷰 family는 하나뿐이라 다시 불러도 쌓이지 않는다.
      *   <li>세션과 로그인 유지 쿠키는 만들지 않는다. 앱과 따로 30일 살아남는 로그인을 남기지 않기 위해서다.
      * </ul>
      *

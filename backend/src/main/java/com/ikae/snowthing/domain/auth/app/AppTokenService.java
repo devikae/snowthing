@@ -110,9 +110,8 @@ public class AppTokenService {
     }
 
     /**
-     * 액세스 토큰의 sid로 이 기기의 리프레시 family를 지운다. 거기 매달린 웹뷰 family도 함께 지워진다. 만료됐어도 서명이 맞으면 지운다(앱이 오래 꺼져
-     * 있다 로그아웃해도 끊기게). 별도 인증 없이 받는 것은 의도다: 서명이 맞는 토큰을 가진 쪽이 할 수 있는 일은 그 로그인을 끊는 것뿐이다. 틀린 토큰은
-     * 조용히 넘긴다.
+     * 액세스 토큰의 sid로 이 기기의 리프레시 family를 지운다. 거기 매달린 웹뷰 family도 함께 지워진다. 만료됐어도 서명이 맞으면 지운다(앱이 오래 꺼져 있다
+     * 로그아웃해도 끊기게). 별도 인증 없이 받는 것은 의도다: 서명이 맞는 토큰을 가진 쪽이 할 수 있는 일은 그 로그인을 끊는 것뿐이다. 틀린 토큰은 조용히 넘긴다.
      */
     public void logout(String accessToken) {
         if (!isAvailable() || accessToken == null || accessToken.isBlank()) {

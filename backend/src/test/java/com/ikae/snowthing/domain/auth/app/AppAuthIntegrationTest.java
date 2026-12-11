@@ -353,16 +353,20 @@ class AppAuthIntegrationTest {
     void code_WithoutCsrf_Forbidden() throws Exception {
         Cookie access = emailLogin().getResponse().getCookie("SNOWTHING_ACCESS");
 
-        mockMvc.perform(post("/api/v1/auth/app/code")
-                                        .header(HttpHeaders.USER_AGENT, APP_UA).cookie(access))
+        mockMvc.perform(
+                        post("/api/v1/auth/app/code")
+                                .header(HttpHeaders.USER_AGENT, APP_UA)
+                                .cookie(access))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     @DisplayName("로그인하지 않으면 교환 코드를 받지 못한다")
     void code_Anonymous_Unauthorized() throws Exception {
-        mockMvc.perform(post("/api/v1/auth/app/code")
-                                        .header(HttpHeaders.USER_AGENT, APP_UA).with(csrf()))
+        mockMvc.perform(
+                        post("/api/v1/auth/app/code")
+                                .header(HttpHeaders.USER_AGENT, APP_UA)
+                                .with(csrf()))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -390,8 +394,11 @@ class AppAuthIntegrationTest {
     void code_WithoutChallenge_BadRequest() throws Exception {
         Cookie access = emailLogin().getResponse().getCookie("SNOWTHING_ACCESS");
 
-        mockMvc.perform(post("/api/v1/auth/app/code")
-                                        .header(HttpHeaders.USER_AGENT, APP_UA).with(csrf()).cookie(access))
+        mockMvc.perform(
+                        post("/api/v1/auth/app/code")
+                                .header(HttpHeaders.USER_AGENT, APP_UA)
+                                .with(csrf())
+                                .cookie(access))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("AUTH_029"));
     }
@@ -435,7 +442,7 @@ class AppAuthIntegrationTest {
 
         mockMvc.perform(
                         post("/api/v1/auth/app/code")
-                                        .header(HttpHeaders.USER_AGENT, APP_UA)
+                                .header(HttpHeaders.USER_AGENT, APP_UA)
                                 .with(csrf())
                                 .cookie(access)
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -539,7 +546,10 @@ class AppAuthIntegrationTest {
         Cookie refresh = webviewRefresh(appAccess);
         webRefresh(refresh).andExpect(status().isNoContent());
         Cookie rotated =
-                webRefresh(webviewRefresh(appAccess)).andReturn().getResponse().getCookie("SNOWTHING_REFRESH");
+                webRefresh(webviewRefresh(appAccess))
+                        .andReturn()
+                        .getResponse()
+                        .getCookie("SNOWTHING_REFRESH");
 
         postJson("/api/v1/auth/app/logout", Map.of("accessToken", appAccess))
                 .andExpect(status().isNoContent());
@@ -644,7 +654,9 @@ class AppAuthIntegrationTest {
                 mockMvc.perform(
                                 post("/api/v1/auth/app/code")
                                         .header(HttpHeaders.USER_AGENT, APP_UA)
-                                        .header(HttpHeaders.AUTHORIZATION, "Bearer bot.delegation.token")
+                                        .header(
+                                                HttpHeaders.AUTHORIZATION,
+                                                "Bearer bot.delegation.token")
                                         .with(csrf())
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(
