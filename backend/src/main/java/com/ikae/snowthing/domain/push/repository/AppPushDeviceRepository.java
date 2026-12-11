@@ -58,10 +58,15 @@ public interface AppPushDeviceRepository extends JpaRepository<AppPushDevice, Lo
 
     List<AppPushDevice> findAllByMemberIdInOrderByIdAsc(Collection<Long> memberIds);
 
+    /**
+     * 그 시각 이후로 다시 등록되거나 발송되지 않은 토큰만 지운다. 늦게 온 receipt가 그사이 앱을 다시 설치해 같은 토큰으로 등록한 기기를 지우지 않게 한다(등록하면
+     * last_used_at이 새 시각이 된다).
+     */
     @Transactional
     @Modifying
-    @Query("DELETE FROM AppPushDevice d WHERE d.token IN :tokens")
-    int deleteByTokens(@Param("tokens") Collection<String> tokens);
+    @Query("DELETE FROM AppPushDevice d WHERE d.token IN :tokens AND d.lastUsedAt <= :usedAt")
+    int deleteByTokensNotUsedAfter(
+            @Param("tokens") Collection<String> tokens, @Param("usedAt") LocalDateTime usedAt);
 
     @Transactional
     @Modifying

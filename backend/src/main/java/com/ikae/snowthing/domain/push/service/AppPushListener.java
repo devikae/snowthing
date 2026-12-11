@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -111,28 +112,37 @@ public class AppPushListener {
                             content.body(),
                             Map.of("url", content.url())));
         }
+        // 기기를 읽은 뒤에 다시 등록된 기기는 이번 결과로 지우지 않는다(등록하면 last_used_at이 이 시각보다 뒤가 된다).
+        LocalDateTime readAt = now();
         ExpoPushSender.SendResult result = sender.send(messages);
-        removeUnregistered(result.unregistered());
+        removeUnregistered(result.unregistered(), readAt);
+        LocalDateTime touchedAt = now();
         if (!result.delivered().isEmpty()) {
-            deviceRepository.touch(result.delivered(), LocalDateTime.now(clock.withZone(KST)));
+            deviceRepository.touch(result.delivered(), touchedAt);
         }
         if (!result.tickets().isEmpty() && !properties.receiptDelay().isZero()) {
             Map<String, String> tickets = Map.copyOf(result.tickets());
             scheduler.schedule(
-                    () -> executor.execute(() -> safely(() -> checkReceipts(tickets))),
+                    () -> executor.execute(() -> safely(() -> checkReceipts(tickets, touchedAt))),
                     Instant.now(clock).plus(properties.receiptDelay()));
         }
     }
 
-    void checkReceipts(Map<String, String> tickets) {
-        removeUnregistered(sender.unregisteredFromReceipts(tickets));
+    /** 발송 뒤({@code sentAt}) 다시 등록되거나 다른 발송에 쓰인 토큰은 지우지 않는다. */
+    void checkReceipts(Map<String, String> tickets, LocalDateTime sentAt) {
+        removeUnregistered(sender.unregisteredFromReceipts(tickets), sentAt);
     }
 
-    private void removeUnregistered(Set<String> tokens) {
+    private void removeUnregistered(Set<String> tokens, LocalDateTime usedAt) {
         if (!tokens.isEmpty()) {
-            deviceRepository.deleteByTokens(tokens);
-            log.info("앱 푸시 기기 정리 count={}", tokens.size());
+            int removed = deviceRepository.deleteByTokensNotUsedAfter(tokens, usedAt);
+            log.info("앱 푸시 기기 정리 count={}", removed);
         }
+    }
+
+    /** DATETIME(6)과 같은 마이크로초 단위로 자른다. 비교할 때 나노초 차이로 어긋나지 않게 한다. */
+    private LocalDateTime now() {
+        return LocalDateTime.now(clock.withZone(KST)).truncatedTo(ChronoUnit.MICROS);
     }
 
     private static void safely(Runnable work) {
