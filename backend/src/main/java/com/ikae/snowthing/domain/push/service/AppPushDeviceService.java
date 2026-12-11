@@ -42,6 +42,7 @@ public class AppPushDeviceService {
     private static final int UPSERT_ATTEMPTS = 3;
 
     private final AppPushDeviceRepository deviceRepository;
+    private final AppPushDeviceWriter writer;
     private final Clock clock;
 
     /** 같은 토큰을 다시 등록하면 플랫폼, 앱 버전, 최근 사용 시각을 고치고, 다른 계정이었다면 지금 회원으로 옮긴다. */
@@ -56,12 +57,14 @@ public class AppPushDeviceService {
                         : request.appVersion().strip();
         for (int attempt = 1; ; attempt++) {
             try {
-                deviceRepository.upsert(
+                if (!writer.upsertForLiveMember(
                         memberId,
                         request.token(),
                         request.platform(),
                         appVersion,
-                        LocalDateTime.now(clock.withZone(KST)));
+                        LocalDateTime.now(clock.withZone(KST)))) {
+                    throw new CustomAuthException(ErrorCode.NOTIFICATION_LOGIN_REQUIRED);
+                }
                 break;
             } catch (CannotAcquireLockException e) {
                 if (attempt >= UPSERT_ATTEMPTS) {
@@ -69,6 +72,7 @@ public class AppPushDeviceService {
                 }
             }
         }
+        // 넣기와 따로 커밋한다. 정리가 실패하면 다음 등록 때까지 잠깐 11개일 수 있다(웹 푸시와 같은 선택).
         try {
             deviceRepository.deleteOlderThanRecent(memberId, MAX_DEVICES_PER_MEMBER);
         } catch (CannotAcquireLockException e) {
