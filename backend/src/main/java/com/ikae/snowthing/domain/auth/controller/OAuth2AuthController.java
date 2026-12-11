@@ -202,8 +202,19 @@ public class OAuth2AuthController {
             @RequestParam(required = false) String code,
             @RequestParam(required = false) String state,
             @RequestParam(required = false) String error,
-            @RequestParam(required = false) String user) {
-        appleNameStash.put(state, AppleUserName.fromFormUser(user));
+            @RequestParam(required = false) String user,
+            HttpServletRequest httpRequest) {
+        // 이 POST는 state 쿠키가 실리지 않아 state가 진짜인지 여기서 알 수 없다. 아무나 보내 Redis를 채우지 못하게 성공 응답(code)에만, IP별
+        // 소셜 로그인 요청 한도 안에서만 이름을 맡긴다. 한도를 넘으면 이름 없이 넘어간다(이름은 닉네임 후보일 뿐).
+        String name = AppleUserName.fromFormUser(user);
+        if (code != null && !code.isBlank() && name != null) {
+            try {
+                authorizationIpRateLimiter.check(clientIpResolver.resolve(httpRequest));
+                appleNameStash.put(state, name);
+            } catch (CustomException limited) {
+                // 이름만 버린다.
+            }
+        }
         UriComponentsBuilder builder =
                 UriComponentsBuilder.fromPath("/api/v1/auth/oauth2/callback/apple");
         if (code != null) {

@@ -64,6 +64,7 @@ class AppleLoginIntegrationTest {
     @Autowired private ProviderTokenCipher cipher;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private StringRedisTemplate redis;
+    @Autowired private PendingSocialSignUpStore pendingStore;
     @MockitoBean private AppleClient appleClient;
 
     @BeforeEach
@@ -250,5 +251,50 @@ class AppleLoginIntegrationTest {
 
         verify(appleClient, timeout(5000)).revoke("org.snowthing.web web-rt");
         assertThat(socialAccountRepository.findAllByMemberId(member.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("가입 대기 중에도 Apple 리프레시 토큰은 Redis에 암호화돼 있고 꺼낼 때 풀린다")
+    void native_NewUser_PendingTokenEncrypted() throws Exception {
+        appleReturns(
+                new OAuthUserProfile(
+                        SocialProvider.APPLE,
+                        "009999.enc",
+                        "enc@privaterelay.appleid.com",
+                        true,
+                        null,
+                        "org.snowthing.app plain-rt"));
+
+        MvcResult result =
+                nativeLogin(
+                                Map.of(
+                                        "identityToken",
+                                        "identity",
+                                        "nonce",
+                                        "nonce",
+                                        "codeChallenge",
+                                        Pkce.s256(VERIFIER)))
+                        .andExpect(status().isOk())
+                        .andReturn();
+        String path =
+                objectMapper
+                        .readTree(result.getResponse().getContentAsString())
+                        .get("signupPath")
+                        .asText();
+        String id = path.substring(path.indexOf("ticket=") + "ticket=".length());
+        String stored = redis.opsForValue().get("auth:oauth-pending:" + id);
+        String plainField =
+                java.util.Base64.getUrlEncoder()
+                        .withoutPadding()
+                        .encodeToString(
+                                "org.snowthing.app plain-rt"
+                                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertThat(stored).isNotNull().doesNotContain(plainField);
+
+        org.springframework.mock.web.MockHttpServletRequest request =
+                new org.springframework.mock.web.MockHttpServletRequest();
+        request.setCookies(new Cookie(PendingSocialSignUpStore.COOKIE_NAME, id));
+        assertThat(pendingStore.peek(request).orElseThrow().providerRefreshToken())
+                .isEqualTo("org.snowthing.app plain-rt");
     }
 }

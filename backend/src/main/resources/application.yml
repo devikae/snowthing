@@ -276,8 +276,7 @@ snowthing:
       client-secret: ${SNOWTHING_KAKAO_LOGIN_CLIENT_SECRET:}
       redirect-uri: ${SNOWTHING_KAKAO_LOGIN_REDIRECT_URI:http://localhost:8080/api/v1/auth/oauth2/callback/kakao}
     # IKA-150 Sign in with Apple. 키는 환경변수로만 넣는다. 하나라도 비면 Apple 로그인이 꺼진 채로 뜬다.
-    # private-key는 .p8 파일 내용(PEM 그대로, 줄바꿈은 
- 가능). bundle-id는 iOS 네이티브 로그인용이다.
+    # private-key는 .p8 파일 내용(PEM 그대로, 줄바꿈은 역슬래시 n으로 써도 됨). bundle-id는 iOS 네이티브 로그인용이다.
     apple:
       client-id: ${SNOWTHING_APPLE_CLIENT_ID:}
       team-id: ${SNOWTHING_APPLE_TEAM_ID:}

@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.ikae.snowthing.domain.auth.app.AppTokenService;
 import com.ikae.snowthing.domain.auth.apple.AppleClient;
 import com.ikae.snowthing.domain.auth.oauth2.OAuth2ExternalClient;
 import com.ikae.snowthing.domain.member.entity.SocialProvider;
@@ -27,6 +28,7 @@ public class AuthProvidersController {
 
     private final OAuth2ExternalClient oauth2ExternalClient;
     private final AppleClient appleClient;
+    private final AppTokenService appTokenService;
 
     @GetMapping("/api/v1/auth/providers")
     public ResponseEntity<ProvidersResponse> providers() {
@@ -36,7 +38,11 @@ public class AuthProvidersController {
                         .toList();
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic())
-                .body(new ProvidersResponse(enabled, appleClient.isNativeConfigured()));
+                .body(
+                        new ProvidersResponse(
+                                enabled,
+                                // 네이티브 로그인은 앱 토큰을 주므로 토큰 인증도 켜져 있어야 한다.
+                                appleClient.isNativeConfigured() && appTokenService.isAvailable()));
     }
 
     public record ProvidersResponse(List<SocialProvider> providers, boolean nativeApple) {}

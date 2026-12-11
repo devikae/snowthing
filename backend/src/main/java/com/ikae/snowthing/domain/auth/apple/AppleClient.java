@@ -180,11 +180,8 @@ public class AppleClient {
         if (authorizationCode != null && !authorizationCode.isBlank()) {
             try {
                 JsonNode response = requestToken(properties.bundleId(), authorizationCode, null);
-                refreshToken =
-                        response == null
-                                ? null
-                                : blankToNull(response.path("refresh_token").asText(null));
-            } catch (RestClientException exception) {
+                refreshToken = sameSubjectRefreshToken(response, jwt.getSubject());
+            } catch (RestClientException | CustomException exception) {
                 log.warn("Apple 네이티브 인가 코드 교환 실패: {}", exception.getClass().getSimpleName());
             }
         }
@@ -192,6 +189,22 @@ public class AppleClient {
                 jwt,
                 AppleUserName.clean(fullName),
                 storedToken(properties.bundleId(), refreshToken));
+    }
+
+    /**
+     * 인가 코드로 받은 응답의 id_token이 identity token과 같은 사용자일 때만 리프레시 토큰을 쓴다. 서로 다른 로그인의 값이 섞이면 다른 사람의 토큰을 이
+     * 계정에 저장하게 되므로 버린다(로그인 자체는 identity token으로 이미 확인됨).
+     */
+    private String sameSubjectRefreshToken(JsonNode response, String subject) {
+        if (response == null) {
+            return null;
+        }
+        String idToken = response.path("id_token").asText("");
+        if (idToken.isBlank() || !subject.equals(decode(nativeDecoder(), idToken).getSubject())) {
+            log.warn("Apple 네이티브 인가 코드의 사용자가 identity token과 달라 철회용 토큰을 버림");
+            return null;
+        }
+        return blankToNull(response.path("refresh_token").asText(null));
     }
 
     private JsonNode requestToken(String clientId, String code, String redirectUri) {
@@ -265,12 +278,13 @@ public class AppleClient {
         }
         String clientId = storedToken.substring(0, space);
         String refreshToken = storedToken.substring(space + 1);
-        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
-        form.add("client_id", clientId);
-        form.add("client_secret", clientSecret(clientId));
-        form.add("token", refreshToken);
-        form.add("token_type_hint", "refresh_token");
         try {
+            MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+            form.add("client_id", clientId);
+            // 키가 깨져 있어도 예외 대신 false를 돌려준다.
+            form.add("client_secret", clientSecret(clientId));
+            form.add("token", refreshToken);
+            form.add("token_type_hint", "refresh_token");
             restClient
                     .post()
                     .uri(REVOKE_URL)
@@ -279,7 +293,7 @@ public class AppleClient {
                     .retrieve()
                     .toBodilessEntity();
             return true;
-        } catch (RestClientException exception) {
+        } catch (RestClientException | CustomException exception) {
             log.warn("Apple 토큰 철회 실패: {}", exception.getClass().getSimpleName());
             return false;
         }

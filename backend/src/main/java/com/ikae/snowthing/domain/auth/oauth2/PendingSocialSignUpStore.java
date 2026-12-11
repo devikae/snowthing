@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
+import com.ikae.snowthing.domain.auth.apple.ProviderTokenCipher;
 import com.ikae.snowthing.domain.member.entity.SocialProvider;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
@@ -42,15 +43,19 @@ public class PendingSocialSignUpStore {
     private static final Base64.Decoder DECODER = Base64.getUrlDecoder();
 
     private final StringRedisTemplate redis;
+    // IKA-150 가입 대기 중에도 Apple 리프레시 토큰을 Redis에 평문으로 두지 않는다.
+    private final ProviderTokenCipher tokenCipher;
     private final boolean secureCookies;
     private final Clock clock;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public PendingSocialSignUpStore(
             StringRedisTemplate redis,
+            ProviderTokenCipher tokenCipher,
             @Value("${snowthing.web.secure-cookies:false}") boolean secureCookies,
             Clock clock) {
         this.redis = redis;
+        this.tokenCipher = tokenCipher;
         this.secureCookies = secureCookies;
         this.clock = clock;
     }
@@ -131,7 +136,7 @@ public class PendingSocialSignUpStore {
         }
         try {
             return Optional.ofNullable(redis.opsForValue().get(KEY_PREFIX + id))
-                    .flatMap(PendingSocialSignUpStore::decode);
+                    .flatMap(this::decode);
         } catch (RuntimeException exception) {
             throw unavailable(exception);
         }
@@ -150,7 +155,7 @@ public class PendingSocialSignUpStore {
             throw unavailable(exception);
         }
         return Optional.ofNullable(value)
-                .flatMap(PendingSocialSignUpStore::decode)
+                .flatMap(this::decode)
                 .map(pending -> new Consumed(id, pending));
     }
 
@@ -186,7 +191,7 @@ public class PendingSocialSignUpStore {
         return new CustomException(ErrorCode.TOKEN_STORE_UNAVAILABLE);
     }
 
-    private static String encode(PendingSocialSignUp pending) {
+    private String encode(PendingSocialSignUp pending) {
         return String.join(
                 ".",
                 field(pending.provider().name()),
@@ -198,10 +203,10 @@ public class PendingSocialSignUpStore {
                 field(Long.toString(pending.expiresAt().getEpochSecond())),
                 field(pending.appRedirectUri()),
                 field(pending.codeChallenge()),
-                field(pending.providerRefreshToken()));
+                field(tokenCipher.encrypt(pending.providerRefreshToken())));
     }
 
-    private static Optional<PendingSocialSignUp> decode(String value) {
+    private Optional<PendingSocialSignUp> decode(String value) {
         String[] parts = value.split("\\.", -1);
         // 8, 9번째 칸(앱 주소, PKCE challenge, IKA-148)은 나중에 붙었다. 배포 직전에 저장한 7칸 값도 읽는다.
         // 10번째 칸(제공자 리프레시 토큰, IKA-150)도 나중에 붙었다.
@@ -220,7 +225,7 @@ public class PendingSocialSignUpStore {
                             Instant.ofEpochSecond(Long.parseLong(text(parts[6]))),
                             parts.length >= 9 ? text(parts[7]) : null,
                             parts.length >= 9 ? text(parts[8]) : null,
-                            parts.length == 10 ? text(parts[9]) : null));
+                            parts.length == 10 ? tokenCipher.decrypt(text(parts[9])) : null));
         } catch (RuntimeException exception) {
             return Optional.empty();
         }

@@ -1218,7 +1218,8 @@ class OAuth2AuthControllerTest {
                         "apple-code",
                         "state-1",
                         null,
-                        "{\"name\":{\"firstName\":\"길동\",\"lastName\":\"홍\"}}");
+                        "{\"name\":{\"firstName\":\"길동\",\"lastName\":\"홍\"}}",
+                        new MockHttpServletRequest());
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SEE_OTHER);
         assertThat(response.getHeaders().getLocation())
@@ -1233,7 +1234,12 @@ class OAuth2AuthControllerTest {
     @DisplayName("Apple에서 취소하면 error를 GET 콜백으로 넘긴다")
     void appleFormPost_Error_ForwardsError() {
         ResponseEntity<Void> response =
-                controller.appleFormPostCallback(null, "state-1", "user_cancelled_authorize", null);
+                controller.appleFormPostCallback(
+                        null,
+                        "state-1",
+                        "user_cancelled_authorize",
+                        null,
+                        new MockHttpServletRequest());
 
         assertThat(response.getHeaders().getLocation().toString())
                 .isEqualTo(
@@ -1294,5 +1300,37 @@ class OAuth2AuthControllerTest {
                 .isInstanceOf(CustomException.class);
         verify(pendingStore).restore(consumed);
         verify(pendingStore, never()).clearCookie(any());
+    }
+
+    @Test
+    @DisplayName("Apple POST 콜백이 IP 한도를 넘으면 이름을 맡기지 않고 GET으로만 넘긴다")
+    void appleFormPost_RateLimited_SkipsStash() {
+        willThrow(new CustomException(ErrorCode.OAUTH_RATE_LIMIT))
+                .given(authorizationIpRateLimiter)
+                .check(anyString());
+
+        ResponseEntity<Void> response =
+                controller.appleFormPostCallback(
+                        "apple-code",
+                        "state-1",
+                        null,
+                        "{\"name\":{\"firstName\":\"길동\",\"lastName\":\"홍\"}}",
+                        new MockHttpServletRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SEE_OTHER);
+        verify(appleNameStash, never()).put(any(), any());
+    }
+
+    @Test
+    @DisplayName("코드 없는 Apple POST(취소, 위조)는 이름을 맡기지 않는다")
+    void appleFormPost_WithoutCode_SkipsStash() {
+        controller.appleFormPostCallback(
+                null,
+                "state-1",
+                "user_cancelled_authorize",
+                "{\"name\":{\"firstName\":\"a\"}}",
+                new MockHttpServletRequest());
+
+        verify(appleNameStash, never()).put(any(), any());
     }
 }

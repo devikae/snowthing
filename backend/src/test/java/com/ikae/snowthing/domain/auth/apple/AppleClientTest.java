@@ -171,7 +171,7 @@ class AppleClientTest {
                                                 "client_id=org.snowthing.app")))
                 .andRespond(
                         withSuccess(
-                                "{\"refresh_token\":\"native-rt\"}", MediaType.APPLICATION_JSON));
+                                "{\"id_token\":\"same\",\"refresh_token\":\"native-rt\"}", MediaType.APPLICATION_JSON));
         AppleClient client =
                 client(
                         null,
@@ -282,5 +282,52 @@ class AppleClientTest {
                 .isInstanceOf(CustomException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.OAUTH_PROVIDER_NOT_CONFIGURED);
+    }
+
+    @Test
+    @DisplayName("네이티브: 인가 코드의 사용자가 identity token과 다르면 철회용 토큰을 버리고 로그인은 한다")
+    void verifyNative_CodeForAnotherUser_DropsToken() {
+        server.expect(requestTo("https://appleid.apple.com/auth/token"))
+                .andRespond(
+                        withSuccess(
+                                "{\"id_token\":\"other\",\"refresh_token\":\"other-rt\"}",
+                                MediaType.APPLICATION_JSON));
+        JwtDecoder decoder =
+                token ->
+                        Jwt.withTokenValue(token)
+                                .header("alg", "RS256")
+                                .claims(
+                                        map -> {
+                                            map.put(
+                                                    "sub",
+                                                    token.equals("other")
+                                                            ? "999999.other"
+                                                            : "001234.abcd");
+                                            map.put("nonce", AppleClient.sha256Hex(RAW_NONCE));
+                                        })
+                                .build();
+
+        OAuthUserProfile profile =
+                client(null, decoder).verifyNative("identity", RAW_NONCE, "code", null);
+
+        assertThat(profile.providerUserId()).isEqualTo("001234.abcd");
+        assertThat(profile.providerRefreshToken()).isNull();
+    }
+
+    @Test
+    @DisplayName("개인키가 깨져 있어도 철회는 예외 없이 false다")
+    void revoke_BrokenKey_ReturnsFalse() {
+        AppleProperties broken =
+                new AppleProperties(
+                        "org.snowthing.web",
+                        "TEAM123456",
+                        "KEY1234567",
+                        "not-a-key",
+                        "https://snowthing.org/cb",
+                        "org.snowthing.app",
+                        null);
+        AppleClient client = new AppleClient(broken, restClient, Clock.systemUTC(), null, null);
+
+        assertThat(client.revoke("org.snowthing.web rt")).isFalse();
     }
 }
