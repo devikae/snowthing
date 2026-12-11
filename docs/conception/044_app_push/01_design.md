@@ -32,6 +32,7 @@ AppPushListener (@Async appPushTaskExecutor, core 1, max 2, 대기열 500)
     받는 사람들의 기기 조회 → 기기마다 메시지 한 건 → ExpoPushSender
         100건씩 POST /--/api/v2/push/send
         연결 실패, 429, 5xx: 최대 3번(1초, 2초 간격). 그 밖의 4xx: 포기
+        요청마다 본문까지 포함한 마감(timeout x 2). 넘으면 취소하고 연결 실패로 본다
         ticket ok: last_used_at 갱신, ticket id 보관
         ticket DeviceNotRegistered: 기기 삭제
     15분 뒤(taskScheduler에 예약, 실행은 앱 푸시 풀) receipt 확인
@@ -57,6 +58,9 @@ AppPushListener (@Async appPushTaskExecutor, core 1, max 2, 대기열 500)
 | created_at, last_used_at | KST |
 
 - 등록은 `INSERT ... ON DUPLICATE KEY UPDATE` 한 문장이다. 같은 기기를 다른 계정이 등록하면 그 행이 지금 계정으로 옮겨진다.
+- 토큰은 대소문자를 구분하므로 `utf8mb4_bin`으로 비교한다.
+- 등록은 회원 행을 `FOR UPDATE`로 잠근 트랜잭션에서 탈퇴 상태가 아닐 때만 넣는다. 탈퇴도 같은 행을 먼저 잠가 둘이 겹쳐도 탈퇴 뒤에 기기가 남지 않는다.
+- DeviceNotRegistered 삭제는 `last_used_at`이 그 발송 시각 이하인 행만 지운다. 그사이 앱을 다시 설치해 같은 토큰으로 등록한 기기(iOS는 재설치해도 토큰이 같다)는 남는다.
 - 회원당 최근 10개 기기만 남긴다.
 - 삭제 시점: 로그아웃(앱이 삭제 API 호출), DeviceNotRegistered(ticket, receipt), 회원 탈퇴.
 
