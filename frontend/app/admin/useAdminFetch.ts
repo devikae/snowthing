@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { readErrorMessage } from "./adminTypes";
+import { apiFetch } from "../lib/csrfFetch";
 
 /** 관리자 화면 공통 조회. url이 바뀌거나 reload를 부르면 다시 읽고, 늦게 온 이전 응답은 버린다. */
 export function useAdminFetch<T>(url: string | null, failure: string) {
@@ -13,7 +14,7 @@ export function useAdminFetch<T>(url: string | null, failure: string) {
   useEffect(() => {
     if (!url) return;
     let cancelled = false;
-    fetch(url, { credentials: "include" })
+    apiFetch(url, { credentials: "include" })
       .then(async (response) => {
         if (!response.ok) throw new Error(await readErrorMessage(response, failure));
         return (await response.json()) as T;

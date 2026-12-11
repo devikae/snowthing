@@ -27,6 +27,52 @@
 - 후속 과제: 엘리시안 토큰 만료(2027-10-30) 대비, 073 적용 확인
 - 사용자 결정이 필요한 항목: 일본 리조트 웹캠 추가 방식(리조트 데이터 설계 필요, 별도 작업), 슬로프캠 화면 디자인 개편 방향
 
+## GA4 이용 통계와 처리방침 v3 (IKA-140, 2026-12-11)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지는 사용자 확인 후.
+- 계획: GA4로 활성 사용자, 조회수, 유입 경로와 행동 이벤트를 본다. 처리방침 v3를 공지한 뒤 2026-12-19에 시행하고, 그날 측정 ID를 넣어 GA를 켠다.
+- 완료
+  - `Analytics` 컴포넌트(`@next/third-parties` GoogleAnalytics): `NEXT_PUBLIC_GA_ID`가 없으면 불러오지 않는다. 회원 여부를 확인한 뒤 불러오고, 관리자 계정과 `/admin` 경로는 `ga-disable-ID`로 막는다
+  - 행동 이벤트 14종(`app/lib/analytics.ts`의 `track`): sign_up, login, post_create, comment_create, vote, character_test_complete, share, carpool_create, market_create, message_send, resort_report_create, live_chat_send, search, season_log_save. 서버 성공 응답 뒤에만 보낸다. 분류 값(방식, 게시판 코드, 종목)만 붙이고 내용, 닉네임, 검색어는 보내지 않는다
+  - 소셜 로그인: 버튼을 누를 때 sessionStorage에 방식을 적고, 돌아와서 로그인 상태면 login을 보낸다
+  - 처리방침 `2026-12-19-v3.json`: 이용 통계 목적, 보유 기간 14개월, Google LLC 국외 이전과 거부 방법, `_ga` 쿠키. `current.json`의 `upcomingVersion`으로 `/privacy`에 개정 예정 안내를 띄운다
+  - Dockerfile, `deploy-frontend.yml`에 `NEXT_PUBLIC_GA_ID` 추가. 이미지 설정 지문에도 넣어 값이 바뀌면 다시 빌드한다
+- 결정
+  - 현재 버전은 v2로 두고 v3는 예정으로만 노출했다. 지금 바꾸면 시행 전 공지 약속과 어긋나고, 가입 동의 버전도 바로 바뀐다. 시행일에 `current.json`의 version을 v3로 바꾸고 upcomingVersion을 지우는 작은 변경이 하나 더 필요하다
+  - GA를 회원 확인 뒤에 불러오게 했다. 처음부터 불러오면 관리자의 첫 페이지 보기가 걸러지기 전에 나간다. 대가: 첫 page_view가 `/members/me` 응답만큼 늦다
+  - 라이브톡은 STOMP 발행이라 성공 응답이 없어 발행 시점에 보낸다
+  - 설정 지문이 바뀌어 이번 배포는 기존 이미지를 재사용하지 않고 새로 빌드한다
+- 사용자 결정: GA 속성 생성, 측정 ID를 GitHub vars `NEXT_PUBLIC_GA_ID`에 등록(시행일), 콘솔 설정(Google 신호 끄기, 광고 개인화 끄기, 보존 14개월, 데이터 수정에 `q` 쿼리 추가, 향상된 측정의 사이트 검색 끄기), 주요 이벤트 지정, 공지 배너
+- 검증: 프론트 `tsc --noEmit`, `npm run lint`(오류 0, 기존 경고 6), `npm run build` 통과. 측정 ID를 테스트 값으로 넣은 운영 빌드를 헤드리스 브라우저로 열어 `/`, `/privacy`는 gtag를 받고 page_view가 전송되는 것, `/admin`은 GA를 받지 않는 것, `/privacy`에 개정 예정 안내가 보이는 것을 확인했다. 로그인 상태 관리자 제외와 각 이벤트의 실제 전송은 백엔드 없이 확인하지 못했다
+- 남은 항목: 측정 ID 등록, 배포 뒤 GA 실시간 보고서에서 이벤트 확인
+- 결정 변경 (2026-12-11): 주인 결정으로 사전 공지 기간 없이 v3를 오늘 시행한다. 파일과 버전을 `2026-12-11-v3`로 바꾸고 `current.json`의 version을 v3로 올리고 `upcomingVersion`을 지웠다. 가입 동의 버전도 v3로 바뀌므로 프론트와 백엔드가 함께 배포된다(둘 다 `shared/**` 변경으로 배포된다)
+- 추가 (검수 반영)
+  - 자동 page_view를 끄고(`send_page_view: false`) 화면 이동마다 직접 보낸다. page_title은 경로 모양(`/posts/:id`), page_location은 쿼리와 해시를 뺀 주소다. 화면 제목의 글 제목, 닉네임, 모임 이름과 주소의 검색어가 GA로 가지 않는다. 처리방침 문구를 코드에 맞췄다
+  - `@next/third-parties`를 뺐다. 이 컴포넌트는 config 옵션을 받지 않아 자동 page_view를 끌 수 없다. gtag 초기화를 직접 하고 스크립트만 next/script로 받는다
+  - `current.json`에 `upcomingVersion`이 남아 있으면 측정 ID가 있어도 GA를 켜지 않는다. 시행일 전환과 GA 켜짐이 한 변경으로 묶인다
+  - 회원 확인이 실패해 관리자인지 모르면 켜지 않고 다음 화면 이동에서 다시 확인한다
+  - 소셜 방식 값을 소문자로 통일, 상단 검색 한 글자는 세지 않음, 개정 안내 문구와 v3 화면 제목("개정 예정") 수정
+- 검증 (검수 반영): `tsc`, `lint`(오류 0), `build` 통과. 회원 확인에 401을 돌려주는 가짜 API와 시행 후 상태(`upcomingVersion` 삭제)로 빌드해 브라우저로 확인했다. `/search?q=hello`의 page_view가 `dl=/search`, `dt=/search`로 나갔고, 화면 안 이동 뒤 page_view와 이벤트는 `dl=/tools`, `dt=/tools`를 실었다. 화면 제목("통합 검색 | 눈팅 SnowThing")이 실린 자동 page_view는 없었다. 백엔드가 응답하지 않을 때는 GA가 켜지지 않았다
+
+## 공통 요청 함수로 토큰 재발급 후 재시도 (IKA-137, T5, 2026-12-11)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)는 사용자 확인 후.
+- 계획: 설계 `docs/conception/040_msa_transition/02_token.md`의 T5. 액세스 만료(401 AUTH_022)를 만나면 재발급 한 번 뒤 원래 요청을 한 번 다시 보낸다. 브라우저의 직접 `fetch`를 모두 이 함수로 바꾼다.
+- 완료
+  - `app/lib/csrfFetch.ts`: `apiFetch`(CSRF, single-flight 재발급, 한 번 재시도). `csrfFetch`는 같은 함수의 다른 이름
+  - 직접 `fetch` 51개 파일 80곳을 `apiFetch`로 교체. `http.ts`의 `getJson`, `viewer.ts`, `push.ts`, 캐릭터 테스트 API 포함
+  - `sessionCookie.server.ts`: `SNOWTHING_ACCESS`가 있으면 로그인했을 수 있음으로 본다
+  - `frontend/scripts/api-fetch.test.mjs`: 가짜 fetch로 apiFetch 규칙 8가지 확인(`node scripts/api-fetch.test.mjs`)
+- 결정
+  - `csrfFetch.ts`와 `http.ts`를 한 파일로 합치지 않고 요청은 `apiFetch`, 응답 해석은 `http.ts`로 나눴다. 합치면 import 54곳이 이름만 바뀐다
+  - 프론트 테스트 도구가 없어 TypeScript 컴파일러로 옮겨 돌리는 node 스크립트로 확인했다. 대안은 vitest 도입(의존성 추가)
+- 발견된 이슈
+  - 공개 API는 액세스가 만료돼도 비회원 200을 준다. 화면의 첫 공개 조회가 비회원으로 그려질 수 있다(설계 문서 T5 구현 메모). T7 전에 다시 본다
+  - 로컬 Redis를 여러 세션이 함께 써서, 다른 세션 테스트의 정리 코드가 `auth:rt:*`를 지워 로컬 확인 중 재발급이 401이 됐다. 로컬 백엔드를 Redis DB 7번으로 띄워 피했다. 운영과는 무관
+- 사용자 결정: 머지와 운영 배포 시점
+- 검증: PR 본문과 같음. 실제 브라우저 화면은 돌리지 않았다
+- 남은 항목: PR CI, 머지 뒤 운영 브라우저 확인, T6, T7
+
 ## 토큰 재발급, 회전과 재사용 감지, 강제 로그아웃 (IKA-136, T4, 2026-12-11)
 
 - 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)는 사용자 확인 후.

@@ -1,5 +1,5 @@
 import { API_BASE_URL } from "../lib/api";
-import { csrfFetch as rawCsrfFetch } from "../lib/csrfFetch";
+import { apiFetch, csrfFetch as rawCsrfFetch } from "../lib/csrfFetch";
 import type { CharacterLabel, CharacterStats, LevelCode, Sport } from "./data";
 import { readErrorMessage } from "../lib/http";
 
@@ -69,7 +69,7 @@ function friendlyNetworkError<T>(request: Promise<T>) {
   });
 }
 const csrfFetch: typeof rawCsrfFetch = (...args) => friendlyNetworkError(rawCsrfFetch(...args));
-const plainFetch: typeof fetch = (...args) => friendlyNetworkError(fetch(...args));
+const plainFetch: typeof fetch = (...args) => friendlyNetworkError(apiFetch(...args));
 
 const jsonHeaders = { "Content-Type": "application/json" };
 const GROUP_NOT_FOUND_CODE = "CHARACTER_001";

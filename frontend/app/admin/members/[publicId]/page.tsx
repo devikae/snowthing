@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { PageHeading } from "../../../components/PageHeading";
 import { API_ENDPOINTS } from "../../../lib/api";
-import { csrfFetch } from "../../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../../lib/csrfFetch";
 import { confirm, type ConfirmOptions } from "../../../lib/feedback";
 import { ask } from "../../adminConfirm";
 import {
@@ -47,7 +47,7 @@ export default function AdminMemberDetailPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(API_ENDPOINTS.members.me, { credentials: "include" })
+    apiFetch(API_ENDPOINTS.members.me, { credentials: "include" })
       .then(async (response) => (response.ok ? ((await response.json()) as { publicId?: string }) : null))
       .then((me) => {
         if (!cancelled) setMyPublicId(me?.publicId ?? null);

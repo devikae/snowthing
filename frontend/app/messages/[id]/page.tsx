@@ -5,7 +5,7 @@ import { use, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Footer, TopNav } from "../../components/SiteChrome";
 import { MessageComposeForm } from "../../components/MessageComposeForm";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { BlockedMember, MESSAGE_ENDPOINTS, MessageDetail, blockMember, formatMessageDate, notifyMessagesUpdated, unblockMember } from "../../lib/messageApi";
 import { ReportButton } from "../../components/ReportButton";
 import styles from "../../components/messages.module.css";
@@ -34,7 +34,7 @@ export default function MessageDetailPage({ params }: { params: Promise<{ id: st
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       try {
-        const response = await fetch(MESSAGE_ENDPOINTS.detail(id), { credentials: "include", cache: "no-store" });
+        const response = await apiFetch(MESSAGE_ENDPOINTS.detail(id), { credentials: "include", cache: "no-store" });
         if (response.status === 401) {
           redirectToLogin();
           return;
@@ -68,7 +68,7 @@ export default function MessageDetailPage({ params }: { params: Promise<{ id: st
     let cancelled = false;
     const timer = window.setTimeout(async () => {
       try {
-        const response = await fetch(MESSAGE_ENDPOINTS.blocks, { credentials: "include", cache: "no-store" });
+        const response = await apiFetch(MESSAGE_ENDPOINTS.blocks, { credentials: "include", cache: "no-store" });
         if (!response.ok) return;
         const blocks: BlockedMember[] = await response.json();
         if (!cancelled) setBlocked(blocks.some((member) => member.publicId === senderPublicId));

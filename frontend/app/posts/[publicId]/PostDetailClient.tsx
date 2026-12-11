@@ -11,7 +11,7 @@ import { PostAdjacentNav } from "./PostAdjacentNav";
 import { AuthorMenu } from "../../components/AuthorMenu";
 import { DeleteConfirmModal } from "../../components/DeleteConfirmModal";
 import dynamic from "next/dynamic";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { IDEMPOTENCY_HEADER, useIdempotencyKey } from "../../lib/idempotencyKey";
 import { API_ENDPOINTS } from "../../lib/api";
 import { fetchViewer, isAdminViewer } from "../../lib/viewer";
@@ -26,6 +26,7 @@ import { mentionPrefix, mergeReplies, replyCursor } from "../../lib/commentRepli
 import "@toast-ui/editor/dist/toastui-editor-viewer.css";
 import { getJson, readApiError, readErrorMessage } from "../../lib/http";
 import { confirm, toast } from "../../lib/feedback";
+import { track } from "../../lib/analytics";
 
 // 뷰어 코드를 받는 동안에는 서버가 만든 본문 HTML(없으면 평문 본문)이 자리를 채운다.
 const ToastViewer = dynamic(() => import("../../components/ToastViewer"), { ssr: false });
@@ -222,7 +223,7 @@ export default function PostDetailClient({
     }
 
     try {
-      const res = await fetch(API_ENDPOINTS.posts.comments(publicId, cursor), { credentials: "include" });
+      const res = await apiFetch(API_ENDPOINTS.posts.comments(publicId, cursor), { credentials: "include" });
 
       if (!res.ok) {
         throw new Error(await readErrorMessage(res, "댓글을 불러오지 못했습니다."));
@@ -327,7 +328,7 @@ export default function PostDetailClient({
           });
           void fetchComments();
 
-          const res = await fetch(API_ENDPOINTS.posts.detail(publicId), { credentials: "include", signal: AbortSignal.timeout(POST_LOAD_TIMEOUT_MS) });
+          const res = await apiFetch(API_ENDPOINTS.posts.detail(publicId), { credentials: "include", signal: AbortSignal.timeout(POST_LOAD_TIMEOUT_MS) });
           if (res.ok) {
             const data: PostDetail = await res.json();
             if (data.categoryCode === "CARPOOL") {
@@ -421,6 +422,7 @@ export default function PostDetailClient({
       if (res.ok) {
         const data = await res.json();
         setReactionMsg(data.message);
+        if (data.active) track("vote", { type });
         setPost((current) => {
           if (!current) return current;
           return {

@@ -13,6 +13,7 @@ import { errorText } from "../lib/errorText";
 import { toast } from "../lib/feedback";
 import { readApiError } from "../lib/http";
 import { detectInAppBrowser, externalBrowserUrl, type InAppBrowser } from "../lib/inAppBrowser";
+import { rememberSocialLogin, track } from "../lib/analytics";
 
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
 
@@ -113,6 +114,7 @@ export default function LoginPage() {
       if (external) window.location.href = external;
       return;
     }
+    rememberSocialLogin(provider);
     const returnUrl = new URLSearchParams(window.location.search).get("returnUrl");
     window.location.assign(API_ENDPOINTS.auth.oauth2Authorize(provider, returnUrl));
   };
@@ -141,6 +143,7 @@ export default function LoginPage() {
 
       const returnUrl = new URLSearchParams(window.location.search).get("returnUrl");
       clearViewerCache();
+      track("login", { method: "email" });
       router.push(safeReturnUrl(returnUrl));
     } catch (error) {
       setErrorMsg(getErrorMessage(error));

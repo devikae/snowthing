@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { API_ENDPOINTS } from "../../lib/api";
+import { apiFetch } from "../../lib/csrfFetch";
 
 type AdjacentItem = { publicId: string; title: string } | null;
 type Adjacent = { previous: AdjacentItem; next: AdjacentItem };
@@ -13,7 +14,7 @@ export function PostAdjacentNav({ publicId }: { publicId: string }) {
 
   useEffect(() => {
     let alive = true;
-    fetch(API_ENDPOINTS.posts.adjacent(publicId), { credentials: "include" })
+    apiFetch(API_ENDPOINTS.posts.adjacent(publicId), { credentials: "include" })
       .then((response) => (response.ok ? (response.json() as Promise<Adjacent>) : null))
       .catch(() => null)
       .then((data) => {

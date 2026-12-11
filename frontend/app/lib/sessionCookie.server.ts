@@ -5,5 +5,11 @@ import { cookies } from "next/headers";
 export async function hasSessionCookie() {
   const store = await cookies();
   // 세션이 끝나도 로그인 유지 쿠키가 있으면 브라우저 요청은 다시 로그인된 채로 간다.
-  return store.has("JSESSIONID") || store.has("SESSION") || store.has("SNOWTHING_REMEMBER_ME");
+  // IKA-137 액세스 쿠키는 JWT가 만료돼도 리프레시 수명만큼 남는다. 남아 있으면 브라우저가 재발급 뒤 다시 부를 수 있다.
+  return (
+    store.has("JSESSIONID") ||
+    store.has("SESSION") ||
+    store.has("SNOWTHING_REMEMBER_ME") ||
+    store.has("SNOWTHING_ACCESS")
+  );
 }

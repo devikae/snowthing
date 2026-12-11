@@ -12,6 +12,7 @@ import { getSavedAnswers, saveAnswers } from "./localStore";
 import { QuizFlow, savedProgressCount } from "./QuizFlow";
 import { RelationshipMap } from "./RelationshipMap";
 import { SiteLinks } from "./SiteLinks";
+import { track } from "../lib/analytics";
 
 // 캐릭터 여덟을 모두 같은 크기로 세운다.
 
@@ -32,6 +33,7 @@ export function CharacterTestApp() {
     saveAnswers({ answers, sport });
     try {
       setStage({ kind: "result", result: await fetchResult(answers), answers, sport });
+      track("character_test_complete", { mode: "solo", sport });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "결과를 불러오지 못했어요. 다시 시도해 주세요.");
       setStage({ kind: "intro" });
