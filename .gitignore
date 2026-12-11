@@ -63,3 +63,6 @@ frontend/node_modules/
 frontend/out/
 frontend/*.log
 frontend/next-env.d.ts
+
+# IKA-143 고도 자료 캐시
+scripts/slope-data/dem/

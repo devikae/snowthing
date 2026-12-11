@@ -1,0 +1,21 @@
+{
+  "_source": "https://www.niseko.ne.jp/ja/wp-content/uploads/2026/09/2026-27_NU_Trail-Map_HANAZONO_JP-scaled.jpg (https://www.niseko.ne.jp/ja/map/hanazono/)",
+  "_unresolved": {},
+  "Silver Dream": [
+    213573389,
+    767713923
+  ],
+  "Stomping Ground": [
+    213573393
+  ],
+  "_lifts": {
+    "22650110": "花園第2クワッドリフト",
+    "22650107": "花園第3クワッドフード付きリフト",
+    "1109178099": "HANAZONOシンフォニーゴンドラ"
+  },
+  "_lifts_source": "公式リフトスペック表 https://www.niseko.ne.jp/ja/map/hanazono/ (名前の表記を公式に合わせただけ。位置と長さはOSMと一致)",
+  "_notes": {
+    "Stomping Ground": "OSM名は HANAZONOパーク。公式マップでストンピンググラウンド沿いにHANAZONOパーク表記があり、公式コース紹介でもテレインパークのコースと説明されるため同一と判断",
+    "Silver Dream": "OSM同名線 1446633399 は花園第3クワッド下(連絡コース付近)で公式マップのシルバードリーム位置と違うため除外"
+  }
+}

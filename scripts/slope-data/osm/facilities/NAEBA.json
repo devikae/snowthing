@@ -1,0 +1,502 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:24:50Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 2136146048,
+   "lat": 36.8431617,
+   "lon": 138.7476619,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6356316035,
+   "lat": 36.7954342,
+   "lon": 138.7849869,
+   "tags": {
+    "amenity": "food_court"
+   }
+  },
+  {
+   "type": "way",
+   "id": 390181228,
+   "bounds": {
+    "minlat": 36.8424704,
+    "minlon": 138.7484005,
+    "maxlat": 36.8427712,
+    "maxlon": 138.7487139
+   },
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "both",
+    "building": "yes",
+    "name": "山頂駅",
+    "source": "GSImaps/std"
+   }
+  },
+  {
+   "type": "way",
+   "id": 390181229,
+   "bounds": {
+    "minlat": 36.8023639,
+    "minlon": 138.7804349,
+    "maxlat": 36.8029239,
+    "maxlon": 138.7809712
+   },
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "both",
+    "aerialway:summer:access": "both",
+    "building": "yes",
+    "name": "山麓駅",
+    "public_transport": "station",
+    "source": "GSImaps/std"
+   }
+  },
+  {
+   "type": "way",
+   "id": 391118366,
+   "bounds": {
+    "minlat": 36.792258,
+    "minlon": 138.7842932,
+    "maxlat": 36.7949734,
+    "maxlon": 138.7853205
+   },
+   "tags": {
+    "building": "yes",
+    "name": "苗場プリンスホテル6号館",
+    "source": "GSImaps/std",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 391119291,
+   "bounds": {
+    "minlat": 36.7920223,
+    "minlon": 138.7608771,
+    "maxlat": 36.7922504,
+    "maxlon": 138.7612951
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "name": "山頂駅",
+    "public_transport": "station",
+    "source": "GSImaps/std"
+   }
+  },
+  {
+   "type": "way",
+   "id": 391119292,
+   "bounds": {
+    "minlat": 36.7931185,
+    "minlon": 138.7837536,
+    "maxlat": 36.7932432,
+    "maxlon": 138.7841869
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "name": "山麓駅",
+    "public_transport": "station",
+    "source": "GSImaps/std"
+   }
+  },
+  {
+   "type": "way",
+   "id": 391863930,
+   "bounds": {
+    "minlat": 36.788352,
+    "minlon": 138.7665406,
+    "maxlat": 36.7886495,
+    "maxlon": 138.7671414
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "name": "山頂駅",
+    "public_transport": "station",
+    "source": "GSImaps/std"
+   }
+  },
+  {
+   "type": "way",
+   "id": 391863931,
+   "bounds": {
+    "minlat": 36.7905084,
+    "minlon": 138.784431,
+    "maxlat": 36.7906729,
+    "maxlon": 138.7849172
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "name": "山麓駅",
+    "public_transport": "station",
+    "source": "GSImaps/std"
+   }
+  },
+  {
+   "type": "way",
+   "id": 391887072,
+   "bounds": {
+    "minlat": 36.7949401,
+    "minlon": 138.7847929,
+    "maxlat": 36.7956938,
+    "maxlon": 138.7852541
+   },
+   "tags": {
+    "building": "yes",
+    "name": "苗場スキー場日帰りスキーセンター N-Plateau",
+    "name:en": "N-Plateau",
+    "source": "GSImaps/std"
+   }
+  },
+  {
+   "type": "way",
+   "id": 391887073,
+   "bounds": {
+    "minlat": 36.7906915,
+    "minlon": 138.7845537,
+    "maxlat": 36.7910744,
+    "maxlon": 138.7850197
+   },
+   "tags": {
+    "building": "yes",
+    "building:levels": "25",
+    "name": "苗場プリンスホテル2号館",
+    "source": "GSImaps/std",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 391887074,
+   "bounds": {
+    "minlat": 36.7910897,
+    "minlon": 138.7843528,
+    "maxlat": 36.7919429,
+    "maxlon": 138.7850807
+   },
+   "tags": {
+    "building": "yes",
+    "name": "苗場プリンスホテル3号館",
+    "source": "GSImaps/std",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 391887075,
+   "bounds": {
+    "minlat": 36.7918867,
+    "minlon": 138.7843834,
+    "maxlat": 36.7923119,
+    "maxlon": 138.7849863
+   },
+   "tags": {
+    "building": "yes",
+    "name": "苗場プリンスホテル4号館",
+    "source": "GSImaps/std",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 431494958,
+   "bounds": {
+    "minlat": 36.7922201,
+    "minlon": 138.7846111,
+    "maxlat": 36.7942112,
+    "maxlon": 138.7854856
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "name": "場内1",
+    "parking": "surface",
+    "source": "Bing, 2011/1/23-2011/4/26",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 431494969,
+   "bounds": {
+    "minlat": 36.7906797,
+    "minlon": 138.7839525,
+    "maxlat": 36.7908188,
+    "maxlon": 138.7842076
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "source": "Bing, 2011/1/23-2011/4/26"
+   }
+  },
+  {
+   "type": "way",
+   "id": 431495026,
+   "bounds": {
+    "minlat": 36.7891156,
+    "minlon": 138.7839136,
+    "maxlat": 36.7892822,
+    "maxlon": 138.7841621
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "source": "Bing, 2011/1/23-2011/4/26"
+   }
+  },
+  {
+   "type": "way",
+   "id": 504305342,
+   "bounds": {
+    "minlat": 36.845139,
+    "minlon": 138.7759951,
+    "maxlat": 36.8465321,
+    "maxlon": 138.7777117
+   },
+   "tags": {
+    "amenity": "parking",
+    "name": "田代ステーション",
+    "name:en": "Tashiro Station",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 596962898,
+   "bounds": {
+    "minlat": 36.838336,
+    "minlon": 138.7787593,
+    "maxlat": 36.8385298,
+    "maxlon": 138.7791752
+   },
+   "tags": {
+    "building": "yes",
+    "name": "国土交通省 二居除雪ステーション"
+   }
+  },
+  {
+   "type": "way",
+   "id": 596962901,
+   "bounds": {
+    "minlat": 36.8374882,
+    "minlon": 138.7788103,
+    "maxlat": 36.8383873,
+    "maxlon": 138.7793203
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 678854924,
+   "bounds": {
+    "minlat": 36.7906566,
+    "minlon": 138.7844315,
+    "maxlat": 36.7907564,
+    "maxlon": 138.7845342
+   },
+   "tags": {
+    "amenity": "cafe",
+    "building": "yes",
+    "name": "WHISTLER Café"
+   }
+  },
+  {
+   "type": "way",
+   "id": 678854927,
+   "bounds": {
+    "minlat": 36.7954905,
+    "minlon": 138.7858573,
+    "maxlat": 36.7967736,
+    "maxlon": 138.7866817
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface",
+    "surface": "paved"
+   }
+  },
+  {
+   "type": "way",
+   "id": 678854928,
+   "bounds": {
+    "minlat": 36.7851891,
+    "minlon": 138.7771567,
+    "maxlat": 36.7854305,
+    "maxlon": 138.7775296
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 678854931,
+   "bounds": {
+    "minlat": 36.7925196,
+    "minlon": 138.7755837,
+    "maxlat": 36.7927387,
+    "maxlon": 138.7759206
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 678854935,
+   "bounds": {
+    "minlat": 36.7938952,
+    "minlon": 138.7861153,
+    "maxlat": 36.7951567,
+    "maxlon": 138.7870383
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface",
+    "surface": "paved"
+   }
+  },
+  {
+   "type": "way",
+   "id": 682257434,
+   "bounds": {
+    "minlat": 36.8429682,
+    "minlon": 138.748143,
+    "maxlat": 36.843337,
+    "maxlon": 138.7486072
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "レストラン アルム",
+    "name:en": "Restaurant Alm"
+   }
+  },
+  {
+   "type": "way",
+   "id": 696213005,
+   "bounds": {
+    "minlat": 36.8429919,
+    "minlon": 138.7785512,
+    "maxlat": 36.8435523,
+    "maxlon": 138.7788616
+   },
+   "tags": {
+    "amenity": "public_bath",
+    "building": "yes",
+    "name": "宿場の湯"
+   }
+  },
+  {
+   "type": "way",
+   "id": 696213141,
+   "bounds": {
+    "minlat": 36.8427122,
+    "minlon": 138.7787503,
+    "maxlat": 36.8432613,
+    "maxlon": 138.7792183
+   },
+   "tags": {
+    "amenity": "parking",
+    "name": "宿場の湯"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1028353128,
+   "bounds": {
+    "minlat": 36.8455648,
+    "minlon": 138.779319,
+    "maxlat": 36.8457126,
+    "maxlon": 138.7795187
+   },
+   "tags": {
+    "addr:block_number": "660番地",
+    "addr:city": "湯沢町",
+    "addr:county": "南魚沼郡",
+    "addr:postcode": "949-6212",
+    "addr:province": "新潟県",
+    "addr:quarter": "三国",
+    "building": "retail",
+    "building:levels": "3",
+    "name": "Little Japan Echigo"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1450850721,
+   "bounds": {
+    "minlat": 36.7897039,
+    "minlon": 138.7858794,
+    "maxlat": 36.7897652,
+    "maxlon": 138.7861348
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Naeba South Gate"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1450850722,
+   "bounds": {
+    "minlat": 36.7897637,
+    "minlon": 138.7859964,
+    "maxlat": 36.7899669,
+    "maxlon": 138.7861338
+   },
+   "tags": {
+    "building": "yes",
+    "description": "ski rental",
+    "shop": "rental"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1450850724,
+   "bounds": {
+    "minlat": 36.7881404,
+    "minlon": 138.7858567,
+    "maxlat": 36.7922731,
+    "maxlon": 138.7874892
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1589983543,
+   "bounds": {
+    "minlat": 36.7886729,
+    "minlon": 138.7670956,
+    "maxlat": 36.7888398,
+    "maxlon": 138.7673141
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes"
+   }
+  }
+ ]
+}

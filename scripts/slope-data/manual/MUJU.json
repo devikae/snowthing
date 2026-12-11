@@ -38,5 +38,57 @@
   },
   "_lifts_source": "2026-11-24 공식 리프트 안내와 슬로프맵으로 확인: https://www.mdysresort.com/ski/slope_lift.asp (리프트 표: 이름, 베이스, 선로길이), https://www.mdysresort.com/images/contents/ski/map.jpg (official slope map, linked from https://www.mdysresort.com/ski/slope.asp)",
   "_lifts_note": "293598172(OSM 멜로디)와 293598182(OSM 카누)는 null로 맵에서 뺀다(사용자 결정). 공식 리프트 표(https://www.mdysresort.com/ski/slope_lift.asp)에는 멜로디(설천, 1,086m)와 카누(만선, 595m)가 있지만, 공식 슬로프맵(https://www.mdysresort.com/images/contents/ski/map.jpg)에는 두 리프트가 그려져 있지 않고 OSM에서도 운행하지 않는(disused) 리프트로 되어 있다. 이 두 리프트를 이용 리프트로 쓰는 슬로프는 없다.",
-  "_lifts_removed_note": "무주 익스프레스: 2025/26 낙뢰 피해로 시즌 내내 운휴(공식 공지 2026-01-28, https://www.mdysresort.com/guide/notice_con.asp?idx=2515, 공식 운영 현황 0일). 26/27 재운행 공지가 없어 2026-11-25에 맵에서 뺐다. 재운행이 공지되면 공식 이름으로 되돌린다."
+  "_lifts_removed_note": "무주 익스프레스: 2025/26 낙뢰 피해로 시즌 내내 운휴(공식 공지 2026-01-28, https://www.mdysresort.com/guide/notice_con.asp?idx=2515, 공식 운영 현황 0일). 26/27 재운행 공지가 없어 2026-11-25에 맵에서 뺐다. 재운행이 공지되면 공식 이름으로 되돌린다.",
+  "_facilities": [
+    {
+      "kind": "base",
+      "name": "설천베이스",
+      "lift": "곤도라",
+      "end": "bottom",
+      "source": "https://www.mdysresort.com/images/contents/ski/map.jpg",
+      "note": "공식 슬로프맵에서 설천베이스는 곤돌라, 에코, 코러스 하단이 모이는 광장이다. 곤돌라 하단에 둔다."
+    },
+    {
+      "kind": "base",
+      "name": "만선베이스",
+      "lift": "크루저",
+      "end": "bottom",
+      "source": "https://www.mdysresort.com/images/contents/ski/map.jpg",
+      "note": "공식 슬로프맵에서 만선베이스는 크루저, 요트, 루키힐 하단 광장이다. 크루저 하단에 둔다."
+    },
+    {
+      "kind": "ticket",
+      "name": "만선하우스 매표소",
+      "at": [
+        35.890965,
+        127.736843
+      ],
+      "source": "https://www.mdysresort.com/images/contents/ski/map.jpg",
+      "note": "공식 슬로프맵 만선하우스에 티켓판매소, 패트롤, 의무실, 렌탈 표시. OSM 건물 w157504255 중심(공식 식음 안내의 '만선 한식당(만선하우스 2층)' OSM 점이 이 건물 안에 있다)."
+    },
+    {
+      "kind": "restaurant",
+      "name": "설천봉 레스토랑",
+      "lift": "곤도라",
+      "end": "top",
+      "source": "https://www.mdysresort.com/facility/food_02.asp",
+      "note": "공식 식음시설 안내 위치 '설천봉', 공식 슬로프맵에서 곤돌라 상단 옆"
+    },
+    {
+      "kind": "restaurant",
+      "name": "하이디하우스",
+      "lift": "라이너",
+      "end": "top",
+      "source": "https://www.mdysresort.com/facility/food_02.asp",
+      "note": "공식 안내 '라이너 리프트 하차 후 전방 (미드피크 정상)'"
+    },
+    {
+      "kind": "restaurant",
+      "name": "돌체 레스토랑",
+      "lift": "코러스",
+      "end": "top",
+      "source": "https://www.mdysresort.com/facility/food_02.asp",
+      "note": "공식 안내 '설천 코러스리프트 하차 후 전방 (돌체베이스)'"
+    }
+  ]
 }

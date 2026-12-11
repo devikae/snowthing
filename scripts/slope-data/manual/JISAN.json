@@ -332,5 +332,23 @@
     "535718867": "실버 리프트"
   },
   "_lifts_source": "2026-11-24 공식 리프트 안내와 슬로프맵으로 확인: https://www.jisanresort.co.kr/w/ski/slopes/map.asp, https://www.jisanresort.co.kr/w/asset/images/sub/ski/slopes_map.jpg",
-  "_5 슬로프_note": "2026-11-24: 공식 표 870m, 표고차 209m는 블루 리프트 상단(정상)에서 베이스까지. 예전 drawPx는 공식맵 화살표(도식)만 옮겨 가운데 토막(489m)이었다. OSM 535718864가 블루 리프트 상단에서 출발해 블루 리프트 동쪽(공식맵 왼쪽) 사면으로 베이스까지 내려와 바꿨다."
+  "_5 슬로프_note": "2026-11-24: 공식 표 870m, 표고차 209m는 블루 리프트 상단(정상)에서 베이스까지. 예전 drawPx는 공식맵 화살표(도식)만 옮겨 가운데 토막(489m)이었다. OSM 535718864가 블루 리프트 상단에서 출발해 블루 리프트 동쪽(공식맵 왼쪽) 사면으로 베이스까지 내려와 바꿨다.",
+  "_facilities": [
+    {
+      "kind": "ticket",
+      "name": "J-센터 중앙 매표소",
+      "lift": "블루 리프트",
+      "end": "bottom",
+      "source": "https://www.jisanresort.co.kr/w/ski/lodge/place/place01.asp",
+      "note": "공식 편의시설 안내: J-센터 1층 중앙 매표소, 2층 패트롤사무실과 의무실. 공식 슬로프맵에서 J-센터는 블루 리프트 하단 바로 앞(OSM에 건물 없음)"
+    },
+    {
+      "kind": "base",
+      "name": "J-파크",
+      "lift": "레몬 리프트",
+      "end": "bottom",
+      "source": "https://www.jisanresort.co.kr/w/ski/lodge/place/place02.asp",
+      "note": "공식 안내: 렌탈, 스키학교 접수처, 식당. 공식 슬로프맵에서 레몬 리프트 하단 바로 옆(OSM에 건물 없음)"
+    }
+  ]
 }

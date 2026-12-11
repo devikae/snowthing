@@ -1,0 +1,19 @@
+{
+  "_source": "https://www.niseko.ne.jp/ja/wp-content/uploads/2026/09/2026-27_NU_Trail-Map_Niseko-Village_JP-1-scaled.jpg (https://www.niseko.ne.jp/ja/map/village/)",
+  "_unresolved": {},
+  "Don't Blink": [
+    506403444
+  ],
+  "Shakey Knees": [
+    1231378318
+  ],
+  "_lifts": {
+    "194602316": "新・森のゴンドラ",
+    "1106776586": null
+  },
+  "_lifts_source": "公式リフトスペック表 https://www.niseko.ne.jp/ja/map/village/ (新・森のゴンドラ 1,008m)。OSM '森のチェア'(1,021m)が公式マップの新・森のゴンドラ位置と一致。1106776586(Mid Station, aerialway=yes)はリフトではなく中間駅のため null",
+  "_notes": {
+    "Don't Blink": "OSM名 ドント・ブリンク (Don't Bliink)",
+    "Shakey Knees": "OSM名 シェイキー・ニーズ (Shaky Knees)"
+  }
+}

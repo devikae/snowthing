@@ -202,5 +202,27 @@
     "945151682": "CNP 리프트"
   },
   "_lifts_source": "2026-11-24 공식 리프트 안내와 슬로프맵으로 확인: https://www.konjiamresort.co.kr/ski/liFt.dev, https://www.konjiamresort.co.kr/common/images/ski/img-slope3.jpg, https://www.konjiamresort.co.kr/ski/sloPe.dev",
-  "_konjiam_table_note": "2026-11-24 사용자 결정: 공식 슬로프 안내 표(sloPe.dev)를 기준으로 선을 맞춘다. 표의 홈봇 4(462m, 중급)는 공식 맵의 홈봇② 코스라 469518155로 옮기고, 맵의 홈봇④ 브릿지 선은 뺐다. CNP 1(204m)과 맞는 코스는 공식 맵에 없어 CNP① 선을 그대로 둔다."
+  "_konjiam_table_note": "2026-11-24 사용자 결정: 공식 슬로프 안내 표(sloPe.dev)를 기준으로 선을 맞춘다. 표의 홈봇 4(462m, 중급)는 공식 맵의 홈봇② 코스라 469518155로 옮기고, 맵의 홈봇④ 브릿지 선은 뺐다. CNP 1(204m)과 맞는 코스는 공식 맵에 없어 CNP① 선을 그대로 둔다.",
+  "_facilities": [
+    {
+      "kind": "base",
+      "name": "스키하우스",
+      "at": [
+        37.336942,
+        127.293448
+      ],
+      "source": "https://www.konjiamresort.co.kr/ski/useInfo.dev",
+      "note": "공식 슬로프맵에서 리프트 하단 남쪽, EW빌리지 맞은편. OSM w1145016538(이름 없는 6,800m² 건물) 면의 가운데. 공식 안내상 렌탈, 식당, 의무실(2층)이 있다"
+    },
+    {
+      "kind": "restaurant",
+      "name": "정상휴게소",
+      "at": [
+        37.329451,
+        127.280916
+      ],
+      "source": "https://www.konjiamresort.co.kr/Food/hillservicesIntro.dev",
+      "note": "공식 안내 위치 '슬로프 정상'. 공식 슬로프맵의 정상 건물(홈봇, CNP, 씽큐 리프트 상단 옆). OSM w1413002124 건물 면의 가운데(안에 '곤지암카페테리아' 점)"
+    }
+  ]
 }

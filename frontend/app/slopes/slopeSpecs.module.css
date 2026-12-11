@@ -8,6 +8,14 @@
   --slope-context: #d3d7de;
   --slope-lift: #9ca3af;
   --slope-lift-strong: #1e293b;
+  /* IKA-143 지형과 시설 */
+  --slope-contour: #e7dccd;
+  --slope-contour-major: #c9b49a;
+  --slope-contour-label: #a08465;
+  --slope-facility: #475569;
+  --slope-terrain-low: #e9edf1;
+  --slope-terrain-high: #ffffff;
+  --slope-terrain-sky: #eef3f8;
 }
 
 :global(html[data-theme="dark"]) {
@@ -18,6 +26,13 @@
   --slope-context: #3f4652;
   --slope-lift: #6b7280;
   --slope-lift-strong: #e5e7eb;
+  --slope-contour: #2f3540;
+  --slope-contour-major: #4a5260;
+  --slope-contour-label: #8b95a5;
+  --slope-facility: #cbd5e1;
+  --slope-terrain-low: #3a414c;
+  --slope-terrain-high: #8b95a3;
+  --slope-terrain-sky: #12161c;
 }
 
 .section {
@@ -140,10 +155,15 @@
   position: relative;
 }
 
-.expandButton {
+.mapButtons {
   position: absolute;
   top: 8px;
   right: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+.expandButton {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -161,6 +181,166 @@
 
 .expandButton span {
   font-size: 16px;
+}
+
+/* IKA-143 등고선, 고도 숫자, 시설 */
+.contourMinor,
+.contourMajor {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.contourMinor {
+  stroke: var(--slope-contour);
+  stroke-width: 0.7px;
+}
+
+.contourMajor {
+  stroke: var(--slope-contour-major);
+  stroke-width: 1px;
+}
+
+.contourLabel {
+  fill: var(--slope-contour-label);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--snow-canvas, #fff);
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.facilityDot {
+  fill: var(--slope-facility);
+  stroke: var(--snow-canvas, #fff);
+}
+
+.facilityLabel {
+  fill: var(--slope-facility);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--snow-canvas, #fff);
+  stroke-linejoin: round;
+}
+
+.terrainLoading {
+  display: grid;
+  height: clamp(340px, 75vw, 640px);
+  place-items: center;
+  background: var(--slope-terrain-sky);
+  color: var(--snow-muted, #64748b);
+  font-size: 14px;
+}
+
+/* IKA-143 3D 지형 보기 */
+.terrainStage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  background: var(--slope-terrain-sky);
+  cursor: grab;
+}
+
+/* 맵 칸 안 3D. 2D 맵 높이(최대 640px)와 비슷하게 둔다. */
+.terrainInline {
+  position: relative;
+  height: clamp(340px, 75vw, 640px);
+  overflow: hidden;
+  background: var(--slope-terrain-sky);
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.terrainReset {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--snow-border, #e2e8f0);
+  border-radius: 10px;
+  background: var(--snow-canvas, #fff);
+  color: var(--snow-ink, #1e293b);
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+}
+
+.terrainHintInline {
+  position: absolute;
+  left: 10px;
+  bottom: 12px;
+  margin: 0;
+  color: var(--snow-muted, #64748b);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.terrainCanvasHost,
+.terrainLabels {
+  position: absolute;
+  inset: 0;
+}
+
+.terrainCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.terrainLabels {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.terrainLabels span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  white-space: nowrap;
+  color: var(--snow-ink, #1e293b);
+  font-size: 12px;
+  font-weight: 800;
+  text-shadow:
+    0 0 3px var(--snow-canvas, #fff),
+    0 0 3px var(--snow-canvas, #fff),
+    0 0 2px var(--snow-canvas, #fff);
+}
+
+.terrainLabels span[data-kind="lift"] {
+  color: var(--snow-muted, #64748b);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.terrainLabels span[data-kind="facility"] {
+  color: var(--slope-facility);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.terrainStatus,
+.terrainHint {
+  position: absolute;
+  left: 12px;
+  margin: 0;
+  color: var(--snow-muted, #64748b);
+  pointer-events: none;
+}
+
+.terrainStatus {
+  top: 50%;
+  right: 12px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.terrainHint {
+  top: max(14px, env(safe-area-inset-top));
+  font-size: 12px;
 }
 
 .focusBar {
@@ -669,10 +849,23 @@
   align-items: flex-start;
 }
 
+/* 나라 이름은 왼쪽 칸에 두고 칩 첫 줄 가운데에 맞춘다. 칩은 오른쪽 칸 안에서만 줄을 바꾼다. */
 .specLinks {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.specLinks > .pickLabel {
+  flex: 0 0 36px;
+  line-height: 32px;
+}
+
+.specChips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  min-width: 0;
 }
 
 .specLinks a {

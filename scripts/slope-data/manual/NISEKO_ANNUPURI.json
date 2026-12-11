@@ -1,0 +1,22 @@
+{
+  "_source": "https://www.niseko.ne.jp/ja/wp-content/uploads/2026/09/2026-27_NU_Trail-Map_Annupuri_JP-scaled.jpg (https://www.niseko.ne.jp/ja/map/annupuri/)",
+  "_unresolved": {},
+  "Dynamic": [
+    457906875,
+    1231853688
+  ],
+  "Shirakaba": [
+    194602315,
+    457906868
+  ],
+  "_lifts": {
+    "457906860": "アンヌプリゴンドラリフト",
+    "159119369": "ジャンボ第1クワッドリフト",
+    "690316044": "ドリーム第１クワッドリフト"
+  },
+  "_lifts_source": "公式リフトスペック表 https://www.niseko.ne.jp/ja/map/annupuri/ (名前の表記を公式に合わせただけ。位置と長さはOSMと一致)",
+  "_notes": {
+    "Dynamic": "名前一致の 213556364 はグラン・ヒラフのダイナミックコースのため除外",
+    "Shirakaba": "名前一致の 213556383 はグラン・ヒラフの白樺コース、506403409/506403411 はニセコモイワ側の線のため除外"
+  }
+}

@@ -1,0 +1,202 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:34:05Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 5191731945,
+   "lat": 37.2130943,
+   "lon": 127.3392302,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191731946,
+   "lat": 37.2175265,
+   "lon": 127.3435968,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191731947,
+   "lat": 37.211552,
+   "lon": 127.3397237,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191731948,
+   "lat": 37.2171088,
+   "lon": 127.3440706,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191731949,
+   "lat": 37.209671,
+   "lon": 127.3437027,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191731950,
+   "lat": 37.2158654,
+   "lon": 127.3455505,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191731951,
+   "lat": 37.2111212,
+   "lon": 127.3449661,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191731952,
+   "lat": 37.215531,
+   "lon": 127.3465519,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191731953,
+   "lat": 37.2130355,
+   "lon": 127.3463882,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191731954,
+   "lat": 37.2154511,
+   "lon": 127.347157,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9093016135,
+   "lat": 37.2160426,
+   "lon": 127.336856,
+   "tags": {
+    "addr:city": "용인시",
+    "addr:district": "처인구",
+    "addr:housenumber": "60",
+    "addr:postcode": "17165",
+    "addr:province": "경기도",
+    "addr:street": "죽양대로2000번길",
+    "addr:town": "원삼면",
+    "amenity": "restaurant",
+    "cuisine": "korean",
+    "name": "지산대중골프장클럽하우스식당"
+   }
+  },
+  {
+   "type": "way",
+   "id": 481585055,
+   "bounds": {
+    "minlat": 37.2150992,
+    "minlon": 127.3372759,
+    "maxlat": 37.2163787,
+    "maxlon": 127.3381396
+   },
+   "tags": {
+    "amenity": "parking",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 535718857,
+   "bounds": {
+    "minlat": 37.2170502,
+    "minlon": 127.3454851,
+    "maxlat": 37.2178619,
+    "maxlon": 127.3465016
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 535718858,
+   "bounds": {
+    "minlat": 37.2172723,
+    "minlon": 127.344718,
+    "maxlat": 37.218131,
+    "maxlon": 127.345748
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 535718859,
+   "bounds": {
+    "minlat": 37.2178576,
+    "minlon": 127.3438382,
+    "maxlat": 37.2192118,
+    "maxlon": 127.3450157
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 535718860,
+   "bounds": {
+    "minlat": 37.218178,
+    "minlon": 127.341958,
+    "maxlat": 37.219357,
+    "maxlon": 127.3434654
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1175215714,
+   "bounds": {
+    "minlat": 37.2187536,
+    "minlon": 127.3426312,
+    "maxlat": 37.2203587,
+    "maxlon": 127.3444263
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  }
+ ]
+}
