@@ -13,7 +13,8 @@
   - 앱 API는 CSRF를 건너뛴다(쿠키 인증이 아니고 쿠키를 만들지 않음, web-session은 Authorization 헤더라 CORS 사전 요청에 막힘). `/code`만 CSRF를 검사한다.
   - 봇 위임 필터가 모든 Bearer 요청을 가로채므로 `/api/v1/auth/app/` 경로는 넘긴다.
   - state 쿠키는 앱 흐름일 때만 6번째 칸을 붙여 웹 로그인 쿠키 형식은 그대로다.
-- 발견된 이슈: 앱 재발급이 60초 유예(직전 값 재전송)에 걸리면 새 리프레시가 없다. 앱은 재발급을 한 번에 하나만 보내야 한다.
+- 보안 검수 반영(PR #253 리뷰): 웹뷰 로그인을 앱 family의 자식 family(토큰 쿠키만, 세션과 로그인 유지 없음)로 바꿔 앱 로그아웃 때 함께 끊기게 했다. `/web-session`은 앱 family 토큰만 받는다. `/code`는 앱 웹뷰 UA만, app/*에 IP와 회원 기준 요청 한도. 앱 재발급 응답 유실 재시도는 새 리프레시를 준다(유예는 처음 회전 기준).
+- 후속: 반환 주소를 Universal Links, App Links로 옮기기(Apple 팀 ID 필요).
 - 사용자 결정이 필요한 항목: 없음. 앱 주소를 바꾸려면 prod.env에 `SNOWTHING_APP_REDIRECT_URIS`(compose.prod.yml에 기본값과 함께 넣어 둠).
 - 검증: `./gradlew spotlessCheck test` (결과는 PR 본문).
 
