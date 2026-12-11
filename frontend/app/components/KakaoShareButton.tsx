@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { shareLink } from "../character-test/shareFile";
 import styles from "./kakaoShare.module.css";
+import { track } from "../lib/analytics";
 
 // 카카오 JavaScript SDK(공유용). 지도 SDK(dapi.kakao.com, window.kakao 소문자)와는 다른 파일이며 window.Kakao(대문자)를 쓴다.
 // 버전과 integrity 값은 https://developers.kakao.com/docs/ko/javascript/download 에 게시된 값이다. 버전을 올릴 때 둘 다 바꾼다.
@@ -117,7 +118,9 @@ export default function KakaoShareButton({ title, description, url, imageUrl, im
 
   const fallback = async (absoluteUrl: string) => {
     if (onFallback) return onFallback();
-    setNotice(FALLBACK_NOTICE[await shareLink(absoluteUrl, title, description)]);
+    const result = await shareLink(absoluteUrl, title, description);
+    if (result === "shared" || result === "copied") track("share", { method: result === "shared" ? "native" : "copy" });
+    setNotice(FALLBACK_NOTICE[result]);
   };
 
   const share = async () => {
@@ -136,6 +139,7 @@ export default function KakaoShareButton({ title, description, url, imageUrl, im
         content: { title, description: description || title, imageUrl: new URL(imageUrl || DEFAULT_IMAGE.url, origin).toString(), ...imageSize(imageUrl, imageWidth, imageHeight), link: linkObject },
         buttons: [{ title: buttonTitle, link: linkObject }],
       });
+      track("share", { method: "kakao" });
     } catch {
       await fallback(absoluteUrl);
     }

@@ -11,6 +11,7 @@ import { localChatCommand, type LocalChatCommand } from "../lib/chatCommands";
 import { apiFetch, csrfFetch } from "../lib/csrfFetch";
 import { readErrorMessage } from "../lib/http";
 import { formatKoreanDate, toDate } from "../lib/koreanDate";
+import { track } from "../lib/analytics";
 
 export interface MemberProfile {
   publicId: string;
@@ -381,6 +382,7 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
       destination: "/pub/chat/messages",
       body: JSON.stringify(payload),
     });
+    track("live_chat_send", { member: Boolean(currentMember) });
 
     setInputContent("");
   };
