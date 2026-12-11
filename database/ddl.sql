@@ -122,6 +122,19 @@ CREATE TABLE `api_token` (
   KEY `idx_api_token_member_created` (`member_id`,`created_at`),
   CONSTRAINT `fk_api_token_member` FOREIGN KEY (`member_id`) REFERENCES `member` (`member_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='제한 API 토큰';
+CREATE TABLE `app_push_device` (
+  `app_push_device_id` bigint NOT NULL AUTO_INCREMENT,
+  `member_id` bigint NOT NULL COMMENT '기기를 등록한 회원',
+  `token` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'Expo 푸시 토큰',
+  `platform` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT 'ios 또는 android',
+  `app_version` varchar(32) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '앱 버전',
+  `created_at` datetime(6) NOT NULL,
+  `last_used_at` datetime(6) NOT NULL COMMENT '마지막 등록 갱신 또는 발송 성공 시각',
+  PRIMARY KEY (`app_push_device_id`),
+  UNIQUE KEY `uk_app_push_device_token` (`token`),
+  KEY `idx_app_push_device_member` (`member_id`,`last_used_at`),
+  CONSTRAINT `fk_app_push_device_member` FOREIGN KEY (`member_id`) REFERENCES `member` (`member_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='앱 푸시 기기';
 CREATE TABLE `banned_word` (
   `banned_word_id` bigint NOT NULL AUTO_INCREMENT,
   `word` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '관리자가 입력한 금칙어 표기',

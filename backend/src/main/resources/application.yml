@@ -248,6 +248,17 @@ snowthing:
     subject: ${WEB_PUSH_VAPID_SUBJECT:}
     timeout: 5s
     ttl: 1d
+  app-push:
+    # IKA-149. 앱(Expo) 푸시 발송 스위치. 꺼져 있으면 발송만 멈추고 기기 토큰 등록은 받는다.
+    enabled: ${SNOWTHING_APP_PUSH_ENABLED:false}
+    # Expo 프로젝트에서 향상된 푸시 보안을 켰을 때만 필요하다. 비밀값이라 운영 prod.env에만 둔다.
+    access-token: ${EXPO_ACCESS_TOKEN:}
+    timeout: 10s
+    # 연결 실패, 429, 5xx만 다시 보낸다. 간격은 retry-backoff부터 두 배씩 늘린다.
+    max-attempts: 3
+    retry-backoff: 1s
+    # Expo 권장대로 발송 뒤 기다렸다가 receipt를 한 번 확인해 DeviceNotRegistered 토큰을 지운다. 0s면 확인하지 않는다.
+    receipt-delay: 15m
   admin:
     # IKA-12. 쉼표 구분 이메일. 기동할 때 해당 활성 회원을 ROLE_ADMIN으로 올린다. 목록에서 빼도 권한은 거두지 않는다.
     bootstrap-emails: ${SNOWTHING_ADMIN_BOOTSTRAP_EMAILS:}
