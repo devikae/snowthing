@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { API_ENDPOINTS } from "../lib/api";
+import { apiFetch } from "../lib/csrfFetch";
 import { readLocal, writeLocal } from "../lib/safeStorage";
 import { useKstToday } from "../lib/useKstToday";
 import {
@@ -353,7 +354,7 @@ export function MainWeeklyWeather({ resortCode }: { resortCode?: string } = {}) 
     let alive = true;
     // 서버가 Cache-Control(10분, stale-while-revalidate 30분)을 주므로 브라우저 캐시를 그대로 쓴다.
     // 응답이 매달리면 로딩 자리만 남으므로 일정 시간이 지나면 요청을 끊고 안내 문구를 보여 준다.
-    fetch(API_ENDPOINTS.public.weeklyWeather, { signal: AbortSignal.timeout(WEATHER_WAIT_MS) })
+    apiFetch(API_ENDPOINTS.public.weeklyWeather, { signal: AbortSignal.timeout(WEATHER_WAIT_MS) })
       .then(async (response) => (response.status === 200 ? ((await response.json()) as WeeklyWeather) : null))
       .catch(() => null)
       .then((data) => {
