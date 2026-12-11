@@ -50,10 +50,23 @@ function getErrorMessage(error: unknown) {
   return errorText(error, "요청을 처리하지 못했습니다.");
 }
 
-/** 웹뷰 로그인 쿠키로 1회용 교환 코드를 받아 앱에 app-login으로 넘긴다. 실패해도 웹뷰 로그인은 그대로 둔다. */
+// PKCE S256 code_challenge는 SHA-256 결과의 base64url(패딩 없음)이라 항상 43자다.
+const CODE_CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+
+/**
+ * 웹뷰 로그인 쿠키로 1회용 교환 코드를 받아 앱에 app-login으로 넘긴다. 실패해도 웹뷰 로그인은 그대로 둔다.
+ * 앱은 /login?email=1&code_challenge=<c>로 열고, 코드는 그 challenge에 묶인다. 앱은 exchange 때 code_verifier를 함께 보낸다.
+ * challenge가 없거나 형식이 틀리면 교환할 수 없는 코드라 받지 않는다.
+ */
 async function handOffLoginToApp() {
+  const codeChallenge = new URLSearchParams(window.location.search).get("code_challenge");
+  if (!codeChallenge || !CODE_CHALLENGE_PATTERN.test(codeChallenge)) return;
   try {
-    const response = await csrfFetch(API_ENDPOINTS.auth.appCode, { method: "POST" });
+    const response = await csrfFetch(API_ENDPOINTS.auth.appCode, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ codeChallenge }),
+    });
     if (!response.ok) return;
     const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
     if (typeof body?.code === "string") postToApp({ type: "app-login", payload: { code: body.code } });
