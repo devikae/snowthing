@@ -79,7 +79,13 @@ public class TokenCookieIssuer {
         boolean admin = member.getRole() == Role.ROLE_ADMIN;
         String familyId = RefreshTokenStore.newFamilyId();
         RefreshTokenStore.IssuedRefreshToken refresh =
-                refreshTokenStore.issue(familyId, member.getPublicId(), admin, authTime);
+                refreshTokenStore.issue(
+                        familyId,
+                        member.getPublicId(),
+                        admin,
+                        authTime,
+                        RefreshTokenStore.Client.APP,
+                        null);
         String accessToken =
                 accessTokenService.issue(member.getPublicId(), member.getId(), familyId, authTime);
         // 쿠키 보관 기간(관리자 8시간)이 아니라 family가 처음 실제로 살아 있는 시간(관리자는 유휴 60분)을 알려 준다.
@@ -94,6 +100,42 @@ public class TokenCookieIssuer {
 
     private static Duration min(Duration a, Duration b) {
         return a.compareTo(b) <= 0 ? a : b;
+    }
+
+    /**
+     * 앱 웹뷰에 로그인 쿠키(액세스, 리프레시)만 내린다(IKA-148). 세션과 로그인 유지 쿠키는 만들지 않는다. 리프레시 family는 앱 family에 매달린
+     * 웹뷰 family라 앱 로그아웃, 강제 로그아웃, 재사용 감지로 앱 family가 지워지면 함께 끊긴다. 같은 앱 family의 이전 웹뷰 family는 지운다.
+     *
+     * @throws RuntimeException 리프레시 저장(Redis) 오류. 웹뷰 로그인은 리프레시 없이 의미가 없어 실패시킨다
+     */
+    public void issueWebviewCookies(
+            HttpServletResponse response, Member member, Instant authTime, String appFamilyId) {
+        if (!properties.enabled()) {
+            throw new IllegalStateException("토큰 인증이 꺼져 있다");
+        }
+        boolean admin = member.getRole() == Role.ROLE_ADMIN;
+        String familyId = RefreshTokenStore.newFamilyId();
+        RefreshTokenStore.IssuedRefreshToken refresh =
+                refreshTokenStore.issue(
+                        familyId,
+                        member.getPublicId(),
+                        admin,
+                        authTime,
+                        RefreshTokenStore.Client.WEBVIEW,
+                        appFamilyId);
+        response.addCookie(
+                cookie(
+                        properties.refreshCookieName(),
+                        refresh.cookieValue(),
+                        properties.refreshCookiePath(),
+                        refresh.cookieMaxAge()));
+        response.addCookie(
+                cookie(
+                        properties.accessCookieName(),
+                        accessTokenService.issue(
+                                member.getPublicId(), member.getId(), familyId, authTime),
+                        "/",
+                        refresh.cookieMaxAge()));
     }
 
     /**

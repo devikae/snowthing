@@ -58,6 +58,7 @@ public enum ErrorCode {
     // 토큰 인증 플래그가 꺼져 있으면 앱에 토큰을 줄 수 없다.
     APP_LOGIN_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "AUTH_026", "앱 로그인을 일시적으로 사용할 수 없습니다."),
     APP_WEBVIEW_REQUIRED(HttpStatus.FORBIDDEN, "AUTH_027", "앱에서만 사용할 수 있는 주소입니다."),
+    APP_RATE_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "AUTH_030", "로그인 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."),
     // PKCE: 교환 때 code_verifier가 없거나 로그인 시작 때 낸 code_challenge와 맞지 않다.
     APP_PKCE_INVALID(HttpStatus.BAD_REQUEST, "AUTH_028", "로그인 확인 값이 맞지 않습니다. 다시 로그인해 주세요."),
     // PKCE: 앱 로그인을 시작하거나 코드를 받을 때 S256 code_challenge가 없다.

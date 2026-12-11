@@ -322,6 +322,7 @@ class AppAuthIntegrationTest {
         MvcResult result =
                 mockMvc.perform(
                                 post("/api/v1/auth/app/code")
+                                        .header(HttpHeaders.USER_AGENT, APP_UA)
                                         .with(csrf())
                                         .cookie(access)
                                         .contentType(MediaType.APPLICATION_JSON)
@@ -352,14 +353,16 @@ class AppAuthIntegrationTest {
     void code_WithoutCsrf_Forbidden() throws Exception {
         Cookie access = emailLogin().getResponse().getCookie("SNOWTHING_ACCESS");
 
-        mockMvc.perform(post("/api/v1/auth/app/code").cookie(access))
+        mockMvc.perform(post("/api/v1/auth/app/code")
+                                        .header(HttpHeaders.USER_AGENT, APP_UA).cookie(access))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     @DisplayName("로그인하지 않으면 교환 코드를 받지 못한다")
     void code_Anonymous_Unauthorized() throws Exception {
-        mockMvc.perform(post("/api/v1/auth/app/code").with(csrf()))
+        mockMvc.perform(post("/api/v1/auth/app/code")
+                                        .header(HttpHeaders.USER_AGENT, APP_UA).with(csrf()))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -387,7 +390,8 @@ class AppAuthIntegrationTest {
     void code_WithoutChallenge_BadRequest() throws Exception {
         Cookie access = emailLogin().getResponse().getCookie("SNOWTHING_ACCESS");
 
-        mockMvc.perform(post("/api/v1/auth/app/code").with(csrf()).cookie(access))
+        mockMvc.perform(post("/api/v1/auth/app/code")
+                                        .header(HttpHeaders.USER_AGENT, APP_UA).with(csrf()).cookie(access))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("AUTH_029"));
     }
@@ -431,6 +435,7 @@ class AppAuthIntegrationTest {
 
         mockMvc.perform(
                         post("/api/v1/auth/app/code")
+                                        .header(HttpHeaders.USER_AGENT, APP_UA)
                                 .with(csrf())
                                 .cookie(access)
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -489,5 +494,164 @@ class AppAuthIntegrationTest {
                         member.getPublicId(), member.getId(), otherFamily, Instant.now());
 
         webSession("Bearer " + access).andExpect(status().isUnauthorized());
+    }
+
+    // ===== 보안 검수 반영(#253 리뷰) =====
+
+    private Cookie webviewRefresh(String appAccess) throws Exception {
+        return webSession("Bearer " + appAccess)
+                .andExpect(status().isNoContent())
+                .andReturn()
+                .getResponse()
+                .getCookie("SNOWTHING_REFRESH");
+    }
+
+    private ResultActions webRefresh(Cookie refresh) throws Exception {
+        return mockMvc.perform(post("/api/v1/auth/refresh").with(csrf()).cookie(refresh));
+    }
+
+    @Test
+    @DisplayName("웹 쿠키로 받은 액세스 토큰으로는 웹뷰 로그인을 만들 수 없다(앱 family만 받는다)")
+    void webSession_WebIssuedToken_Rejected() throws Exception {
+        Cookie webAccess = emailLogin().getResponse().getCookie("SNOWTHING_ACCESS");
+
+        webSession("Bearer " + webAccess.getValue()).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("웹뷰 로그인은 세션과 로그인 유지 쿠키 없이 액세스, 리프레시 쿠키만 내린다")
+    void webSession_NoSessionOrRememberMe() throws Exception {
+        String appAccess = exchange(exchangeCode()).get("accessToken").asText();
+
+        MvcResult result =
+                webSession("Bearer " + appAccess).andExpect(status().isNoContent()).andReturn();
+
+        assertThat(result.getResponse().getCookies())
+                .extracting(Cookie::getName)
+                .containsExactlyInAnyOrder("SNOWTHING_ACCESS", "SNOWTHING_REFRESH");
+        assertThat(result.getRequest().getSession(false)).isNull();
+    }
+
+    @Test
+    @DisplayName("앱에서 로그아웃하면 웹뷰 로그인도 재발급이 막혀 끊긴다")
+    void webSession_AppLogout_EndsWebview() throws Exception {
+        String appAccess = exchange(exchangeCode()).get("accessToken").asText();
+        Cookie refresh = webviewRefresh(appAccess);
+        webRefresh(refresh).andExpect(status().isNoContent());
+        Cookie rotated =
+                webRefresh(webviewRefresh(appAccess)).andReturn().getResponse().getCookie("SNOWTHING_REFRESH");
+
+        postJson("/api/v1/auth/app/logout", Map.of("accessToken", appAccess))
+                .andExpect(status().isNoContent());
+
+        webRefresh(rotated).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("같은 앱 로그인으로 웹뷰 로그인을 다시 만들면 이전 웹뷰 로그인은 지워진다(쌓이지 않음)")
+    void webSession_SecondCallReplacesFirst() throws Exception {
+        String appAccess = exchange(exchangeCode()).get("accessToken").asText();
+        Cookie first = webviewRefresh(appAccess);
+        Cookie second = webviewRefresh(appAccess);
+
+        webRefresh(first).andExpect(status().isUnauthorized());
+        webRefresh(second).andExpect(status().isNoContent());
+    }
+
+    @Test
+    @DisplayName("유예 재회전 도둑: 정상 기기가 먼저 쓰면 도둑 값이 재사용으로 걸려 앱과 웹뷰 모두 끊긴다")
+    void refresh_GraceThief_LegitFirst_AllRevoked() throws Exception {
+        JsonNode tokens = exchange(exchangeCode());
+        String p0 = tokens.get("refreshToken").asText();
+        Cookie webview = webviewRefresh(tokens.get("accessToken").asText());
+        String legit = refreshOk(p0); // 정상 기기
+        String thief = refreshOk(p0); // P0를 훔친 쪽이 60초 안에 재발급
+
+        String legitNext = refreshOk(legit);
+        postJson("/api/v1/auth/app/refresh", Map.of("refreshToken", thief))
+                .andExpect(status().isUnauthorized());
+
+        postJson("/api/v1/auth/app/refresh", Map.of("refreshToken", legitNext))
+                .andExpect(status().isUnauthorized());
+        webRefresh(webview).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("유예 재회전 도둑: 도둑이 먼저 쓰면 정상 기기 값이 재사용으로 걸려 모두 끊긴다")
+    void refresh_GraceThief_ThiefFirst_AllRevoked() throws Exception {
+        String p0 = exchange(exchangeCode()).get("refreshToken").asText();
+        String legit = refreshOk(p0);
+        String thief = refreshOk(p0);
+
+        String thiefNext = refreshOk(thief);
+        postJson("/api/v1/auth/app/refresh", Map.of("refreshToken", legit))
+                .andExpect(status().isUnauthorized());
+
+        postJson("/api/v1/auth/app/refresh", Map.of("refreshToken", thiefNext))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("같은 코드로 동시에 두 번 교환하면 하나만 성공한다")
+    void exchange_Concurrent_OnlyOneSucceeds() throws Exception {
+        String code = exchangeCode();
+        java.util.concurrent.ExecutorService pool =
+                java.util.concurrent.Executors.newFixedThreadPool(2);
+        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.Callable<Integer> call =
+                () -> {
+                    start.await();
+                    return postJson(
+                                    "/api/v1/auth/app/exchange",
+                                    Map.of("code", code, "codeVerifier", VERIFIER))
+                            .andReturn()
+                            .getResponse()
+                            .getStatus();
+                };
+        try {
+            var first = pool.submit(call);
+            var second = pool.submit(call);
+            start.countDown();
+            assertThat(java.util.List.of(first.get(), second.get()))
+                    .containsExactlyInAnyOrder(200, 401);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    @DisplayName("교환 코드 발급은 앱 웹뷰 User-Agent가 아니면 403이다")
+    void code_NotAppWebView_Forbidden() throws Exception {
+        Cookie access = emailLogin().getResponse().getCookie("SNOWTHING_ACCESS");
+
+        mockMvc.perform(
+                        post("/api/v1/auth/app/code")
+                                .header(HttpHeaders.USER_AGENT, "Mozilla/5.0 Chrome/130")
+                                .with(csrf())
+                                .cookie(access)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                Map.of("codeChallenge", CHALLENGE))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("AUTH_027"));
+    }
+
+    @Test
+    @DisplayName("봇 위임 Bearer로는 교환 코드를 받지 못한다")
+    void code_BotDelegationBearer_NotAuthenticated() throws Exception {
+        MvcResult result =
+                mockMvc.perform(
+                                post("/api/v1/auth/app/code")
+                                        .header(HttpHeaders.USER_AGENT, APP_UA)
+                                        .header(HttpHeaders.AUTHORIZATION, "Bearer bot.delegation.token")
+                                        .with(csrf())
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(
+                                                objectMapper.writeValueAsString(
+                                                        Map.of("codeChallenge", CHALLENGE))))
+                        .andReturn();
+
+        assertThat(result.getResponse().getStatus()).isBetween(400, 499);
     }
 }

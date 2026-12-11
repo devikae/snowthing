@@ -17,12 +17,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ikae.snowthing.domain.auth.app.AppTokenService;
-import com.ikae.snowthing.domain.auth.service.WebLoginSession;
+import com.ikae.snowthing.domain.auth.app.AppRequestLimiter;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
 import com.ikae.snowthing.global.security.CustomUserDetails;
 import com.ikae.snowthing.global.security.RecentAuthentication;
 import com.ikae.snowthing.global.security.token.TokenCookieIssuer;
+import com.ikae.snowthing.global.web.ClientIpResolver;
 
 import lombok.RequiredArgsConstructor;
 
@@ -38,14 +39,19 @@ import lombok.RequiredArgsConstructor;
 public class AppAuthController {
 
     private static final String BEARER_PREFIX = "Bearer ";
+    /** 앱 웹뷰가 User-Agent 끝에 붙이는 표시(IKA-145 약속). */
+    static final String APP_USER_AGENT_MARK = "SnowThingApp/";
 
     private final AppTokenService appTokenService;
-    private final WebLoginSession webLoginSession;
     private final TokenCookieIssuer tokenCookieIssuer;
+    private final AppRequestLimiter requestLimiter;
+    private final ClientIpResolver clientIpResolver;
 
     /** 소셜 로그인 뒤 딥링크로 받은 1회용 코드를 토큰으로 바꾼다. */
     @PostMapping("/exchange")
-    public ResponseEntity<AppTokenResponse> exchange(@RequestBody CodeRequest request) {
+    public ResponseEntity<AppTokenResponse> exchange(
+            @RequestBody CodeRequest request, HttpServletRequest httpRequest) {
+        requestLimiter.check(clientIpResolver.resolve(httpRequest), null);
         return noStore(
                 AppTokenResponse.from(
                         appTokenService.exchange(request.code(), request.codeVerifier())));
@@ -64,6 +70,11 @@ public class AppAuthController {
         if (user == null || user.getClass() != CustomUserDetails.class) {
             throw new CustomException(ErrorCode.LOGIN_REQUIRED);
         }
+        // 앱 웹뷰에서만 받는다. 일반 브라우저의 XSS가 이 경로로 몸통에 담긴 리프레시까지 얻는 길을 줄인다(UA는 우회할 수 있어 완전한 차단은 아니다).
+        if (!isAppWebView(httpRequest)) {
+            throw new CustomException(ErrorCode.APP_WEBVIEW_REQUIRED);
+        }
+        requestLimiter.check(clientIpResolver.resolve(httpRequest), user.getPublicId());
         // 액세스 토큰 쿠키로 인증된 요청이면(토큰 필터가 auth_time을 남김) 그 로그인 묶음이 로그아웃되지 않았는지 본다.
         if (httpRequest.getAttribute(RecentAuthentication.TOKEN_AUTH_TIME_ATTRIBUTE) != null) {
             appTokenService.requireLiveFamily(
@@ -80,20 +91,31 @@ public class AppAuthController {
 
     /** 리프레시를 회전한다. 회전 응답을 잃은 재시도(60초 안)에도 새 리프레시를 준다. */
     @PostMapping("/refresh")
-    public ResponseEntity<AppTokenResponse> refresh(@RequestBody RefreshRequest request) {
+    public ResponseEntity<AppTokenResponse> refresh(
+            @RequestBody RefreshRequest request, HttpServletRequest httpRequest) {
+        requestLimiter.check(clientIpResolver.resolve(httpRequest), null);
         return noStore(AppTokenResponse.from(appTokenService.refresh(request.refreshToken())));
     }
 
-    /** 이 기기의 리프레시를 지운다. 토큰이 틀려도 204다. */
+    /** 이 기기의 리프레시와 거기 매달린 웹뷰 로그인을 지운다. 토큰이 틀려도 204다. */
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout(@RequestBody AccessTokenRequest request) {
+    public ResponseEntity<Void> logout(
+            @RequestBody AccessTokenRequest request, HttpServletRequest httpRequest) {
+        requestLimiter.check(clientIpResolver.resolve(httpRequest), null);
         appTokenService.logout(request.accessToken());
         return ResponseEntity.noContent().build();
     }
 
     /**
-     * 앱 웹뷰 안에서 부른다. 앱 액세스 토큰({@code Authorization: Bearer})으로 웹 로그인과 같은 세션, 로그인 유지, 토큰 쿠키를 내려 웹뷰 쿠키
-     * 저장소에 남긴다(IKA-147 브리지의 {@code session} 메시지).
+     * 앱 웹뷰 안에서 부른다. 앱 액세스 토큰({@code Authorization: Bearer})으로 웹뷰 쿠키 저장소에 액세스, 리프레시 쿠키를 내린다(IKA-147 브리지의
+     * {@code session} 메시지).
+     *
+     * <ul>
+     *   <li>앱 로그인으로 받은 family의 토큰만 받는다. 웹 쿠키로 받은 토큰, 로그아웃한 family의 토큰은 401이다.
+     *   <li>웹뷰의 리프레시 family는 그 앱 family에 매달린다. 앱 로그아웃, 강제 로그아웃, 재사용 감지로 앱 family가 지워지면 웹뷰도 재발급이
+     *       막혀 끊긴다(남은 액세스 토큰 15분 안). 앱 family 하나에 웹뷰 family는 하나뿐이라 다시 불러도 쌓이지 않는다.
+     *   <li>세션과 로그인 유지 쿠키는 만들지 않는다. 앱과 따로 30일 살아남는 로그인을 남기지 않기 위해서다.
+     * </ul>
      *
      * <p>CSRF 검사는 건너뛰지만 로그인 CSRF(공격자 계정으로 피해자를 로그인시키기)는 되지 않는다. Authorization 헤더는 단순 요청이 아니라 다른
      * 출처에서 보내려면 CORS 사전 요청이 필요하고, CORS는 눈팅 출처만 허용한다.
@@ -108,9 +130,21 @@ public class AppAuthController {
                 authorization != null && authorization.startsWith(BEARER_PREFIX)
                         ? authorization.substring(BEARER_PREFIX.length()).trim()
                         : null;
+        requestLimiter.check(clientIpResolver.resolve(httpRequest), null);
         AppTokenService.WebSessionGrant grant = appTokenService.webSessionGrant(accessToken);
-        webLoginSession.establish(grant.member(), grant.authTime(), httpRequest, httpResponse);
+        requestLimiter.check(null, grant.member().getPublicId());
+        try {
+            tokenCookieIssuer.issueWebviewCookies(
+                    httpResponse, grant.member(), grant.authTime(), grant.appFamilyId());
+        } catch (RuntimeException exception) {
+            throw new CustomException(ErrorCode.TOKEN_STORE_UNAVAILABLE);
+        }
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+
+    private static boolean isAppWebView(HttpServletRequest request) {
+        String userAgent = request.getHeader(HttpHeaders.USER_AGENT);
+        return userAgent != null && userAgent.contains(APP_USER_AGENT_MARK);
     }
 
     private static <T> ResponseEntity<T> noStore(T body) {
@@ -128,9 +162,8 @@ public class AppAuthController {
     public record AccessTokenRequest(String accessToken) {}
 
     /**
-     * @param refreshToken 재발급 유예 응답이면 null. 앱은 가진 값을 그대로 쓴다
      * @param accessTokenExpiresIn 초
-     * @param refreshTokenExpiresIn 초. refreshToken이 null이면 null
+     * @param refreshTokenExpiresIn 초
      */
     public record AppTokenResponse(
             String accessToken,
