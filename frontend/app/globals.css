@@ -3754,12 +3754,17 @@ html[data-theme="dark"] .snow-empty-copy strong {
   margin-bottom: 8px;
   border: 1px solid var(--snow-border);
   border-radius: 12px;
-  /* 위쪽에 옅은 하늘색을 깔아 게시판 카드와 구분한다. 강조색을 섞어 만들어 다크 모드에서도 따로 정하지 않는다. */
+  /* 라이트에서 위쪽에 옅은 하늘색을 깔아 게시판 카드와 구분한다. */
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--community-accent) 9%, transparent), transparent 120px),
     var(--snow-canvas);
   padding: 12px 16px 10px;
   color: var(--snow-ink);
+}
+
+/* 다크에서는 위쪽 하늘색이 탁한 띠로 보여 단색으로 둔다. 오늘 카드의 하늘이 이미 날씨 색을 맡는다. */
+html[data-theme="dark"] .weekly-weather {
+  background: var(--snow-canvas);
 }
 
 .weekly-weather.is-loading {
@@ -3817,6 +3822,15 @@ html[data-theme="dark"] .snow-empty-copy strong {
 .weekly-weather-trigger .material-symbols-outlined {
   color: var(--snow-muted);
   font-size: 20px;
+}
+
+/* 슬로프캠처럼 리조트가 정해진 화면에서는 고르는 칸 대신 이름만 둔다. 글자 크기는 고르는 칸과 같다. */
+.weekly-weather-fixed-name {
+  flex: none;
+  padding: 4px 0;
+  color: var(--snow-ink);
+  font-size: 17px;
+  font-weight: 800;
 }
 
 /* 리조트 고르기 패널. 13곳이 스크롤 없이 보이게 바둑판으로 놓는다. */
@@ -4033,6 +4047,189 @@ html[data-theme="dark"] .snow-empty-copy strong {
   line-height: 1.6;
 }
 
+/* 오늘 카드의 움직이는 하늘. 라이트는 흰 바탕에 회색 구름, 다크는 날씨별 진한 하늘에 흰 구름과 흰 글자로 둔다. */
+.weekly-weather-today {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.weekly-weather-today > :not(.weather-sky) {
+  position: relative;
+}
+
+.weekly-weather-today.sky-sun { background: linear-gradient(180deg, #e3eefc, var(--snow-canvas) 85%); }
+.weekly-weather-today.sky-partly { background: linear-gradient(180deg, #eaf1f8, var(--snow-canvas) 85%); }
+.weekly-weather-today.sky-cloud { background: linear-gradient(180deg, #f1f4f7, var(--snow-canvas) 85%); }
+.weekly-weather-today.sky-fog { background: linear-gradient(180deg, #f6f7f9, var(--snow-canvas) 85%); }
+.weekly-weather-today.sky-drizzle { background: linear-gradient(180deg, #eef1f5, var(--snow-canvas) 85%); }
+.weekly-weather-today.sky-rain { background: linear-gradient(180deg, #eceff3, var(--snow-canvas) 85%); }
+.weekly-weather-today.sky-snow { background: linear-gradient(180deg, #f1f5fa, var(--snow-canvas) 85%); }
+.weekly-weather-today.sky-storm { background: linear-gradient(180deg, #e6eaef, var(--snow-canvas) 85%); }
+
+.weather-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  /* 하늘은 위쪽에서 가장 진하고 아래로 갈수록 사라진다. 날씨 이름과 기온 숫자가 배경에 묻히지 않게 한다. */
+  -webkit-mask-image: linear-gradient(to bottom, #000, rgba(0, 0, 0, .55) 40%, rgba(0, 0, 0, .12) 75%, transparent);
+  mask-image: linear-gradient(to bottom, #000, rgba(0, 0, 0, .55) 40%, rgba(0, 0, 0, .12) 75%, transparent);
+}
+
+.weather-sky > * {
+  position: absolute;
+  display: block;
+}
+
+.weather-sky-defs {
+  width: 0;
+  height: 0;
+}
+
+.weather-sky-clouds svg,
+.weather-sky-fog svg {
+  display: block;
+}
+
+/* 구름 층은 카드 두 배 너비로 깔고 절반만큼 흘려 끝없이 이어지게 한다. 노이즈가 이어 붙도록 stitchTiles를 쓴다. */
+.weather-sky-clouds {
+  top: -20px;
+  left: -20px;
+  width: 200%;
+  height: 150%;
+  animation: weather-sky-drift linear infinite;
+  /* 라이트에서는 흰 노이즈를 어둡게 눌러 흰 바탕 위 회색 구름으로 만들고, 글자가 묻히지 않게 옅게 둔다. */
+  filter: brightness(.7) contrast(.9);
+  opacity: .5;
+}
+
+/* 하늘 위 아이콘이 배경 구름과 섞이지 않게 오늘 카드 안에서만 구름 아이콘을 진하게 한다. */
+.weekly-weather-today .weather-glyph .wx-cloud { fill: #b3bfcd; }
+.weekly-weather-today .weather-glyph .wx-fog { fill: #8b98a8; }
+
+.weather-sky-clouds.is-back { animation-duration: 90s; }
+.weather-sky-clouds.is-front { animation-duration: 60s; }
+
+.weather-sky-fog {
+  top: 5%;
+  left: -20px;
+  width: 200%;
+  height: 110%;
+  opacity: .6;
+  filter: brightness(.7) contrast(.9);
+  animation: weather-sky-drift 70s linear infinite;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 40%);
+  mask-image: linear-gradient(to bottom, transparent, #000 40%);
+}
+
+.weather-sky-drop {
+  top: -20px;
+  width: 1.5px;
+  height: 16px;
+  border-radius: 1px;
+  background: linear-gradient(transparent, rgba(80, 110, 150, .5));
+  animation: weather-sky-fall linear infinite;
+}
+
+.weather-sky-drop.is-thin {
+  width: 1px;
+  height: 11px;
+}
+
+.weather-sky-flake {
+  top: -10px;
+  border-radius: 50%;
+  background: #9db7da;
+  animation: weather-sky-snow linear infinite;
+}
+
+/* 해는 가운데가 또렷한 원반에 바깥 빛이 번지게 해 맑은 날이 한눈에 보이게 한다. */
+.weather-sky-sun {
+  top: -60px;
+  right: -40px;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fde68a 0 13%, rgba(251, 191, 36, .85) 20%, rgba(251, 191, 36, .35) 42%, transparent 70%);
+  animation: weather-sky-sun 6s ease-in-out infinite alternate;
+}
+
+.sky-partly .weather-sky-sun {
+  opacity: .8;
+}
+
+.weather-sky-flash {
+  inset: 0;
+  background: rgba(255, 255, 255, .6);
+  opacity: 0;
+  animation: weather-sky-flash 7s linear infinite;
+}
+
+@keyframes weather-sky-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes weather-sky-fall {
+  from { transform: translate(0, 0) rotate(10deg); }
+  to { transform: translate(-40px, 260px) rotate(10deg); }
+}
+
+@keyframes weather-sky-snow {
+  0% { transform: translate(0, 0); }
+  50% { transform: translate(14px, 120px); }
+  100% { transform: translate(-6px, 250px); }
+}
+
+@keyframes weather-sky-sun {
+  from { transform: scale(.94); }
+  to { transform: scale(1.06); }
+}
+
+@keyframes weather-sky-flash {
+  0%, 88%, 92%, 100% { opacity: 0; }
+  89%, 91% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .weather-sky > * {
+    animation: none;
+  }
+}
+
+/* 다크: overflow로 자르면 테두리 자리에 하늘이 덮이지 않아 진한 띠가 생긴다. 테두리를 없애고 그만큼 여백을 늘린다. */
+html[data-theme="dark"] .weekly-weather-today {
+  --snow-ink: #ffffff;
+  --snow-ink-soft: rgba(255, 255, 255, .88);
+  --snow-muted: rgba(255, 255, 255, .78);
+  --snow-faint: rgba(255, 255, 255, .62);
+  --snow-border: rgba(255, 255, 255, .26);
+  --community-accent: #bae6fd;
+  border: 0;
+  padding: 15px 17px;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .weekly-weather-today.sky-sun { background: linear-gradient(180deg, #2f5f8f, #4f7fae); }
+html[data-theme="dark"] .weekly-weather-today.sky-partly { background: linear-gradient(180deg, #36628c, #5a80a8); }
+html[data-theme="dark"] .weekly-weather-today.sky-cloud { background: linear-gradient(180deg, #4f5d6d, #6f7f90); }
+html[data-theme="dark"] .weekly-weather-today.sky-fog { background: linear-gradient(180deg, #56606b, #737d88); }
+html[data-theme="dark"] .weekly-weather-today.sky-drizzle { background: linear-gradient(180deg, #3c4a58, #5a6b7c); }
+html[data-theme="dark"] .weekly-weather-today.sky-rain { background: linear-gradient(180deg, #33414f, #4f6072); }
+html[data-theme="dark"] .weekly-weather-today.sky-snow { background: linear-gradient(180deg, #24365a, #4b6489); }
+html[data-theme="dark"] .weekly-weather-today.sky-storm { background: linear-gradient(180deg, #262f3b, #414d5c); }
+html[data-theme="dark"] .weather-sky-clouds { filter: none; opacity: .55; }
+html[data-theme="dark"] .sky-storm .weather-sky-clouds { filter: brightness(.85); }
+html[data-theme="dark"] .weather-sky-fog { opacity: .5; filter: none; }
+html[data-theme="dark"] .weather-sky-drop { background: linear-gradient(transparent, rgba(255, 255, 255, .65)); }
+html[data-theme="dark"] .weather-sky-flake { background: rgba(255, 255, 255, .92); }
+html[data-theme="dark"] .weekly-weather-today .weather-glyph .wx-cloud { fill: #d5dde7; }
+/* 다크 하늘 위 흰 글자와 아이콘에 옅은 그림자를 줘 밝은 구름 위에서도 읽히게 한다. */
+html[data-theme="dark"] .weekly-weather-today > :not(.weather-sky) { text-shadow: 0 1px 3px rgba(15, 23, 42, .45); }
+html[data-theme="dark"] .weekly-weather-today .weather-glyph :is(.wx-rain, .wx-snow, .wx-fog) { fill: #e6ecf2; }
+
 /* 6일 표 */
 .weekly-weather-table {
   width: 100%;
@@ -4188,16 +4385,21 @@ html[data-theme="dark"] .weather-glyph .wx-rain {
   font-weight: 600;
 }
 
+/* 강수 확률은 보조 정보라 회색으로 둔다. 파란색은 적설에만 써서 눈이 바로 적설로 가게 한다. */
 .weekly-weather-chance {
-  color: var(--snow-faint);
+  color: var(--snow-muted);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
 
-.weekly-weather-chance.is-snow {
-  color: var(--community-accent);
-}
+/* 강수 확률 70% 이상은 파란색 3단계로 보인다. 확률이 높을수록 라이트는 진하게, 다크는 밝게 해 눈에 더 띄게 한다. */
+.weekly-weather-chance.is-level-1 { color: #7ea6cf; font-weight: 700; }
+.weekly-weather-chance.is-level-2 { color: #3b7fc4; font-weight: 700; }
+.weekly-weather-chance.is-level-3 { color: #1d4f91; font-weight: 800; }
+html[data-theme="dark"] .weekly-weather-chance.is-level-1 { color: #9cc3e8; }
+html[data-theme="dark"] .weekly-weather-chance.is-level-2 { color: #60a5fa; }
+html[data-theme="dark"] .weekly-weather-chance.is-level-3 { color: #bfdbfe; }
 
 .weekly-weather-snow {
   color: var(--community-accent);
@@ -4264,6 +4466,10 @@ html[data-theme="dark"] .weather-glyph .wx-rain {
 
   .weekly-weather-today {
     padding: 12px 14px;
+  }
+
+  html[data-theme="dark"] .weekly-weather-today {
+    padding: 13px 15px;
   }
 
   .weekly-weather-table.is-wide {
