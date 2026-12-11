@@ -14,13 +14,21 @@ const Terrain3D = dynamic(() => import("./Terrain3D"), {
 });
 
 const subscribeNothing = () => () => {};
+// WebGL 지원 여부는 한 번만 확인한다. 확인할 때마다 컨텍스트가 하나씩 생기고, 브라우저는 컨텍스트 수에 상한이 있어
+// 렌더마다 만들면 3D 화면의 컨텍스트가 밀려날 수 있다.
+let webglSupport: boolean | null = null;
 function hasWebGL() {
-  try {
-    const canvas = document.createElement("canvas");
-    return !!(canvas.getContext("webgl2") || canvas.getContext("webgl"));
-  } catch {
-    return false;
+  if (webglSupport === null) {
+    try {
+      const canvas = document.createElement("canvas");
+      const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+      webglSupport = !!gl;
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    } catch {
+      webglSupport = false;
+    }
   }
+  return webglSupport;
 }
 
 // 리조트 전체 코스 맵. 난이도 칩으로 걸러 보기, 슬로프를 눌러 강조하고 타는 리프트 보기, 화면 가득 크게 보기를 한다.

@@ -206,17 +206,19 @@ export default function Terrain3D({ resortCode, map, slopes, difficulty, focused
     const node = stage.current;
     const host = canvasHost.current;
     if (!node || !host) return;
-    loadGrid(resortCode).then((grid) => {
-      if (!alive) return;
-      if (!grid) {
-        setStatus("missing");
-        return;
-      }
-      const built = buildScene(node, host, map, grid, slopeByWay, placeLabels, inline);
-      sceneRef.current = built;
-      labelsRef.current = [];
-      setStatus("ready");
-    });
+    loadGrid(resortCode)
+      .catch(() => null)
+      .then((grid) => {
+        if (!alive) return;
+        if (!grid) {
+          setStatus("missing");
+          return;
+        }
+        const built = buildScene(node, host, map, grid, slopeByWay, placeLabels, inline);
+        sceneRef.current = built;
+        labelsRef.current = [];
+        setStatus("ready");
+      });
     return () => {
       alive = false;
       sceneRef.current?.dispose();
@@ -640,6 +642,8 @@ function buildScene(
         else material?.dispose();
       });
       renderer.dispose();
+      // 2D와 3D를 오갈 때 GPU 컨텍스트가 쌓이지 않게 바로 놓는다.
+      renderer.forceContextLoss();
       renderer.domElement.remove();
     },
   };
