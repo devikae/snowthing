@@ -4816,5 +4816,7 @@ html[data-app] body {
   padding-left: env(safe-area-inset-left);
 }
 html[data-app] .community-page { min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+/* 앱에서는 로그인 화면이 앱 로그인으로 바뀌기 전 한 프레임 웹 로그인 폼이 보이지 않게 한다. 브리지가 없으면 다시 보인다. */
+html[data-app] .web-login-panel:not(.app-bridge-missing) { visibility: hidden; }
 /* 앱 웹뷰에서만 보이는 요소. */
 html:not([data-app]) .app-only { display: none !important; }

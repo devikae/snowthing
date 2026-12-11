@@ -14,7 +14,7 @@ import { toast } from "../lib/feedback";
 import { readApiError } from "../lib/http";
 import { detectInAppBrowser, externalBrowserUrl, type InAppBrowser } from "../lib/inAppBrowser";
 import { rememberSocialLogin, track } from "../lib/analytics";
-import { isAppWebView, requestAppLogin } from "../lib/appBridge";
+import { isAppWebView, postToApp, requestAppLogin } from "../lib/appBridge";
 
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
 
@@ -48,6 +48,18 @@ const LOGIN_FAILURE_MESSAGES: Record<number, string> = {
 
 function getErrorMessage(error: unknown) {
   return errorText(error, "요청을 처리하지 못했습니다.");
+}
+
+/** 웹뷰 로그인 쿠키로 1회용 교환 코드를 받아 앱에 app-login으로 넘긴다. 실패해도 웹뷰 로그인은 그대로 둔다. */
+async function handOffLoginToApp() {
+  try {
+    const response = await csrfFetch(API_ENDPOINTS.auth.appCode, { method: "POST" });
+    if (!response.ok) return;
+    const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
+    if (typeof body?.code === "string") postToApp({ type: "app-login", payload: { code: body.code } });
+  } catch {
+    // 앱은 토큰 없이 웹뷰 로그인만 된 상태가 된다. 다음 로그인 때 다시 넘긴다.
+  }
 }
 
 export default function LoginPage() {
@@ -90,12 +102,20 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   // 앱 웹뷰에서는 웹 로그인 화면 대신 앱 로그인 화면을 띄운다 (IKA-147). 앱은 로그인 뒤 returnUrl을 다시 연다.
+  // 브리지가 없으면(UA만 맞는 브라우저 등) 웹 로그인 폼을 그대로 쓴다. 앱에서는 판별 전까지 폼을 CSS로 가려 깜빡이지 않게 한다.
   const [appReturnUrl, setAppReturnUrl] = useState<string | null>(null);
+  const [appBridgeMissing, setAppBridgeMissing] = useState(false);
+  // 앱 로그인 화면의 "이메일로 로그인"은 /login?email=1을 웹뷰로 연다. 이때는 이메일 폼만 보여 준다.
+  const [appEmailLogin, setAppEmailLogin] = useState(false);
   useEffect(() => {
     if (!isAppWebView()) return;
+    if (new URLSearchParams(window.location.search).get("email") === "1") {
+      const timer = window.setTimeout(() => setAppEmailLogin(true), 0);
+      return () => window.clearTimeout(timer);
+    }
     const returnUrl = safeReturnUrl(new URLSearchParams(window.location.search).get("returnUrl"));
-    requestAppLogin(returnUrl);
-    const timer = window.setTimeout(() => setAppReturnUrl(returnUrl), 0);
+    const sent = requestAppLogin(returnUrl);
+    const timer = window.setTimeout(() => (sent ? setAppReturnUrl(returnUrl) : setAppBridgeMissing(true)), 0);
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -155,6 +175,8 @@ export default function LoginPage() {
       const returnUrl = new URLSearchParams(window.location.search).get("returnUrl");
       clearViewerCache();
       track("login", { method: "email" });
+      // 앱 웹뷰에서 이메일로 로그인하면 1회용 교환 코드를 받아 앱에 넘긴다. 앱은 소셜 로그인처럼 exchange로 앱 토큰을 받는다.
+      if (isAppWebView()) await handOffLoginToApp();
       router.push(safeReturnUrl(returnUrl));
     } catch (error) {
       setErrorMsg(getErrorMessage(error));
@@ -185,7 +207,7 @@ export default function LoginPage() {
     <div className={`community-page ${styles.page}`}>
       <TopNav />
       <main className={`community-container ${styles.main}`}>
-        <section className={styles.panel} aria-labelledby="login-heading">
+        <section className={`${styles.panel} web-login-panel${appBridgeMissing || appEmailLogin ? " app-bridge-missing" : ""}`} aria-labelledby="login-heading">
           <header className={styles.heading}>
             <h1 id="login-heading">로그인</h1>
             <p>{fromMarket ? "중고장터는 로그인한 회원만 이용할 수 있어요." : "SnowThing 계정으로 로그인하세요."}</p>
@@ -200,6 +222,7 @@ export default function LoginPage() {
             </div>
             <button type="submit" className={`${styles.button} ${styles.primary}`} disabled={loading}>{loading ? "로그인 중" : "로그인"}</button>
           </form>
+          {!appEmailLogin && <>
           <div className={styles.divider}>간편 로그인</div>
           <div className={styles.social}>
             <button type="button" className={`${styles.button} ${styles.kakao}`} onClick={() => handleSocialLogin("kakao")} disabled={loading}>
@@ -238,6 +261,7 @@ export default function LoginPage() {
               )}
             </div>
           )}
+          </>}
           <p className={styles.signup}>아직 계정이 없나요?<Link href={signupHref}>회원가입</Link></p>
           <p className={styles.keepNotice}>로그인하면 30일 동안 유지돼요. 공용 PC에서는 꼭 로그아웃해 주세요.</p>
         </section>

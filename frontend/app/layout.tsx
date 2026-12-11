@@ -8,6 +8,7 @@ import { BoardsProvider } from "./components/BoardsProvider";
 import { FeedbackHost } from "./components/FeedbackHost";
 import { Analytics } from "./components/Analytics";
 import { AppBridgeHost } from "./components/AppBridgeHost";
+import { APP_USER_AGENT_MARKER } from "./lib/appBridge";
 import { fetchBoards } from "./lib/boards";
 
 /* eslint-disable @next/next/no-page-custom-font -- App Router의 최상위 레이아웃에서 모든 화면에 공통 폰트를 로드합니다. */
@@ -30,7 +31,7 @@ const themeBootScript = `
 // 일반 브라우저는 viewport를 바꾸지 않는다. 서버에서 User-Agent를 읽으면 모든 화면이 동적 렌더가 되어 여기서 판별한다.
 const appBootScript = `
 (() => {
-  if (!navigator.userAgent.includes("SnowThingApp/")) return;
+  if (!navigator.userAgent.includes(${JSON.stringify(APP_USER_AGENT_MARKER)})) return;
   const root = document.documentElement;
   root.dataset.app = "1";
   const cover = () => {
