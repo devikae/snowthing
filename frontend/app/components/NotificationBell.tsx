@@ -15,6 +15,7 @@ import {
   notificationMessage,
 } from "../lib/notifications";
 import "../notifications/notifications.css";
+import { apiFetch } from "../lib/csrfFetch";
 
 const DROPDOWN_SIZE = 10;
 // 쪽지 배지(MessageNavLink)와 같은 간격이다. 탭이 보일 때만 부른다.
@@ -41,7 +42,7 @@ export function NotificationBell() {
     if (inFlight.current || document.visibilityState !== "visible") return;
     inFlight.current = true;
     try {
-      const response = await fetch(NOTIFICATION_ENDPOINTS.unreadCount, { credentials: "include", cache: "no-store" });
+      const response = await apiFetch(NOTIFICATION_ENDPOINTS.unreadCount, { credentials: "include", cache: "no-store" });
       if (response.ok) {
         const data: { count: number } = await response.json();
         setCount(data.count);
@@ -59,7 +60,7 @@ export function NotificationBell() {
     setLoadingList(true);
     setListError("");
     try {
-      const response = await fetch(NOTIFICATION_ENDPOINTS.list({ size: DROPDOWN_SIZE }), { credentials: "include" });
+      const response = await apiFetch(NOTIFICATION_ENDPOINTS.list({ size: DROPDOWN_SIZE }), { credentials: "include" });
       if (!response.ok) throw new Error();
       const data: NotificationPage = await response.json();
       setItems(data.items);

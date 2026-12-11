@@ -8,6 +8,7 @@ export const API_ENDPOINTS = {
   auth: {
     login: `${API_V1_URL}/auth/login`,
     logout: `${API_V1_URL}/auth/logout`,
+    refresh: `${API_V1_URL}/auth/refresh`,
     oauth2Authorize: (provider: SocialLoginProvider, returnUrl?: string | null) =>
       `${API_V1_URL}/auth/oauth2/authorize/${provider}${returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ""}`,
     oauth2Link: (provider: SocialLoginProvider) => `${API_V1_URL}/auth/oauth2/link/${provider}`,

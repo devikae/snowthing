@@ -14,7 +14,7 @@ import { API_ENDPOINTS, OffsetPage, ResortReportItem } from "./lib/api";
 import { fetchViewer } from "./lib/viewer";
 import { RESORT_MAP } from "./lib/resortTags";
 import { formatKoreanCalendarDate, formatReportTime, getResortReportDisplayName, isResortReportSeason } from "./lib/resortReports";
-import { csrfFetch } from "./lib/csrfFetch";
+import { apiFetch, csrfFetch } from "./lib/csrfFetch";
 import { IDEMPOTENCY_HEADER, useIdempotencyKey } from "./lib/idempotencyKey";
 import { formatCompactTime, formatShortDateTime } from "./lib/koreanDate";
 import { HOME_CARPOOL_SIZE, HOME_FEED_SIZE, HOME_MARKET_SIZE, type HomeCarpoolItem, type HomeInitialData, type HomePost, type MarketPreviewItem } from "./lib/homeFeed";
@@ -22,6 +22,7 @@ import { readErrorMessage } from "./lib/http";
 import { toast } from "./lib/feedback";
 import { categoryLabel, findBoard, type Board } from "./lib/boards";
 import { useBoards } from "./components/BoardsProvider";
+import { track } from "./lib/analytics";
 
 // 홈 탭 키는 "all" 또는 게시판 코드다 (IKA-114). 탭은 관리자가 홈 탭에 켠 게시판을 순서대로 보인다.
 type HomeFeedKey = string;
@@ -96,7 +97,7 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
   const loadTodayReports = useCallback(async ({ quiet = false }: { quiet?: boolean } = {}) => {
     if (!quiet) setReportStatus("loading");
     try {
-      const response = await fetch(API_ENDPOINTS.resortReports.today(undefined, 1, 10), { credentials: "include" });
+      const response = await apiFetch(API_ENDPOINTS.resortReports.today(undefined, 1, 10), { credentials: "include" });
       if (!response.ok) throw new Error(`설질 제보 응답 오류: ${response.status}`);
       const data: OffsetPage<ResortReportItem> = await response.json();
       setTodayReports(Array.isArray(data.content) ? data.content : []);
@@ -112,7 +113,7 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
   }, [loadTodayReports]);
 
   useEffect(() => {
-    void fetch(API_ENDPOINTS.master.resorts, { credentials: "include" })
+    void apiFetch(API_ENDPOINTS.master.resorts, { credentials: "include" })
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((data: { id: number; name: string }[]) => {
         if (Array.isArray(data) && data.length > 0) {
@@ -157,6 +158,7 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
       });
       if (res.ok) {
         reportIdempotencyKey.reset();
+        track("resort_report_create");
         setSnowReportContent("");
         await loadTodayReports({ quiet: true });
       } else {
@@ -178,7 +180,7 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
   const loadCarpools = useCallback(async () => {
     setCarpoolStatus("loading");
     try {
-      const response = await fetch(`${API_ENDPOINTS.carpool.list}?page=0&size=${HOME_CARPOOL_SIZE}`, { credentials: "include" });
+      const response = await apiFetch(`${API_ENDPOINTS.carpool.list}?page=0&size=${HOME_CARPOOL_SIZE}`, { credentials: "include" });
       if (!response.ok) throw new Error();
       const data = await response.json();
       setCarpools(Array.isArray(data.content) ? data.content : []);
@@ -191,7 +193,7 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
   const loadMarketPreviews = useCallback(async () => {
     setMarketStatus("loading");
     try {
-      const response = await fetch(API_ENDPOINTS.market.preview, { credentials: "include" });
+      const response = await apiFetch(API_ENDPOINTS.market.preview, { credentials: "include" });
       if (!response.ok) throw new Error();
       const data: { items?: MarketPreviewItem[] } = await response.json();
       setMarketPreviews(Array.isArray(data.items) ? data.items.slice(0, HOME_MARKET_SIZE) : []);
@@ -222,7 +224,7 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
     setFeedLoading((current) => ({ ...current, [tab.key]: true }));
     const params = new URLSearchParams({ page: "1", size: String(HOME_FEED_SIZE), ...tab.query });
     try {
-      const response = await fetch(`${API_ENDPOINTS.posts.list}?${params}`, { credentials: "include" });
+      const response = await apiFetch(`${API_ENDPOINTS.posts.list}?${params}`, { credentials: "include" });
       if (!response.ok) throw new Error(`${tab.key} 게시글 목록 응답 오류: ${response.status}`);
       const data = await response.json();
       setFeeds((current) => ({ ...current, [tab.key]: Array.isArray(data.content) ? data.content.slice(0, HOME_FEED_SIZE) : [] }));

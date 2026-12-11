@@ -20,6 +20,7 @@ import {
   type SlopeDetail,
   type SlopeItem,
 } from "./specs";
+import { apiFetch } from "../lib/csrfFetch";
 
 type Loaded = { status: "loading" } | { status: "error" } | { status: "ready"; detail: SlopeDetail };
 
@@ -28,7 +29,7 @@ const slopeCache = new Map<number, Promise<SlopeDetail | null>>();
 function loadSlope(id: number) {
   let pending = slopeCache.get(id);
   if (!pending) {
-    pending = fetch(`${API_V1_URL}/slopes/${id}`)
+    pending = apiFetch(`${API_V1_URL}/slopes/${id}`)
       .then((response) => (response.ok ? (response.json() as Promise<SlopeDetail>) : null))
       .catch(() => null);
     slopeCache.set(id, pending);
@@ -203,7 +204,7 @@ function SlopePicker({ resorts, exclude, onAdd }: { resorts: ResortSummary[]; ex
   useEffect(() => {
     if (!resortCode) return;
     let alive = true;
-    fetch(`${API_V1_URL}/slopes/resorts/${resortCode}`)
+    apiFetch(`${API_V1_URL}/slopes/resorts/${resortCode}`)
       .then((response) => (response.ok ? (response.json() as Promise<ResortDetail>) : null))
       .catch(() => null)
       .then((data) => {

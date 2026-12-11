@@ -10,7 +10,7 @@ import { PageHeading } from "../../components/PageHeading";
 import { LoginExpiredNotice } from "../../components/LoginExpiredNotice";
 import type { ToastEditorHandle } from "../../components/ToastEditor";
 import { API_ENDPOINTS } from "../../lib/api";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { useLeaveWarning } from "../../lib/useLeaveWarning";
 import { IDEMPOTENCY_HEADER, useIdempotencyKey } from "../../lib/idempotencyKey";
 import { useImageUploadLease } from "../../lib/useImageUploadLease";
@@ -18,6 +18,7 @@ import { errorText } from "../../lib/errorText";
 import { readApiError, readErrorMessage } from "../../lib/http";
 import { OVERSIZED_IMAGE_MESSAGE, isOversizedImage, prepareImagesForUpload } from "../../lib/imageFile";
 import { PRODUCT_CONDITION_OPTIONS, TRANSACTION_METHOD_OPTIONS } from "../marketOptions";
+import { track } from "../../lib/analytics";
 
 const ToastEditor = dynamic(() => import("../../components/ToastEditor"), { ssr: false });
 
@@ -56,8 +57,8 @@ export default function MarketCreatePage() {
   useEffect(() => {
     void (async () => {
       const [memberResponse, categoryResponse] = await Promise.all([
-        fetch(API_ENDPOINTS.members.me, { credentials: "include" }),
-        fetch(API_ENDPOINTS.market.categories, { credentials: "include" }),
+        apiFetch(API_ENDPOINTS.members.me, { credentials: "include" }),
+        apiFetch(API_ENDPOINTS.market.categories, { credentials: "include" }),
       ]);
       if (memberResponse.status === 401 || categoryResponse.status === 401) {
         router.replace(`/login?returnUrl=${encodeURIComponent("/market/new")}`);
@@ -151,6 +152,7 @@ export default function MarketCreatePage() {
       }
       if (!response.ok) throw new Error((await readApiError(response, "판매글을 등록하지 못했습니다.")).message);
       idempotencyKey.reset();
+      track("market_create");
       const data: { publicId: string } = await response.json();
       router.push(`/market/${data.publicId}`);
     } catch (submitError) {

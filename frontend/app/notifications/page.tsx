@@ -15,6 +15,7 @@ import {
 } from "../lib/notifications";
 import PushToggle from "./PushToggle";
 import "./notifications.css";
+import { apiFetch } from "../lib/csrfFetch";
 
 type Tab = "all" | "unread";
 
@@ -36,7 +37,7 @@ export default function NotificationsPage() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         NOTIFICATION_ENDPOINTS.list({ unreadOnly: targetTab === "unread", cursor, size: PAGE_SIZE }),
         { credentials: "include" },
       );

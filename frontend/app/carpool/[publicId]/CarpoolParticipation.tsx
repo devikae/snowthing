@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { CommentProfileAvatar } from "../../components/CommentProfileAvatar";
 import { API_ENDPOINTS } from "../../lib/api";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { errorText } from "../../lib/errorText";
 import { fetchViewer, type Viewer } from "../../lib/viewer";
 import { CARPOOL_REVIEW_TAGS, type CarpoolReviewRating, type CarpoolReviewTag } from "../review";
@@ -42,7 +42,7 @@ export function CarpoolParticipation({ publicId }: { publicId: string }) {
   const load = useCallback(async () => {
     try {
       const [response, me] = await Promise.all([
-        fetch(API_ENDPOINTS.carpool.participation(publicId), { credentials: "include", cache: "no-store" }),
+        apiFetch(API_ENDPOINTS.carpool.participation(publicId), { credentials: "include", cache: "no-store" }),
         fetchViewer(),
       ]);
       if (!response.ok) throw new Error(await readErrorMessage(response, "함께 탄 사람을 불러오지 못했습니다."));

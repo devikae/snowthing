@@ -10,7 +10,7 @@ import { CommentProfileAvatar } from "../../components/CommentProfileAvatar";
 import { AuthorMenu } from "../../components/AuthorMenu";
 import { MarketMessageButton } from "../../components/MarketMessageButton";
 import { API_ENDPOINTS } from "../../lib/api";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { mergeReplies, replyCursor } from "../../lib/commentReplies";
 import { useReplyTarget } from "../../components/useReplyTarget";
 import { ReplyComposer } from "../../components/ReplyComposer";
@@ -148,7 +148,7 @@ export default function MarketDetailClient({ params }: { params: Promise<{ publi
   }, [publicId, router]);
 
   const loadComments = useCallback(async (cursor: string | null = null, append = false, redirectOnUnauthorized = true) => {
-    const response = await fetch(API_ENDPOINTS.posts.comments(publicId, cursor), { credentials: "include" });
+    const response = await apiFetch(API_ENDPOINTS.posts.comments(publicId, cursor), { credentials: "include" });
     if (response.status === 401) {
       // 판매글과 함께 부를 때는 판매글 응답이 로그인 이동을 정한다.
       if (redirectOnUnauthorized) redirectToLogin();
@@ -167,7 +167,7 @@ export default function MarketDetailClient({ params }: { params: Promise<{ publi
     // 댓글은 판매글과 함께 요청하되 기다리지 않는다. 댓글 실패는 판매글 위 안내로만 보여 준다.
     const commentsPromise = loadComments(null, false, false).catch((commentError) => commentError as unknown);
     try {
-      const response = await fetch(API_ENDPOINTS.market.detail(publicId), { credentials: "include" });
+      const response = await apiFetch(API_ENDPOINTS.market.detail(publicId), { credentials: "include" });
       if (response.status === 401) {
         redirectToLogin();
         return;
@@ -195,7 +195,7 @@ export default function MarketDetailClient({ params }: { params: Promise<{ publi
 
   const loadMoreReplies = async (item: CommentItem) => {
     const cursor = replyCursor(item.previewReplies, localReplyIdsRef.current);
-    const response = await fetch(API_ENDPOINTS.comments.replies(item.commentId, cursor), {
+    const response = await apiFetch(API_ENDPOINTS.comments.replies(item.commentId, cursor), {
       credentials: "include",
     });
     if (!response.ok) {

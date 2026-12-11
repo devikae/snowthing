@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { API_ENDPOINTS } from "../lib/api";
-import { csrfFetch } from "../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../lib/csrfFetch";
 import { errorText } from "../lib/errorText";
 import { formatKoreanDate } from "../lib/koreanDate";
 import styles from "./messages.module.css";
@@ -35,7 +35,7 @@ export function ScrappedPostsSection() {
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const load = useCallback(async (cursor: string | null) => {
-    const response = await fetch(API_ENDPOINTS.members.scraps(cursor), { credentials: "include", cache: "no-store" });
+    const response = await apiFetch(API_ENDPOINTS.members.scraps(cursor), { credentials: "include", cache: "no-store" });
     if (!response.ok) throw new Error(await readErrorMessage(response, "스크랩한 글을 불러오지 못했습니다."));
     const page: ScrapPage = await response.json();
     setPosts((current) => (cursor && current ? [...current, ...page.content] : page.content));

@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import { API_ENDPOINTS } from "../lib/api";
 import type { ResortSummary } from "./specs";
+import { apiFetch } from "../lib/csrfFetch";
 
 // 슬로프 제원 페이지가 있는 리조트 목록. 슬로프캠, 현황판처럼 여러 화면이 같은 목록을 쓰므로 한 번만 받는다.
 let pending: Promise<ResortSummary[]> | null = null;
 
 function load() {
   if (!pending) {
-    pending = fetch(API_ENDPOINTS.slopeSpecs.resorts)
+    pending = apiFetch(API_ENDPOINTS.slopeSpecs.resorts)
       .then((response) => (response.ok ? response.json() : Promise.reject()))
       .then((data: { resorts?: ResortSummary[] }) => (Array.isArray(data.resorts) ? data.resorts : []))
       .catch(() => {

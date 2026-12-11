@@ -1,4 +1,5 @@
 import { API_ENDPOINTS } from "./api";
+import { apiFetch } from "./csrfFetch";
 
 export interface Viewer {
   publicId: string;
@@ -16,7 +17,7 @@ let cache: { at: number; promise: Promise<Viewer | null>; value?: Viewer | null 
 export function fetchViewer(): Promise<Viewer | null> {
   if (cache && Date.now() - cache.at < VIEWER_CACHE_MS) return cache.promise;
   const entry: NonNullable<typeof cache> = { at: Date.now(), promise: Promise.resolve(null) };
-  entry.promise = fetch(API_ENDPOINTS.members.me, { credentials: "include" })
+  entry.promise = apiFetch(API_ENDPOINTS.members.me, { credentials: "include" })
     .then(async (response) => {
       if (!response.ok && response.status !== 401 && response.status !== 403) throw new Error(`members/me ${response.status}`);
       const value = response.ok ? ((await response.json()) as Viewer) : null;

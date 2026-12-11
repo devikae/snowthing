@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PrivacyDocument from "../PrivacyDocument";
-import { registrationPolicies } from "../../lib/registrationPolicy";
+import { registrationPolicies, upcomingPolicy } from "../../lib/registrationPolicy";
 
 // 지난 버전은 열람용이다. 검색에는 현재 문서(/privacy)만 나오게 한다.
-export const metadata: Metadata = { title: "개인정보처리방침 이전 버전 | 눈팅 SnowThing", robots: { index: false, follow: true } };
+export async function generateMetadata({params}:{params:Promise<{version:string}>}): Promise<Metadata> {
+  const {version}=await params;
+  const label=version===upcomingPolicy?.version?"개정 예정":"이전 버전";
+  return { title: `개인정보처리방침 ${label} | 눈팅 SnowThing`, robots: { index: false, follow: true } };
+}
 
 export function generateStaticParams() {
   return Object.keys(registrationPolicies).map(version=>({version}));
