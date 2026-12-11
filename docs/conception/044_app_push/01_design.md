@@ -45,7 +45,7 @@ AppPushListener (@Async appPushTaskExecutor, core 1, max 2, 대기열 500)
 
 ## 데이터
 
-`database/production/076_migration_app_push_device.sql`
+`database/production/077_migration_app_push_device.sql`
 
 | 칼럼 | 설명 |
 |---|---|

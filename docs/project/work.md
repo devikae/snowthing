@@ -1,6 +1,6 @@
 ## 앱 푸시 기기 토큰과 알림 발송 (IKA-149, 2026-12-12)
 
-- 상태: 구현, 로컬 `spotlessCheck test` 통과. PR까지(머지는 사용자 확인). DB는 마이그레이션 076(`app_push_device` 새 테이블).
+- 상태: 구현, 로컬 `spotlessCheck test` 통과. PR까지(머지는 사용자 확인). DB는 마이그레이션 077(`app_push_device` 새 테이블, 076은 IKA-150).
 - 계획: 설계 `docs/conception/044_app_push/01_design.md`. 코디네이터 결정으로 Expo 푸시 서비스(exp.host)를 쓴다. 서버는 FCM, APNs 키를 갖지 않는다.
 - 완료
   - `app_push_device`(회원, 토큰 유니크, 플랫폼, 앱 버전, 마지막 사용). 같은 토큰을 다른 계정이 등록하면 회원이 바뀐다. 회원당 최근 10개.
