@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.ikae.snowthing.domain.aimember.AiMemberRoster;
 import com.ikae.snowthing.domain.auth.apple.ProviderTokenRevokeRequested;
+import com.ikae.snowthing.domain.auth.partner.PartnerAuthService;
 import com.ikae.snowthing.domain.image.service.ProfileImageLifecycleService;
 import com.ikae.snowthing.domain.member.dto.MemberWithdrawalRequest;
 import com.ikae.snowthing.domain.member.entity.Member;
@@ -50,6 +51,7 @@ public class MemberWithdrawalService {
     private final EmailNormalizer emailNormalizer;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
+    private final PartnerAuthService partnerAuthService;
 
     /** 탈퇴하고 세션을 끊을 회원의 publicId를 돌려준다. */
     @Transactional
@@ -90,6 +92,8 @@ public class MemberWithdrawalService {
         profileImages.queueForCleanup(member.getProfileImageUrl());
         withdrawnEmails.block(emails);
         member.withdraw(anonymizedEmail, anonymizedNickname);
+        // 다른 앱(파우더스) 연결을 끊고 탈퇴 알림을 같은 트랜잭션에서 outbox에 쌓는다. 보내기는 워커가 커밋 뒤에 한다.
+        partnerAuthService.revokeAllOnWithdrawal(memberId);
         if (!providerTokens.isEmpty()) {
             eventPublisher.publishEvent(new ProviderTokenRevokeRequested(providerTokens));
         }

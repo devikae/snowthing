@@ -197,7 +197,9 @@ public class SecurityConfig {
                                                 "/api/v1/auth/app/logout",
                                                 "/api/v1/auth/app/web-session",
                                                 // IKA-150 몸통의 identity token만 본다. 쿠키를 만들지 않는다.
-                                                "/api/v1/auth/apple/native")
+                                                "/api/v1/auth/apple/native",
+                                                // 파트너 서버끼리 코드 교환. 몸통의 클라이언트 비밀값만 보고 쿠키를 만들지 않는다.
+                                                "/api/v1/auth/partner/token")
                                         // IKA-150 Apple form_post 콜백은 다른 사이트 POST다. 상태를 바꾸지 않고 GET
                                         // 콜백으로 넘기기만 한다.
                                         .ignoringRequestMatchers(
@@ -370,6 +372,14 @@ public class SecurityConfig {
                                         // IKA-148 웹뷰에서 로그인한 회원만 앱 교환 코드를 받는다. 아래 app 전체 허용보다 먼저 둔다.
                                         .requestMatchers("/api/v1/auth/app/code")
                                         .authenticated()
+                                        // 파트너 계정 연결의 시작(시스템 브라우저)과 서버끼리 교환만 로그인 없이 받는다.
+                                        // 동의 화면과 연결된 앱 목록은 아래 기본 규칙(인증 필요)을 따른다.
+                                        .requestMatchers(
+                                                HttpMethod.GET, "/api/v1/auth/partner/authorize")
+                                        .permitAll()
+                                        .requestMatchers(
+                                                HttpMethod.POST, "/api/v1/auth/partner/token")
+                                        .permitAll()
                                         // 소셜 계정 연결은 로그인한 회원만 시작한다. 아래 oauth2 전체 허용보다 먼저 둔다.
                                         .requestMatchers("/api/v1/auth/oauth2/link/**")
                                         .authenticated()

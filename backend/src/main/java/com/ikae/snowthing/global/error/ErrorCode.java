@@ -63,6 +63,17 @@ public enum ErrorCode {
     APP_PKCE_INVALID(HttpStatus.BAD_REQUEST, "AUTH_028", "로그인 확인 값이 맞지 않습니다. 다시 로그인해 주세요."),
     // PKCE: 앱 로그인을 시작하거나 코드를 받을 때 S256 code_challenge가 없다.
     APP_PKCE_REQUIRED(HttpStatus.BAD_REQUEST, "AUTH_029", "로그인 확인 값이 필요합니다. 앱을 최신으로 업데이트해 주세요."),
+    // 다른 앱(파트너) 계정 연결. 클라이언트 ID가 없거나 꺼졌거나 비밀값이 틀렸다.
+    PARTNER_CLIENT_INVALID(HttpStatus.UNAUTHORIZED, "AUTH_031", "등록되지 않은 앱이거나 앱 인증 정보가 맞지 않습니다."),
+    PARTNER_REDIRECT_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "AUTH_032", "허용되지 않은 앱 주소입니다."),
+    // PKCE challenge, state 같은 시작 값이 빠졌거나 형식이 틀렸다.
+    PARTNER_REQUEST_INVALID(
+            HttpStatus.BAD_REQUEST, "AUTH_033", "연결 요청 값이 올바르지 않습니다. 앱에서 다시 시도해 주세요."),
+    PARTNER_REQUEST_EXPIRED(HttpStatus.BAD_REQUEST, "AUTH_034", "연결 요청 시간이 지났습니다. 앱에서 다시 시도해 주세요."),
+    // 1회용 코드가 없거나 만료됐거나 이미 쓰였거나, 다른 앱의 코드이거나, code_verifier가 맞지 않다. 이유를 나누지 않는다.
+    PARTNER_CODE_INVALID(HttpStatus.BAD_REQUEST, "AUTH_035", "연결 코드가 만료되었거나 이미 사용되었습니다."),
+    PARTNER_CONNECTION_NOT_FOUND(HttpStatus.NOT_FOUND, "AUTH_036", "연결된 앱이 아닙니다."),
+    PARTNER_RATE_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "AUTH_037", "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."),
     MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER_001", "존재하지 않는 회원입니다."),
     MEMBER_SELF_SUSPEND_NOT_ALLOWED(HttpStatus.FORBIDDEN, "MEMBER_010", "자신의 계정은 정지할 수 없습니다."),
     MEMBER_ADMIN_SUSPEND_NOT_ALLOWED(HttpStatus.FORBIDDEN, "MEMBER_011", "관리자 계정은 정지할 수 없습니다."),

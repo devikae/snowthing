@@ -72,6 +72,20 @@ snowthing:
     app:
       allowed-redirect-uris: ${SNOWTHING_APP_REDIRECT_URIS:snowthing://auth/callback}
       code-ttl: 60s
+    # 다른 앱(파트너)이 눈팅 계정으로 로그인한다. 가명 ID 비밀값이나 클라이언트 비밀값이 비어 있으면 그 파트너는 꺼진다.
+    # 비밀값은 모두 32바이트 이상이어야 한다(짧으면 시작이 실패한다). 반환 주소는 쉼표로 여럿, 글자 그대로 같아야 한다.
+    partner:
+      pairwise-secret: ${SNOWTHING_PARTNER_PAIRWISE_SECRET:}
+      request-ttl: 15m
+      code-ttl: 60s
+      clients:
+        powders:
+          name: powders
+          client-secret: ${SNOWTHING_PARTNER_POWDERS_CLIENT_SECRET:}
+          redirect-uris: ${SNOWTHING_PARTNER_POWDERS_REDIRECT_URIS:powders://link/callback}
+          # 탈퇴, 연결 해제 알림. 비어 있으면 보내지 않는다. 주소를 넣으면 서명 비밀값도 넣어야 한다.
+          webhook-url: ${SNOWTHING_PARTNER_POWDERS_WEBHOOK_URL:}
+          webhook-secret: ${SNOWTHING_PARTNER_POWDERS_WEBHOOK_SECRET:}
   email:
     verification:
       secret: ${SNOWTHING_EMAIL_VERIFICATION_SECRET:local-development-email-verification-secret}
