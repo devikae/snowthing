@@ -851,6 +851,8 @@
 
 /* 나라 이름은 왼쪽 칸에 두고 칩 첫 줄 가운데에 맞춘다. 칩은 오른쪽 칸 안에서만 줄을 바꾼다. */
 .specLinks {
+  /* 라이더 도구의 /slopes#jp 바로가기가 고정 상단바 밑에 가리지 않게 한다. */
+  scroll-margin-top: 96px;
   display: flex;
   align-items: flex-start;
   gap: 8px;
