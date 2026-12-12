@@ -4,6 +4,38 @@
 .tools-directory { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
 .tools-directory > a { display: grid; grid-template-rows: auto auto 1fr auto; gap: 12px; border: 1px solid var(--snow-border); border-radius: 12px; padding: 24px; background: var(--snow-canvas); }
 .tools-directory > a:hover { border-color: var(--snow-ink-soft); }
+/* 카드 뒤 그림(ToolArt). 날씨 카드처럼 위에서 내려오는 옅은 하늘색 위에 도구가 보여 주는 화면을 오른쪽에 깔고,
+   글이 놓이는 왼쪽으로 갈수록 그림이 사라지게 한다. 글은 그림 위에 올린다. */
+.tools-directory > a { position: relative; overflow: hidden; isolation: isolate;
+  --tool-art-bg: #eef4fb; --tool-art-ink: #0275b3; --tool-art-soft: #dbe7f3; --tool-art-contour: #d9cbb6; --tool-art-lift: #9ca3af;
+  --tool-art-beginner: #16a34a; --tool-art-intermediate: #2563eb; --tool-art-advanced: #111827; --tool-art-expert: #dc2626;
+  background: linear-gradient(180deg, var(--tool-art-bg), var(--snow-canvas) 80%); }
+.tools-directory > a > :not(.tool-art) { position: relative; z-index: 1; }
+.tools-directory > a > p { max-width: 62%; }
+.tool-art { position: absolute; inset: 0 0 0 30%; z-index: 0; pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 45%); mask-image: linear-gradient(90deg, transparent, #000 45%); }
+.tool-art svg { display: block; width: 100%; height: 100%; }
+.tool-art :is(path, rect, circle) { fill: none; }
+.tool-art .tool-art-soft { fill: var(--tool-art-soft); }
+.tool-art .tool-art-fill { fill: var(--tool-art-ink); opacity: .35; }
+.tool-art .tool-art-strong { fill: var(--tool-art-ink); opacity: .8; }
+.tool-art .tool-art-line { stroke: var(--tool-art-ink); stroke-width: 1.5; opacity: .5; }
+.tool-art .tool-art-board { fill: var(--tool-art-soft); stroke: var(--tool-art-ink); stroke-width: 1.5; }
+.tool-art .tool-art-binding { fill: var(--snow-canvas); stroke: var(--tool-art-ink); stroke-width: 1.5; opacity: .9; }
+.tool-art .tool-art-label { fill: var(--tool-art-ink); font-size: 12px; font-weight: 600; opacity: .7; }
+.tool-art .tool-art-card { fill: var(--snow-canvas); stroke: var(--tool-art-soft); stroke-width: 1.5; }
+.tool-art .tool-art-card.is-front { stroke: var(--tool-art-ink); }
+.tool-art .tool-art-contour { stroke: var(--tool-art-contour); stroke-width: .8; }
+.tool-art .tool-art-lift { stroke: var(--tool-art-lift); stroke-width: 1; stroke-dasharray: 3 2; }
+.tool-art .tool-art-piste { stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.tool-art .tool-art-piste.is-beginner { stroke: var(--tool-art-beginner); }
+.tool-art .tool-art-piste.is-intermediate { stroke: var(--tool-art-intermediate); }
+.tool-art .tool-art-piste.is-advanced { stroke: var(--tool-art-advanced); }
+.tool-art .tool-art-piste.is-expert { stroke: var(--tool-art-expert); }
+.tool-art[data-art^="slopes"] { inset: 0 0 0 36%; }
+html[data-theme="dark"] .tools-directory > a {
+  --tool-art-bg: #1b2735; --tool-art-ink: #7cc4f0; --tool-art-soft: #2a3440; --tool-art-contour: #3a4350; --tool-art-lift: #6b7280;
+  --tool-art-beginner: #22c55e; --tool-art-intermediate: #60a5fa; --tool-art-advanced: #e5e7eb; --tool-art-expert: #f87171; }
 .tools-directory span { color: var(--snow-muted); font-size: 12px; }
 .tools-directory h2,.tools-directory p { margin: 0; }
 .tools-directory strong { align-self: end; margin-top: 16px; font-size: 14px; }
@@ -69,6 +101,10 @@
 @media (max-width: 720px) {
   .rider-tools { padding-block: 24px 48px; }
   .tools-directory,.tool-model-fields { grid-template-columns: minmax(0,1fr); gap: 24px; }
+  .tools-directory > a { gap: 8px; }
+  /* 폰에서는 카드가 좁아 그림이 글 뒤로 들어간다. 글이 읽히게 그림을 옅게 둔다. */
+  .tools-directory > a > p { max-width: none; }
+  .tool-art, .tool-art[data-art^="slopes"] { inset: 0 -6% 0 46%; opacity: .32; }
   .tool-key-result > strong { font-size: 36px; }
   .pass-price-table th[scope="row"] { min-width: 96px; box-shadow: 1px 0 0 var(--snow-border); }
   .rider-tools .pass-price-scroll-hint { display: block; }
