@@ -146,10 +146,9 @@ jobs:
           aws ecr get-login-password --region "${{ vars.AWS_REGION }}" | docker login --username AWS --password-stdin "$REGISTRY"
           echo "registry=$REGISTRY" >> "$GITHUB_OUTPUT"
 
-      - name: Build or reuse commit image
-        id: image
+      - name: Find reusable commit image
+        id: existing
         env:
-          REGISTRY: ${{ steps.ecr.outputs.registry }}
           REPOSITORY: ${{ vars.ECR_BACKEND_REPOSITORY }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
@@ -157,14 +156,44 @@ jobs:
           CANDIDATE_TAG="candidate-${COMMIT_SHA}"
           RELEASE_TAG="release-${COMMIT_SHA}"
           if aws ecr describe-images --repository-name "$REPOSITORY" --image-ids imageTag="$RELEASE_TAG" >/dev/null 2>&1; then
-            SOURCE_TAG="$RELEASE_TAG"; PROMOTE=false
+            SOURCE_TAG="$RELEASE_TAG"; PROMOTE=false; BUILD=false
           elif aws ecr describe-images --repository-name "$REPOSITORY" --image-ids imageTag="$CANDIDATE_TAG" >/dev/null 2>&1; then
-            SOURCE_TAG="$CANDIDATE_TAG"; PROMOTE=true
+            SOURCE_TAG="$CANDIDATE_TAG"; PROMOTE=true; BUILD=false
           else
-            docker build -f backend/Dockerfile --tag "$REGISTRY/$REPOSITORY:$CANDIDATE_TAG" .
-            docker push "$REGISTRY/$REPOSITORY:$CANDIDATE_TAG"
-            SOURCE_TAG="$CANDIDATE_TAG"; PROMOTE=true
+            SOURCE_TAG="$CANDIDATE_TAG"; PROMOTE=true; BUILD=true
           fi
+          echo "source_tag=$SOURCE_TAG" >> "$GITHUB_OUTPUT"
+          echo "promote=$PROMOTE" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+
+      # 빌더 스테이지의 Gradle 의존성 레이어까지 GitHub Actions 캐시에 남겨(mode=max) 다음 배포에서 Maven Central 요청을 줄인다(IKA-155).
+      - name: Set up Docker Buildx
+        if: steps.existing.outputs.build == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build and push candidate image
+        if: steps.existing.outputs.build == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: backend/Dockerfile
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/${{ vars.ECR_BACKEND_REPOSITORY }}:${{ steps.existing.outputs.source_tag }}
+          # 이전처럼 단일 이미지 매니페스트로 올린다. 증명 매니페스트가 붙으면 다이제스트와 승격 단계의 매니페스트 형식이 바뀐다.
+          provenance: false
+          sbom: false
+          cache-from: type=gha,scope=backend-image
+          cache-to: type=gha,mode=max,scope=backend-image
+
+      - name: Resolve image digest
+        id: image
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          REPOSITORY: ${{ vars.ECR_BACKEND_REPOSITORY }}
+          SOURCE_TAG: ${{ steps.existing.outputs.source_tag }}
+          PROMOTE: ${{ steps.existing.outputs.promote }}
+        run: |
+          set -euo pipefail
           DIGEST=$(aws ecr describe-images --repository-name "$REPOSITORY" --image-ids imageTag="$SOURCE_TAG" --query 'imageDetails[0].imageDigest' --output text)
           echo "image_uri=$REGISTRY/$REPOSITORY@$DIGEST" >> "$GITHUB_OUTPUT"
           echo "source_tag=$SOURCE_TAG" >> "$GITHUB_OUTPUT"
