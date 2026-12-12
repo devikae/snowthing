@@ -243,7 +243,7 @@ class OAuth2AuthControllerTest {
                 .isEqualTo(URI.create("https://snowthing.org/profile?socialLinked=KAKAO"));
         verify(socialAuthService).linkSocialAccount(7L, profile);
         verify(socialAuthService, never()).findMemberForLogin(any());
-        verify(tokenCookieIssuer, never()).issueOnLogin(any(), any(), any(), any());
+        verify(tokenCookieIssuer, never()).issueOnLogin(any(), any(), any());
     }
 
     @Test
@@ -425,7 +425,7 @@ class OAuth2AuthControllerTest {
         startPendingSignUp(callbackResponse);
 
         verify(socialAuthService, never()).completeSignUp(any(), any());
-        verify(tokenCookieIssuer, never()).issueOnLogin(any(), any(), any(), any());
+        verify(tokenCookieIssuer, never()).issueOnLogin(any(), any(), any());
         verify(pendingStore)
                 .save(
                         eq(callbackResponse),
@@ -469,7 +469,7 @@ class OAuth2AuthControllerTest {
         verify(pendingStore).clearCookie(httpResponse);
         verify(pendingStore, never()).restore(any());
         // IKA-139 세션 대신 토큰 쿠키로 로그인시킨다.
-        verify(tokenCookieIssuer).issueOnLogin(any(), eq(httpResponse), any(), any());
+        verify(tokenCookieIssuer).issueOnLogin(eq(httpResponse), any(), any());
     }
 
     @Test
@@ -489,7 +489,7 @@ class OAuth2AuthControllerTest {
                                         new MockHttpServletResponse()))
                 .isInstanceOf(CustomException.class);
         verify(pendingStore).restore(consumed);
-        verify(tokenCookieIssuer, never()).issueOnLogin(any(), any(), any(), any());
+        verify(tokenCookieIssuer, never()).issueOnLogin(any(), any(), any());
     }
 
     @Test
@@ -609,7 +609,6 @@ class OAuth2AuthControllerTest {
         assertThat(callbackRequest.getSession(false)).isNull();
         verify(tokenCookieIssuer)
                 .issueOnLogin(
-                        eq(callbackRequest),
                         eq(callbackHttpResponse),
                         eq(member),
                         eq(Instant.parse("2026-10-19T05:00:00Z")));
@@ -1046,7 +1045,7 @@ class OAuth2AuthControllerTest {
 
         assertThat(response.getHeaders().getLocation())
                 .isEqualTo(URI.create("snowthing://auth/callback?code=one-time-code"));
-        verify(tokenCookieIssuer, never()).issueOnLogin(any(), any(), any(), any());
+        verify(tokenCookieIssuer, never()).issueOnLogin(any(), any(), any());
     }
 
     @Test
@@ -1144,7 +1143,7 @@ class OAuth2AuthControllerTest {
         assertThat(response.getBody().appRedirectUrl())
                 .isEqualTo("snowthing://auth/callback?code=signup-code");
         verify(pendingStore).clearCookie(httpResponse);
-        verify(tokenCookieIssuer, never()).issueOnLogin(any(), any(), any(), any());
+        verify(tokenCookieIssuer, never()).issueOnLogin(any(), any(), any());
     }
 
     @Test

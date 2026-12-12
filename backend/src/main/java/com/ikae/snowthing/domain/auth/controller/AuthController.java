@@ -60,8 +60,7 @@ public class AuthController {
 
         // IKA-139 세션을 만들지 않는다. 액세스, 리프레시 쿠키만 내려준다.
         CustomUserDetails userDetails = (CustomUserDetails) authentication.getPrincipal();
-        tokenCookieIssuer.issueOnLogin(
-                httpRequest, httpResponse, userDetails.getMember(), Instant.now(clock));
+        tokenCookieIssuer.issueOnLogin(httpResponse, userDetails.getMember(), Instant.now(clock));
         // 인증과 발급 사이에 정지가 끼면 방금 만든 토큰을 지운다. 이유는 AuthService.ensureStillActive 참고.
         try {
             authService.ensureStillActive(userDetails.getPublicId());

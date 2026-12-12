@@ -294,7 +294,7 @@ class AdminMemberIntegrationTest {
                             return invocation.callRealMethod();
                         })
                 .when(issuer)
-                .issueOnLogin(any(), any(), any(), any());
+                .issueOnLogin(any(), any(), any());
         ReflectionTestUtils.setField(authController, "tokenCookieIssuer", issuer);
         try {
             MvcResult result =

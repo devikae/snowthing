@@ -48,12 +48,11 @@ public class TokenCookieIssuer {
         this.secureCookies = secureCookies;
     }
 
-    /** 비밀번호나 소셜 로그인 성공 직후. 세션 처리가 끝난 뒤 부른다. authTime은 이번 로그인 시각이다. */
-    public void issueOnLogin(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            Member member,
-            Instant authTime) {
+    /**
+     * 비밀번호나 소셜 로그인 성공 직후. IKA-139로 세션이 없어 이 쿠키 발급이 로그인 상태를 만드는 전부다. 부른 쪽이 이어서 정지 여부를 다시 확인한다.
+     * authTime은 본인이 로그인한 시각이다.
+     */
+    public void issueOnLogin(HttpServletResponse response, Member member, Instant authTime) {
         issueTokens(response, member.getPublicId(), member.getId(), member.getRole(), authTime);
     }
 

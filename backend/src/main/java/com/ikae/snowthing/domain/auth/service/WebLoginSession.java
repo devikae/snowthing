@@ -35,7 +35,7 @@ public class WebLoginSession {
             Instant authenticatedAt,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
-        tokenCookieIssuer.issueOnLogin(httpRequest, httpResponse, member, authenticatedAt);
+        tokenCookieIssuer.issueOnLogin(httpResponse, member, authenticatedAt);
         // 인증과 발급 사이에 정지가 끼면 방금 만든 토큰을 지운다. 이유는 AuthService.ensureStillActive 참고.
         try {
             authService.ensureStillActive(member.getPublicId());
