@@ -63,17 +63,28 @@ public class MemberSocialAccount extends BaseTimeEntity {
     @Column(name = "connected_at", nullable = false)
     private LocalDateTime connectedAt;
 
+    /** 탈퇴, 연결 해제 때 철회할 제공자 리프레시 토큰(IKA-150 Apple). ProviderTokenCipher로 암호화한 값이다. */
+    @Column(name = "provider_refresh_token", length = 512)
+    private String providerRefreshToken;
+
     @Builder
     public MemberSocialAccount(
             Member member,
             SocialProvider provider,
             String providerUserId,
             String providerEmail,
-            LocalDateTime connectedAt) {
+            LocalDateTime connectedAt,
+            String providerRefreshToken) {
         this.member = member;
         this.provider = provider;
         this.providerUserId = providerUserId;
         this.providerEmail = providerEmail;
         this.connectedAt = connectedAt != null ? connectedAt : LocalDateTime.now();
+        this.providerRefreshToken = providerRefreshToken;
+    }
+
+    /** 다시 로그인해 새 리프레시 토큰을 받으면 바꿔 둔다. 철회는 가장 최근 토큰으로 한다. */
+    public void updateProviderRefreshToken(String encryptedToken) {
+        this.providerRefreshToken = encryptedToken;
     }
 }

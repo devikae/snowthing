@@ -26,6 +26,10 @@
 .kakao { border-color: #fee500; border-radius: 12px; background: #fee500; color: rgba(0,0,0,.85); }
 .kakao:hover:not(:disabled) { background: #fee500; opacity: .9; }
 .kakao .providerIcon { color: #000; }
+/* Apple 로그인 버튼 가이드: 검은 바탕, 흰 로고와 글자 (IKA-150) */
+.apple { border-color: #000; background: #000; color: #fff; }
+.apple:hover:not(:disabled) { background: #000; opacity: .88; }
+.apple .providerIcon { color: #fff; }
 .signup { margin: 32px 0 0; text-align: center; color: var(--snow-muted); font-size: 14px; line-height: 20px; }
 .signup a { margin-left: 8px; color: var(--snow-ink); font-weight: 500; }
 .keepNotice { margin: 12px 0 0; text-align: center; color: var(--snow-muted); font-size: 12px; line-height: 18px; }

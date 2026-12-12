@@ -625,9 +625,10 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
                 {marketPreviews.map((item, index) => {
                   const detailHref = `/market/${item.publicId}`;
                   const href = profile ? detailHref : `/login?returnUrl=${encodeURIComponent(detailHref)}`;
-                  // 공개 미리보기 API는 설계상 제목을 주지 않는다(002_used_market 04_api-spec 4.1). 링크마다 이름이 달라지게 순서를 넣는다.
+                  // 공개 미리보기는 제목까지 준다(IKA-153). 제목이 없으면 링크마다 이름이 달라지게 순서를 넣는다.
+                  const title = item.title?.trim();
                   return (
-                    <Link href={href} key={item.publicId} className="lookbook-item" aria-label={`중고장터 최신 판매글 ${index + 1}번째 보기`}>
+                    <Link href={href} key={item.publicId} className="lookbook-item" aria-label={title ? `${title} 매물 보기` : `중고장터 최신 판매글 ${index + 1}번째 보기`}>
                       <div className="lookbook-media">
                         {item.thumbnailImageUrl ? (
                           <Image src={item.thumbnailImageUrl} alt="" width={240} height={192} unoptimized />
@@ -639,6 +640,7 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
                           <i aria-hidden="true">→</i>
                         </div>
                       </div>
+                      {title && <p className="lookbook-title">{title}</p>}
                     </Link>
                   );
                 })}

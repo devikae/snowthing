@@ -1,0 +1,383 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:32:06Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 9546976557,
+   "lat": 37.4908622,
+   "lon": 128.2486226,
+   "tags": {
+    "aerialway": "station",
+    "name": "패밀리 리프트",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9546976558,
+   "lat": 37.4855604,
+   "lon": 128.2436104,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9546976559,
+   "lat": 37.4900392,
+   "lon": 128.2491759,
+   "tags": {
+    "aerialway": "station",
+    "name": "델타 리프트",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9546976560,
+   "lat": 37.4851846,
+   "lon": 128.2469205,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9546976561,
+   "lat": 37.4887397,
+   "lon": 128.2502778,
+   "tags": {
+    "aerialway": "station",
+    "name": "브라보 리프트",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9546976562,
+   "lat": 37.4811111,
+   "lon": 128.2491424,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9546979309,
+   "lat": 37.4856485,
+   "lon": 128.2488194,
+   "tags": {
+    "aerialway": "station",
+    "name": "챌린지 리프트",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9546979310,
+   "lat": 37.4802651,
+   "lon": 128.2443161,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9546979311,
+   "lat": 37.4854364,
+   "lon": 128.2411351,
+   "tags": {
+    "aerialway": "station",
+    "name": "에코 리프트",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9546979312,
+   "lat": 37.4803209,
+   "lon": 128.2434258,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9546979313,
+   "lat": 37.4907842,
+   "lon": 128.2492179,
+   "tags": {
+    "aerialway": "station",
+    "name": "곤돌라 승차",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9546979314,
+   "lat": 37.4803846,
+   "lon": 128.2437533,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9546979315,
+   "lat": 37.489932,
+   "lon": 128.2502718,
+   "tags": {
+    "aerialway": "station",
+    "name": "뉴알파 리프트",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9546979316,
+   "lat": 37.4868817,
+   "lon": 128.2538558,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9547055717,
+   "lat": 37.4901261,
+   "lon": 128.2502122,
+   "tags": {
+    "aerialway": "station",
+    "name": "알파 리프트",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9547055718,
+   "lat": 37.4869737,
+   "lon": 128.2539446,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10758024528,
+   "lat": 37.4911318,
+   "lon": 128.2494951,
+   "tags": {
+    "shop": "ticket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 545393257,
+   "bounds": {
+    "minlat": 37.4909204,
+    "minlon": 128.2512877,
+    "maxlat": 37.4927014,
+    "maxlon": 128.2531895
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 545394778,
+   "bounds": {
+    "minlat": 37.4916402,
+    "minlon": 128.2489037,
+    "maxlat": 37.49245,
+    "maxlon": 128.2510377
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1036268685,
+   "bounds": {
+    "minlat": 37.4904638,
+    "minlon": 128.2489017,
+    "maxlat": 37.4909506,
+    "maxlon": 128.2493779
+   },
+   "tags": {
+    "building": "yes",
+    "name": "곤돌라 탑승장"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1036272159,
+   "bounds": {
+    "minlat": 37.4903448,
+    "minlon": 128.2491918,
+    "maxlat": 37.4905655,
+    "maxlon": 128.2494755
+   },
+   "tags": {
+    "building": "yes",
+    "leisure": "bandstand",
+    "name": "야외무대"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1036272160,
+   "bounds": {
+    "minlat": 37.4905299,
+    "minlon": 128.2492175,
+    "maxlat": 37.4909098,
+    "maxlon": 128.2497453
+   },
+   "tags": {
+    "building": "commercial",
+    "name": "장비대여소"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1036272162,
+   "bounds": {
+    "minlat": 37.4908428,
+    "minlon": 128.2491476,
+    "maxlat": 37.4911854,
+    "maxlon": 128.2502837
+   },
+   "tags": {
+    "building": "yes",
+    "name": "웰리힐리파크 서관",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1036272163,
+   "bounds": {
+    "minlat": 37.4911276,
+    "minlon": 128.248942,
+    "maxlat": 37.4916542,
+    "maxlon": 128.250382
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1036272164,
+   "bounds": {
+    "minlat": 37.4911258,
+    "minlon": 128.2480273,
+    "maxlat": 37.4916757,
+    "maxlon": 128.2489353
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1036272169,
+   "bounds": {
+    "minlat": 37.4809656,
+    "minlon": 128.2485999,
+    "maxlat": 37.4810495,
+    "maxlon": 128.2487331
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1036272172,
+   "bounds": {
+    "minlat": 37.4802352,
+    "minlon": 128.2436165,
+    "maxlat": 37.4806317,
+    "maxlon": 128.2439558
+   },
+   "tags": {
+    "building": "yes",
+    "name": "곤돌라 하차장"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1036272173,
+   "bounds": {
+    "minlat": 37.4804098,
+    "minlon": 128.2434511,
+    "maxlat": 37.4807607,
+    "maxlon": 128.2437742
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1036272175,
+   "bounds": {
+    "minlat": 37.4900116,
+    "minlon": 128.2510124,
+    "maxlat": 37.4902726,
+    "maxlon": 128.251962
+   },
+   "tags": {
+    "building": "yes",
+    "name": "웰리힐리파크 동관",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1037968132,
+   "bounds": {
+    "minlat": 37.4912711,
+    "minlon": 128.2475859,
+    "maxlat": 37.4915098,
+    "maxlon": 128.2478731
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "유스호스텔 식당"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 13880281,
+   "bounds": {
+    "minlat": 37.4902289,
+    "minlon": 128.2503405,
+    "maxlat": 37.4914561,
+    "maxlon": 128.2515369
+   },
+   "tags": {
+    "amenity": "parking",
+    "type": "multipolygon"
+   }
+  }
+ ]
+}

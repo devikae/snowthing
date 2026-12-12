@@ -1,0 +1,487 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T13:10:51Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 242920250,
+   "lat": 42.8676425,
+   "lon": 140.6941656,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit",
+    "ele": "433.1965332",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920378,
+   "lat": 42.8678225,
+   "lon": 140.6800781,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920489,
+   "lat": 42.8680762,
+   "lon": 140.6794431,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920490,
+   "lat": 42.8676483,
+   "lon": 140.6688771,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920539,
+   "lat": 42.8669929,
+   "lon": 140.6688889,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920763,
+   "lat": 42.8722813,
+   "lon": 140.668505,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242921130,
+   "lat": 42.8793267,
+   "lon": 140.6770255,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry",
+    "name": "リフト乗り場",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242921196,
+   "lat": 42.8824528,
+   "lon": 140.6835304,
+   "tags": {
+    "aerialway": "station",
+    "name": "リフト乗り場",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242921254,
+   "lat": 42.8915433,
+   "lon": 140.6994017,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry",
+    "aerialway:station": "bottom",
+    "name": "リフト乗り場",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242921753,
+   "lat": 42.8712816,
+   "lon": 140.6659013,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242921754,
+   "lat": 42.8697847,
+   "lon": 140.6819789,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242922168,
+   "lat": 42.87223,
+   "lon": 140.6737431,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242922169,
+   "lat": 42.8713391,
+   "lon": 140.6797666,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242922275,
+   "lat": 42.8656677,
+   "lon": 140.667263,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051054582,
+   "lat": 42.8715587,
+   "lon": 140.6817033,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "both",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5442187779,
+   "lat": 42.8914961,
+   "lon": 140.6996932,
+   "tags": {
+    "amenity": "cafe",
+    "name": "HANA1カフェ",
+    "name:en": "HANA1 Cafe",
+    "name:ja": "HANA1カフェ"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10148686675,
+   "lat": 42.8894231,
+   "lon": 140.6835043,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit",
+    "aerialway:station": "top",
+    "name": "ゴンドラ山頂駅",
+    "name:en": "Gondola Peak Station",
+    "name:ja": "ゴンドラ山頂駅",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10148686683,
+   "lat": 42.890386,
+   "lon": 140.6896627,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit",
+    "aerialway:station": "mid",
+    "name": "ゴンドラ中間駅",
+    "name:en": "Gondola Mid Station",
+    "name:ja": "ゴンドラ中間駅",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10148686684,
+   "lat": 42.8918854,
+   "lon": 140.6991211,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry",
+    "aerialway:station": "bottom",
+    "name": "ゴンドラ山麓駅",
+    "name:en": "Gondola Bottom Station",
+    "name:ja": "ゴンドラ山麓駅",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12323032676,
+   "lat": 42.893248,
+   "lon": 140.6998864,
+   "tags": {
+    "access": "yes",
+    "amenity": "fast_food",
+    "fast_food": "cafeteria",
+    "name": "Café HANAZONO 308 by SPROUT"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12951092626,
+   "lat": 42.8719596,
+   "lon": 140.6699676,
+   "tags": {
+    "aerialway": "station",
+    "name": "高原第６A線跡",
+    "name:en": "Kogen #6 Lift ruins",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13657961273,
+   "lat": 42.8677617,
+   "lon": 140.6801486,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "NEST813"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442735,
+   "bounds": {
+    "minlat": 42.8679171,
+    "minlon": 140.6932415,
+    "maxlat": 42.8681561,
+    "maxlon": 140.6935312
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "contact:email": "info@bo-yo-so.com",
+    "contact:phone": "0136－22－1274",
+    "contact:website": "https://bo-yo-so.com/",
+    "cuisine": "japanese",
+    "name": "望羊荘",
+    "name:en": "Boyoso",
+    "name:ja": "望羊荘",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193450654,
+   "bounds": {
+    "minlat": 42.8924595,
+    "minlon": 140.7002713,
+    "maxlat": 42.8930095,
+    "maxlon": 140.7009634
+   },
+   "tags": {
+    "addr:city": "倶知安町字",
+    "addr:county": "虻田郡",
+    "addr:postcode": "044-0082",
+    "addr:province": "北海道",
+    "building": "yes",
+    "building:levels": "1",
+    "name": "日本ハーモニー・リゾート株式会社"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193450666,
+   "bounds": {
+    "minlat": 42.8929726,
+    "minlon": 140.6995652,
+    "maxlat": 42.8933573,
+    "maxlon": 140.7003302
+   },
+   "tags": {
+    "building": "yes",
+    "cuisine": "international;japanese",
+    "name": "HANAZONO 308"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193450668,
+   "bounds": {
+    "minlat": 42.8952433,
+    "minlon": 140.6882153,
+    "maxlat": 42.8968818,
+    "maxlon": 140.6893619
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602133,
+   "bounds": {
+    "minlat": 42.8682321,
+    "minlon": 140.6799139,
+    "maxlat": 42.8684817,
+    "maxlon": 140.6803535
+   },
+   "tags": {
+    "amenity": "toilets",
+    "building": "yes",
+    "name": "Rest House Ace Hill",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602270,
+   "bounds": {
+    "minlat": 42.8825802,
+    "minlon": 140.6842139,
+    "maxlat": 42.8828489,
+    "maxlon": 140.6846045
+   },
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit",
+    "aerialway:station": "top",
+    "building": "yes",
+    "public_transport": "station",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 331232932,
+   "bounds": {
+    "minlat": 42.8680254,
+    "minlon": 140.669127,
+    "maxlat": 42.868156,
+    "maxlon": 140.6692694
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "1000mヒュッテ",
+    "name:en": "1000m Hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1109178091,
+   "bounds": {
+    "minlat": 42.8929993,
+    "minlon": 140.6969849,
+    "maxlat": 42.8936719,
+    "maxlon": 140.6977512
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "パークハイアット ニセコHANAZONO",
+    "wikidata": "Q83693933",
+    "wikipedia": "ja:パークハイアット ニセコHANAZONO"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1109197722,
+   "bounds": {
+    "minlat": 42.8932234,
+    "minlon": 140.699076,
+    "maxlat": 42.8951823,
+    "maxlon": 140.7017863
+   },
+   "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "capacity": "200",
+    "capacity:disabled": "2",
+    "fee": "no",
+    "operator": "日本ハーモニー・リゾート株式会社",
+    "operator:type": "business",
+    "parking": "surface",
+    "surface": "unpaved"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1109634238,
+   "bounds": {
+    "minlat": 42.8657245,
+    "minlon": 140.6999557,
+    "maxlat": 42.8666538,
+    "maxlon": 140.7009909
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1109634242,
+   "bounds": {
+    "minlat": 42.8915316,
+    "minlon": 140.6993267,
+    "maxlat": 42.8919306,
+    "maxlon": 140.6999785
+   },
+   "tags": {
+    "building": "yes",
+    "building:levels": "2",
+    "name": "Hanazono EDGE"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1133681630,
+   "bounds": {
+    "minlat": 42.8940761,
+    "minlon": 140.6968031,
+    "maxlat": 42.8948808,
+    "maxlon": 140.697484
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1331886827,
+   "bounds": {
+    "minlat": 42.8926868,
+    "minlon": 140.7012063,
+    "maxlat": 42.8934824,
+    "maxlon": 140.7019559
+   },
+   "tags": {
+    "addr:block_number": "３２８番地５１",
+    "addr:city": "倶知安町",
+    "addr:county": "虻田郡",
+    "addr:neighbourhood": "字岩尾別",
+    "addr:postcode": "044-0082",
+    "addr:province": "北海道",
+    "building": "hotel",
+    "name": "ニッコースタイルニセコHANAZONO"
+   }
+  }
+ ]
+}

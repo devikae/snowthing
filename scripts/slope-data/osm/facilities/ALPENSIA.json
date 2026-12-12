@@ -1,0 +1,127 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:35:06Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 10297632978,
+   "lat": 37.6570137,
+   "lon": 128.6726529,
+   "tags": {
+    "shop": "ticket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13997726866,
+   "lat": 37.6571455,
+   "lon": 128.6721673,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "korean",
+    "name": "사계절시골밥상"
+   }
+  },
+  {
+   "type": "way",
+   "id": 286474065,
+   "bounds": {
+    "minlat": 37.6565765,
+    "minlon": 128.6742759,
+    "maxlat": 37.6571261,
+    "maxlon": 128.6754054
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Convention Center"
+   }
+  },
+  {
+   "type": "way",
+   "id": 286474068,
+   "bounds": {
+    "minlat": 37.656617,
+    "minlon": 128.6730019,
+    "maxlat": 37.6575066,
+    "maxlon": 128.674209
+   },
+   "tags": {
+    "building": "yes",
+    "name": "알펜시아 평창 호텔",
+    "name:en": "Alpensia Pyeongchang Hotel",
+    "name:ko": "알펜시아 평창 호텔",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 305871840,
+   "bounds": {
+    "minlat": 37.6569396,
+    "minlon": 128.6759491,
+    "maxlat": 37.657508,
+    "maxlon": 128.6765624
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Music Tent"
+   }
+  },
+  {
+   "type": "way",
+   "id": 472856260,
+   "bounds": {
+    "minlat": 37.6560116,
+    "minlon": 128.675416,
+    "maxlat": 37.65666,
+    "maxlon": 128.6762512
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 473164277,
+   "bounds": {
+    "minlat": 37.6565117,
+    "minlon": 128.6762538,
+    "maxlat": 37.6569586,
+    "maxlon": 128.6771859
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 477491129,
+   "bounds": {
+    "minlat": 37.6565454,
+    "minlon": 128.6692541,
+    "maxlat": 37.6570648,
+    "maxlon": 128.6695666
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 477491130,
+   "bounds": {
+    "minlat": 37.6557471,
+    "minlon": 128.6691813,
+    "maxlat": 37.656392,
+    "maxlon": 128.6694098
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  }
+ ]
+}

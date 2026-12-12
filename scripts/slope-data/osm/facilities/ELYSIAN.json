@@ -1,0 +1,23 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:34:05Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "way",
+   "id": 544440213,
+   "bounds": {
+    "minlat": 37.8160351,
+    "minlon": 127.5902185,
+    "maxlat": 37.8186239,
+    "maxlon": 127.5920096
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  }
+ ]
+}

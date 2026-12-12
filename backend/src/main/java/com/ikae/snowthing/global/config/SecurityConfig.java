@@ -187,6 +187,26 @@ public class SecurityConfig {
                         csrf ->
                                 csrf.csrfTokenRepository(csrfTokenRepository())
                                         .ignoringRequestMatchers("/ws-chat/**")
+                                        // IKA-148 앱 로그인 API는 쿠키로 인증하지 않고 몸통의 코드와 토큰만 본다.
+                                        // 응답도 쿠키를 만들지 않아 다른 사이트가 보내도 얻는 것이 없다.
+                                        // 쿠키를 만드는 웹뷰 로그인은 Bearer 헤더가 있어야 해 CORS 사전 요청에 막힌다.
+                                        // 웹 쿠키로 인증하는 /code는 CSRF를 그대로 검사한다.
+                                        .ignoringRequestMatchers(
+                                                "/api/v1/auth/app/exchange",
+                                                "/api/v1/auth/app/refresh",
+                                                "/api/v1/auth/app/logout",
+                                                "/api/v1/auth/app/web-session",
+                                                // IKA-150 몸통의 identity token만 본다. 쿠키를 만들지 않는다.
+                                                "/api/v1/auth/apple/native")
+                                        // IKA-150 Apple form_post 콜백은 다른 사이트 POST다. 상태를 바꾸지 않고 GET
+                                        // 콜백으로 넘기기만 한다.
+                                        .ignoringRequestMatchers(
+                                                request ->
+                                                        HttpMethod.POST.matches(request.getMethod())
+                                                                && "/api/v1/auth/oauth2/callback/apple"
+                                                                        .equals(
+                                                                                request
+                                                                                        .getRequestURI()))
                                         // API 토큰은 쿠키가 아니라 Authorization 헤더로만 온다. 토큰이 틀리면
                                         // ApiTokenAuthenticationFilter가 401로 끝내므로 세션으로 넘어가지 않는다.
                                         // 토큰 허용 경로만 CSRF를 건너뛴다. 로그아웃처럼 토큰 필터보다 앞에서 도는
@@ -347,6 +367,9 @@ public class SecurityConfig {
                                         // IKA-98 슬로프 제원 비교는 읽기 전용 공개 API다.
                                         .requestMatchers(HttpMethod.GET, "/api/v1/slopes/**")
                                         .permitAll()
+                                        // IKA-148 웹뷰에서 로그인한 회원만 앱 교환 코드를 받는다. 아래 app 전체 허용보다 먼저 둔다.
+                                        .requestMatchers("/api/v1/auth/app/code")
+                                        .authenticated()
                                         // 소셜 계정 연결은 로그인한 회원만 시작한다. 아래 oauth2 전체 허용보다 먼저 둔다.
                                         .requestMatchers("/api/v1/auth/oauth2/link/**")
                                         .authenticated()
@@ -357,6 +380,9 @@ public class SecurityConfig {
                                                 "/api/v1/auth/login",
                                                 "/api/v1/auth/refresh",
                                                 "/api/v1/auth/oauth2/**",
+                                                "/api/v1/auth/app/**",
+                                                "/api/v1/auth/apple/native",
+                                                "/api/v1/auth/providers",
                                                 "/api/v1/auth/email-verifications/**",
                                                 "/api/v1/auth/password-reset",
                                                 "/api/v1/auth/password-reset/**",

@@ -294,5 +294,36 @@
     "791217774": "스위트셔틀",
     "791217770": null
   },
-  "_lifts_source": "2026-11-24 공식 리프트 안내와 슬로프맵으로 확인: https://www.o2resort.com/SKI/liftInfo.jsp, https://www.o2resort.com/common/images/ski/lift_map5.jpg, https://www.o2resort.com/common/images/ski/slopmap_01.jpg, https://www.o2resort.com/common/images/ski/slope_img02.jpg, https://www.o2resort.com/SKI/basicInfo.jsp"
+  "_lifts_source": "2026-11-24 공식 리프트 안내와 슬로프맵으로 확인: https://www.o2resort.com/SKI/liftInfo.jsp, https://www.o2resort.com/common/images/ski/lift_map5.jpg, https://www.o2resort.com/common/images/ski/slopmap_01.jpg, https://www.o2resort.com/common/images/ski/slope_img02.jpg, https://www.o2resort.com/SKI/basicInfo.jsp",
+  "_facilities": [
+    {
+      "kind": "base",
+      "name": "스키하우스",
+      "at": [
+        37.17763,
+        128.94786
+      ],
+      "source": "https://www.o2resort.com/common/images2018/pop/lodge_bg.png (단지시설안내도 https://www.o2resort.com/POP/lodge.jsp), https://www.o2resort.com/SKI/skihouseRestaurant.jsp, https://www.o2resort.com/common/images/ski/lift_map5.jpg",
+      "note": "공식 리프트맵과 안내도에서 O₂스키하우스가 체리, 스위트셔틀 하단 바로 동쪽(맵 왼쪽). 그 자리의 큰 건물 OSM w791217761 꼭짓점 평균(캐시에 없어 at). 1, 2층 푸드코트"
+    },
+    {
+      "kind": "restaurant",
+      "name": "버금마루",
+      "lift": "체리",
+      "end": "top",
+      "source": "https://www.o2resort.com/SKI/skiFacility_03.jsp, https://www.o2resort.com/common/images2018/pop/lodge_bg.png",
+      "note": "공식 안내도 PEAK2 중간휴게소. 공식 리프트맵에서 체리 상단, 챌린지 시작점"
+    },
+    {
+      "kind": "parking",
+      "name": "주차장",
+      "at": [
+        37.176727,
+        128.949666
+      ],
+      "source": "https://www.o2resort.com/common/images2018/pop/lodge_bg.png",
+      "note": "공식 안내도의 주차장 핀이 스키하우스, 눈썰매장 동쪽 베이스 옆. 가장 가까운 OSM 주차장 w791217765 경계 상자 가운데(캐시의 way에 center가 없어 at)"
+    }
+  ],
+  "_facilities_removed_note": "으뜸마루(스위트셔틀 정상휴게소): 공식 페이지 skiFacility_03.jsp에 '18/19시즌 정상휴게소 휴장' 문구가 남아 있어 운영하지 않는 것으로 보고 뺐다(2026-12-11 사용자 결정: 휴장 문구가 있으면 넣지 않는다)."
 }
