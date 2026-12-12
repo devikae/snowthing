@@ -4833,3 +4833,13 @@ html[data-app] .community-page { min-height: calc(100vh - env(safe-area-inset-to
 html[data-app] .web-login-panel:not(.app-bridge-missing) { visibility: hidden; }
 /* 앱 웹뷰에서만 보이는 요소. */
 html:not([data-app]) .app-only { display: none !important; }
+/* 앱 홈. 로고 줄을 맨 위에 두고, 하단 탭과 겹치는 게시판 카테고리 버튼과 라이브채팅은 빼고, 최신 글은 5개만 보인다. */
+.app-home-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 14px; }
+.app-home-header .alpine-logo { font-size: 21px; }
+html[data-app] .home-board-head,
+html[data-app] .home-tier-1 .board-tabs,
+html[data-app] .home-live-chat,
+html[data-app] .home-feed-more { display: none !important; }
+html[data-app] .app-home-feed-head { display: flex; margin-bottom: 10px; }
+html[data-app] .home-tier-1 .compact-post-list > .compact-post:nth-child(n + 6) { display: none; }
+html[data-app] .home-tier-1 { grid-template-columns: minmax(0, 1fr); }
