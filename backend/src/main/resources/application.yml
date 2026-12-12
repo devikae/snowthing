@@ -19,9 +19,8 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 20s
 
-  # IKA-133. Redis 연결은 켜고(속도 제한 저장소), 세션은 지금처럼 서버 메모리(Tomcat)에 둔다.
-  # Spring Boot 4에서 세션 자동 설정은 별도 모듈이다. 지금은 그 모듈이 없어 아래 제외는 누가 모듈을 더해도 세션이 Redis로 가지 않게 막는 장치다.
-  # 예전 이름(org.springframework.boot.autoconfigure.data.redis.*, ...session.SessionAutoConfiguration)은 Boot 4에 없는 클래스라 효과가 없었다.
+  # IKA-133. Redis 연결은 켜고(속도 제한, 리프레시 토큰) 세션 저장에는 쓰지 않는다. IKA-139로 서버 세션 자체가 없다.
+  # 아래 제외는 누가 세션 모듈을 더해도 세션 저장소가 켜지지 않게 막는 장치다.
   autoconfigure:
     exclude:
       - org.springframework.boot.session.autoconfigure.SessionAutoConfiguration
@@ -54,17 +53,14 @@ snowthing:
   # 설계: docs/conception/041_redis_rate_limit/01_design.md
   rate-limit:
     store: ${SNOWTHING_RATE_LIMIT_STORE:mysql}
-  # 로그인 유지 쿠키(30일). 키를 비우면 이메일 인증 비밀값에 용도 접두사를 붙여 쓴다. 운영도 새 비밀값 없이 동작한다.
-  remember-me:
-    key: ${SNOWTHING_REMEMBER_ME_KEY:}
-  # IKA-134 액세스 토큰(JWT ES256, 15분)과 리프레시 토큰(Redis) 발급. 기본 꺼짐이고, 꺼져 있으면 세션만 쓰는 지금 동작 그대로다.
+  # IKA-134 액세스 토큰(JWT ES256, 15분)과 리프레시 토큰(Redis). IKA-139로 세션이 없어져 유일한 로그인 수단이다. 끄면 기동이 실패한다.
   # 서명 키는 kid가 든 P-256 개인키 JWK(JSON 한 줄). scripts/generate-token-signing-key.cjs로 만든다. 비밀값이다.
   # 검증 키 목록은 키를 바꿀 때 옛 공개키를 남기는 JWK Set이다. 서명 키의 공개키는 자동으로 들어간다.
   # 켰는데 서명 키가 없으면 기동이 실패한다. 로컬과 테스트만 임시 키를 허용한다.
   # 설계: docs/conception/040_msa_transition/02_token.md
   auth:
     token:
-      enabled: ${SNOWTHING_TOKEN_AUTH_ENABLED:false}
+      enabled: ${SNOWTHING_TOKEN_AUTH_ENABLED:true}
       signing-jwk: ${SNOWTHING_TOKEN_SIGNING_JWK:}
       verification-jwks: ${SNOWTHING_TOKEN_VERIFICATION_JWKS:}
       allow-ephemeral-key: false
@@ -302,12 +298,6 @@ snowthing:
 
 server:
   shutdown: graceful
-  servlet:
-    session:
-      timeout: 60m
-      cookie:
-        http-only: true
-        same-site: lax
 
 cloud:
   aws:
@@ -443,8 +433,3 @@ snowthing:
     allowed-origins: https://snowthing.org,https://www.snowthing.org
     websocket-allowed-origin-patterns: https://snowthing.org,https://www.snowthing.org
 
-server:
-  servlet:
-    session:
-      cookie:
-        secure: true

@@ -100,7 +100,7 @@ class WebSocketChatIntegrationTest {
         chatService.clearCache();
         memberRepository.deleteAll();
 
-        // 1. 회원가입 및 로그인하여 JSESSIONID 획득
+        // 1. 회원가입 및 로그인하여 액세스 토큰 쿠키 획득 (IKA-139 세션 없음)
         MemberSignUpRequest signUpRequest =
                 MemberSignUpRequest.builder()
                         .email("chattester@snowthing.org")
@@ -140,8 +140,12 @@ class WebSocketChatIntegrationTest {
                 httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofString());
         assertThat(loginResponse.statusCode()).isEqualTo(200);
 
-        String setCookie = loginResponse.headers().firstValue("Set-Cookie").orElseThrow();
-        sessionCookie = setCookie.split(";")[0];
+        sessionCookie =
+                loginResponse.headers().allValues("Set-Cookie").stream()
+                        .filter(value -> value.startsWith("SNOWTHING_ACCESS="))
+                        .map(value -> value.split(";")[0])
+                        .findFirst()
+                        .orElseThrow();
 
         // 2. STOMP 클라이언트 초기화
         stompClient =

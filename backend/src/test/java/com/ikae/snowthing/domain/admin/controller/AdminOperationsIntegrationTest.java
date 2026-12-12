@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +26,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -71,8 +72,8 @@ class AdminOperationsIntegrationTest {
     private final List<String> bannedIps = new ArrayList<>();
     private Member admin;
     private Member user;
-    private MockHttpSession adminSession;
-    private MockHttpSession userSession;
+    private Cookie adminSession;
+    private Cookie userSession;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -107,26 +108,26 @@ class AdminOperationsIntegrationTest {
                         "/api/v1/admin/chat/banned-ips",
                         "/api/v1/admin/banners");
         for (String url : reads) {
-            mockMvc.perform(get(url).session(userSession)).andExpect(status().isForbidden());
+            mockMvc.perform(get(url).cookie(userSession)).andExpect(status().isForbidden());
             mockMvc.perform(get(url)).andExpect(status().isUnauthorized());
-            mockMvc.perform(get(url).session(adminSession)).andExpect(status().isOk());
+            mockMvc.perform(get(url).cookie(adminSession)).andExpect(status().isOk());
         }
 
         String publicId = savePost().getPublicId();
-        mockMvc.perform(blind(publicId, true).session(userSession).with(csrf()))
+        mockMvc.perform(blind(publicId, true).cookie(userSession).with(csrf()))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(delete(POSTS + "/" + publicId).session(userSession).with(csrf()))
+        mockMvc.perform(delete(POSTS + "/" + publicId).cookie(userSession).with(csrf()))
                 .andExpect(status().isForbidden());
         mockMvc.perform(
                         patch("/api/v1/admin/configs/CHAT_ANONYMOUS_ENABLED")
-                                .session(userSession)
+                                .cookie(userSession)
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"value\":\"true\"}"))
                 .andExpect(status().isForbidden());
         mockMvc.perform(
                         patch("/api/v1/admin/configs/MARKET_GUEST_ACCESS_ENABLED")
-                                .session(userSession)
+                                .cookie(userSession)
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"value\":\"false\"}"))
@@ -139,11 +140,11 @@ class AdminOperationsIntegrationTest {
     void adminMutationsRequireCsrf() throws Exception {
         String publicId = savePost().getPublicId();
 
-        mockMvc.perform(blind(publicId, true).session(adminSession))
+        mockMvc.perform(blind(publicId, true).cookie(adminSession))
                 .andExpect(status().isForbidden());
         mockMvc.perform(
                         post("/api/v1/admin/chat/banned-ips")
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"bannedIp\":\"192.0.2.9\",\"reason\":\"test\"}"))
                 .andExpect(status().isForbidden());
@@ -156,7 +157,7 @@ class AdminOperationsIntegrationTest {
     void blindHidesFromPublicAndCanBeUndone() throws Exception {
         String publicId = savePost().getPublicId();
 
-        mockMvc.perform(blind(publicId, true).session(adminSession).with(csrf()))
+        mockMvc.perform(blind(publicId, true).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
         assertThat(statusOf(publicId)).isEqualTo("BLOCKED");
         mockMvc.perform(get("/api/v1/posts/" + publicId)).andExpect(status().isNotFound());
@@ -164,10 +165,10 @@ class AdminOperationsIntegrationTest {
         assertThat(adminList("DELETED")).doesNotContain(publicId);
 
         // 같은 요청을 다시 보내도 상태가 그대로다.
-        mockMvc.perform(blind(publicId, true).session(adminSession).with(csrf()))
+        mockMvc.perform(blind(publicId, true).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(blind(publicId, false).session(adminSession).with(csrf()))
+        mockMvc.perform(blind(publicId, false).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
         assertThat(statusOf(publicId)).isEqualTo("NORMAL");
         mockMvc.perform(get("/api/v1/posts/" + publicId)).andExpect(status().isOk());
@@ -180,9 +181,9 @@ class AdminOperationsIntegrationTest {
         String publicId = savePost().getPublicId();
         jdbc.update("UPDATE post SET status = 'TEMPORARY_HOLD' WHERE public_id = ?", publicId);
 
-        mockMvc.perform(blind(publicId, true).session(adminSession).with(csrf()))
+        mockMvc.perform(blind(publicId, true).cookie(adminSession).with(csrf()))
                 .andExpect(status().isConflict());
-        mockMvc.perform(blind(publicId, false).session(adminSession).with(csrf()))
+        mockMvc.perform(blind(publicId, false).cookie(adminSession).with(csrf()))
                 .andExpect(status().isConflict());
         assertThat(statusOf(publicId)).isEqualTo(PostStatus.TEMPORARY_HOLD.name());
     }
@@ -192,7 +193,7 @@ class AdminOperationsIntegrationTest {
     void banIpRejectsTooLongInput() throws Exception {
         mockMvc.perform(
                         post("/api/v1/admin/chat/banned-ips")
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
@@ -205,10 +206,7 @@ class AdminOperationsIntegrationTest {
     @Test
     @DisplayName("없는 글을 블라인드하면 404다")
     void blindUnknownPost() throws Exception {
-        mockMvc.perform(
-                        blind(UUID.randomUUID().toString(), true)
-                                .session(adminSession)
-                                .with(csrf()))
+        mockMvc.perform(blind(UUID.randomUUID().toString(), true).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNotFound());
     }
 
@@ -217,7 +215,7 @@ class AdminOperationsIntegrationTest {
     void adminDeleteRecordsDeleter() throws Exception {
         String publicId = savePost().getPublicId();
 
-        mockMvc.perform(delete(POSTS + "/" + publicId).session(adminSession).with(csrf()))
+        mockMvc.perform(delete(POSTS + "/" + publicId).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
 
         Long deleter =
@@ -233,16 +231,16 @@ class AdminOperationsIntegrationTest {
         assertThat(item.has("authorMemberId")).isFalse();
 
         // 이미 지운 글은 다시 지우거나 블라인드할 수 없다.
-        mockMvc.perform(delete(POSTS + "/" + publicId).session(adminSession).with(csrf()))
+        mockMvc.perform(delete(POSTS + "/" + publicId).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(blind(publicId, true).session(adminSession).with(csrf()))
+        mockMvc.perform(blind(publicId, true).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     @DisplayName("관리자 대시보드는 AI 회원 스위치 상태를 내려준다")
     void dashboardShowsAiMemberSwitches() throws Exception {
-        mockMvc.perform(get("/api/v1/admin/dashboard/stats").session(adminSession))
+        mockMvc.perform(get("/api/v1/admin/dashboard/stats").cookie(adminSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.aiMembers.installed").isBoolean())
                 .andExpect(jsonPath("$.aiMembers.postEnabled").isBoolean())
@@ -269,7 +267,7 @@ class AdminOperationsIntegrationTest {
     void banByMessageDefaultsToSevenDays() throws Exception {
         String messageId = chatMessageFrom("198.51.100.71");
 
-        mockMvc.perform(banByMessage(messageId, null).session(adminSession).with(csrf()))
+        mockMvc.perform(banByMessage(messageId, null).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
 
         assertBannedForDays("198.51.100.71", 7);
@@ -280,7 +278,7 @@ class AdminOperationsIntegrationTest {
     void banByMessageUsesChosenDays() throws Exception {
         String messageId = chatMessageFrom("198.51.100.72");
 
-        mockMvc.perform(banByMessage(messageId, "{\"days\":30}").session(adminSession).with(csrf()))
+        mockMvc.perform(banByMessage(messageId, "{\"days\":30}").cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
 
         assertBannedForDays("198.51.100.72", 30);
@@ -292,12 +290,12 @@ class AdminOperationsIntegrationTest {
         String ip = "198.51.100.74";
         mockMvc.perform(
                         banByMessage(chatMessageFrom(ip), "{\"days\":30}")
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf()))
                 .andExpect(status().isNoContent());
         mockMvc.perform(
                         banByMessage(chatMessageFrom(ip), "{\"days\":1}")
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf()))
                 .andExpect(status().isNoContent());
 
@@ -317,12 +315,12 @@ class AdminOperationsIntegrationTest {
         String shortBanIp = "2001:db8:89:93::2";
         mockMvc.perform(
                         banByMessage(chatMessageFrom(longBanIp), "{\"days\":30}")
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf()))
                 .andExpect(status().isNoContent());
         mockMvc.perform(
                         banByMessage(chatMessageFrom(shortBanIp), "{\"days\":1}")
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf()))
                 .andExpect(status().isNoContent());
 
@@ -351,7 +349,7 @@ class AdminOperationsIntegrationTest {
         String messageId = chatMessageFrom("198.51.100.73");
 
         for (String body : List.of("{\"days\":5}", "{\"days\":0}", "{\"days\":-1}")) {
-            mockMvc.perform(banByMessage(messageId, body).session(adminSession).with(csrf()))
+            mockMvc.perform(banByMessage(messageId, body).cookie(adminSession).with(csrf()))
                     .andExpect(status().isBadRequest());
         }
 
@@ -363,7 +361,7 @@ class AdminOperationsIntegrationTest {
     void banByMessageIsClosedToNonAdmins() throws Exception {
         String messageId = chatMessageFrom("198.51.100.74");
 
-        mockMvc.perform(banByMessage(messageId, "{\"days\":1}").session(userSession).with(csrf()))
+        mockMvc.perform(banByMessage(messageId, "{\"days\":1}").cookie(userSession).with(csrf()))
                 .andExpect(status().isForbidden());
 
         assertThat(banCount("198.51.100.74")).isZero();
@@ -379,17 +377,17 @@ class AdminOperationsIntegrationTest {
 
         mockMvc.perform(
                         patch("/api/v1/admin/comments/" + comment.getId() + "/blind")
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"blinded\":true}"))
                 .andExpect(status().isNoContent());
 
         String url = "/api/v1/posts/" + post.getPublicId() + "/comments";
-        mockMvc.perform(get(url).session(adminSession))
+        mockMvc.perform(get(url).cookie(adminSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.comments[0].blinded").value(true));
-        mockMvc.perform(get(url).session(userSession))
+        mockMvc.perform(get(url).cookie(userSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.comments[0].blinded").doesNotExist())
                 .andExpect(jsonPath("$.comments[0].moderationHeld").doesNotExist());
@@ -397,10 +395,10 @@ class AdminOperationsIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.comments[0].blinded").doesNotExist());
 
-        mockMvc.perform(blind(post.getPublicId(), true).session(adminSession).with(csrf()))
+        mockMvc.perform(blind(post.getPublicId(), true).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
-        mockMvc.perform(get(url).session(adminSession)).andExpect(status().isOk());
-        mockMvc.perform(get(url).session(userSession)).andExpect(status().isNotFound());
+        mockMvc.perform(get(url).cookie(adminSession)).andExpect(status().isOk());
+        mockMvc.perform(get(url).cookie(userSession)).andExpect(status().isNotFound());
     }
 
     private String chatMessageFrom(String ip) {
@@ -483,7 +481,7 @@ class AdminOperationsIntegrationTest {
                                 get(POSTS)
                                         .param("filter", filter)
                                         .param("size", "50")
-                                        .session(adminSession))
+                                        .cookie(adminSession))
                         .andExpect(status().isOk())
                         .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("content");
@@ -515,7 +513,7 @@ class AdminOperationsIntegrationTest {
                         .build());
     }
 
-    private MockHttpSession login(Member member) throws Exception {
+    private Cookie login(Member member) throws Exception {
         MvcResult result =
                 mockMvc.perform(
                                 post("/api/v1/auth/login")
@@ -530,7 +528,7 @@ class AdminOperationsIntegrationTest {
                                                                 PASSWORD))))
                         .andExpect(status().isOk())
                         .andReturn();
-        return (MockHttpSession) result.getRequest().getSession(false);
+        return result.getResponse().getCookie("SNOWTHING_ACCESS");
     }
 
     private Member member(String prefix, Role role) {

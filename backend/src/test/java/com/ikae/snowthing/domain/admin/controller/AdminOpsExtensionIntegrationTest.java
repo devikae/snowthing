@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +24,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -61,8 +62,8 @@ class AdminOpsExtensionIntegrationTest {
     private final List<Long> memberIds = new ArrayList<>();
     private Member admin;
     private Member user;
-    private MockHttpSession adminSession;
-    private MockHttpSession userSession;
+    private Cookie adminSession;
+    private Cookie userSession;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -98,14 +99,14 @@ class AdminOpsExtensionIntegrationTest {
                         "/api/v1/admin/action-logs",
                         "/api/v1/admin/posts?category=CARPOOL&filter=HIDDEN");
         for (String url : reads) {
-            mockMvc.perform(get(url).session(userSession)).andExpect(status().isForbidden());
+            mockMvc.perform(get(url).cookie(userSession)).andExpect(status().isForbidden());
             mockMvc.perform(get(url)).andExpect(status().isUnauthorized());
-            mockMvc.perform(get(url).session(adminSession)).andExpect(status().isOk());
+            mockMvc.perform(get(url).cookie(adminSession)).andExpect(status().isOk());
         }
         Comment comment = saveComment(savePost("FREE", user), user);
-        mockMvc.perform(blind(comment.getId(), true).session(userSession).with(csrf()))
+        mockMvc.perform(blind(comment.getId(), true).cookie(userSession).with(csrf()))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(delete(COMMENTS + "/" + comment.getId()).session(userSession).with(csrf()))
+        mockMvc.perform(delete(COMMENTS + "/" + comment.getId()).cookie(userSession).with(csrf()))
                 .andExpect(status().isForbidden());
         assertThat(heldOf(comment.getId())).isFalse();
     }
@@ -128,7 +129,7 @@ class AdminOpsExtensionIntegrationTest {
         assertThat(week.has("unansweredInquiries")).isTrue();
 
         assertThat(read("/api/v1/admin/dashboard/overview?days=30").get("series")).hasSize(30);
-        mockMvc.perform(get("/api/v1/admin/dashboard/overview?days=10").session(adminSession))
+        mockMvc.perform(get("/api/v1/admin/dashboard/overview?days=10").cookie(adminSession))
                 .andExpect(status().isBadRequest());
     }
 
@@ -138,22 +139,22 @@ class AdminOpsExtensionIntegrationTest {
         Comment comment = saveComment(savePost("FREE", user), user);
         Long id = comment.getId();
 
-        mockMvc.perform(blind(id, true).session(adminSession).with(csrf()))
+        mockMvc.perform(blind(id, true).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
         assertThat(heldOf(id)).isTrue();
         assertThat(commentIds("HELD")).contains(id);
         // 같은 요청은 그대로 성공하고 기록을 더 남기지 않는다.
-        mockMvc.perform(blind(id, true).session(adminSession).with(csrf()))
+        mockMvc.perform(blind(id, true).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(blind(id, false).session(adminSession).with(csrf()))
+        mockMvc.perform(blind(id, false).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
         assertThat(heldOf(id)).isFalse();
 
-        mockMvc.perform(delete(COMMENTS + "/" + id).session(adminSession).with(csrf()))
+        mockMvc.perform(delete(COMMENTS + "/" + id).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
         assertThat(commentIds("DELETED")).contains(id);
-        mockMvc.perform(delete(COMMENTS + "/" + id).session(adminSession).with(csrf()))
+        mockMvc.perform(delete(COMMENTS + "/" + id).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNotFound());
 
         List<Map<String, Object>> rows =
@@ -176,7 +177,7 @@ class AdminOpsExtensionIntegrationTest {
         assertThat(logs.get("items").get(0).get("action").asText()).isEqualTo("COMMENT_DELETE");
         assertThat(logs.get("items").get(0).get("actorPublicId").asText())
                 .isEqualTo(admin.getPublicId());
-        mockMvc.perform(get("/api/v1/admin/action-logs?action=NOPE").session(adminSession))
+        mockMvc.perform(get("/api/v1/admin/action-logs?action=NOPE").cookie(adminSession))
                 .andExpect(status().isBadRequest());
     }
 
@@ -197,7 +198,7 @@ class AdminOpsExtensionIntegrationTest {
         JsonNode byAuthor = read(COMMENTS + "?author=" + user.getNickname() + "&size=1");
         assertThat(byAuthor.get("items")).hasSize(1);
         assertThat(byAuthor.get("hasNext").asBoolean()).isTrue();
-        mockMvc.perform(get(COMMENTS + "?filter=WRONG").session(adminSession))
+        mockMvc.perform(get(COMMENTS + "?filter=WRONG").cookie(adminSession))
                 .andExpect(status().isBadRequest());
     }
 
@@ -207,14 +208,14 @@ class AdminOpsExtensionIntegrationTest {
         saveComment(savePost("FREE", user), user);
         mockMvc.perform(
                         post("/api/v1/admin/members/{id}/suspend", user.getPublicId())
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf()))
                 .andExpect(status().isOk());
 
         MvcResult result =
                 mockMvc.perform(
                                 get("/api/v1/admin/members/{id}", user.getPublicId())
-                                        .session(adminSession))
+                                        .cookie(adminSession))
                         .andExpect(status().isOk())
                         .andReturn();
         String raw = result.getResponse().getContentAsString();
@@ -230,7 +231,7 @@ class AdminOpsExtensionIntegrationTest {
         assertThat(body.get("history").get(0).get("action").asText()).isEqualTo("MEMBER_SUSPEND");
         mockMvc.perform(
                         get("/api/v1/admin/members/{id}", UUID.randomUUID().toString())
-                                .session(adminSession))
+                                .cookie(adminSession))
                 .andExpect(status().isNotFound());
     }
 
@@ -265,7 +266,7 @@ class AdminOpsExtensionIntegrationTest {
         // 카풀 글은 일반 삭제 흐름이 막지만 관리자 삭제는 된다.
         mockMvc.perform(
                         delete("/api/v1/admin/posts/" + carpool.getPublicId())
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf()))
                 .andExpect(status().isNoContent());
         assertThat(
@@ -308,7 +309,7 @@ class AdminOpsExtensionIntegrationTest {
 
     private JsonNode read(String url) throws Exception {
         MvcResult result =
-                mockMvc.perform(get(url).session(adminSession))
+                mockMvc.perform(get(url).cookie(adminSession))
                         .andExpect(status().isOk())
                         .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString());
@@ -358,7 +359,7 @@ class AdminOpsExtensionIntegrationTest {
                 .build();
     }
 
-    private MockHttpSession login(Member member) throws Exception {
+    private Cookie login(Member member) throws Exception {
         MvcResult result =
                 mockMvc.perform(
                                 post("/api/v1/auth/login")
@@ -373,7 +374,7 @@ class AdminOpsExtensionIntegrationTest {
                                                                 PASSWORD))))
                         .andExpect(status().isOk())
                         .andReturn();
-        return (MockHttpSession) result.getRequest().getSession(false);
+        return result.getResponse().getCookie("SNOWTHING_ACCESS");
     }
 
     private Member member(String prefix, Role role) {

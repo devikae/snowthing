@@ -18,13 +18,13 @@ import com.ikae.snowthing.domain.member.service.ProfileActionRateLimiter;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
 import com.ikae.snowthing.global.security.CustomUserDetails;
-import com.ikae.snowthing.global.security.MemberSessionRegistry;
+import com.ikae.snowthing.global.security.token.MemberAuthRevoker;
 
 @ExtendWith(MockitoExtension.class)
 class MemberSettingsControllerTest {
     @Mock MemberService memberService;
     @Mock ProfileActionRateLimiter limiter;
-    @Mock MemberSessionRegistry sessions;
+    @Mock MemberAuthRevoker revoker;
     @InjectMocks MemberController controller;
     CustomUserDetails user;
 
@@ -40,24 +40,25 @@ class MemberSettingsControllerTest {
     }
 
     @Test
-    void sessionsAreInvalidatedOnlyAfterPasswordChangeReturns() {
+    void passwordChangeIsThrottledThenDelegatedToService() {
+        // IKA-139 다른 기기의 토큰은 MemberService가 트랜잭션 안에서 지운다(MemberSettingsServiceTest).
         var request = new MemberPasswordChangeRequest("old", "12345678");
         when(memberService.changePassword("self@example.com", request)).thenReturn("self-id");
         assertThat(controller.changePassword(user, request).getStatusCode().value()).isEqualTo(204);
-        var order = inOrder(limiter, memberService, sessions);
+        var order = inOrder(limiter, memberService);
         order.verify(limiter).check("self@example.com", ProfileActionRateLimiter.Action.PASSWORD);
         order.verify(memberService).changePassword("self@example.com", request);
-        order.verify(sessions).invalidateAll("self-id");
+        verifyNoInteractions(revoker);
     }
 
     @Test
-    void failedPasswordChangeCannotInvalidateSessions() {
+    void failedPasswordChangeCannotRevokeTokens() {
         var request = new MemberPasswordChangeRequest("wrong", "12345678");
         when(memberService.changePassword("self@example.com", request))
                 .thenThrow(new CustomException(ErrorCode.CURRENT_PASSWORD_MISMATCH));
         assertThatThrownBy(() -> controller.changePassword(user, request))
                 .isInstanceOf(CustomException.class);
-        verifyNoInteractions(sessions);
+        verifyNoInteractions(revoker);
     }
 
     @Test
@@ -70,6 +71,6 @@ class MemberSettingsControllerTest {
                                 controller.changePassword(
                                         user, new MemberPasswordChangeRequest("old", "12345678")))
                 .isInstanceOf(CustomException.class);
-        verifyNoInteractions(memberService, sessions);
+        verifyNoInteractions(memberService, revoker);
     }
 }

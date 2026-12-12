@@ -1,6 +1,7 @@
 package com.ikae.snowthing.domain.member.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -34,7 +35,8 @@ import com.ikae.snowthing.domain.member.service.MemberService;
 import com.ikae.snowthing.domain.member.service.MemberWithdrawalService;
 import com.ikae.snowthing.domain.member.service.ProfileActionRateLimiter;
 import com.ikae.snowthing.global.security.CustomUserDetails;
-import com.ikae.snowthing.global.security.MemberSessionRegistry;
+import com.ikae.snowthing.global.security.token.MemberAuthRevoker;
+import com.ikae.snowthing.global.security.token.TokenCookieIssuer;
 import com.ikae.snowthing.global.web.ClientIpResolver;
 
 import lombok.RequiredArgsConstructor;
@@ -50,7 +52,8 @@ public class MemberController {
     private final EmailVerificationService emailVerificationService;
     private final EmailAvailabilityIpRateLimiter emailAvailabilityIpRateLimiter;
     private final ClientIpResolver clientIpResolver;
-    private final MemberSessionRegistry memberSessionRegistry;
+    private final MemberAuthRevoker memberAuthRevoker;
+    private final TokenCookieIssuer tokenCookieIssuer;
     private final ProfileActionRateLimiter profileActionRateLimiter;
     private final ProfileImageLifecycleService profileImages;
     private final MarketingConsentService marketingConsentService;
@@ -106,20 +109,23 @@ public class MemberController {
             @Valid @RequestBody MemberPasswordChangeRequest request) {
         profileActionRateLimiter.check(
                 user.getUsername(), ProfileActionRateLimiter.Action.PASSWORD);
-        String publicId = memberService.changePassword(user.getUsername(), request);
-        memberSessionRegistry.invalidateAll(publicId);
+        // 이 회원의 모든 리프레시 토큰(지금 기기 포함)은 서비스가 트랜잭션 안에서 지운다(IKA-136). 지금 기기도 액세스가 끝나면(최대 15분) 다시 로그인한다.
+        memberService.changePassword(user.getUsername(), request);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/me/withdrawal")
     public ResponseEntity<Void> withdraw(
             @AuthenticationPrincipal CustomUserDetails user,
-            @Valid @RequestBody MemberWithdrawalRequest request) {
+            @Valid @RequestBody MemberWithdrawalRequest request,
+            HttpServletResponse httpResponse) {
         profileActionRateLimiter.check(
                 user.getUsername(), ProfileActionRateLimiter.Action.WITHDRAWAL);
         String publicId = memberWithdrawalService.withdraw(user.getMember().getId(), request);
-        // 트랜잭션이 커밋된 뒤에 끊는다. 실패한 탈퇴가 세션을 끊지 않게 한다.
-        memberSessionRegistry.invalidateAll(publicId);
+        // 트랜잭션이 커밋된 뒤에 끊는다. 실패한 탈퇴가 로그인을 끊지 않게 한다.
+        memberAuthRevoker.revokeAll(publicId);
+        // 이 브라우저의 토큰 쿠키도 지운다. 남으면 탈퇴 뒤에도 "로그인했을 수 있음"으로 보여 재발급이 헛돈다.
+        tokenCookieIssuer.clearCookies(httpResponse);
         chatRecentHistoryBuffer.removeSender(publicId);
         return ResponseEntity.noContent().build();
     }

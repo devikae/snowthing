@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +26,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -59,8 +60,8 @@ class BoardAdminIntegrationTest {
 
     private final List<Long> memberIds = new ArrayList<>();
     private final List<String> createdCodes = new ArrayList<>();
-    private MockHttpSession adminSession;
-    private MockHttpSession userSession;
+    private Cookie adminSession;
+    private Cookie userSession;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -83,9 +84,9 @@ class BoardAdminIntegrationTest {
     @DisplayName("관리자 API는 일반 회원 403, 비로그인 401이고 게시판이 생기지 않는다")
     void adminApisAreAdminOnly() throws Exception {
         String code = newCode();
-        mockMvc.perform(get(ADMIN).session(userSession)).andExpect(status().isForbidden());
+        mockMvc.perform(get(ADMIN).cookie(userSession)).andExpect(status().isForbidden());
         mockMvc.perform(get(ADMIN)).andExpect(status().isUnauthorized());
-        mockMvc.perform(createRequest(code, "MEMBER", "OPTIONAL").session(userSession))
+        mockMvc.perform(createRequest(code, "MEMBER", "OPTIONAL").cookie(userSession))
                 .andExpect(status().isForbidden());
         mockMvc.perform(createRequest(code, "MEMBER", "OPTIONAL"))
                 .andExpect(status().isUnauthorized());
@@ -97,7 +98,7 @@ class BoardAdminIntegrationTest {
     @DisplayName("추가한 게시판은 공개 목록 맨 뒤에 나오고, 닫거나 삭제하면 빠지고, 복구하면 닫힌 채 돌아온다")
     void createCloseDeleteRestore() throws Exception {
         String code = newCode();
-        mockMvc.perform(createRequest(code, "MEMBER", "FORBIDDEN").session(adminSession))
+        mockMvc.perform(createRequest(code, "MEMBER", "FORBIDDEN").cookie(adminSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(code))
                 .andExpect(jsonPath("$.status").value("OPEN"));
@@ -107,7 +108,7 @@ class BoardAdminIntegrationTest {
         mockMvc.perform(
                         patch(ADMIN + "/" + code + "/status")
                                 .param("status", "HIDDEN")
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("HIDDEN"));
@@ -116,10 +117,10 @@ class BoardAdminIntegrationTest {
         mockMvc.perform(
                         patch(ADMIN + "/" + code + "/status")
                                 .param("status", "OPEN")
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf()))
                 .andExpect(status().isOk());
-        mockMvc.perform(delete(ADMIN + "/" + code).session(adminSession).with(csrf()))
+        mockMvc.perform(delete(ADMIN + "/" + code).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
         assertThat(publicCodes()).doesNotContain(code);
         assertThat(categories.findByCode(code))
@@ -127,7 +128,7 @@ class BoardAdminIntegrationTest {
                 .extracting(PostCategory::isDeleted)
                 .isEqualTo(true);
 
-        mockMvc.perform(post(ADMIN + "/" + code + "/restore").session(adminSession).with(csrf()))
+        mockMvc.perform(post(ADMIN + "/" + code + "/restore").cookie(adminSession).with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("HIDDEN"))
                 .andExpect(jsonPath("$.deletedAt").doesNotExist());
@@ -141,14 +142,14 @@ class BoardAdminIntegrationTest {
     @DisplayName("수정은 이름과 규칙을 바꾸고 코드는 바꾸지 않는다")
     void updateKeepsCode() throws Exception {
         String code = newCode();
-        mockMvc.perform(createRequest(code, "MEMBER", "OPTIONAL").session(adminSession))
+        mockMvc.perform(createRequest(code, "MEMBER", "OPTIONAL").cookie(adminSession))
                 .andExpect(status().isOk());
 
         Map<String, Object> body = boardBody("BOGUS_CODE", "MEMBER", "FORBIDDEN");
         body.put("name", "고친 이름");
         mockMvc.perform(
                         patch(ADMIN + "/" + code)
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(body)))
@@ -162,23 +163,23 @@ class BoardAdminIntegrationTest {
     @Test
     @DisplayName("잘못된 코드, 예약 코드, 중복 코드, 누구나인데 익명 선택이면 거절한다")
     void rejectsInvalidBoards() throws Exception {
-        mockMvc.perform(createRequest("lower", "MEMBER", "OPTIONAL").session(adminSession))
+        mockMvc.perform(createRequest("lower", "MEMBER", "OPTIONAL").cookie(adminSession))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("ADMIN_014"));
-        mockMvc.perform(createRequest("1ABC", "MEMBER", "OPTIONAL").session(adminSession))
+        mockMvc.perform(createRequest("1ABC", "MEMBER", "OPTIONAL").cookie(adminSession))
                 .andExpect(status().isBadRequest());
         for (String reserved : List.of("MARKET", "INQUIRY", "BEST")) {
-            mockMvc.perform(createRequest(reserved, "MEMBER", "OPTIONAL").session(adminSession))
+            mockMvc.perform(createRequest(reserved, "MEMBER", "OPTIONAL").cookie(adminSession))
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.code").value("ADMIN_015"));
         }
         String taken = newCode();
-        mockMvc.perform(createRequest(taken, "MEMBER", "OPTIONAL").session(adminSession))
+        mockMvc.perform(createRequest(taken, "MEMBER", "OPTIONAL").cookie(adminSession))
                 .andExpect(status().isOk());
-        mockMvc.perform(createRequest(taken, "MEMBER", "OPTIONAL").session(adminSession))
+        mockMvc.perform(createRequest(taken, "MEMBER", "OPTIONAL").cookie(adminSession))
                 .andExpect(status().isConflict());
         String code = newCode();
-        mockMvc.perform(createRequest(code, "ALL", "OPTIONAL").session(adminSession))
+        mockMvc.perform(createRequest(code, "ALL", "OPTIONAL").cookie(adminSession))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("ADMIN_016"));
         assertThat(categories.findByCode(code)).isEmpty();
@@ -188,12 +189,12 @@ class BoardAdminIntegrationTest {
     @DisplayName("전용 화면 카테고리(장터, 카풀, 문의)는 관리자 목록에 없고 바꿀 수 없다")
     void ownScreenCategoriesAreNotManaged() throws Exception {
         MvcResult result =
-                mockMvc.perform(get(ADMIN).session(adminSession))
+                mockMvc.perform(get(ADMIN).cookie(adminSession))
                         .andExpect(status().isOk())
                         .andReturn();
         assertThat(result.getResponse().getContentAsString())
                 .doesNotContain("\"MARKET\"", "\"CARPOOL\"", "\"INQUIRY\"");
-        mockMvc.perform(delete(ADMIN + "/MARKET").session(adminSession).with(csrf()))
+        mockMvc.perform(delete(ADMIN + "/MARKET").cookie(adminSession).with(csrf()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("ADMIN_017"));
     }
@@ -203,9 +204,9 @@ class BoardAdminIntegrationTest {
     void moveSwapsWithNeighbor() throws Exception {
         String first = newCode();
         String second = newCode();
-        mockMvc.perform(createRequest(first, "MEMBER", "OPTIONAL").session(adminSession))
+        mockMvc.perform(createRequest(first, "MEMBER", "OPTIONAL").cookie(adminSession))
                 .andExpect(status().isOk());
-        mockMvc.perform(createRequest(second, "MEMBER", "OPTIONAL").session(adminSession))
+        mockMvc.perform(createRequest(second, "MEMBER", "OPTIONAL").cookie(adminSession))
                 .andExpect(status().isOk());
         int firstOrder = categories.findByCode(first).orElseThrow().getSortOrder();
         int secondOrder = categories.findByCode(second).orElseThrow().getSortOrder();
@@ -213,7 +214,7 @@ class BoardAdminIntegrationTest {
         mockMvc.perform(
                         post(ADMIN + "/" + second + "/move")
                                 .param("direction", "UP")
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf()))
                 .andExpect(status().isOk());
 
@@ -273,7 +274,7 @@ class BoardAdminIntegrationTest {
         return body;
     }
 
-    private MockHttpSession login(Member member) throws Exception {
+    private Cookie login(Member member) throws Exception {
         MvcResult result =
                 mockMvc.perform(
                                 post("/api/v1/auth/login")
@@ -288,7 +289,7 @@ class BoardAdminIntegrationTest {
                                                                 PASSWORD))))
                         .andExpect(status().isOk())
                         .andReturn();
-        return (MockHttpSession) result.getRequest().getSession(false);
+        return result.getResponse().getCookie("SNOWTHING_ACCESS");
     }
 
     private Member member(String prefix, Role role) {
