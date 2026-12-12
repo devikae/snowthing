@@ -60,8 +60,15 @@ public class AdminPracticeSkillController {
 
     @PostMapping("/{code}/move")
     public ResponseEntity<List<AdminPracticeSkillResponse>> move(
-            @PathVariable("code") String code, @RequestParam("direction") String direction) {
-        return ResponseEntity.ok(adminService.move(code, "UP".equalsIgnoreCase(direction)));
+            @PathVariable("code") String code,
+            @RequestParam("direction") @NotNull MoveDirection direction) {
+        return ResponseEntity.ok(adminService.move(code, direction == MoveDirection.UP));
+    }
+
+    /** UP, DOWN 말고 다른 값이 오면 형 변환에서 400(INVALID_INPUT)으로 끝난다. */
+    enum MoveDirection {
+        UP,
+        DOWN
     }
 
     @DeleteMapping("/{code}")

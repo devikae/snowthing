@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { PageHeading } from "../components/PageHeading";
 import { API_ENDPOINTS } from "../lib/api";
-import { csrfFetch } from "../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../lib/csrfFetch";
 import { confirm } from "../lib/feedback";
 import { readErrorMessage } from "../lib/http";
 import { fetchViewer, type Viewer } from "../lib/viewer";
@@ -71,7 +71,7 @@ export function PracticeApp({ skills }: { skills: PracticeSkill[] }) {
   }, []);
 
   const load = useCallback(async () => {
-    const response = await fetch(API_ENDPOINTS.practice.me, { credentials: "include", cache: "no-store" });
+    const response = await apiFetch(API_ENDPOINTS.practice.me, { cache: "no-store" });
     if (!response.ok) throw new Error(await readErrorMessage(response, "내 스티커북을 불러오지 못했어요."));
     return (await response.json()) as MyPractice;
   }, []);
@@ -89,14 +89,15 @@ export function PracticeApp({ skills }: { skills: PracticeSkill[] }) {
   const tabSkills = skills.filter((skill) => inBook(skill, book));
   const bookSize = (category: PracticeCategory) => skills.filter((skill) => inBook(skill, { sport, category })).length;
   const openSkill = openCode ? byCode.get(openCode) ?? null : null;
-  const totalDays = (mine?.progress ?? []).reduce((sum, item) => sum + item.days, 0);
+  // 하루에 기술 여러 개를 찍어도 하루다. 서버가 서로 다른 날 수를 센다.
+  const totalDays = mine?.practicedDays ?? 0;
   const filledCount = (category: PracticeCategory) => skills.filter((skill) => inBook(skill, { sport, category }) && (progress.get(skill.code)?.level ?? 0) > 0).length;
 
   // 도장이 찍힌 날 시즌 방문 기록이 없으면 리조트를 한 번 묻는다. 방문 기록 저장이 실패해도 도장은 남는다.
   const askResortIfNeeded = async (date: string) => {
     if (!inSeason(date)) return;
     try {
-      const response = await fetch(API_ENDPOINTS.seasonLogs.me(), { credentials: "include", cache: "no-store" });
+      const response = await apiFetch(API_ENDPOINTS.seasonLogs.me(), { cache: "no-store" });
       if (!response.ok) return;
       const log = (await response.json()) as SeasonLogLite;
       if (log.visits.some((visit) => visit.visitDate === date)) return;
@@ -168,15 +169,15 @@ export function PracticeApp({ skills }: { skills: PracticeSkill[] }) {
       {SPORTS.map((item) => <button key={item.value} type="button" aria-pressed={sport === item.value} className={sport === item.value ? "active" : ""} onClick={() => setSport(item.value)}>{item.label}</button>)}
     </div>
 
-    <div className="practice-tabs" role="tablist" aria-label="갈래">
-      {CATEGORIES.filter((category) => bookSize(category.value) > 0).map((category) => <button key={category.value} type="button" role="tab" aria-selected={tab === category.value} className={tab === category.value ? "active" : ""} onClick={() => setTab(category.value)}>
+    <div className="practice-tabs" role="group" aria-label="갈래">
+      {CATEGORIES.filter((category) => bookSize(category.value) > 0).map((category) => <button key={category.value} type="button" aria-pressed={tab === category.value} className={tab === category.value ? "active" : ""} onClick={() => setTab(category.value)}>
         {category.label}
         {mine && <small>{filledCount(category.value)}/{bookSize(category.value)}</small>}
       </button>)}
     </div>
 
     {skills.length > 0 && tabSkills.length === 0 && <p className="practice-hint">이 스티커북은 준비 중이에요.</p>}
-    <ul className="practice-grid" role="tabpanel" aria-label={`${bookLabel(book)} 스티커북`}>
+    <ul className="practice-grid" aria-label={`${bookLabel(book)} 스티커북`}>
       {tabSkills.map((skill) => {
         const item = progress.get(skill.code);
         return <li key={skill.code}>

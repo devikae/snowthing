@@ -27,7 +27,9 @@ export interface PracticeCardInput {
   titleCount: number;
 }
 
-// 다른 출처 그림은 CORS 허용이 없으면 캔버스를 더럽혀 저장이 막힌다. 못 불러오면 그 그림만 빼고 그린다.
+const IMAGE_TIMEOUT_MS = 5000;
+
+// 다른 출처 그림은 CORS 허용이 없으면 캔버스를 더럽혀 저장이 막힌다. 못 불러오거나 5초 안에 오지 않으면 그 그림만 빼고 그린다.
 async function tryLoad(src: string | null) {
   if (!src) return null;
   try {
@@ -37,8 +39,9 @@ async function tryLoad(src: string | null) {
       image.onload = () => resolve(image);
       image.onerror = reject;
     });
+    const timeout = new Promise<null>((resolve) => window.setTimeout(() => resolve(null), IMAGE_TIMEOUT_MS));
     image.src = src;
-    return await loaded;
+    return await Promise.race([loaded, timeout]);
   } catch {
     return null;
   }

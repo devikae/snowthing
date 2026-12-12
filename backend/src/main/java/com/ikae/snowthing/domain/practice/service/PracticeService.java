@@ -78,6 +78,7 @@ public class PracticeService {
         return new MyPracticeResponse(
                 today,
                 from,
+                stampRepository.countPracticedDays(memberId),
                 progress(skills, days),
                 recent,
                 profile.map(found -> titleCode(found, days)).orElse(null),
@@ -165,6 +166,7 @@ public class PracticeService {
         return new SharedPracticeResponse(
                 member.getNickname(),
                 member.getProfileImageUrl(),
+                stampRepository.countPracticedDays(member.getId()),
                 progress(skills, days),
                 titles,
                 titleCode);

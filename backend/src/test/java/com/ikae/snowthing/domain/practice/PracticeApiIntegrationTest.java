@@ -159,9 +159,33 @@ class PracticeApiIntegrationTest {
         stamp(owner, ollie, today.minusDays(2))
                 .andExpect(jsonPath("$.progress[0].days").value(3))
                 .andExpect(jsonPath("$.progress[0].level").value(2))
-                .andExpect(jsonPath("$.recentStamps.length()").value(3));
+                .andExpect(jsonPath("$.recentStamps.length()").value(3))
+                .andExpect(jsonPath("$.practicedDays").value(3));
 
         assertThat(stampCount(owner)).isEqualTo(3);
+    }
+
+    @Test
+    void 연습한_날은_기술_수가_아니라_서로_다른_날_수다() throws Exception {
+        stamp(owner, ollie, today);
+        stamp(owner, carving, today)
+                .andExpect(jsonPath("$.progress.length()").value(2))
+                .andExpect(jsonPath("$.practicedDays").value(1));
+        stamp(owner, carving, today.minusDays(1)).andExpect(jsonPath("$.practicedDays").value(2));
+
+        setStatus(carving, PracticeSkillStatus.HIDDEN);
+        mvc.perform(get(ME).with(user(details(owner))))
+                .andExpect(jsonPath("$.practicedDays").value(1));
+    }
+
+    @Test
+    void 다른_회원은_내_도장을_취소할_수_없다() throws Exception {
+        stamp(owner, ollie, today).andExpect(status().isOk());
+
+        cancel(other, ollie, today).andExpect(status().isOk());
+
+        assertThat(stampCount(owner)).isEqualTo(1);
+        assertThat(stampCount(other)).isZero();
     }
 
     @Test
@@ -278,6 +302,7 @@ class PracticeApiIntegrationTest {
                         .andExpect(status().isOk())
                         .andExpect(header().string("Cache-Control", "no-store"))
                         .andExpect(jsonPath("$.nickname").value(owner.getNickname()))
+                        .andExpect(jsonPath("$.practicedDays").value(2))
                         .andExpect(jsonPath("$.titleSkillCode").value(carving.getCode()))
                         .andExpect(jsonPath("$.titles[0].code").value(carving.getCode()))
                         .andExpect(jsonPath("$.titles[1].code").value(ollie.getCode()))
@@ -408,6 +433,14 @@ class PracticeApiIntegrationTest {
                                 .with(user(details(admin))))
                 .andExpect(status().isOk());
         assertThat(skills.findByCode(code).orElseThrow().getSortOrder()).isLessThan(before);
+        int moved = skills.findByCode(code).orElseThrow().getSortOrder();
+        mvc.perform(
+                        post(ADMIN + "/" + code + "/move")
+                                .param("direction", "SIDEWAYS")
+                                .with(csrf())
+                                .with(user(details(admin))))
+                .andExpect(status().isBadRequest());
+        assertThat(skills.findByCode(code).orElseThrow().getSortOrder()).isEqualTo(moved);
 
         mvc.perform(delete(ADMIN + "/" + code).with(csrf()).with(user(details(admin))))
                 .andExpect(status().isNoContent());

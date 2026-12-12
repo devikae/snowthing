@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { blockMember, composeMessageHref, fetchViewerPublicId } from "../lib/messageApi";
 import { API_ENDPOINTS } from "../lib/api";
+import { apiFetch } from "../lib/csrfFetch";
 import styles from "./messages.module.css";
 import { errorText } from "../lib/errorText";
 import { confirm, toast } from "../lib/feedback";
@@ -65,10 +66,14 @@ export function AuthorMenu({ publicId, nickname, className }: AuthorMenuProps) {
   const loadPractice = () => {
     if (practice !== undefined || !menuRef.current?.open) return;
     setPractice(null);
-    void fetch(API_ENDPOINTS.practice.summary(publicId), { credentials: "include", cache: "no-store" })
-      .then((response) => (response.ok ? (response.json() as Promise<PracticeSummary>) : null))
+    // 404는 공유가 꺼진 회원이라 이 화면에서 다시 묻지 않는다. 그 밖의 실패는 다음에 메뉴를 열 때 다시 부른다.
+    void apiFetch(API_ENDPOINTS.practice.summary(publicId), { cache: "no-store" })
+      .then((response) => {
+        if (response.ok) return response.json() as Promise<PracticeSummary>;
+        return response.status === 404 ? null : undefined;
+      })
       .then((summary) => setPractice(summary))
-      .catch(() => setPractice(null));
+      .catch(() => setPractice(undefined));
   };
 
   const handleBlock = async () => {

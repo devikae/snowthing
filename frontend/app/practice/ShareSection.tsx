@@ -6,7 +6,7 @@ import KakaoShareButton from "../components/KakaoShareButton";
 import { InAppSaveSheet } from "../character-test/InAppSaveSheet";
 import { SAVED_NOTICE, blobToDataUrl, shareLink, shareOrSaveImage } from "../character-test/shareFile";
 import { API_ENDPOINTS } from "../lib/api";
-import { csrfFetch } from "../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../lib/csrfFetch";
 import { confirm } from "../lib/feedback";
 import { readErrorMessage } from "../lib/http";
 import type { Viewer } from "../lib/viewer";
@@ -55,7 +55,7 @@ export function ShareSection({ skills, mine, viewer, totalDays, book, busy, setB
   }, "칭호를 바꾸지 못했어요.");
 
   const reload = async () => {
-    const response = await fetch(API_ENDPOINTS.practice.me, { credentials: "include", cache: "no-store" });
+    const response = await apiFetch(API_ENDPOINTS.practice.me, { cache: "no-store" });
     if (response.ok) onChange((await response.json()) as MyPractice);
   };
 
@@ -100,7 +100,7 @@ export function ShareSection({ skills, mine, viewer, totalDays, book, busy, setB
   return <section className="practice-mine" aria-labelledby="practice-mine-title">
     {sheetImage && <InAppSaveSheet imageUrl={sheetImage} alt={`${viewer.nickname} 님의 ${tabLabel} 스티커북 카드`} externalUrl={new URL("/practice", window.location.origin).toString()} onClose={() => setSheetImage("")} />}
     <h2 id="practice-mine-title">내 스티커북</h2>
-    <div className="tool-key-result"><span>연습한 날 합계</span><strong>{totalDays}일</strong></div>
+    <div className="tool-key-result"><span>연습한 날</span><strong>{totalDays}일</strong></div>
 
     <label className="practice-title-select">대표 칭호
       <select value={mine.titleSkillCode ?? ""} disabled={busy || practiced.length === 0} onChange={(event) => void chooseTitle(event.target.value)}>

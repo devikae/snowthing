@@ -48,6 +48,8 @@ export interface PracticeProgress {
 export interface MyPractice {
   today: string;
   recordableFrom: string;
+  /** 연습한 서로 다른 날 수 */
+  practicedDays: number;
   progress: PracticeProgress[];
   recentStamps: { skillCode: string; date: string }[];
   titleSkillCode: string | null;
@@ -65,6 +67,8 @@ export interface PracticeTitleItem {
 export interface SharedPractice {
   nickname: string;
   profileImageUrl: string | null;
+  /** 연습한 서로 다른 날 수 */
+  practicedDays: number;
   progress: PracticeProgress[];
   titles: PracticeTitleItem[];
   titleSkillCode: string | null;

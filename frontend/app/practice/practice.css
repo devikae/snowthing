@@ -21,7 +21,7 @@
 .practice-sticker-trick { --sticker-color: var(--practice-trick); }
 .practice-sticker-park { --sticker-color: var(--practice-park); }
 .practice-sticker img { width: 88px; height: 88px; object-fit: contain; image-rendering: pixelated; }
-.practice-badge { display: grid; place-items: center; width: 88px; height: 88px; padding: 8px; background: var(--sticker-color); color: #0f2942; font-size: 13px; font-weight: 800; line-height: 1.2; word-break: keep-all; text-align: center;
+.practice-badge { display: grid; place-items: center; width: 88px; height: 88px; padding: 8px; background: var(--sticker-color); color: #0f2942; font-size: 12px; font-weight: 800; line-height: 1.2; word-break: keep-all; overflow-wrap: anywhere; text-align: center;
   clip-path: polygon(0 12px, 6px 12px, 6px 6px, 12px 6px, 12px 0, calc(100% - 12px) 0, calc(100% - 12px) 6px, calc(100% - 6px) 6px, calc(100% - 6px) 12px, 100% 12px, 100% calc(100% - 12px), calc(100% - 6px) calc(100% - 12px), calc(100% - 6px) calc(100% - 6px), calc(100% - 12px) calc(100% - 6px), calc(100% - 12px) 100%, 12px 100%, 12px calc(100% - 6px), 6px calc(100% - 6px), 6px calc(100% - 12px), 0 calc(100% - 12px)); }
 .practice-sticker.empty .practice-badge { background: var(--snow-surface-mid); color: var(--snow-muted); }
 .practice-sticker.empty img { filter: grayscale(1); opacity: .35; }
@@ -90,7 +90,7 @@
 @media (max-width: 520px) {
   .practice-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .practice-cell { padding: 10px 4px 8px; }
-  .practice-badge, .practice-sticker img { width: 72px; height: 72px; font-size: 12px; }
+  .practice-badge, .practice-sticker img { width: 72px; height: 72px; padding: 6px; font-size: 11px; }
   .practice-mine, .practice-login { padding: 16px; }
 }
 

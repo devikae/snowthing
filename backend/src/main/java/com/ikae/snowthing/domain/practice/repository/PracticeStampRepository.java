@@ -45,6 +45,13 @@ public interface PracticeStampRepository extends JpaRepository<PracticeStamp, Lo
                     + " FROM PracticeStamp s WHERE s.member.id = :memberId GROUP BY s.skill.id")
     List<PracticeDays> countDaysBySkill(@Param("memberId") Long memberId);
 
+    /** 연습한 서로 다른 날 수. 하루에 여러 기술을 찍어도 하루다. 닫히거나 지운 기술의 도장은 화면에 없으므로 세지 않는다. */
+    @Query(
+            "SELECT COUNT(DISTINCT s.practicedOn) FROM PracticeStamp s WHERE s.member.id = :memberId"
+                    + " AND s.skill.status = com.ikae.snowthing.domain.practice.entity.PracticeSkillStatus.OPEN"
+                    + " AND s.skill.deletedAt IS NULL")
+    long countPracticedDays(@Param("memberId") Long memberId);
+
     @Query(
             "SELECT COUNT(s) FROM PracticeStamp s WHERE s.member.id = :memberId"
                     + " AND s.skill.id = :skillId")

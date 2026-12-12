@@ -8,6 +8,7 @@ export function fetchSharedPractice(token: string) {
   return fetchPreview<SharedPractice, SharedPractice>(`/practice-shares/${encodeURIComponent(token)}`, (data) => data);
 }
 
+/** 연습한 서로 다른 날 수. 하루에 기술 여러 개를 찍어도 하루다. */
 export function totalDays(shared: SharedPractice) {
-  return shared.progress.reduce((sum, item) => sum + item.days, 0);
+  return shared.practicedDays;
 }

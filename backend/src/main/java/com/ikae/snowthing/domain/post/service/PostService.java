@@ -28,6 +28,7 @@ import com.ikae.snowthing.domain.post.entity.*;
 import com.ikae.snowthing.domain.post.event.InquiryCreatedEvent;
 import com.ikae.snowthing.domain.post.repository.PostCategoryRepository;
 import com.ikae.snowthing.domain.post.repository.PostRepository;
+import com.ikae.snowthing.domain.practice.service.PracticeService;
 import com.ikae.snowthing.global.common.dto.CursorPageResponse;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomAuthException;
@@ -63,7 +64,7 @@ public class PostService {
     private final ContentFilterService contentFilter;
     private final ModerationEnqueuer moderation;
     private final ApplicationEventPublisher eventPublisher;
-    private final com.ikae.snowthing.domain.practice.service.PracticeService practiceService;
+    private final PracticeService practiceService;
 
     @Transactional
     public PostResponse createPost(
