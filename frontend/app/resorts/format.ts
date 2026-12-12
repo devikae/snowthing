@@ -4,6 +4,9 @@ import { resortSlug } from "../resort-cam/types";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
+/** 기온 출처 표기. 리조트 페이지와 리조트 카드가 함께 쓴다. */
+export const WEATHER_SOURCE = { OFFICIAL: "리조트 공식", KMA: "기상청" } as const;
+
 /** YYYY-MM-DD(KST 달력 날짜)를 "2026년 12월 11일 (금)"로. */
 export function formatOpeningDate(dateKey: string): string {
   const [year, month, day] = dateKey.split("-").map(Number);

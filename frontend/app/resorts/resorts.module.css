@@ -70,6 +70,14 @@
   opacity: 0.85;
 }
 
+.share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
 .lead {
   max-width: 680px;
   margin: 10px 0 0;
