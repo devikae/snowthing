@@ -54,6 +54,11 @@ public class DiscordNotifier {
         send(properties.columnWebhook(), content);
     }
 
+    /** 1:1 문의 채널(IKA-154) */
+    public void inquiry(String content) {
+        send(properties.inquiryWebhook(), content);
+    }
+
     public boolean eventEnabled() {
         return !properties.eventWebhook().isEmpty();
     }

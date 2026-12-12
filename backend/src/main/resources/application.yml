@@ -231,6 +231,9 @@ snowthing:
     event-webhook: ${DISCORD_WEBHOOK_EVENT:}
     # IKA-112. 휘구리 칼럼 게시 알림 채널.
     column-webhook: ${DISCORD_WEBHOOK_COLUMN:}
+    # IKA-154. 1:1 문의 알림 채널. 알림 속 글 링크는 프론트 주소로 만든다.
+    inquiry-webhook: ${DISCORD_WEBHOOK_INQUIRY:}
+    link-base-url: ${SNOWTHING_FRONTEND_BASE_URL:http://localhost:3000}
     timeout: 3s
   column-repost:
     # IKA-112. 휘구리 칼럼을 매일 KST 10시, 15시에 하나씩 올린다. 기본 꺼짐. 대기열이 비면 아무것도 하지 않는다.
