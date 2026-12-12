@@ -106,6 +106,16 @@ public class PartnerWebhookOutboxRepository {
         return rows;
     }
 
+    /** 이 워커가 선점한 행이 아직 그대로인지. 다시 연결해 취소됐거나 lease가 끝나 다른 워커가 가져갔으면 false다. */
+    public boolean isOwned(long outboxId, String token) {
+        Integer count =
+                named.queryForObject(
+                        "SELECT COUNT(*) FROM partner_webhook_outbox" + OWNED,
+                        Map.of("id", outboxId, "token", token),
+                        Integer.class);
+        return count != null && count > 0;
+    }
+
     public int markSent(long outboxId, String token, LocalDateTime now) {
         return named.update(
                 "UPDATE partner_webhook_outbox SET status = 'SENT', lease_until = NULL,"

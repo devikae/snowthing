@@ -76,6 +76,15 @@ public class PartnerWebhookProcessor {
             return 0;
         }
         for (ClaimedRow row : rows) {
+            // 한 번에 선점한 행을 차례로 보내므로, 앞 행을 보내는 사이 회원이 다시 연결해 취소(SUPERSEDED)됐을 수 있다. 보내기 직전에 아직
+            // 이 워커의 선점인지 다시 보고 아니면 건너뛴다.
+            if (!stillOwned(row, token)) {
+                log.info(
+                        "partner webhook skipped, no longer claimed: client={}, eventId={}",
+                        row.clientId(),
+                        row.eventId());
+                continue;
+            }
             String error;
             try {
                 error = sender.send(row.clientId(), row.eventId(), row.eventType(), row.subject());
@@ -93,6 +102,15 @@ public class PartnerWebhookProcessor {
             }
         }
         return rows.size();
+    }
+
+    private boolean stillOwned(ClaimedRow row, String token) {
+        try {
+            return Boolean.TRUE.equals(tx.execute(status -> outbox.isOwned(row.outboxId(), token)));
+        } catch (RuntimeException failure) {
+            // 확인하지 못하면 보내지 않는다. lease가 끝나면 다시 선점한다.
+            return false;
+        }
     }
 
     private void record(ClaimedRow row, String token, String error, LocalDateTime now) {

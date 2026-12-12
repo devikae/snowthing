@@ -45,6 +45,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ikae.snowthing.domain.auth.app.Pkce;
+import com.ikae.snowthing.domain.auth.partner.repository.PartnerWebhookOutboxRepository;
 import com.ikae.snowthing.domain.auth.partner.webhook.PartnerWebhookProcessor;
 import com.ikae.snowthing.domain.member.dto.MemberSignUpRequest;
 import com.ikae.snowthing.domain.member.dto.MemberWithdrawalRequest;
@@ -90,6 +91,7 @@ class PartnerAuthIntegrationTest {
     private static final HttpServer PARTNER;
     private static final List<Received> RECEIVED = new CopyOnWriteArrayList<>();
     private static final AtomicInteger FAILURES_LEFT = new AtomicInteger();
+    private static volatile Runnable onReceive = () -> {};
 
     static {
         try {
@@ -113,6 +115,7 @@ class PartnerAuthIntegrationTest {
                                         exchange.getRequestHeaders()
                                                 .getFirst("X-Snowthing-Event")));
                     }
+                    onReceive.run();
                     int status = FAILURES_LEFT.getAndDecrement() > 0 ? 500 : 204;
                     exchange.sendResponseHeaders(status, -1);
                     exchange.close();
@@ -144,6 +147,7 @@ class PartnerAuthIntegrationTest {
     @Autowired private MemberWithdrawalService withdrawalService;
     @Autowired private PartnerAuthorizationStore store;
     @Autowired private PartnerWebhookProcessor webhookProcessor;
+    @Autowired private PartnerWebhookOutboxRepository webhookOutbox;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private StringRedisTemplate redis;
 
@@ -154,6 +158,7 @@ class PartnerAuthIntegrationTest {
         cleanUp();
         RECEIVED.clear();
         FAILURES_LEFT.set(0);
+        onReceive = () -> {};
         memberService.signUp(
                 MemberSignUpRequest.builder()
                         .email(EMAIL)
@@ -522,6 +527,39 @@ class PartnerAuthIntegrationTest {
                         jdbc.queryForObject(
                                 "SELECT last_error_code FROM partner_webhook_outbox", String.class))
                 .isEqualTo("SUPERSEDED");
+    }
+
+    @Test
+    @DisplayName("한 번에 선점한 알림을 보내는 사이 다시 연결해 취소된 알림은 보내지 않는다")
+    void claimedButSupersededRow_IsNotSent() {
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul")).minusSeconds(1);
+        webhookOutbox.insert(
+                "00000000-0000-0000-0000-000000000001",
+                "powders",
+                "CONNECTION_REVOKED",
+                "subject-a",
+                now);
+        webhookOutbox.insert(
+                "00000000-0000-0000-0000-000000000002",
+                "powders",
+                "CONNECTION_REVOKED",
+                "subject-b",
+                now);
+        // 첫 알림을 받는 동안 두 번째 알림의 회원이 다시 연결한다.
+        onReceive =
+                () ->
+                        webhookOutbox.supersede(
+                                "powders", "subject-b", LocalDateTime.now(ZoneId.of("Asia/Seoul")));
+
+        assertThat(webhookProcessor.processBatch()).isEqualTo(2);
+
+        assertThat(RECEIVED).hasSize(1);
+        assertThat(RECEIVED.get(0).body()).contains("subject-a");
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT status FROM partner_webhook_outbox WHERE subject = 'subject-b'",
+                                String.class))
+                .isEqualTo("FAILED");
     }
 
     @Test
