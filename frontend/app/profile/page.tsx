@@ -17,6 +17,8 @@ import { errorText } from "../lib/errorText";
 import "./profile.css";
 import { readErrorMessage } from "../lib/http";
 import { confirm, toast } from "../lib/feedback";
+import { postToApp } from "../lib/appBridge";
+import { logoutAndGoHome } from "../lib/logout";
 
 interface Preference { id: number; name: string; }
 interface Settings {
@@ -178,7 +180,8 @@ export default function ProfilePage() {
       const response = await csrfFetch(API_ENDPOINTS.members.withdrawal, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (!response.ok) throw new Error(await readErrorMessage(response, "탈퇴를 처리하지 못했습니다."));
       allowNavigation.current = true;
-      window.location.href = "/login?withdrawn=1";
+      // 앱 웹뷰면 앱도 토큰과 푸시 기기 등록을 지우게 알리고 홈으로 간다. 로그인 화면으로 가면 앱 로그인 화면이 뜬다.
+      window.location.href = postToApp({ type: "logout", payload: {} }) ? "/" : "/login?withdrawn=1";
     } catch (e) { setError(e instanceof Error ? e.message : "탈퇴를 처리하지 못했습니다."); setBusy(null); }
   };
   const toggle = (key: "resortIds" | "ridingStyleIds", id: number) => {
@@ -223,6 +226,8 @@ export default function ProfilePage() {
       <MarketingConsentSection />
       <CarpoolReviewSection />
       <BlockedMembersSection />
+      {/* 앱에서는 사이트 헤더(프로필 메뉴의 로그아웃)를 숨기므로 여기서 로그아웃한다 (IKA-147). */}
+      <section className="profile-section app-only"><div><h2>로그아웃</h2><p>이 기기에서 로그아웃합니다.</p></div><div className="profile-actions"><button type="button" disabled={!!busy} onClick={() => { allowNavigation.current = true; void logoutAndGoHome(); }}>로그아웃</button></div></section>
       <section className="profile-section profile-withdrawal"><div><h2>회원 탈퇴</h2><p>탈퇴하면 되돌릴 수 없습니다.</p></div>{withdrawOpen ? <form onSubmit={withdraw}><fieldset className="profile-fields" disabled={!!busy}>
         <ul className="profile-withdrawal-notice">
           <li>이메일, 닉네임, 비밀번호, 프로필 사진, 소개, 소셜 연결은 바로 삭제됩니다.</li>
