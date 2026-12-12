@@ -12,6 +12,9 @@ import { apiFetch, csrfFetch } from "../lib/csrfFetch";
 import { readErrorMessage } from "../lib/http";
 import { formatKoreanDate, toDate } from "../lib/koreanDate";
 import { track } from "../lib/analytics";
+import { MESSAGE_ENDPOINTS, type BlockedMember } from "../lib/messageApi";
+import { ReportButton } from "./ReportButton";
+import { toast } from "../lib/feedback";
 
 export interface MemberProfile {
   publicId: string;
@@ -124,6 +127,22 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
   const pendingGuestSendsRef = useRef<{ content: string; time: number }[]>([]);
   const memberPublicId = currentMember?.publicId;
   const isAdmin = currentMember?.role === "ROLE_ADMIN";
+  // 내가 차단한 회원의 메시지는 화면에 그리지 않는다 (IKA-151, 앱 심사 1.2). 비회원은 차단할 수 없어 비어 있다.
+  const [blockedSenders, setBlockedSenders] = useState<Set<string>>(() => new Set());
+  const viewerPublicId = currentMember?.publicId;
+  useEffect(() => {
+    if (!viewerPublicId) return;
+    let cancelled = false;
+    void apiFetch(MESSAGE_ENDPOINTS.blocks, { credentials: "include", cache: "no-store" })
+      .then((response) => (response.ok ? (response.json() as Promise<BlockedMember[]>) : []))
+      .then((blocks) => {
+        if (!cancelled) setBlockedSenders(new Set(blocks.map((member) => member.publicId)));
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [viewerPublicId]);
   const chatClosed = !chatEnabled && !isAdmin;
   const needsLogin = !currentMember && !anonymousChatEnabled;
   const canSend = !needsLogin && !chatClosed;
@@ -490,7 +509,7 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
                 <p>실시간 슬로프 현황이나 오늘의 라이딩 잡담을 나눠보세요!</p>
               </div>
             ) : (
-              messages.map((msg) => {
+              messages.filter((msg) => !blockedSenders.has(msg.sender.publicId)).map((msg) => {
                 // 비회원은 같은 IP면 늘 같은 닉네임이라 닉네임으로 내 메시지를 알아본다. 같은 와이파이를 쓰는 사람과는 원래 이름이 같다.
                 const isMine = currentMember
                   ? msg.sender.publicId === currentMember.publicId
@@ -508,6 +527,19 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
                         {resort ? resort.koreanName : "일반"}
                       </span>
                       <time>{formatRelativeTime(msg.sentAt)}</time>
+                      {!isAdmin && !isMine && msg.sender.publicId !== BOT_SENDER_ID && (
+                        <ReportButton
+                          targetType="CHAT_MESSAGE"
+                          targetId={msg.messageId}
+                          className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 hover:bg-slate-200"
+                          blockTarget={currentMember && isMemberSender(msg.sender) ? { publicId: msg.sender.publicId, nickname: msg.sender.nickname } : undefined}
+                          onBlocked={() => {
+                            // 차단하면 이 메시지와 함께 신고 창도 사라지므로 결과는 알림으로 보여 준다.
+                            toast.success(`신고를 접수하고 ${msg.sender.nickname}님을 차단했습니다.`);
+                            setBlockedSenders((current) => new Set(current).add(msg.sender.publicId));
+                          }}
+                        />
+                      )}
                       {isAdmin && !isMine && (
                         <button
                           type="button"

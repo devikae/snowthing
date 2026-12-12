@@ -18,6 +18,7 @@ import com.ikae.snowthing.domain.contentfilter.service.ContentFilterService;
 import com.ikae.snowthing.domain.contentfilter.service.ContentFilterService.CommentViewer;
 import com.ikae.snowthing.domain.market.repository.MarketListingRepository;
 import com.ikae.snowthing.domain.member.entity.Member;
+import com.ikae.snowthing.domain.member.repository.MemberBlockRepository;
 import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.domain.moderation.service.ModerationEnqueuer;
 import com.ikae.snowthing.domain.point.service.PointOutboxWriter;
@@ -44,6 +45,7 @@ public class CommentService {
     private final CommentRepository commentRepository;
     private final PostRepository postRepository;
     private final MemberRepository memberRepository;
+    private final MemberBlockRepository memberBlockRepository;
     private final MarketListingRepository marketListingRepository;
     private final SystemConfigService systemConfigService;
     private final PasswordEncoder passwordEncoder;
@@ -153,6 +155,7 @@ public class CommentService {
         Map<Long, ReplyStats> replyStats = commentRepository.findReplyStats(rootIds, viewer);
         Map<Long, List<CommentResponse>> previews =
                 commentRepository.findTopReplyPreviews(rootIds, viewer);
+        Set<String> blocked = blockedPublicIds(userDetails);
         List<CommentResponse> comments =
                 roots.stream()
                         .map(
@@ -165,6 +168,7 @@ public class CommentService {
                                     return root.withReplyInfo(
                                             stat.totalCount(), stat.totalCount() > 5, rootPreviews);
                                 })
+                        .map(comment -> comment.hideBlockedWriters(blocked))
                         .map(
                                 comment ->
                                         comment.withViewerPermissions(
@@ -217,9 +221,11 @@ public class CommentService {
         List<CommentResponse> fetched =
                 commentRepository.findReplies(commentId, cursor, size + 1, viewer);
         boolean hasNext = fetched.size() > size;
+        Set<String> blocked = blockedPublicIds(userDetails);
         List<CommentResponse> replies =
                 (hasNext ? fetched.subList(0, size) : fetched)
                         .stream()
+                                .map(reply -> reply.hideBlockedWriters(blocked))
                                 .map(
                                         reply ->
                                                 reply.withViewerPermissions(
@@ -250,6 +256,15 @@ public class CommentService {
                 && !contentFilter.canSeeHeldPost(post, viewer, viewerIp)) {
             throw new CustomAuthException(ErrorCode.POST_NOT_FOUND);
         }
+    }
+
+    /** 보는 회원이 차단한 회원. 비회원이면 비어 있다 (IKA-151). */
+    private Set<String> blockedPublicIds(CustomUserDetails userDetails) {
+        Long memberId = userDetails == null ? null : userDetails.getMemberId();
+        if (memberId == null) {
+            return Set.of();
+        }
+        return Set.copyOf(memberBlockRepository.findBlockedPublicIds(memberId));
     }
 
     private void validateReadSize(int size) {

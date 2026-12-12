@@ -74,6 +74,7 @@ export const API_ENDPOINTS = {
   chat: {
     recent: `${API_V1_URL}/chat/recent`,
     me: `${API_V1_URL}/chat/me`,
+    report: (messageId: string) => `${API_V1_URL}/chat/messages/${encodeURIComponent(messageId)}/reports`,
   },
   resortCams: {
     list: `${API_V1_URL}/resort-cams`,

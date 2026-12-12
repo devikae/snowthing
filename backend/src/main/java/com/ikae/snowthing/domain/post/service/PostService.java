@@ -291,7 +291,8 @@ public class PostService {
         if (request.size() < MIN_PAGE_SIZE || request.size() > MAX_PAGE_SIZE) {
             throw new CustomAuthException(ErrorCode.INVALID_PAGE_SIZE);
         }
-        PostSearchRequest scoped = scopeInquiry(request, userDetails);
+        PostSearchRequest scoped =
+                scopeInquiry(request, userDetails).withBlockerMemberId(memberIdOf(userDetails));
         boolean firstPage = scoped.page() == null || scoped.page() <= 1;
         return withViewerHeldPosts(
                 scoped,
@@ -315,7 +316,8 @@ public class PostService {
         if (request.size() < MIN_PAGE_SIZE || request.size() > MAX_PAGE_SIZE) {
             throw new CustomAuthException(ErrorCode.INVALID_PAGE_SIZE);
         }
-        PostSearchRequest scoped = scopeInquiry(request, userDetails);
+        PostSearchRequest scoped =
+                scopeInquiry(request, userDetails).withBlockerMemberId(memberIdOf(userDetails));
         boolean firstPage = scoped.cursor() == null || scoped.cursor().isBlank();
         return withViewerHeldPosts(
                 scoped,
@@ -387,6 +389,10 @@ public class PostService {
             throw new CustomAuthException(ErrorCode.INQUIRY_LOGIN_REQUIRED);
         }
         return request.withWriterPublicId(isAdmin(userDetails) ? null : userDetails.getPublicId());
+    }
+
+    private static Long memberIdOf(CustomUserDetails userDetails) {
+        return userDetails == null ? null : userDetails.getMemberId();
     }
 
     private CursorPageResponse<PostListResponse> withAnswered(

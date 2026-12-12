@@ -51,13 +51,15 @@ export function AuthorMenu({ publicId, nickname, className }: AuthorMenuProps) {
 
   const handleBlock = async () => {
     if (busy || blocked) return;
-    if (!(await confirm({ title: `${nickname}님을 차단할까요?`, description: "서로 쪽지를 보낼 수 없게 됩니다. 차단은 내 정보 수정 화면에서 풀 수 있습니다.", confirmLabel: "차단", danger: true }))) return;
+    if (!(await confirm({ title: `${nickname}님을 차단할까요?`, description: "이 회원의 글, 댓글, 라이브톡 메시지가 보이지 않고 서로 쪽지를 보낼 수 없게 됩니다. 차단은 내 정보 수정 화면에서 풀 수 있습니다.", confirmLabel: "차단", danger: true }))) return;
     setBusy(true);
     setError("");
     try {
       await blockMember(publicId);
       setBlocked(true);
       toast.success(`${nickname}님을 차단했습니다.`);
+      // 글 목록과 댓글은 서버가 차단을 반영해 내려 준다. 지금 보고 있는 화면에서도 바로 사라지게 다시 읽는다 (IKA-151).
+      window.setTimeout(() => window.location.reload(), 800);
     } catch (blockError) {
       setError(errorText(blockError, "차단하지 못했습니다."));
     } finally {
