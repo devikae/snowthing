@@ -270,14 +270,16 @@ class MarketListingControllerTest {
     }
 
     @Test
-    void 공개_미리보기는_최소_필드만_노출한다() throws Exception {
+    void 공개_미리보기는_제목까지만_노출한다() throws Exception {
         createListing();
 
         mockMvc.perform(get("/api/v1/market-listings/preview").with(anonymous()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].publicId").isString())
-                .andExpect(jsonPath("$.items[0].title").doesNotExist())
+                .andExpect(jsonPath("$.items[0].title").isString())
                 .andExpect(jsonPath("$.items[0].price").doesNotExist())
+                .andExpect(jsonPath("$.items[0].productCondition").doesNotExist())
+                .andExpect(jsonPath("$.items[0].tradeStatus").doesNotExist())
                 .andExpect(jsonPath("$.items[0].contact").doesNotExist())
                 .andExpect(jsonPath("$.items[0].seller").doesNotExist());
     }
