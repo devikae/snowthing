@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { Footer, TopNav } from "./components/SiteChrome";
 import LiveChatSection, { MemberProfile } from "./components/LiveChatSection";
+import { RotatingWordmark } from "./components/RotatingWordmark";
+import { SnowflakeMark } from "./components/SnowflakeMark";
+import { isAppWebView } from "./lib/appBridge";
 import { CompactSelect } from "./components/CompactSelect";
 import { HomeSlotWeather, HomeTopBanner } from "./components/HomeTopBanner";
 import { PostImageIcon } from "./components/PostImageIcon";
@@ -59,7 +62,15 @@ function mobileTabColumns(tabCount: number): number {
 }
 
 
+const subscribeNothing = () => () => {};
+
+/** 앱 웹뷰면 홈 라이브채팅을 띄우지 않는다. 앱에는 라이브톡 탭이 따로 있어 같은 채팅 연결을 두 번 열 필요가 없다. */
+function useInAppWebView(): boolean {
+  return useSyncExternalStore(subscribeNothing, isAppWebView, () => false);
+}
+
 export default function HomePageClient({ initial }: { initial: HomeInitialData }) {
+  const inApp = useInAppWebView();
   const router = useRouter();
   const [profile, setProfile] = useState<MemberProfile | null>(null);
   const [activeFeed, setActiveFeed] = useState<HomeFeedKey>("all");
@@ -296,12 +307,33 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
       <main className="community-container home-main">
         {/* 소개 문구는 헤더 로고 옆에 보인다. 홈 제목은 화면 낭독기와 검색엔진용으로 둔다. */}
         <h1 className="sr-only">윈터스포츠 커뮤니티 눈팅</h1>
+        {/* 앱 웹뷰는 사이트 헤더를 숨기므로 홈 맨 위에만 로고와 글쓰기를 둔다. 메뉴는 앱 하단 탭이 맡는다. */}
+        <div className="app-home-header app-only">
+          <span className="alpine-logo" aria-hidden="true">
+            <SnowflakeMark />
+            <RotatingWordmark />
+          </span>
+          <Link href={writeHref} className="btn-outline-pill">
+            글쓰기
+          </Link>
+        </div>
         <HomeTopBanner />
         {/* TIER 1: Left Board Feed + Right Live Chat */}
         <div className="home-tier-1">
           <section className="home-feed tier-1-left">
             <div className="post-board">
               {/* 모바일 전용 제목 줄. 아래 카풀과 동행과 같은 버튼, 링크 모양으로 글쓰기와 전체 보기를 둔다. PC는 탭 옆 버튼을 그대로 쓴다. */}
+              {/* 앱 전용 제목 줄. 게시판 탭이 따로 있어 카테고리 버튼 없이 최신 글 몇 개와 전체 보기만 둔다. */}
+              <div className="section-head app-home-feed-head app-only">
+                <div className="section-head-title">
+                  <h2>최신 글</h2>
+                </div>
+                <div className="section-actions">
+                  <Link href="/posts" className="board-tabs-more">
+                    전체 보기 →
+                  </Link>
+                </div>
+              </div>
               <div className="section-head home-board-head">
                 <div className="section-head-title">
                   <h2>게시판</h2>
@@ -434,9 +466,11 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
             </div>
           </section>
 
-          <div className="home-live-chat tier-1-right">
-            <LiveChatSection currentMember={profile} />
-          </div>
+          {!inApp && (
+            <div className="home-live-chat tier-1-right">
+              <LiveChatSection currentMember={profile} />
+            </div>
+          )}
         </div>
 
         {/* TIER 2: Full-Width Wide Snow Report Section */}
