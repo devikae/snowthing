@@ -307,15 +307,12 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
       <main className="community-container home-main">
         {/* 소개 문구는 헤더 로고 옆에 보인다. 홈 제목은 화면 낭독기와 검색엔진용으로 둔다. */}
         <h1 className="sr-only">윈터스포츠 커뮤니티 눈팅</h1>
-        {/* 앱 웹뷰는 사이트 헤더를 숨기므로 홈 맨 위에만 로고와 글쓰기를 둔다. 메뉴는 앱 하단 탭이 맡는다. */}
+        {/* 앱 웹뷰는 사이트 헤더를 숨기므로 홈 맨 위에 로고를 둔다. 메뉴는 앱 하단 탭이, 글쓰기는 오른쪽 아래 떠 있는 버튼이 맡는다. */}
         <div className="app-home-header app-only">
           <span className="alpine-logo" aria-hidden="true">
             <SnowflakeMark />
             <RotatingWordmark />
           </span>
-          <Link href={writeHref} className="btn-outline-pill">
-            글쓰기
-          </Link>
         </div>
         <HomeTopBanner />
         {/* TIER 1: Left Board Feed + Right Live Chat */}
@@ -702,6 +699,10 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
         {/* 관리자가 날씨 자리를 하단으로 골랐을 때만 맨 끝에 주간 날씨가 나온다 (IKA-144). */}
         <HomeSlotWeather placement="BOTTOM" />
       </main>
+      {/* 앱 홈 글쓰기. 스크롤해도 오른쪽 아래에 떠 있다. */}
+      <Link href={writeHref} className="app-write-fab app-only" aria-label="글쓰기">
+        <span data-nosnippet className="material-symbols-outlined" aria-hidden="true">edit</span>
+      </Link>
       <Footer />
     </div>
   );

@@ -4840,3 +4840,37 @@ html[data-app] .home-board-head,
 html[data-app] .home-live-chat,
 html[data-app] .home-tier-1 .board-tabs-actions .board-tabs-write { display: none !important; }
 html[data-app] .home-tier-1 { grid-template-columns: minmax(0, 1fr); }
+/* 앱 홈 카테고리 버튼은 한 줄로 두고 옆으로 밀어 넘긴다. 끝에 남은 버튼이 있으면 그림자가 보인다. */
+html[data-app] .home-tier-1 .board-tabs > .filter-pills {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  background:
+    linear-gradient(to right, var(--snow-surface-low) 40%, transparent) left center / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--snow-surface-low) 40%, transparent) right center / 24px 100% no-repeat local,
+    linear-gradient(to right, color-mix(in srgb, var(--snow-ink) 18%, transparent), transparent) left center / 12px 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in srgb, var(--snow-ink) 18%, transparent), transparent) right center / 12px 100% no-repeat scroll,
+    var(--snow-surface-low);
+}
+html[data-app] .home-tier-1 .board-tabs button,
+html[data-app][data-theme="dark"] .home-tier-1 .board-tabs button { flex: none; height: 36px; padding-inline: 14px; }
+/* 앱 홈 글쓰기 버튼. 앱 하단 탭 바로 위 오른쪽에 떠 있다. */
+.app-write-fab {
+  position: fixed;
+  right: 18px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 40;
+  display: flex;
+  width: 54px;
+  height: 54px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--community-accent, #0f6fbd);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22);
+}
+.app-write-fab .material-symbols-outlined { font-size: 24px; }
+.app-write-fab:active { transform: scale(0.95); }
