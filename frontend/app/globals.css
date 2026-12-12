@@ -4840,6 +4840,10 @@ html[data-app] .home-board-head,
 html[data-app] .home-live-chat,
 html[data-app] .home-tier-1 .board-tabs-actions .board-tabs-write { display: none !important; }
 html[data-app] .home-tier-1 { grid-template-columns: minmax(0, 1fr); }
+/* 앱은 위에 "‹ 뒤로" 막대가 있어 글, 카풀, 장터 상세의 "목록으로 돌아가기"를 숨긴다. 링크만 있던 줄은 통째로 빼고, 공유 버튼이 있는 줄(카풀)은 링크만 뺀다. */
+html[data-app] .post-detail-toolbar:has(> a:only-child) { display: none; }
+html[data-app] .post-detail-toolbar > a:first-child { display: none; }
+html[data-app] .post-detail-toolbar > a:first-child + * { margin-left: auto; }
 /* 앱 홈 카테고리 버튼은 한 줄로 두고 옆으로 밀어 넘긴다. 끝에 남은 버튼이 있으면 그림자가 보인다. */
 html[data-app] .home-tier-1 .board-tabs > .filter-pills {
   display: flex;
