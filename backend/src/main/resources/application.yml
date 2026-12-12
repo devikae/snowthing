@@ -68,6 +68,10 @@ snowthing:
       signing-jwk: ${SNOWTHING_TOKEN_SIGNING_JWK:}
       verification-jwks: ${SNOWTHING_TOKEN_VERIFICATION_JWKS:}
       allow-ephemeral-key: false
+    # IKA-148 앱 소셜 로그인. 로그인을 마친 뒤 1회용 코드를 보낼 수 있는 앱 주소(쉼표로 여럿, 첫 값이 기본). 글자 그대로 같아야 한다.
+    app:
+      allowed-redirect-uris: ${SNOWTHING_APP_REDIRECT_URIS:snowthing://auth/callback}
+      code-ttl: 60s
   email:
     verification:
       secret: ${SNOWTHING_EMAIL_VERIFICATION_SECRET:local-development-email-verification-secret}
