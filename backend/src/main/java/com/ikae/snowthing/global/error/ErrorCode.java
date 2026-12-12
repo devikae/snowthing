@@ -373,6 +373,18 @@ public enum ErrorCode {
     BOARD_RULE_INVALID(HttpStatus.BAD_REQUEST, "ADMIN_016", "비회원도 쓰는 게시판은 항상 익명이어야 합니다."),
     BOARD_NOT_MANAGED(HttpStatus.NOT_FOUND, "ADMIN_017", "관리할 수 없는 게시판입니다."),
 
+    // 연습 스티커북 (078, IKA-124)
+    PRACTICE_SKILL_NOT_FOUND(HttpStatus.NOT_FOUND, "PRACTICE_001", "없는 기술입니다."),
+    PRACTICE_SKILL_CLOSED(HttpStatus.BAD_REQUEST, "PRACTICE_002", "지금은 이 기술에 도장을 찍을 수 없습니다."),
+    PRACTICE_STAMP_DATE_OUT_OF_RANGE(
+            HttpStatus.BAD_REQUEST, "PRACTICE_003", "오늘부터 3일 전까지만 도장을 찍거나 취소할 수 있습니다."),
+    PRACTICE_TITLE_NOT_ALLOWED(
+            HttpStatus.BAD_REQUEST, "PRACTICE_004", "열려 있고 한 번 이상 연습한 기술만 칭호로 고를 수 있습니다."),
+    PRACTICE_SHARE_NOT_FOUND(HttpStatus.NOT_FOUND, "PRACTICE_005", "공유가 꺼져 있거나 없는 스티커북입니다."),
+    PRACTICE_SKILL_CODE_INVALID(
+            HttpStatus.BAD_REQUEST, "ADMIN_018", "기술 코드는 영문 대문자로 시작하는 영문 대문자, 숫자, 밑줄 2~60자입니다."),
+    PRACTICE_SKILL_CODE_DUPLICATED(HttpStatus.CONFLICT, "ADMIN_019", "이미 쓰인 기술 코드입니다."),
+
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "SERVER_001", "서버 내부 오류가 발생했습니다.");
 
     private final HttpStatus status;

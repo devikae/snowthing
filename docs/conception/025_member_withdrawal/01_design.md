@@ -50,6 +50,7 @@
 | `member_block` | 내가 건 차단 | 행 삭제. 나를 차단한 행은 상대가 풀 수 있게 유지 |
 | `email_verification` | `email`, `request_ip` | 행 삭제 |
 | `season_visit`, `season_share` | 시즌 방문 기록, 결산 공유 링크 | 행 삭제 (IKA-64) |
+| `practice_stamp`, `practice_profile` | 연습 스티커북 도장, 대표 칭호와 공유 토큰 | 행 삭제 (IKA-124) |
 | `api_token` | 토큰 | `revoked_at` 기록 |
 | `notification` | 내가 받은 알림 | 행 삭제 |
 | `post_scrap` | 내가 스크랩한 글 | 행 삭제 (IKA-62) |

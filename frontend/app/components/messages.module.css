@@ -484,3 +484,19 @@
   color: var(--snow-muted);
   object-fit: cover;
 }
+
+/* 연습 스티커북 한 줄 (IKA-124). 메뉴 맨 위에 두고 아래 메뉴와 줄로 나눈다. */
+.authorMenuList a.authorMenuPractice {
+  display: grid;
+  gap: 2px;
+  min-width: 220px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--snow-border);
+  border-radius: 6px 6px 0 0;
+}
+
+.authorMenuPractice small {
+  color: var(--snow-muted);
+  font-size: 12px;
+  font-weight: 500;
+}

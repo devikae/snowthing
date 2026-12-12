@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { SLOPE_ART } from "./toolArtPaths";
 
-export type ToolArtKind = "season-pass" | "prices" | "deck" | "ski" | "slopes-kr" | "slopes-jp" | "season-log" | "character";
+export type ToolArtKind = "season-pass" | "prices" | "deck" | "ski" | "slopes-kr" | "slopes-jp" | "season-log" | "practice" | "character";
 
 /**
  * 라이더 도구 카드 뒤에 까는 그림. 카드가 늘어 제목만으로는 무엇을 하는 도구인지 알기 어려워,
@@ -121,6 +121,17 @@ const seasonLog = (
   </svg>
 );
 
+// 연습 스티커북: 칠한 스티커와 빈 칸이 섞인 동그란 격자.
+const practice = (
+  <svg viewBox="0 0 360 240" preserveAspectRatio="xMaxYMid meet">
+    {Array.from({ length: 16 }, (_, i) => {
+      const v = spread(i, 11);
+      const cls = v > 0.62 ? "tool-art-strong" : v > 0.36 ? "tool-art-fill" : "tool-art-soft";
+      return <circle key={i} className={cls} cx={158 + (i % 4) * 46} cy={46 + Math.floor(i / 4) * 46} r="17" />;
+    })}
+  </svg>
+);
+
 // 캐릭터 테스트: 부채꼴로 펼친 캐릭터 카드.
 const character = (
   <svg viewBox="0 0 360 240" preserveAspectRatio="xMaxYMid meet">
@@ -142,5 +153,6 @@ const SCENES: Record<Exclude<ToolArtKind, "slopes-kr" | "slopes-jp">, ReactNode>
   deck,
   ski,
   "season-log": seasonLog,
+  practice,
   character,
 };
