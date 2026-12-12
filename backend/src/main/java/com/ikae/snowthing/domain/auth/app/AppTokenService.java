@@ -143,6 +143,21 @@ public class AppTokenService {
      * 않는다. 서명은 맞고 만료만 됐으면 {@code TOKEN_EXPIRED}라 앱이 재발급 뒤 다시 부른다.
      */
     public WebSessionGrant webSessionGrant(String accessToken) {
+        AppGrant grant = verifyAppToken(accessToken);
+        return new WebSessionGrant(
+                grant.member(), grant.claims().authTime(), grant.claims().sessionId());
+    }
+
+    /**
+     * 앱 액세스 토큰의 회원을 준다. 앱이 웹뷰를 띄우지 않고 프로필을 그릴 때 쓴다({@code GET /api/v1/auth/app/me}). 검증 규칙은 {@link
+     * #webSessionGrant}와 같다.
+     */
+    public Member appMember(String accessToken) {
+        return verifyAppToken(accessToken).member();
+    }
+
+    /** 서명, 만료, 살아 있는 앱 family, 활성 회원을 모두 확인한다. 서명은 맞고 만료만 됐으면 {@code TOKEN_EXPIRED}다. */
+    private AppGrant verifyAppToken(String accessToken) {
         requireAvailable();
         if (accessToken == null || accessToken.isBlank()) {
             throw new CustomException(ErrorCode.LOGIN_REQUIRED);
@@ -164,9 +179,10 @@ public class AppTokenService {
         if (family.client() != RefreshTokenStore.Client.APP) {
             throw new CustomException(ErrorCode.LOGIN_REQUIRED);
         }
-        return new WebSessionGrant(
-                activeMember(claims.publicId()), claims.authTime(), claims.sessionId());
+        return new AppGrant(claims, activeMember(claims.publicId()));
     }
+
+    private record AppGrant(AccessTokenClaims claims, Member member) {}
 
     /**
      * 웹 로그인 쿠키로 앱 코드를 받을 때(/code) 쓴다. 액세스 토큰으로 인증된 요청이면 그 묶음이 살아 있어야 한다. 세션으로 인증된 요청은 로그아웃이 세션을

@@ -517,6 +517,64 @@ class AppAuthIntegrationTest {
         return mockMvc.perform(post("/api/v1/auth/refresh").with(csrf()).cookie(refresh));
     }
 
+    private ResultActions appMe(String authorization) throws Exception {
+        var request = get("/api/v1/auth/app/me");
+        if (authorization != null) {
+            request.header(HttpHeaders.AUTHORIZATION, authorization);
+        }
+        return mockMvc.perform(request);
+    }
+
+    @Test
+    @DisplayName("앱 액세스 토큰(Bearer)으로 내 닉네임과 프로필 사진만 받는다")
+    void appMe_ReturnsNicknameAndProfileImage() throws Exception {
+        jdbc.update(
+                "UPDATE member SET profile_image_url = ? WHERE member_id = ?",
+                "https://cdn.example.com/p.png",
+                member.getId());
+        String appAccess = exchange(exchangeCode()).get("accessToken").asText();
+
+        appMe("Bearer " + appAccess)
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(jsonPath("$.nickname").value("앱보더"))
+                .andExpect(jsonPath("$.profileImageUrl").value("https://cdn.example.com/p.png"))
+                .andExpect(jsonPath("$.email").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("앱 프로필은 토큰이 없거나 틀리거나, 웹 쿠키 토큰이거나, 로그아웃 뒤면 401이다")
+    void appMe_InvalidTokens_Rejected() throws Exception {
+        appMe(null).andExpect(status().isUnauthorized());
+        appMe("Bearer not-a-token").andExpect(status().isUnauthorized());
+
+        Cookie webAccess = emailLogin().getResponse().getCookie("SNOWTHING_ACCESS");
+        appMe("Bearer " + webAccess.getValue()).andExpect(status().isUnauthorized());
+
+        String appAccess = exchange(exchangeCode()).get("accessToken").asText();
+        postJson("/api/v1/auth/app/logout", Map.of("accessToken", appAccess))
+                .andExpect(status().isNoContent());
+        appMe("Bearer " + appAccess).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("만료된 앱 토큰으로 프로필을 부르면 TOKEN_EXPIRED라 앱이 재발급 뒤 다시 부른다")
+    void appMe_ExpiredToken_TokenExpired() throws Exception {
+        Instant past = Instant.now().minus(Duration.ofHours(1));
+        String expired =
+                ReflectionTestUtils.invokeMethod(
+                        accessTokenService,
+                        "issueAt",
+                        member.getPublicId(),
+                        member.getId(),
+                        "family-x",
+                        past,
+                        past);
+        appMe("Bearer " + expired)
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_022"));
+    }
+
     @Test
     @DisplayName("웹 쿠키로 받은 액세스 토큰으로는 웹뷰 로그인을 만들 수 없다(앱 family만 받는다)")
     void webSession_WebIssuedToken_Rejected() throws Exception {
