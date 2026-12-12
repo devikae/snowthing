@@ -118,6 +118,9 @@ services:
       - WEB_PUSH_VAPID_PUBLIC_KEY=${WEB_PUSH_VAPID_PUBLIC_KEY:-}
       - WEB_PUSH_VAPID_PRIVATE_KEY=${WEB_PUSH_VAPID_PRIVATE_KEY:-}
       - WEB_PUSH_VAPID_SUBJECT=${WEB_PUSH_VAPID_SUBJECT:-}
+      # 앱 푸시(IKA-149). 꺼져 있으면 Expo 발송만 멈춘다. 토큰은 Expo 향상된 푸시 보안을 켰을 때만 넣는다.
+      - SNOWTHING_APP_PUSH_ENABLED=${SNOWTHING_APP_PUSH_ENABLED:-false}
+      - EXPO_ACCESS_TOKEN=${EXPO_ACCESS_TOKEN:-}
       # OOM 뒤 멈춘 채 남지 않고 종료되어 restart 정책으로 다시 뜨게 한다.
       # 힙 비율의 기준은 아래 mem_limit(2GB)다. 60%면 힙 상한 약 1.2GB로, 2GB 서버 시절(호스트 50%, 약 1GB)보다 조금 넉넉하다.
       # 사진 디코딩 2건(약 300MB)과 라이브톡이 겹쳐도 여유가 있다. 나머지 약 0.8GB는 JVM 힙 밖 메모리(메타스페이스, 코드 캐시,

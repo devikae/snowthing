@@ -1,3 +1,19 @@
+## 앱 푸시 기기 토큰과 알림 발송 (IKA-149, 2026-12-12)
+
+- 상태: 구현, 로컬 `spotlessCheck test` 통과. PR까지(머지는 사용자 확인). DB는 마이그레이션 077(`app_push_device` 새 테이블, 076은 IKA-150).
+- 계획: 설계 `docs/conception/044_app_push/01_design.md`. 코디네이터 결정으로 Expo 푸시 서비스(exp.host)를 쓴다. 서버는 FCM, APNs 키를 갖지 않는다.
+- 완료
+  - `app_push_device`(회원, 토큰 유니크, 플랫폼, 앱 버전, 마지막 사용). 같은 토큰을 다른 계정이 등록하면 회원이 바뀐다. 회원당 최근 10개.
+  - `POST /api/v1/push/devices`, `DELETE /api/v1/push/devices/{token}`. 로그인 세션 회원만, 내 기기만 지운다.
+  - `AppPushListener`: 기존 알림 이벤트(댓글, 답글, 문의 답변, 운영 안내)와 새 쪽지 이벤트를 커밋 뒤 앱 푸시 전용 풀에서 받아 Expo로 보낸다. 100건 묶음, 연결 실패, 429, 5xx만 3번까지 재시도. ticket과 15분 뒤 receipt에서 DeviceNotRegistered면 토큰 삭제.
+  - 회원 탈퇴 때 기기 삭제. `SNOWTHING_APP_PUSH_ENABLED`(기본 false), `EXPO_ACCESS_TOKEN`(선택)을 `compose.prod.yml`과 비밀값 목록에 추가.
+- 결정
+  - 쪽지도 앱 푸시로 보낸다(`DirectMessageSentEvent` 추가). 웹 푸시는 그대로 쪽지를 보내지 않는다.
+  - 기존 알림 설정은 쪽지 메일 하나라 앱 푸시에 쓰지 않는다. 수신 거부는 OS 알림 권한으로 한다.
+  - 발송 플래그가 꺼져 있어도 기기 등록은 받는다. 켜는 순간 이미 앱을 연 회원에게 바로 보낼 수 있다.
+  - 카풀 요청은 지금 알림을 만들지 않아 대상이 아니다. 카풀 글 댓글은 댓글 알림으로 온다.
+- 남은 항목: 앱 쪽 토큰 발급과 브리지 전달, 실기기 도착 확인(EAS 자격증명 등록 뒤), 운영 `prod.env`에 플래그 켜기.
+
 ## 1:1 문의 디스코드 알림 (IKA-154, 2026-12-12)
 
 - 상태: 구현, 테스트 통과, PR #258. 운영 prod.env에는 같은 웹훅 값이 이미 들어 있어 서버 변경 없음(해시로 확인).
