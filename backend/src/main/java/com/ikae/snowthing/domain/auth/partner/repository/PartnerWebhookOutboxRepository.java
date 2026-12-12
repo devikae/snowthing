@@ -28,15 +28,21 @@ public class PartnerWebhookOutboxRepository {
 
     /** 호출하는 쪽 트랜잭션 안에서 부른다. */
     public void insert(
-            String eventId, String clientId, String eventType, String subject, LocalDateTime now) {
+            String eventId,
+            String clientId,
+            String eventType,
+            String subject,
+            LocalDateTime connectedAt,
+            LocalDateTime now) {
         jdbc.update(
                 "INSERT INTO partner_webhook_outbox (event_id, client_id, event_type, subject,"
-                        + " status, attempts, due_at, created_at, updated_at)"
-                        + " VALUES (?, ?, ?, ?, 'PENDING', 0, ?, ?, ?)",
+                        + " connected_at, status, attempts, due_at, created_at, updated_at)"
+                        + " VALUES (?, ?, ?, ?, ?, 'PENDING', 0, ?, ?, ?)",
                 eventId,
                 clientId,
                 eventType,
                 subject,
+                connectedAt,
                 now,
                 now,
                 now);
@@ -73,7 +79,8 @@ public class PartnerWebhookOutboxRepository {
             LocalDateTime now, String token, LocalDateTime leaseUntil, int limit) {
         List<ClaimedRow> rows =
                 jdbc.query(
-                        "SELECT outbox_id, event_id, client_id, event_type, subject, attempts"
+                        "SELECT outbox_id, event_id, client_id, event_type, subject, connected_at,"
+                                + " attempts"
                                 + " FROM partner_webhook_outbox"
                                 + " WHERE status = 'PENDING' AND due_at <= ?"
                                 + " ORDER BY due_at, outbox_id LIMIT ? FOR UPDATE SKIP LOCKED",
@@ -84,6 +91,7 @@ public class PartnerWebhookOutboxRepository {
                                         rs.getString("client_id"),
                                         rs.getString("event_type"),
                                         rs.getString("subject"),
+                                        rs.getObject("connected_at", LocalDateTime.class),
                                         rs.getInt("attempts") + 1),
                         now,
                         limit);
@@ -158,5 +166,6 @@ public class PartnerWebhookOutboxRepository {
             String clientId,
             String eventType,
             String subject,
+            LocalDateTime connectedAt,
             int attempts) {}
 }

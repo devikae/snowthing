@@ -18,7 +18,9 @@ import com.ikae.snowthing.domain.auth.partner.PartnerAuthProperties;
 import com.ikae.snowthing.domain.auth.partner.PartnerWebhookSignature;
 
 /**
- * 파트너 알림 한 건을 보낸다. 본문은 {@code {"snowthingUserId": "..."}}이다.
+ * 파트너 알림 한 건을 보낸다. 본문은 {@code {"snowthingUserId": "...", "event": "member.deleted", "connectedAt":
+ * 1765000000000}}이다. connectedAt은 끊은 연결의 동의 시각(epoch 밀리초)이고 교환 응답의 connectedAt과 같은 값이다. 파트너는 자기가 가진
+ * 연결의 connectedAt보다 작은 알림을 무시해, 다시 연결한 뒤 늦게 도착한 이전 해제 알림이 새 연결을 끊지 않게 한다.
  *
  * <ul>
  *   <li>{@code X-Snowthing-Timestamp}: 보낸 시각(유닉스 초). 받는 쪽은 300초보다 차이 나면 거절해 재전송을 막는다.
@@ -53,12 +55,13 @@ public class PartnerWebhookSender {
     /**
      * @return 성공이면 null, 실패면 짧은 오류 코드
      */
-    public String send(String clientId, String eventId, String eventType, String subject) {
+    public String send(
+            String clientId, String eventId, String eventType, String subject, long connectedAt) {
         PartnerAuthProperties.Client client = properties.clients().get(clientId);
         if (client == null || !client.webhookEnabled()) {
             return "NO_WEBHOOK";
         }
-        String body = body(subject);
+        String body = body(subject, eventType, connectedAt);
         long timestamp = clock.instant().getEpochSecond();
         HttpRequest request =
                 HttpRequest.newBuilder(URI.create(client.webhookUrl()))
@@ -100,7 +103,13 @@ public class PartnerWebhookSender {
     }
 
     /** subject는 base64url이라 JSON에서 이스케이프할 글자가 없다. */
-    static String body(String subject) {
-        return "{\"snowthingUserId\":\"" + subject + "\"}";
+    static String body(String subject, String eventType, long connectedAt) {
+        return "{\"snowthingUserId\":\""
+                + subject
+                + "\",\"event\":\""
+                + eventName(eventType)
+                + "\",\"connectedAt\":"
+                + connectedAt
+                + "}";
     }
 }

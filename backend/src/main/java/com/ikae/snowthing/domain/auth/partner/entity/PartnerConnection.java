@@ -15,7 +15,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 /**
- * 회원이 다른 앱(파트너)에 동의한 기록(078). 회원과 클라이언트 한 쌍이 한 행이다. 연결을 끊거나 탈퇴하면 지우지 않고 {@code revoked_at}을 채운다.
+ * 회원이 다른 앱(파트너)에 동의한 기록(079). 회원과 클라이언트 한 쌍이 한 행이다. 연결을 끊거나 탈퇴하면 지우지 않고 {@code revoked_at}을 채운다.
  * 쓰기와 읽기는 {@code PartnerConnectionRepository}가 JDBC로 한다. 이 엔티티는 테스트 스키마(create-drop)와 운영 validate용
  * 정의다.
  */

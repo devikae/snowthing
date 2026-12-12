@@ -187,11 +187,12 @@ public class PartnerAuthService {
                         .findByPublicId(issued.publicId())
                         .filter(found -> found.getStatus() == MemberStatus.ACTIVE)
                         .orElseThrow(() -> new CustomException(ErrorCode.PARTNER_CODE_INVALID));
-        String subject =
+        ActiveConnection connection =
                 connections
-                        .findActiveSubject(member.getId(), clientId)
+                        .findActive(member.getId(), clientId)
                         .orElseThrow(() -> new CustomException(ErrorCode.PARTNER_CODE_INVALID));
-        return new PartnerIdentity(subject, member.getNickname());
+        return new PartnerIdentity(
+                connection.subject(), member.getNickname(), epochMillis(connection.consentedAt()));
     }
 
     /** 마이페이지의 연결된 앱 목록. */
@@ -242,6 +243,7 @@ public class PartnerAuthService {
                         connection.clientId(),
                         eventType,
                         connection.subject(),
+                        connection.consentedAt(),
                         now);
             }
         }
@@ -276,7 +278,15 @@ public class PartnerAuthService {
     public record ConsentScreen(
             String clientId, String clientName, String scope, boolean alreadyConnected) {}
 
-    public record PartnerIdentity(String snowthingUserId, String nickname) {}
+    /** 동의 시각(KST)을 epoch 밀리초로. 교환 응답과 알림 본문의 connectedAt이 같은 값이 되게 한 곳에서 바꾼다. */
+    public static long epochMillis(LocalDateTime kst) {
+        return kst.atZone(KST).toInstant().toEpochMilli();
+    }
+
+    /**
+     * @param connectedAt 이 연결의 동의 시각(epoch 밀리초). 다시 연결하면 커진다. 파트너는 이보다 오래된 해제 알림을 무시한다
+     */
+    public record PartnerIdentity(String snowthingUserId, String nickname, long connectedAt) {}
 
     public record ConnectedApp(String clientId, String name, LocalDateTime connectedAt) {}
 }

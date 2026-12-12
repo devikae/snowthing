@@ -15,7 +15,7 @@ import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
 /**
- * 파트너에 보낼 알림(078). 탈퇴나 연결 해제와 같은 트랜잭션에서 한 행을 쓴다(Transactional Outbox). 쓰기는 {@code
+ * 파트너에 보낼 알림(079). 탈퇴나 연결 해제와 같은 트랜잭션에서 한 행을 쓴다(Transactional Outbox). 쓰기는 {@code
  * PartnerWebhookOutboxRepository}가 JDBC로 한다. 이 엔티티는 테스트 스키마(create-drop)와 운영 validate용 정의다.
  */
 @Entity
@@ -52,6 +52,9 @@ public class PartnerWebhookOutboxEvent {
             length = 64,
             columnDefinition = "VARCHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin")
     private String subject;
+
+    @Column(name = "connected_at", nullable = false)
+    private LocalDateTime connectedAt;
 
     @Column(name = "status", nullable = false, length = 20)
     private String status;

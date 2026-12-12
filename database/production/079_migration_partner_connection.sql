@@ -6,7 +6,10 @@
 --   scope는 동의한 항목(공백으로 나눔)이다. 지금은 'nickname member_id' 하나다.
 --   연결을 끊거나 탈퇴하면 행을 지우지 않고 revoked_at, revoke_reason(USER, WITHDRAWN)을 채운다. 다시 동의하면 비운다.
 -- partner_webhook_outbox: 파트너에 보낼 알림. 탈퇴, 연결 해제와 같은 트랜잭션에서 한 행을 쓴다(Transactional Outbox).
---   event_type: MEMBER_DELETED(탈퇴), CONNECTION_REVOKED(연결 해제). 둘 다 같은 주소로 {snowthingUserId}를 보낸다.
+--   event_type: MEMBER_DELETED(탈퇴), CONNECTION_REVOKED(연결 해제). 둘 다 같은 주소로
+--   {snowthingUserId, event, connectedAt}을 보낸다.
+--   connected_at은 끊은 연결의 동의 시각(partner_connection.consented_at)이다. 파트너는 자기가 가진 연결의 connectedAt보다
+--   오래된 알림을 무시해, 다시 연결한 뒤 늦게 도착한 이전 해제 알림이 새 연결을 끊지 않게 한다.
 --   status: PENDING, PROCESSING, SENT, FAILED. claim_token과 lease_until은 워커의 선점 소유권이다(point_outbox와 같은 방식).
 -- 시각은 KST DATETIME(6)이다.
 -- 새 테이블만 만들어 이전 앱 이미지에는 영향이 없다. 앱 배포(ddl-auto validate) 전에 적용한다. 두 번 실행해도 안전하다.
@@ -36,6 +39,7 @@ CREATE TABLE IF NOT EXISTS partner_webhook_outbox (
     client_id VARCHAR(50) NOT NULL COMMENT '받을 파트너',
     event_type VARCHAR(30) NOT NULL COMMENT 'MEMBER_DELETED, CONNECTION_REVOKED',
     subject VARCHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '파트너별 가명 ID',
+    connected_at DATETIME(6) NOT NULL COMMENT '끊은 연결의 동의 시각. 알림 본문 connectedAt',
     status VARCHAR(20) NOT NULL COMMENT 'PENDING, PROCESSING, SENT, FAILED',
     attempts INT NOT NULL DEFAULT 0,
     due_at DATETIME(6) NOT NULL COMMENT '이 시각부터 선점 대상',

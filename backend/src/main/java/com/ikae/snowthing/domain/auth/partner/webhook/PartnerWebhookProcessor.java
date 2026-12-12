@@ -14,6 +14,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import com.ikae.snowthing.domain.auth.partner.PartnerAuthService;
 import com.ikae.snowthing.domain.auth.partner.repository.PartnerWebhookOutboxRepository;
 import com.ikae.snowthing.domain.auth.partner.repository.PartnerWebhookOutboxRepository.ClaimedRow;
 
@@ -87,7 +88,13 @@ public class PartnerWebhookProcessor {
             }
             String error;
             try {
-                error = sender.send(row.clientId(), row.eventId(), row.eventType(), row.subject());
+                error =
+                        sender.send(
+                                row.clientId(),
+                                row.eventId(),
+                                row.eventType(),
+                                row.subject(),
+                                PartnerAuthService.epochMillis(row.connectedAt()));
             } catch (RuntimeException failure) {
                 error = "SEND_" + failure.getClass().getSimpleName();
             }

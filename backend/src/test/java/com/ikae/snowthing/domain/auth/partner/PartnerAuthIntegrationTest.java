@@ -281,7 +281,8 @@ class PartnerAuthIntegrationTest {
         assertThat(body.get("nickname").asText()).isEqualTo("파우더보더");
         assertThat(body.has("accessToken")).isFalse();
         assertThat(body.has("refreshToken")).isFalse();
-        assertThat(body.size()).isEqualTo(2);
+        assertThat(body.size()).isEqualTo(3);
+        assertThat(body.get("connectedAt").asLong()).isEqualTo(consentedAtMillis());
 
         // 코드는 한 번만 쓴다.
         token(code, VERIFIER, CLIENT_SECRET).andExpect(status().isBadRequest());
@@ -467,7 +468,9 @@ class PartnerAuthIntegrationTest {
                 .isEqualTo(
                         "{\"snowthingUserId\":\""
                                 + PartnerSubjects.subject(PAIRWISE, member.getId(), "powders")
-                                + "\"}");
+                                + "\",\"event\":\"connection.revoked\",\"connectedAt\":"
+                                + consentedAtMillis()
+                                + "}");
         assertSigned(received);
     }
 
@@ -538,12 +541,14 @@ class PartnerAuthIntegrationTest {
                 "powders",
                 "CONNECTION_REVOKED",
                 "subject-a",
+                now,
                 now);
         webhookOutbox.insert(
                 "00000000-0000-0000-0000-000000000002",
                 "powders",
                 "CONNECTION_REVOKED",
                 "subject-b",
+                now,
                 now);
         // 첫 알림을 받는 동안 두 번째 알림의 회원이 다시 연결한다.
         onReceive =
@@ -575,6 +580,47 @@ class PartnerAuthIntegrationTest {
                 .andExpect(status().isUnauthorized());
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM partner_connection", Integer.class))
                 .isZero();
+    }
+
+    @Test
+    @DisplayName("끊고 다시 연결하면 connectedAt이 커지고, 이전 연결의 해제 알림은 이전 connectedAt을 실어 파트너가 무시할 수 있다")
+    void reconnect_RaisesConnectedAtAboveStaleRevocation() throws Exception {
+        JsonNode first =
+                objectMapper.readTree(
+                        token(query(approve(startRequest())).get("code"), VERIFIER, CLIENT_SECRET)
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsString());
+        mockMvc.perform(
+                        delete("/api/v1/auth/partner/connections/powders")
+                                .with(user(new CustomUserDetails(member)))
+                                .with(csrf()))
+                .andExpect(status().isNoContent());
+        // 해제 알림이 이미 전송 중이라 재연결로 취소되지 않고 재연결 뒤에 도착하는 경우를 흉내 낸다.
+        long staleConnectedAt =
+                PartnerAuthService.epochMillis(
+                        jdbc.queryForObject(
+                                "SELECT connected_at FROM partner_webhook_outbox",
+                                LocalDateTime.class));
+        jdbc.update("DELETE FROM partner_webhook_outbox");
+
+        JsonNode second =
+                objectMapper.readTree(
+                        token(query(approve(startRequest())).get("code"), VERIFIER, CLIENT_SECRET)
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsString());
+
+        assertThat(staleConnectedAt).isEqualTo(first.get("connectedAt").asLong());
+        assertThat(second.get("connectedAt").asLong()).isGreaterThan(staleConnectedAt);
+    }
+
+    private long consentedAtMillis() {
+        return PartnerAuthService.epochMillis(
+                jdbc.queryForObject(
+                        "SELECT consented_at FROM partner_connection WHERE member_id = ?",
+                        LocalDateTime.class,
+                        member.getId()));
     }
 
     private static void assertSigned(Received received) {

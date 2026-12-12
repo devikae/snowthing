@@ -20,14 +20,20 @@ public class PartnerConnectionRepository {
         this.jdbc = jdbc;
     }
 
-    /** 동의를 남긴다. 처음이면 subject를 저장하고, 이미 행이 있으면 저장된 subject를 그대로 두고 동의 시각과 항목만 바꾸고 끊긴 표시를 지운다. */
+    /**
+     * 동의를 남긴다. 처음이면 subject를 저장하고, 이미 행이 있으면 저장된 subject를 그대로 두고 동의 시각과 항목만 바꾸고 끊긴 표시를 지운다.
+     *
+     * <p>동의 시각은 파트너에 connectedAt(epoch 밀리초)으로 나가는 연결 세대다. 같은 밀리초에 다시 동의해도 세대가 커지도록 이전 값보다 최소 1밀리초
+     * 뒤로 둔다.
+     */
     public void upsertConsent(
             long memberId, String clientId, String subject, String scope, LocalDateTime now) {
         jdbc.update(
                 "INSERT INTO partner_connection (member_id, client_id, subject, scope,"
                         + " consented_at, revoked_at, revoke_reason, created_at, updated_at) VALUES (?,"
                         + " ?, ?, ?, ?, NULL, NULL, ?, ?) ON DUPLICATE KEY UPDATE scope ="
-                        + " VALUES(scope), consented_at = VALUES(consented_at), revoked_at = NULL,"
+                        + " VALUES(scope), consented_at = GREATEST(VALUES(consented_at), consented_at +"
+                        + " INTERVAL 1000 MICROSECOND), revoked_at = NULL,"
                         + " revoke_reason = NULL, updated_at = VALUES(updated_at)",
                 memberId,
                 clientId,
@@ -45,6 +51,25 @@ public class PartnerConnectionRepository {
                         "SELECT subject FROM partner_connection"
                                 + " WHERE member_id = ? AND client_id = ? AND revoked_at IS NULL",
                         (rs, rowNum) -> rs.getString("subject"),
+                        memberId,
+                        clientId)
+                .stream()
+                .findFirst();
+    }
+
+    /** 연결 중인 동의 하나. */
+    public Optional<ActiveConnection> findActive(long memberId, String clientId) {
+        return jdbc
+                .query(
+                        "SELECT partner_connection_id, client_id, subject, consented_at"
+                                + " FROM partner_connection"
+                                + " WHERE member_id = ? AND client_id = ? AND revoked_at IS NULL",
+                        (rs, rowNum) ->
+                                new ActiveConnection(
+                                        rs.getLong("partner_connection_id"),
+                                        rs.getString("client_id"),
+                                        rs.getString("subject"),
+                                        rs.getObject("consented_at", LocalDateTime.class)),
                         memberId,
                         clientId)
                 .stream()
