@@ -10,6 +10,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.ikae.snowthing.domain.auth.app.AppRequestLimiter;
 import com.ikae.snowthing.domain.auth.app.AppTokenService;
+import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
 import com.ikae.snowthing.global.security.CustomUserDetails;
@@ -127,10 +129,7 @@ public class AppAuthController {
                     String authorization,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
-        String accessToken =
-                authorization != null && authorization.startsWith(BEARER_PREFIX)
-                        ? authorization.substring(BEARER_PREFIX.length()).trim()
-                        : null;
+        String accessToken = bearerToken(authorization);
         requestLimiter.check(clientIpResolver.resolve(httpRequest), null);
         AppTokenService.WebSessionGrant grant = appTokenService.webSessionGrant(accessToken);
         requestLimiter.check(null, grant.member().getPublicId());
@@ -141,6 +140,26 @@ public class AppAuthController {
             throw new CustomException(ErrorCode.TOKEN_STORE_UNAVAILABLE);
         }
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+
+    /**
+     * 앱이 웹뷰 밖에서 그리는 내 정보 카드용 프로필. 앱 액세스 토큰({@code Authorization: Bearer})만 받고 닉네임과 프로필 사진만 준다. 검증
+     * 규칙은 웹뷰 로그인과 같다(앱 family만, 로그아웃 뒤 거절, 만료면 {@code TOKEN_EXPIRED}).
+     */
+    @GetMapping("/me")
+    public ResponseEntity<AppProfileResponse> me(
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false)
+                    String authorization,
+            HttpServletRequest httpRequest) {
+        requestLimiter.check(clientIpResolver.resolve(httpRequest), null);
+        Member member = appTokenService.appMember(bearerToken(authorization));
+        return noStore(new AppProfileResponse(member.getNickname(), member.getProfileImageUrl()));
+    }
+
+    private static String bearerToken(String authorization) {
+        return authorization != null && authorization.startsWith(BEARER_PREFIX)
+                ? authorization.substring(BEARER_PREFIX.length()).trim()
+                : null;
     }
 
     private static boolean isAppWebView(HttpServletRequest request) {
@@ -161,6 +180,8 @@ public class AppAuthController {
     public record RefreshRequest(String refreshToken) {}
 
     public record AccessTokenRequest(String accessToken) {}
+
+    public record AppProfileResponse(String nickname, String profileImageUrl) {}
 
     /**
      * @param accessTokenExpiresIn 초
