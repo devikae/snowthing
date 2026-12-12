@@ -52,7 +52,8 @@ class MemberWithdrawalServiceTest {
                         provider,
                         encoder,
                         new EmailNormalizer(),
-                        Clock.systemUTC());
+                        Clock.systemUTC(),
+                        mock(org.springframework.context.ApplicationEventPublisher.class));
 
         assertThatThrownBy(() -> service.withdraw(7L, new MemberWithdrawalRequest("pw", null)))
                 .isInstanceOf(CustomException.class)

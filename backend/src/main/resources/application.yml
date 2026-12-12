@@ -275,6 +275,16 @@ snowthing:
       client-id: ${SNOWTHING_KAKAO_LOGIN_CLIENT_ID:${SNOWTHING_KAKAO_REST_API_KEY:}}
       client-secret: ${SNOWTHING_KAKAO_LOGIN_CLIENT_SECRET:}
       redirect-uri: ${SNOWTHING_KAKAO_LOGIN_REDIRECT_URI:http://localhost:8080/api/v1/auth/oauth2/callback/kakao}
+    # IKA-150 Sign in with Apple. 키는 환경변수로만 넣는다. 하나라도 비면 Apple 로그인이 꺼진 채로 뜬다.
+    # private-key는 .p8 파일 내용(PEM 그대로, 줄바꿈은 역슬래시 n으로 써도 됨). bundle-id는 iOS 네이티브 로그인용이다.
+    apple:
+      client-id: ${SNOWTHING_APPLE_CLIENT_ID:}
+      team-id: ${SNOWTHING_APPLE_TEAM_ID:}
+      key-id: ${SNOWTHING_APPLE_KEY_ID:}
+      private-key: ${SNOWTHING_APPLE_PRIVATE_KEY:}
+      redirect-uri: ${SNOWTHING_APPLE_REDIRECT_URI:http://localhost:8080/api/v1/auth/oauth2/callback/apple}
+      bundle-id: ${SNOWTHING_APPLE_BUNDLE_ID:}
+      token-encryption-key: ${SNOWTHING_APPLE_TOKEN_ENCRYPTION_KEY:}
 
 server:
   shutdown: graceful
@@ -411,6 +421,8 @@ snowthing:
       redirect-uri: ${SNOWTHING_NAVER_REDIRECT_URI:https://snowthing.org/api/v1/auth/oauth2/callback/naver}
     kakao:
       redirect-uri: ${SNOWTHING_KAKAO_LOGIN_REDIRECT_URI:https://snowthing.org/api/v1/auth/oauth2/callback/kakao}
+    apple:
+      redirect-uri: ${SNOWTHING_APPLE_REDIRECT_URI:https://snowthing.org/api/v1/auth/oauth2/callback/apple}
   # 운영은 https로만 열리므로 쿠키에 Secure를 붙이고, 개발용 localhost 출처를 받지 않는다.
   web:
     secure-cookies: true

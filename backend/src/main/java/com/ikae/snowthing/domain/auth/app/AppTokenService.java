@@ -79,10 +79,16 @@ public class AppTokenService {
         if (!Pkce.matches(codeVerifier, entry.codeChallenge())) {
             throw new CustomException(ErrorCode.APP_PKCE_INVALID);
         }
-        Member member = activeMember(entry.publicId());
+        return issueTokens(activeMember(entry.publicId()), entry.authTime());
+    }
+
+    /** 이미 본인 확인을 마친 회원(Apple 네이티브 로그인, IKA-150)에게 앱 토큰을 바로 준다. */
+    public AppTokens issueTokens(Member member, Instant authTime) {
+        requireAvailable();
+        requireActive(member);
         TokenCookieIssuer.TokenPair pair;
         try {
-            pair = tokenCookieIssuer.issuePair(member, entry.authTime());
+            pair = tokenCookieIssuer.issuePair(member, authTime);
         } catch (RuntimeException exception) {
             log.warn("앱 토큰 발급 실패: {}", exception.getClass().getSimpleName());
             throw new CustomException(ErrorCode.TOKEN_STORE_UNAVAILABLE);
