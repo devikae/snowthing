@@ -57,11 +57,26 @@ public class PendingSocialSignUpStore {
 
     /** 프로필을 저장하고 id 쿠키를 내린다. 만료 시각은 지금부터 10분이다. */
     public void save(HttpServletResponse response, OAuthUserProfile profile, String returnUrl) {
+        save(response, profile, returnUrl, null, null);
+    }
+
+    /** 앱 로그인에서 시작한 가입이면 앱 주소를 함께 둔다(IKA-148). */
+    public void save(
+            HttpServletResponse response,
+            OAuthUserProfile profile,
+            String returnUrl,
+            String appRedirectUri,
+            String codeChallenge) {
         byte[] bytes = new byte[ID_BYTES];
         secureRandom.nextBytes(bytes);
         String id = ENCODER.encodeToString(bytes);
         PendingSocialSignUp pending =
-                PendingSocialSignUp.of(profile, returnUrl, Instant.now(clock).plus(TTL));
+                PendingSocialSignUp.of(
+                        profile,
+                        returnUrl,
+                        Instant.now(clock).plus(TTL),
+                        appRedirectUri,
+                        codeChallenge);
         store(id, pending, TTL);
         response.addCookie(cookie(id, TTL));
     }
@@ -138,12 +153,15 @@ public class PendingSocialSignUpStore {
                 field(Boolean.toString(pending.emailAuthoritative())),
                 field(pending.nickname()),
                 field(pending.returnUrl()),
-                field(Long.toString(pending.expiresAt().getEpochSecond())));
+                field(Long.toString(pending.expiresAt().getEpochSecond())),
+                field(pending.appRedirectUri()),
+                field(pending.codeChallenge()));
     }
 
     private static Optional<PendingSocialSignUp> decode(String value) {
         String[] parts = value.split("\\.", -1);
-        if (parts.length != 7) {
+        // 8, 9번째 칸(앱 주소, PKCE challenge, IKA-148)은 나중에 붙었다. 배포 직전에 저장한 7칸 값도 읽는다.
+        if (parts.length != 7 && parts.length != 9) {
             return Optional.empty();
         }
         try {
@@ -155,7 +173,9 @@ public class PendingSocialSignUpStore {
                             Boolean.parseBoolean(text(parts[3])),
                             text(parts[4]),
                             text(parts[5]),
-                            Instant.ofEpochSecond(Long.parseLong(text(parts[6])))));
+                            Instant.ofEpochSecond(Long.parseLong(text(parts[6]))),
+                            parts.length == 9 ? text(parts[7]) : null,
+                            parts.length == 9 ? text(parts[8]) : null));
         } catch (RuntimeException exception) {
             return Optional.empty();
         }

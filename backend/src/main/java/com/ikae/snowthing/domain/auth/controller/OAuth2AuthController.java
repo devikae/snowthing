@@ -17,17 +17,13 @@ import java.util.Optional;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,6 +33,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import com.ikae.snowthing.domain.auth.app.AppAuthProperties;
+import com.ikae.snowthing.domain.auth.app.AppTokenService;
+import com.ikae.snowthing.domain.auth.app.Pkce;
 import com.ikae.snowthing.domain.auth.dto.SocialLinkStartRequest;
 import com.ikae.snowthing.domain.auth.dto.SocialSignUpRequest;
 import com.ikae.snowthing.domain.auth.oauth2.OAuth2ExternalClient;
@@ -50,17 +49,15 @@ import com.ikae.snowthing.domain.auth.service.AuthService;
 import com.ikae.snowthing.domain.auth.service.OAuthAuthorizationIpRateLimiter;
 import com.ikae.snowthing.domain.auth.service.SocialAuthService;
 import com.ikae.snowthing.domain.auth.service.SocialLinkReauthService;
+import com.ikae.snowthing.domain.auth.service.WebLoginSession;
 import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.entity.SocialProvider;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.AccountSuspendedException;
+import com.ikae.snowthing.global.exception.CustomAuthException;
 import com.ikae.snowthing.global.exception.CustomException;
 import com.ikae.snowthing.global.security.BotDelegatedUserDetails;
 import com.ikae.snowthing.global.security.CustomUserDetails;
-import com.ikae.snowthing.global.security.MemberSessionRegistry;
-import com.ikae.snowthing.global.security.RecentAuthentication;
-import com.ikae.snowthing.global.security.SnowthingRememberMeServices;
-import com.ikae.snowthing.global.security.token.TokenCookieIssuer;
 import com.ikae.snowthing.global.web.ClientIpResolver;
 
 import lombok.RequiredArgsConstructor;
@@ -72,8 +69,6 @@ public class OAuth2AuthController {
 
     static final String PROFILE_PATH = "/profile";
     private static final Duration STATE_TTL = Duration.ofMinutes(10);
-    private static final int DEFAULT_SESSION_TIMEOUT_SECONDS =
-            (int) Duration.ofHours(1).toSeconds();
     private static final int STATE_BYTES_LENGTH = 32;
     private static final int MAX_PENDING_AUTHORIZATIONS = 5;
     // IKA-138 state를 쿠키에 담으므로 길이를 UTF-8 바이트로 묶는다(한글은 글자당 3바이트). 5개가 모두 최대 길이여도 쿠키가 4KB 아래(약 2.2KB)에
@@ -85,15 +80,14 @@ public class OAuth2AuthController {
     private final SocialAuthService socialAuthService;
     private final AuthService authService;
     private final OAuth2Properties oauth2Properties;
-    private final SecurityContextRepository securityContextRepository;
-    private final MemberSessionRegistry memberSessionRegistry;
     private final OAuthAuthorizationIpRateLimiter authorizationIpRateLimiter;
     private final SocialLinkReauthService socialLinkReauthService;
-    private final TokenCookieIssuer tokenCookieIssuer;
     private final ClientIpResolver clientIpResolver;
-    private final SnowthingRememberMeServices rememberMeServices;
     private final OAuthStateCookie oauthStateCookie;
     private final PendingSocialSignUpStore pendingSignUpStore;
+    private final WebLoginSession webLoginSession;
+    private final AppTokenService appTokenService;
+    private final AppAuthProperties appAuthProperties;
     private final Clock clock;
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -101,10 +95,36 @@ public class OAuth2AuthController {
     public ResponseEntity<Void> authorize(
             @PathVariable String provider,
             @RequestParam(required = false) String returnUrl,
+            @RequestParam(required = false) String app,
+            @RequestParam(required = false) String redirectUri,
+            @RequestParam(name = "code_challenge", required = false) String codeChallenge,
+            @RequestParam(name = "code_challenge_method", required = false)
+                    String codeChallengeMethod,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
         try {
             SocialProvider socialProvider = SocialProvider.from(provider);
+            // IKA-148 앱은 시스템 브라우저로 ?app=1을 붙여 연다. 돌아갈 앱 주소는 허용 목록에서만 고른다(오픈 리다이렉트 금지).
+            String appRedirectUri = null;
+            String appCodeChallenge = null;
+            if (isAppFlow(app)) {
+                // PKCE S256 필수. 1회용 코드가 딥링크에서 다른 앱에 가로채여도 토큰으로 바꾸지 못하게 한다.
+                if (!Pkce.METHOD_S256.equals(codeChallengeMethod)
+                        || !Pkce.isValidChallenge(codeChallenge)) {
+                    throw new CustomException(ErrorCode.APP_PKCE_REQUIRED);
+                }
+                appCodeChallenge = codeChallenge;
+                appRedirectUri =
+                        appAuthProperties
+                                .resolveRedirectUri(redirectUri)
+                                .orElseThrow(
+                                        () ->
+                                                new CustomException(
+                                                        ErrorCode.APP_REDIRECT_NOT_ALLOWED));
+                if (!appTokenService.isAvailable()) {
+                    throw new CustomException(ErrorCode.APP_LOGIN_UNAVAILABLE);
+                }
+            }
             authorizationIpRateLimiter.check(clientIpResolver.resolve(httpRequest));
             String state = generateStateToken();
             String safeReturnUrl = sanitizeReturnUrl(returnUrl);
@@ -119,7 +139,9 @@ public class OAuth2AuthController {
                             state,
                             safeReturnUrl,
                             Instant.now(clock).plus(STATE_TTL),
-                            null));
+                            null,
+                            appRedirectUri,
+                            appCodeChallenge));
 
             return ResponseEntity.status(HttpStatus.FOUND).location(authorizationUri).build();
         } catch (CustomException exception) {
@@ -181,6 +203,10 @@ public class OAuth2AuthController {
             if (savedState.linkMemberId() != null) {
                 return completeLink(socialProvider, savedState, code, state, error);
             }
+            if (savedState.appRedirectUri() != null) {
+                return completeAppLogin(
+                        socialProvider, savedState, code, state, error, httpResponse);
+            }
 
             if (error != null && !error.isBlank()) {
                 return redirectToLoginError(ErrorCode.OAUTH_AUTHENTICATION_FAILED);
@@ -202,6 +228,62 @@ public class OAuth2AuthController {
         } catch (CustomException exception) {
             return redirectToLoginError(exception.getErrorCode());
         }
+    }
+
+    /**
+     * 앱 로그인 콜백(IKA-148). 웹 세션을 만들지 않고 1회용 코드를 앱 주소로 보낸다. 실패도 앱 주소로 보내 시스템 브라우저가 닫히게 한다. 처음 온 사용자는
+     * 웹과 같이 시스템 브라우저에서 동의 화면을 거친다. 가입을 마치면 {@link #completeSignUp}이 코드를 만든다.
+     */
+    private ResponseEntity<Void> completeAppLogin(
+            SocialProvider provider,
+            OAuthAuthorizationState savedState,
+            String code,
+            String state,
+            String error,
+            HttpServletResponse httpResponse) {
+        String appRedirectUri = savedState.appRedirectUri();
+        try {
+            if (error != null && !error.isBlank()) {
+                throw new CustomException(ErrorCode.OAUTH_AUTHENTICATION_FAILED);
+            }
+            OAuthUserProfile profile = oauth2ExternalClient.fetchUserProfile(provider, code, state);
+            Optional<Member> member = socialAuthService.findMemberForLogin(profile);
+            if (member.isEmpty()) {
+                pendingSignUpStore.save(
+                        httpResponse,
+                        profile,
+                        savedState.returnUrl(),
+                        appRedirectUri,
+                        savedState.codeChallenge());
+                return redirectToFrontend("/signup/social");
+            }
+            authService.ensureStillActive(member.get().getPublicId());
+            String loginCode =
+                    appTokenService.issueExchangeCode(member.get(), savedState.codeChallenge());
+            return redirectToApp(appRedirectUri, "code", loginCode);
+        } catch (AccountSuspendedException exception) {
+            return redirectToApp(appRedirectUri, "error", exception.getErrorCode().name());
+        } catch (CustomException exception) {
+            return redirectToApp(appRedirectUri, "error", exception.getErrorCode().name());
+        } catch (CustomAuthException exception) {
+            // 확인 사이에 회원이 사라진 경우(MEMBER_NOT_FOUND). 시스템 브라우저에 500을 남기지 않고 앱으로 돌려보낸다.
+            return redirectToApp(appRedirectUri, "error", exception.getErrorCode().name());
+        }
+    }
+
+    private static ResponseEntity<Void> redirectToApp(
+            String appRedirectUri, String parameter, String value) {
+        URI uri =
+                UriComponentsBuilder.fromUriString(appRedirectUri)
+                        .queryParam(parameter, value)
+                        .encode()
+                        .build()
+                        .toUri();
+        return ResponseEntity.status(HttpStatus.FOUND).location(uri).build();
+    }
+
+    static boolean isAppFlow(String app) {
+        return "1".equals(app) || "true".equalsIgnoreCase(app);
     }
 
     private ResponseEntity<Void> completeLink(
@@ -283,9 +365,33 @@ public class OAuth2AuthController {
             pendingSignUpStore.restore(consumed);
             throw exception;
         }
+        String appRedirectUri = consumed.pending().appRedirectUri();
+        if (appRedirectUri != null) {
+            // IKA-148 앱에서 시작한 가입은 시스템 브라우저에 로그인을 남기지 않고 1회용 코드를 앱으로 보낸다.
+            String loginCode;
+            try {
+                loginCode =
+                        appTokenService.issueExchangeCode(
+                                member, consumed.pending().codeChallenge());
+            } catch (RuntimeException exception) {
+                // 회원은 이미 만들어졌다. 대기 정보를 되돌려 두면 다시 누를 때 completeSignUp이 연결된 회원을 그대로 돌려줘 중복 없이
+                // 코드만 다시 받는다.
+                pendingSignUpStore.restore(consumed);
+                throw exception;
+            }
+            pendingSignUpStore.clearCookie(httpResponse);
+            String appRedirectUrl =
+                    UriComponentsBuilder.fromUriString(appRedirectUri)
+                            .queryParam("code", loginCode)
+                            .encode()
+                            .build()
+                            .toUriString();
+            return ResponseEntity.ok(
+                    new SocialSignUpResponse(consumed.pending().returnUrl(), appRedirectUrl));
+        }
         pendingSignUpStore.clearCookie(httpResponse);
         establishAuthenticatedSession(member, httpRequest, httpResponse);
-        return ResponseEntity.ok(new SocialSignUpResponse(consumed.pending().returnUrl()));
+        return ResponseEntity.ok(new SocialSignUpResponse(consumed.pending().returnUrl(), null));
     }
 
     private ResponseEntity<Void> redirectToFrontend(String path) {
@@ -348,33 +454,7 @@ public class OAuth2AuthController {
 
     private void establishAuthenticatedSession(
             Member member, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
-        CustomUserDetails userDetails = new CustomUserDetails(member);
-        UsernamePasswordAuthenticationToken authentication =
-                new UsernamePasswordAuthenticationToken(
-                        userDetails, null, userDetails.getAuthorities());
-
-        SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
-        securityContext.setAuthentication(authentication);
-        SecurityContextHolder.setContext(securityContext);
-
-        HttpSession session = httpRequest.getSession(true);
-        httpRequest.changeSessionId();
-        securityContextRepository.saveContext(securityContext, httpRequest, httpResponse);
-        session.setMaxInactiveInterval(DEFAULT_SESSION_TIMEOUT_SECONDS);
-        Instant authenticatedAt = Instant.now(clock);
-        RecentAuthentication.mark(session, authenticatedAt);
-        memberSessionRegistry.register(userDetails.getPublicId(), session);
-        // 인증과 등록 사이의 정지를 잡는다. 이유는 AuthService.ensureStillActive 참고.
-        try {
-            authService.ensureStillActive(userDetails.getPublicId());
-        } catch (CustomException exception) {
-            memberSessionRegistry.invalidateAll(userDetails.getPublicId());
-            throw exception;
-        }
-        // 세션이 사라져도 30일 동안 다시 로그인하지 않게 로그인 유지 쿠키를 내려준다.
-        rememberMeServices.loginSuccess(httpRequest, httpResponse, authentication);
-        // IKA-134 세션과 함께 액세스, 리프레시 쿠키를 내려준다. 플래그가 꺼져 있으면 아무것도 하지 않는다.
-        tokenCookieIssuer.issueOnLogin(httpRequest, httpResponse, member, authenticatedAt);
+        webLoginSession.establish(member, Instant.now(clock), httpRequest, httpResponse);
     }
 
     private ResponseEntity<Void> redirectToLoginError(ErrorCode errorCode) {
@@ -423,7 +503,10 @@ public class OAuth2AuthController {
 
     public record PendingSocialSignUpResponse(SocialProvider provider) {}
 
-    public record SocialSignUpResponse(String returnUrl) {}
+    /**
+     * @param appRedirectUrl 앱에서 시작한 가입이면 이동할 앱 주소(1회용 코드 포함). 웹이면 null
+     */
+    public record SocialSignUpResponse(String returnUrl, String appRedirectUrl) {}
 
     public record SocialLinkStartResponse(String authorizationUrl) {}
 }

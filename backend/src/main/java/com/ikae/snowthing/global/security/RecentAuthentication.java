@@ -67,6 +67,24 @@ public final class RecentAuthentication {
         return false;
     }
 
+    /**
+     * 세션 기록을 먼저 보고, 없으면 액세스 토큰의 auth_time을 본다. 기준은 {@link #isWithin(HttpServletRequest, Instant,
+     * Duration)}과 같다.
+     */
+    public static Optional<Instant> authenticatedAt(HttpServletRequest request) {
+        if (request == null) {
+            return Optional.empty();
+        }
+        Optional<Instant> fromSession = authenticatedAt(request.getSession(false));
+        if (fromSession.isPresent()) {
+            return fromSession;
+        }
+        if (request.getAttribute(TOKEN_AUTH_TIME_ATTRIBUTE) instanceof Instant tokenAuthTime) {
+            return Optional.of(tokenAuthTime);
+        }
+        return Optional.empty();
+    }
+
     private static boolean isWithin(Instant authenticatedAt, Instant now, Duration maxAge) {
         long age = now.toEpochMilli() - authenticatedAt.toEpochMilli();
         return age >= 0 && age <= maxAge.toMillis();

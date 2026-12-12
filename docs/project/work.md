@@ -13,6 +13,26 @@
 - 검증: `InquiryNotificationListenerTest`, `DiscordNotifierTest`, `InquiryBoardTest`(문의만 이벤트 발행, 다른 게시판은 발행 안 함), 기존 가입 알림, 디스코드 통합 테스트 통과
 - 발견된 이슈: 워크트리에서는 `spotlessApply`가 git 저장소를 못 찾아 돌지 않는다(ratchetFrom). google-java-format 1.22.0 aosp로 직접 맞췄고 CI의 spotlessCheck로 확인한다
 
+## 앱 소셜 로그인을 시스템 브라우저로 처리 (IKA-148, 2026-12-12)
+
+- 상태: 구현, 테스트 통과, PR. 머지는 사용자 확인 뒤.
+- 계획: 앱은 구글, 네이버, 카카오 로그인을 시스템 인증 창으로 열고, 로그인을 마치면 앱 딥링크로 1회용 코드를 받아 토큰으로 바꾼다. 앱 웹뷰는 그 토큰으로 웹 로그인 쿠키를 만든다.
+- 완료
+  - 시작: `GET /api/v1/auth/oauth2/authorize/{provider}?app=1[&redirectUri=]`. 앱 주소는 `snowthing.auth.app.allowed-redirect-uris`(기본 `snowthing://auth/callback`)와 글자 그대로 같아야 한다. 고른 주소는 state 쿠키에 함께 서명한다.
+  - 콜백: 앱 흐름이면 웹 세션을 만들지 않고 `snowthing://auth/callback?code=`로 보낸다. 실패는 `?error=코드`로 앱에 보낸다. 처음 온 사용자는 웹과 같은 동의 화면을 거치고 가입 응답의 `appRedirectUrl`로 앱에 돌아간다.
+  - 1회용 코드: Redis `auth:app-code:{코드}`, 60초, GETDEL.
+  - 앱 API: `POST /api/v1/auth/app/exchange {code}`, `refresh {refreshToken}`, `logout {accessToken}`는 몸통으로 토큰을 주고받는다. `web-session`은 Bearer 앱 액세스 토큰으로 웹 로그인과 같은 쿠키를 내린다(PR #251 브리지). `code`는 웹뷰 이메일 로그인 회원이 웹 쿠키와 CSRF로 교환 코드를 받는다.
+- 결정
+  - 앱 토큰 형식, 저장, 회전, 재사용 감지는 웹(IKA-134, 136)을 그대로 쓴다. 재발급 로직을 쿠키와 분리해 앱도 쓴다.
+  - 웹뷰는 앱과 다른 로그인 묶음(family)을 갖고 auth_time은 앱 로그인을 잇는다. 웹 로그아웃이 앱 토큰을 끊지 않는다.
+  - 앱 API는 CSRF를 건너뛴다(쿠키 인증이 아니고 쿠키를 만들지 않음, web-session은 Authorization 헤더라 CORS 사전 요청에 막힘). `/code`만 CSRF를 검사한다.
+  - 봇 위임 필터가 모든 Bearer 요청을 가로채므로 `/api/v1/auth/app/` 경로는 넘긴다.
+  - state 쿠키는 앱 흐름일 때만 6번째 칸을 붙여 웹 로그인 쿠키 형식은 그대로다.
+- 보안 검수 반영(PR #253 리뷰): 웹뷰 로그인을 앱 family의 자식 family(토큰 쿠키만, 세션과 로그인 유지 없음)로 바꿔 앱 로그아웃 때 함께 끊기게 했다. `/web-session`은 앱 family 토큰만 받는다. `/code`는 앱 웹뷰 UA만, app/*에 IP와 회원 기준 요청 한도. 앱 재발급 응답 유실 재시도는 새 리프레시를 준다(유예는 처음 회전 기준).
+- 후속: 반환 주소를 Universal Links, App Links로 옮기기(Apple 팀 ID 필요).
+- 사용자 결정이 필요한 항목: 없음. 앱 주소를 바꾸려면 prod.env에 `SNOWTHING_APP_REDIRECT_URIS`(compose.prod.yml에 기본값과 함께 넣어 둠).
+- 검증: `./gradlew spotlessCheck test` (결과는 PR 본문).
+
 ## 홈 장터 미리보기에 제목 공개 (IKA-153, 2026-12-12)
 
 - 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)는 사용자 확인 후.
