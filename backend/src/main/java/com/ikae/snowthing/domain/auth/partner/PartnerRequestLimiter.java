@@ -52,23 +52,27 @@ public class PartnerRequestLimiter {
         acquire(limits);
     }
 
-    /** 파트너 서버의 코드 교환. clientId는 확인 전 값일 수 있어 길이를 묶어 키로 쓴다. */
-    public void checkToken(String clientIp, String clientId) {
-        List<SharedRequestLimiter.Limit> limits = new ArrayList<>();
+    /** 파트너 서버의 코드 교환. 인증 전이라 IP만 센다. */
+    public void checkTokenIp(String clientIp) {
         if (clientIp != null) {
-            limits.add(limit("partner-token:ip:" + clientIp, TOKEN_PER_IP));
+            acquire(List.of(limit("partner-token:ip:" + clientIp, TOKEN_PER_IP)));
         }
-        if (clientId != null && !clientId.isBlank() && clientId.length() <= 50) {
-            limits.add(limit("partner-token:client:" + clientId, TOKEN_PER_CLIENT));
-        }
-        acquire(limits);
+    }
+
+    /** 비밀값을 확인한 클라이언트의 교환 한도. */
+    public void checkClient(String clientId) {
+        acquire(List.of(limit("partner-token:client:" + clientId, TOKEN_PER_CLIENT)));
     }
 
     private void acquire(List<SharedRequestLimiter.Limit> limits) {
         if (!enabled || limits.isEmpty()) {
             return;
         }
-        if (!sharedLimiter.acquire(limits).allowed()) {
+        SharedRequestLimiter.Decision decision = sharedLimiter.acquire(limits);
+        if (!decision.available()) {
+            throw new CustomException(ErrorCode.TOKEN_STORE_UNAVAILABLE);
+        }
+        if (!decision.allowed()) {
             throw new CustomException(ErrorCode.PARTNER_RATE_LIMIT);
         }
     }

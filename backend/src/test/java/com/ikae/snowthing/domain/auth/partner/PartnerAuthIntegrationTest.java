@@ -504,6 +504,41 @@ class PartnerAuthIntegrationTest {
         assertSigned(RECEIVED.get(1));
     }
 
+    @Test
+    @DisplayName("연결을 끊은 뒤 알림을 보내기 전에 다시 연결하면 이전 해제 알림은 보내지 않는다")
+    void reconnect_SupersedesPendingRevocation() throws Exception {
+        approve(startRequest());
+        mockMvc.perform(
+                        delete("/api/v1/auth/partner/connections/powders")
+                                .with(user(new CustomUserDetails(member)))
+                                .with(csrf()))
+                .andExpect(status().isNoContent());
+
+        approve(startRequest());
+
+        assertThat(webhookProcessor.processBatch()).isZero();
+        assertThat(RECEIVED).isEmpty();
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT last_error_code FROM partner_webhook_outbox", String.class))
+                .isEqualTo("SUPERSEDED");
+    }
+
+    @Test
+    @DisplayName("탈퇴한 회원은 남아 있던 동의 화면에서 동의할 수 없다")
+    void approve_RejectsWithdrawnMember() throws Exception {
+        String requestId = startRequest();
+        withdrawalService.withdraw(member.getId(), new MemberWithdrawalRequest(PASSWORD, null));
+
+        mockMvc.perform(
+                        post("/api/v1/auth/partner/requests/{id}/approve", requestId)
+                                .with(user(new CustomUserDetails(member)))
+                                .with(csrf()))
+                .andExpect(status().isUnauthorized());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM partner_connection", Integer.class))
+                .isZero();
+    }
+
     private static void assertSigned(Received received) {
         long timestamp = Long.parseLong(received.timestamp());
         assertThat(Math.abs(Instant.now().getEpochSecond() - timestamp)).isLessThan(60);

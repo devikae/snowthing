@@ -60,6 +60,7 @@ public class PartnerAuthService {
     private final PartnerConnectionRepository connections;
     private final PartnerWebhookOutboxRepository webhookOutbox;
     private final MemberRepository memberRepository;
+    private final PartnerRequestLimiter requestLimiter;
     private final Clock clock;
 
     /** 클라이언트와 반환 주소를 확인한다. 둘 중 하나라도 틀리면 그 주소로 보내지 않는다(오픈 리다이렉트 금지). */
@@ -109,18 +110,28 @@ public class PartnerAuthService {
 
     /** 동의를 남기고 1회용 코드를 붙인 반환 주소를 준다. 요청은 한 번만 쓴다. */
     @Transactional
-    public String approve(String requestId, Member member) {
+    public String approve(String requestId, Member sessionMember) {
+        // 탈퇴와 같은 회원 행 잠금을 잡는다. 탈퇴가 먼저면 여기서 탈퇴 상태를 보고 거절하고, 동의가 먼저면 탈퇴가 이 연결까지 끊는다.
+        Member member =
+                memberRepository
+                        .findByIdForUpdate(sessionMember.getId())
+                        .orElseThrow(() -> new CustomException(ErrorCode.LOGIN_REQUIRED));
         requireActive(member);
         PendingRequest request = pendingRequest(requestId, true);
         // 동의 화면을 띄운 사이 설정에서 빠진 클라이언트나 주소로는 보내지 않는다.
         requireClient(request.clientId(), request.redirectUri());
+        LocalDateTime now = now();
         connections.upsertConsent(
                 member.getId(),
                 request.clientId(),
                 PartnerSubjects.subject(
                         properties.pairwiseSecret(), member.getId(), request.clientId()),
                 SCOPE,
-                now());
+                now);
+        // 다시 연결하면 아직 못 보낸 이전 해제 알림을 취소한다. 늦게 도착해 새 연결을 끊지 않게 한다.
+        connections
+                .findActiveSubject(member.getId(), request.clientId())
+                .ifPresent(subject -> webhookOutbox.supersede(request.clientId(), subject, now));
         String code =
                 store.issueCode(request.clientId(), request.codeChallenge(), member.getPublicId());
         return UriComponentsBuilder.fromUriString(request.redirectUri())
@@ -162,6 +173,8 @@ public class PartnerAuthService {
         if (!secretMatches(client.clientSecret(), clientSecret)) {
             throw new CustomException(ErrorCode.PARTNER_CLIENT_INVALID);
         }
+        // 클라이언트 전체 한도는 비밀값을 확인한 뒤에 센다. 비밀값 없이 보낸 요청으로 파트너의 한도를 바닥내지 못하게 한다.
+        requestLimiter.checkClient(clientId);
         IssuedCode issued =
                 store.consumeCode(code)
                         .orElseThrow(() -> new CustomException(ErrorCode.PARTNER_CODE_INVALID));

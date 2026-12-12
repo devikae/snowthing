@@ -122,7 +122,7 @@ public class PartnerAuthController {
     @PostMapping("/token")
     public ResponseEntity<PartnerAuthService.PartnerIdentity> token(
             @RequestBody TokenRequest request, HttpServletRequest httpRequest) {
-        requestLimiter.checkToken(clientIpResolver.resolve(httpRequest), request.clientId());
+        requestLimiter.checkTokenIp(clientIpResolver.resolve(httpRequest));
         return noStore(
                 partnerAuthService.exchange(
                         request.clientId(),

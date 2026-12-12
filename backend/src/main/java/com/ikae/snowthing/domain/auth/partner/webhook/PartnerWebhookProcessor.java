@@ -82,7 +82,15 @@ public class PartnerWebhookProcessor {
             } catch (RuntimeException failure) {
                 error = "SEND_" + failure.getClass().getSimpleName();
             }
-            record(row, token, error, laterOf(now(), now));
+            try {
+                record(row, token, error, laterOf(now(), now));
+            } catch (RuntimeException failure) {
+                // 결과를 못 적은 행은 lease가 끝나면 다시 보낸다. 나머지 행은 계속 보낸다.
+                log.warn(
+                        "partner webhook result record failed: eventId={}, error={}",
+                        row.eventId(),
+                        failure.getClass().getSimpleName());
+            }
         }
         return rows.size();
     }

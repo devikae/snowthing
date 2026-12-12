@@ -86,7 +86,7 @@ class PartnerAuthUnitTest {
         SharedRequestLimiter shared = mock(SharedRequestLimiter.class);
         given(shared.acquire(anyList())).willReturn(new SharedRequestLimiter.Decision(true, 30));
         PartnerRequestLimiter limiter = new PartnerRequestLimiter(shared, true);
-        assertThatThrownBy(() -> limiter.checkToken("127.0.0.1", "powders"))
+        assertThatThrownBy(() -> limiter.checkClient("powders"))
                 .isInstanceOf(CustomException.class)
                 .extracting("errorCode")
                 .isEqualTo(ErrorCode.PARTNER_RATE_LIMIT);
@@ -94,8 +94,17 @@ class PartnerAuthUnitTest {
                 .isInstanceOf(CustomException.class);
 
         SharedRequestLimiter unused = mock(SharedRequestLimiter.class);
-        new PartnerRequestLimiter(unused, false).checkToken("127.0.0.1", "powders");
+        new PartnerRequestLimiter(unused, false).checkTokenIp("127.0.0.1");
+        new PartnerRequestLimiter(unused, false).checkClient("powders");
         verifyNoInteractions(unused);
+
+        // 한도 저장소에 닿지 못하면 한도 초과가 아니라 일시 장애로 알린다.
+        SharedRequestLimiter down = mock(SharedRequestLimiter.class);
+        given(down.acquire(anyList())).willReturn(new SharedRequestLimiter.Decision(false, 0));
+        assertThatThrownBy(() -> new PartnerRequestLimiter(down, true).checkTokenIp("127.0.0.1"))
+                .isInstanceOf(CustomException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.TOKEN_STORE_UNAVAILABLE);
     }
 
     @Test

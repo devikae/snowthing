@@ -42,6 +42,20 @@ public class PartnerWebhookOutboxRepository {
                 now);
     }
 
+    /**
+     * 다시 연결한 회원의 보내지 못한 알림(대기, 보내는 중)을 FAILED(SUPERSEDED)로 닫는다. 보내는 중이던 워커의 결과 기록은 상태가 바뀌어 영향 행 0으로
+     * 끝나 재시도하지 않는다. 동의 트랜잭션 안에서 부른다.
+     */
+    public int supersede(String clientId, String subject, LocalDateTime now) {
+        return jdbc.update(
+                "UPDATE partner_webhook_outbox SET status = 'FAILED', lease_until = NULL,"
+                        + " last_error_code = 'SUPERSEDED', updated_at = ?"
+                        + " WHERE client_id = ? AND subject = ? AND status IN ('PENDING', 'PROCESSING')",
+                now,
+                clientId,
+                subject);
+    }
+
     /** lease가 끝난 PROCESSING 행을 PENDING으로 되돌려 다시 보낸다. 받는 쪽이 event_id로 중복을 거른다. */
     public int expireLeases(LocalDateTime now) {
         return jdbc.update(

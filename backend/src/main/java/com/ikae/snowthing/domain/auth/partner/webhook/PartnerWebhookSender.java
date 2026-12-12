@@ -1,6 +1,5 @@
 package com.ikae.snowthing.domain.auth.partner.webhook;
 
-import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -8,6 +7,10 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.springframework.stereotype.Component;
 
@@ -70,15 +73,24 @@ public class PartnerWebhookSender {
                         .header("X-Snowthing-Event", eventName(eventType))
                         .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                         .build();
+        // HttpRequest.timeout은 헤더까지만 기다린다. 본문까지 포함해 REQUEST_TIMEOUT 안에 끝나지 않으면 취소한다.
+        CompletableFuture<HttpResponse<Void>> pending =
+                httpClient.sendAsync(request, HttpResponse.BodyHandlers.discarding());
         try {
-            HttpResponse<Void> response =
-                    httpClient.send(request, HttpResponse.BodyHandlers.discarding());
-            int status = response.statusCode();
+            int status =
+                    pending.get(REQUEST_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS).statusCode();
             return status >= 200 && status < 300 ? null : "HTTP_" + status;
         } catch (InterruptedException exception) {
+            pending.cancel(true);
             Thread.currentThread().interrupt();
             return "INTERRUPTED";
-        } catch (IOException | RuntimeException exception) {
+        } catch (TimeoutException exception) {
+            pending.cancel(true);
+            return "TIMEOUT";
+        } catch (ExecutionException exception) {
+            Throwable cause = exception.getCause() == null ? exception : exception.getCause();
+            return "SEND_" + cause.getClass().getSimpleName();
+        } catch (RuntimeException exception) {
             return "SEND_" + exception.getClass().getSimpleName();
         }
     }
