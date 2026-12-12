@@ -20,6 +20,12 @@ export const API_ENDPOINTS = {
     providers: `${API_V1_URL}/auth/providers`,
     oauth2SignUpPending: `${API_V1_URL}/auth/oauth2/signup/pending`,
     oauth2SignUp: `${API_V1_URL}/auth/oauth2/signup`,
+    // 다른 앱(파우더스) 계정 연결. 동의 화면과 마이페이지의 연결된 앱 목록이 쓴다.
+    partnerRequest: (requestId: string) => `${API_V1_URL}/auth/partner/requests/${encodeURIComponent(requestId)}`,
+    partnerApprove: (requestId: string) => `${API_V1_URL}/auth/partner/requests/${encodeURIComponent(requestId)}/approve`,
+    partnerDeny: (requestId: string) => `${API_V1_URL}/auth/partner/requests/${encodeURIComponent(requestId)}/deny`,
+    partnerConnections: `${API_V1_URL}/auth/partner/connections`,
+    partnerConnection: (clientId: string) => `${API_V1_URL}/auth/partner/connections/${encodeURIComponent(clientId)}`,
     requestSignUpVerification: `${API_V1_URL}/auth/email-verifications/sign-up`,
     confirmSignUpVerification: `${API_V1_URL}/auth/email-verifications/sign-up/confirm`,
     requestPasswordReset: `${API_V1_URL}/auth/password-reset/requests`,
