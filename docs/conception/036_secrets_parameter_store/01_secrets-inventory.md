@@ -46,6 +46,7 @@
 | `SNOWTHING_OPENAI_API_KEY` (IKA-80, 선택) | AI 자동 검열 2단계(OpenAI Moderation API) 호출. `SNOWTHING_MODERATION_API_ENABLED`가 true일 때만 쓴다 | Moderation API 자체는 무료지만 키 권한이 넓으면 우리 계정으로 다른 모델을 불러 요금이 나간다 | OpenAI 대시보드에서 새 키 발급, 값 교체, `scripts/compose-prod.sh up -d backend`, 옛 키 폐기. 그 사이 2단계 판정만 실패하고 1단계 규칙은 계속 돈다 | 백엔드 전용 키를 mcp-bot의 `OPENAI_API_KEY`와 따로 두고, 허용 엔드포인트를 moderation으로 제한, 월 지출 한도 |
 | `DISCORD_WEBHOOK_ALERT`, `DISCORD_WEBHOOK_EVENT`, `DISCORD_WEBHOOK_COLUMN`(IKA-112) | 운영 알림 채널 웹훅 주소. 주소 자체가 권한이다 | 채널에 아무 메시지나 올릴 수 있다(가짜 경보, 피싱 링크) | Discord에서 웹훅을 지우고 새로 만든 뒤 값 교체, 백엔드 재생성. 사용자 영향 없음 | 알림 전용 채널에만 연결 |
 | `WEB_PUSH_VAPID_PRIVATE_KEY` | 웹 푸시 서명 | 구독 주소(DB)까지 알면 우리 이름으로 푸시를 보낼 수 있다 | 키 쌍을 새로 만들고 공개키, 비밀키를 함께 교체. 기존 구독이 모두 무효가 되어 사용자가 알림을 다시 켜야 한다. 영향이 커서 유출이 확실할 때만 | 없음(키 쌍 단위) |
+| `EXPO_ACCESS_TOKEN` (IKA-149, 선택) | Expo Push API 호출 인증. Expo 프로젝트에서 향상된 푸시 보안을 켰을 때만 넣는다 | 기기 토큰(DB)까지 알면 우리 앱 이름으로 푸시를 보낼 수 있다 | Expo 대시보드에서 새 토큰 발급, 값 교체, `scripts/compose-prod.sh up -d backend`, 옛 토큰 폐기. 그 사이 앱 푸시만 실패한다 | 푸시 전용 robot 토큰으로 발급 |
 
 ### 3.2 설정값 중 공개 저장소에 적으면 안 되는 것
 
@@ -57,7 +58,7 @@
 
 ### 3.3 설정값
 
-`SNOWTHING_DB_USERNAME`, `SNOWTHING_S3_BUCKET`, `SNOWTHING_IMAGE_BASE_URL`, `SNOWTHING_FRONTEND_BASE_URL`, `SNOWTHING_GOOGLE_REDIRECT_URI`, `SNOWTHING_NAVER_REDIRECT_URI`, `SNOWTHING_KAKAO_LOGIN_REDIRECT_URI`, `SNOWTHING_MAIL_PROVIDER`, `SNOWTHING_SES_REGION`, `SNOWTHING_MAIL_FROM`, `SNOWTHING_MAIL_FROM_NAME`, `SNOWTHING_DM_MAIL_ENQUEUE_ENABLED`, `SNOWTHING_DM_MAIL_SEND_ENABLED`, `SNOWTHING_CHAT_MAX_CONNECTIONS`, `SNOWTHING_BOT_ENABLED`, `SNOWTHING_BOT_BASE_URL`, `SNOWTHING_BOT_DELEGATION_TTL`, `SNOWTHING_BOT_REQUEST_TIMEOUT`, `SNOWTHING_AI_MEMBERS_ENABLED`, `SNOWTHING_AI_MEMBERS_DAILY_CALL_LIMIT`, `SNOWTHING_AI_MEMBERS_TOPIC_KEYWORDS`, `SNOWTHING_MODERATION_ENABLED`, `SNOWTHING_MODERATION_API_ENABLED`(IKA-80, 기본 false), `WEB_PUSH_VAPID_SUBJECT`. (`PINPOINT_AGENT_ID`, `PINPOINT_APPLICATION_NAME`은 백엔드에서 Pinpoint 에이전트를 빼면서 compose에서 지웠다. Parameter Store에 남아 있어도 배포 스크립트가 읽지 않는다.)
+`SNOWTHING_DB_USERNAME`, `SNOWTHING_S3_BUCKET`, `SNOWTHING_IMAGE_BASE_URL`, `SNOWTHING_FRONTEND_BASE_URL`, `SNOWTHING_GOOGLE_REDIRECT_URI`, `SNOWTHING_NAVER_REDIRECT_URI`, `SNOWTHING_KAKAO_LOGIN_REDIRECT_URI`, `SNOWTHING_MAIL_PROVIDER`, `SNOWTHING_SES_REGION`, `SNOWTHING_MAIL_FROM`, `SNOWTHING_MAIL_FROM_NAME`, `SNOWTHING_DM_MAIL_ENQUEUE_ENABLED`, `SNOWTHING_DM_MAIL_SEND_ENABLED`, `SNOWTHING_CHAT_MAX_CONNECTIONS`, `SNOWTHING_BOT_ENABLED`, `SNOWTHING_BOT_BASE_URL`, `SNOWTHING_BOT_DELEGATION_TTL`, `SNOWTHING_BOT_REQUEST_TIMEOUT`, `SNOWTHING_AI_MEMBERS_ENABLED`, `SNOWTHING_AI_MEMBERS_DAILY_CALL_LIMIT`, `SNOWTHING_AI_MEMBERS_TOPIC_KEYWORDS`, `SNOWTHING_MODERATION_ENABLED`, `SNOWTHING_MODERATION_API_ENABLED`(IKA-80, 기본 false), `WEB_PUSH_VAPID_SUBJECT`, `SNOWTHING_APP_PUSH_ENABLED`(IKA-149, 기본 false). (`PINPOINT_AGENT_ID`, `PINPOINT_APPLICATION_NAME`은 백엔드에서 Pinpoint 에이전트를 빼면서 compose에서 지웠다. Parameter Store에 남아 있어도 배포 스크립트가 읽지 않는다.)
 
 `SNOWTHING_DB_PASSWORD`는 운영에서 비워 둔다. 운영 프로필은 IAM 인증 플러그인을 쓴다. S3, SES, CloudFront, RDS 접근은 모두 인스턴스 역할로 하고 액세스 키는 어디에도 두지 않는다.
 
@@ -99,7 +100,7 @@
 |---|---|---|
 | `SNOWTHING_PROD_DB_URL`, `SNOWTHING_KAKAO_REST_API_KEY`, `SNOWTHING_OPINET_API_KEY`, `SNOWTHING_EMAIL_VERIFICATION_SECRET` | compose가 `:?`로 막아 컨테이너를 만들기 전에 실패한다 | 안전 |
 | `SNOWTHING_EMAIL_VERIFICATION_SECRET` | `application.yml` 공통 구역에 개발용 기본값(`local-development-...`)이 있다. 운영 프로필은 기본값 없이 다시 정의하고 compose도 막는다 | 지금은 안전. 운영 프로필의 재정의를 지우면 공개된 기본값으로 뜨게 되므로 지우지 않는다 |
-| `SNOWTHING_GOOGLE_CLIENT_SECRET`, `SNOWTHING_NAVER_CLIENT_SECRET`, `SNOWTHING_KAKAO_LOGIN_CLIENT_SECRET`, `SNOWTHING_KMA_SERVICE_KEY`, `DISCORD_WEBHOOK_*`, `WEB_PUSH_VAPID_*`, `OPENAI_API_KEY`, `SNOWTHING_OPENAI_API_KEY` | compose 기본값이 빈 문자열이라 오류 없이 뜨고 해당 기능만 실패하거나 꺼진다 | 주의. 비밀을 prod.env에서 지운 뒤 Parameter Store 없이 손으로 `docker compose up`을 하면 이 값들이 빈 채로 컨테이너가 다시 만들어진다. 손으로 띄울 때는 `scripts/compose-prod.sh`만 쓴다 |
+| `SNOWTHING_GOOGLE_CLIENT_SECRET`, `SNOWTHING_NAVER_CLIENT_SECRET`, `SNOWTHING_KAKAO_LOGIN_CLIENT_SECRET`, `SNOWTHING_KMA_SERVICE_KEY`, `DISCORD_WEBHOOK_*`, `WEB_PUSH_VAPID_*`, `EXPO_ACCESS_TOKEN`, `OPENAI_API_KEY`, `SNOWTHING_OPENAI_API_KEY` | compose 기본값이 빈 문자열이라 오류 없이 뜨고 해당 기능만 실패하거나 꺼진다 | 주의. 비밀을 prod.env에서 지운 뒤 Parameter Store 없이 손으로 `docker compose up`을 하면 이 값들이 빈 채로 컨테이너가 다시 만들어진다. 손으로 띄울 때는 `scripts/compose-prod.sh`만 쓴다 |
 | `SNOWTHING_BOT_INTERNAL_SECRET`, `SNOWTHING_BOT_DELEGATION_SECRET` | 봇이 켜져 있으면 백엔드가 32바이트 미만을 거부하고 시작하지 않는다 | 백엔드는 안전. mcp-bot 쪽의 빈 값 처리는 다른 저장소라 여기서 확인하지 못했다 |
 | `SNOWTHING_REMEMBER_ME_KEY` | 이메일 인증 비밀값에서 만든다 | 동작한다. 두 값이 묶여 있다는 점만 기억한다 |
 | `SNOWTHING_KAKAO_LOGIN_CLIENT_ID` | `SNOWTHING_KAKAO_REST_API_KEY`를 쓴다 | 의도된 기본값 |

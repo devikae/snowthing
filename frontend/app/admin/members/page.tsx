@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PageHeading } from "../../components/PageHeading";
 import { API_ENDPOINTS } from "../../lib/api";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { confirm, type ConfirmOptions } from "../../lib/feedback";
 import { ask } from "../adminConfirm";
 import {
@@ -29,7 +29,7 @@ export default function AdminMembersPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(API_ENDPOINTS.members.me, { credentials: "include" })
+    apiFetch(API_ENDPOINTS.members.me, { credentials: "include" })
       .then(async (response) => (response.ok ? ((await response.json()) as { publicId?: string }) : null))
       .then((me) => {
         if (!cancelled) setMyPublicId(me?.publicId ?? null);
@@ -42,7 +42,7 @@ export default function AdminMembersPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(API_ENDPOINTS.admin.members(query, page), { credentials: "include" })
+    apiFetch(API_ENDPOINTS.admin.members(query, page), { credentials: "include" })
       .then(async (response) => {
         if (!response.ok) throw new Error(await readErrorMessage(response, "회원 목록을 불러오지 못했습니다."));
         return (await response.json()) as AdminMemberListResponse;

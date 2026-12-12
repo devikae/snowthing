@@ -2,18 +2,20 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { API_ENDPOINTS, SocialLoginProvider } from "../lib/api";
-import { csrfFetch } from "../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../lib/csrfFetch";
 import { errorText } from "../lib/errorText";
 import { readErrorMessage } from "../lib/http";
 import { confirm } from "../lib/feedback";
+import { useProviderEnabled } from "../lib/enabledProviders";
 
-type Provider = "KAKAO" | "NAVER" | "GOOGLE";
+type Provider = "KAKAO" | "NAVER" | "GOOGLE" | "APPLE";
 interface SocialAccounts { passwordLogin: boolean; accounts: { provider: Provider; connectedAt: string }[]; }
 
 const PROVIDERS: { key: Provider; label: string; path: SocialLoginProvider }[] = [
   { key: "KAKAO", label: "카카오", path: "kakao" },
   { key: "NAVER", label: "네이버", path: "naver" },
   { key: "GOOGLE", label: "구글", path: "google" },
+  { key: "APPLE", label: "Apple", path: "apple" },
 ];
 
 // 연결 콜백은 화면 이동으로 끝나므로 서버가 오류 코드를 주소에 실어 보낸다.
@@ -31,6 +33,7 @@ const labelOf = (provider: string) => PROVIDERS.find(x => x.key === provider)?.l
 
 
 export function SocialAccountsSection() {
+  const appleEnabled = useProviderEnabled("APPLE");
   const [data, setData] = useState<SocialAccounts | null>(null);
   const [busy, setBusy] = useState<Provider | null>(null);
   const [notice, setNotice] = useState("");
@@ -41,7 +44,7 @@ export function SocialAccountsSection() {
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch(API_ENDPOINTS.members.socialAccounts, { credentials: "include" });
+      const response = await apiFetch(API_ENDPOINTS.members.socialAccounts, { credentials: "include" });
       if (!response.ok) throw new Error(await readErrorMessage(response, "로그인 방법을 불러오지 못했습니다."));
       setData(await response.json());
     } catch (e) { setError(errorText(e, "로그인 방법을 불러오지 못했습니다.")); }
@@ -114,6 +117,8 @@ export function SocialAccountsSection() {
   return <section className="profile-section"><div><h2>로그인 연결</h2><p>다른 소셜 계정으로도 이 계정에 로그인할 수 있습니다.</p></div><div className="profile-fields">
     {data && <ul className="profile-social-list">{PROVIDERS.map(provider => {
       const account = data.accounts.find(x => x.provider === provider.key);
+      // 서버에 Apple 키가 없으면 연결 버튼을 숨긴다. 이미 연결된 계정은 해제할 수 있게 보인다.
+      if (provider.key === "APPLE" && !account && !appleEnabled) return null;
       const lastMethod = Boolean(account) && loginMethods <= 1;
       return <li key={provider.key}>
         <div><strong>{provider.label}</strong><small>{account ? `연결됨, ${account.connectedAt.slice(0, 10)}` : "연결 안 됨"}</small></div>

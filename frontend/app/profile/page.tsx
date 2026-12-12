@@ -12,11 +12,13 @@ import { MarketingConsentSection } from "../components/MarketingConsentSection";
 import { ScrappedPostsSection } from "../components/ScrappedPostsSection";
 import { SocialAccountsSection } from "../components/SocialAccountsSection";
 import { API_ENDPOINTS } from "../lib/api";
-import { csrfFetch } from "../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../lib/csrfFetch";
 import { errorText } from "../lib/errorText";
 import "./profile.css";
 import { readErrorMessage } from "../lib/http";
 import { confirm, toast } from "../lib/feedback";
+import { postToApp } from "../lib/appBridge";
+import { logoutAndGoHome } from "../lib/logout";
 
 interface Preference { id: number; name: string; }
 interface Settings {
@@ -58,9 +60,9 @@ export default function ProfilePage() {
   const load = useCallback(async () => {
     try {
       const responses = await Promise.all([
-        fetch(API_ENDPOINTS.members.settings, { credentials: "include" }),
-        fetch(API_ENDPOINTS.master.resorts, { credentials: "include" }),
-        fetch(API_ENDPOINTS.master.ridingStyles, { credentials: "include" }),
+        apiFetch(API_ENDPOINTS.members.settings, { credentials: "include" }),
+        apiFetch(API_ENDPOINTS.master.resorts, { credentials: "include" }),
+        apiFetch(API_ENDPOINTS.master.ridingStyles, { credentials: "include" }),
       ]);
       if (responses[0].status === 401) { router.replace("/login?returnUrl=/profile"); return; }
       for (const response of responses) if (!response.ok) throw new Error(await readErrorMessage(response, "내 정보와 선택 항목을 불러오지 못했습니다. 다시 시도해 주세요."));
@@ -178,7 +180,8 @@ export default function ProfilePage() {
       const response = await csrfFetch(API_ENDPOINTS.members.withdrawal, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (!response.ok) throw new Error(await readErrorMessage(response, "탈퇴를 처리하지 못했습니다."));
       allowNavigation.current = true;
-      window.location.href = "/login?withdrawn=1";
+      // 앱 웹뷰면 앱도 토큰과 푸시 기기 등록을 지우게 알리고 홈으로 간다. 로그인 화면으로 가면 앱 로그인 화면이 뜬다.
+      window.location.href = postToApp({ type: "logout", payload: {} }) ? "/" : "/login?withdrawn=1";
     } catch (e) { setError(e instanceof Error ? e.message : "탈퇴를 처리하지 못했습니다."); setBusy(null); }
   };
   const toggle = (key: "resortIds" | "ridingStyleIds", id: number) => {
@@ -210,6 +213,8 @@ export default function ProfilePage() {
         <label>새 비밀번호 확인<input type={showPassword ? "text" : "password"} autoComplete="new-password" minLength={8} maxLength={20} value={confirmPassword} required onChange={event => setConfirmPassword(event.target.value)} /></label>
         <label className="profile-password-toggle"><input type="checkbox" checked={showPassword} onChange={event => setShowPassword(event.target.checked)} />비밀번호 표시</label><div className="profile-actions"><button className="profile-button-cancel" type="button" onClick={cancelPasswordChange}>변경 취소</button><button type="submit" className="profile-button-primary" disabled={!currentPassword || !newPassword || !confirmPassword}>{busy === "password" ? "변경 중" : "비밀번호 변경"}</button></div>
       </fieldset></form> : <div className="profile-password-entry"><button type="button" aria-expanded={false} aria-controls="profile-password-form" disabled={!!busy} onClick={() => setPasswordEditorOpen(true)}>비밀번호 변경</button></div> : <p className="profile-social-note">소셜 로그인 계정입니다. 비밀번호는 가입한 소셜 계정(카카오, 네이버, 구글) 설정에서 변경해 주세요.</p>}</section>
+      {/* 앱에서는 사이트 푸터를 숨기므로 고객지원, 약관, 처리방침, 회원 탈퇴를 마이 탭 맨 위에서 바로 찾게 한다 (IKA-151, 앱 심사 1.2, 5.1.1). */}
+      <section className="profile-section app-only"><div><h2>도움말과 정책</h2><p>문의, 신고 처리 기준, 계정 삭제 방법을 안내합니다.</p></div><nav className="profile-help-links" aria-label="도움말과 정책"><Link href="/support">고객지원</Link><Link href="/terms">이용약관</Link><Link href="/privacy">개인정보처리방침</Link><a href="#withdrawal">회원 탈퇴</a></nav></section>
       <SocialAccountsSection />
       <form onSubmit={save}><fieldset className="profile-section" disabled={!!busy}><div><h2>기본 정보</h2><p>{profile.email}</p></div><div className="profile-fields">
         <label>닉네임<div className="profile-nickname"><input value={form.nickname} minLength={2} maxLength={10} pattern="[a-zA-Z0-9가-힣]{2,10}" required onChange={event => { ++nicknameVersion.current; setCheckedNickname(null); setNicknameMessage(""); setForm({ ...form, nickname: event.target.value }); }} /><button type="button" disabled={checkingNickname || form.nickname === profile.nickname} onClick={() => void checkNickname()}>{checkingNickname ? "확인 중" : form.nickname === profile.nickname ? "현재 닉네임" : "중복 확인"}</button></div><small aria-live="polite">{nicknameMessage || "한글, 영문, 숫자 2~10자"}</small></label>
@@ -223,7 +228,9 @@ export default function ProfilePage() {
       <MarketingConsentSection />
       <CarpoolReviewSection />
       <BlockedMembersSection />
-      <section className="profile-section profile-withdrawal"><div><h2>회원 탈퇴</h2><p>탈퇴하면 되돌릴 수 없습니다.</p></div>{withdrawOpen ? <form onSubmit={withdraw}><fieldset className="profile-fields" disabled={!!busy}>
+      {/* 앱에서는 사이트 헤더(프로필 메뉴의 로그아웃)를 숨기므로 여기서 로그아웃한다 (IKA-147). */}
+      <section className="profile-section app-only"><div><h2>로그아웃</h2><p>이 기기에서 로그아웃합니다.</p></div><div className="profile-actions"><button type="button" disabled={!!busy} onClick={() => { allowNavigation.current = true; void logoutAndGoHome(); }}>로그아웃</button></div></section>
+      <section id="withdrawal" className="profile-section profile-withdrawal"><div><h2>회원 탈퇴</h2><p>탈퇴하면 되돌릴 수 없습니다.</p></div>{withdrawOpen ? <form onSubmit={withdraw}><fieldset className="profile-fields" disabled={!!busy}>
         <ul className="profile-withdrawal-notice">
           <li>이메일, 닉네임, 비밀번호, 프로필 사진, 소개, 소셜 연결은 바로 삭제됩니다.</li>
           <li>쓴 글과 댓글은 남고 작성자는 &quot;탈퇴한 회원&quot;으로 표시됩니다. 지우고 싶은 글은 탈퇴 전에 지워 주세요.</li>

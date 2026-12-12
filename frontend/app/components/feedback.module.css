@@ -47,6 +47,8 @@
     top: calc(var(--viewport-top, 0px) + 66px + env(safe-area-inset-top));
     bottom: auto;
   }
+  /* 앱 웹뷰는 사이트 헤더(66px)를 숨긴다 (IKA-147). */
+  :global(html[data-app]) .stack { top: calc(var(--viewport-top, 0px) + 12px + env(safe-area-inset-top)); }
   .toast { width: 100%; max-width: none; animation-name: motion-slide-down; }
 }
 

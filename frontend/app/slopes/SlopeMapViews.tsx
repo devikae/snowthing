@@ -6,6 +6,7 @@ import {
   osmDifficulty,
   resortSlug,
   type Connection,
+  type Contour,
   type Difficulty,
   type MapWay,
   type SlopeItem,
@@ -101,6 +102,39 @@ export function indexWays(slopes: SlopeItem[]) {
   return slopeByWay;
 }
 
+// ---------- 지형 (IKA-143) ----------
+
+// 화면 1px이 이 값(m)보다 크면 10m 등고선이 서로 붙어 보여 50m 굵은 선만 그린다.
+const MINOR_CONTOUR_MAX_M_PER_PX = 3;
+
+// 등고선 층. 선 굵기는 화면 px로 고정한다(non-scaling-stroke). 가는 선과 굵은 선을 각각 path 하나로 합쳐 그린다.
+export function ContourLayer({ contours, metersPerPx }: { contours: Contour[] | undefined; metersPerPx: number }) {
+  const d = useMemo(() => {
+    let minor = "";
+    let major = "";
+    for (const line of contours ?? []) {
+      if (line.major) major += path(line.pts);
+      else minor += path(line.pts);
+    }
+    return { minor, major };
+  }, [contours]);
+  if (!contours?.length) return null;
+  return (
+    <g aria-hidden="true" pointerEvents="none">
+      {metersPerPx < MINOR_CONTOUR_MAX_M_PER_PX && <path d={d.minor} className={styles.contourMinor} vectorEffect="non-scaling-stroke" />}
+      <path d={d.major} className={styles.contourMajor} vectorEffect="non-scaling-stroke" />
+    </g>
+  );
+}
+
+// 슬로프 선들의 가장 높은 곳과 가장 낮은 곳(지형 고도). 고도 자료가 없는 맵이면 null.
+export function slopeElevation(map: SlopeMap, slope: SlopeItem): { top: number; bottom: number } | null {
+  const byId = new Map(map.ways.map((way) => [way.id, way]));
+  const values = slope.osmWayIds.flatMap((id) => byId.get(id)?.ele ?? []);
+  if (values.length === 0) return null;
+  return { top: Math.max(...values), bottom: Math.min(...values) };
+}
+
 function normName(value: string | null) {
   return (value ?? "").toLowerCase().replace(/\(.*?\)/g, "").replace(/[\s\-_.]/g, "");
 }
@@ -135,6 +169,7 @@ export function CourseCard({ resortCode, slope, slopes, connections, big = false
   const d = drawing;
   return (
     <svg className={styles.courseSvg} viewBox={d.viewBox} role="img" aria-label={`${slope.name} 코스 맵`}>
+      <ContourLayer contours={d.contours} metersPerPx={d.s * (big ? 560 / 600 : 1)} />
       {d.others.map((way) => (
         <path key={way.id} d={path(way.pts)} fill="none" stroke="var(--slope-context)" strokeWidth={(big ? 2.2 : 1.4) * d.s} strokeLinecap="round" />
       ))}
@@ -312,5 +347,5 @@ function layoutCourse(map: SlopeMap, slope: SlopeItem, slopes: SlopeItem[], conn
     }
   }
 
-  return { viewBox: `${vx} ${vy} ${W} ${H}`, s, r, fs, color, mine, others, related, lifts, start, end, joints, pills };
+  return { viewBox: `${vx} ${vy} ${W} ${H}`, s, r, fs, color, mine, others, related, lifts, start, end, joints, pills, contours: map.contours };
 }

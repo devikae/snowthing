@@ -52,6 +52,16 @@ services:
       - SNOWTHING_TOKEN_AUTH_ENABLED=${SNOWTHING_TOKEN_AUTH_ENABLED:-false}
       - SNOWTHING_TOKEN_SIGNING_JWK=${SNOWTHING_TOKEN_SIGNING_JWK:-}
       - SNOWTHING_TOKEN_VERIFICATION_JWKS=${SNOWTHING_TOKEN_VERIFICATION_JWKS:-}
+      # IKA-148 앱 소셜 로그인 뒤 1회용 코드를 보낼 수 있는 앱 주소(쉼표로 여럿).
+      - SNOWTHING_APP_REDIRECT_URIS=${SNOWTHING_APP_REDIRECT_URIS:-snowthing://auth/callback}
+      # IKA-150 Sign in with Apple. 비어 있으면 Apple 로그인만 꺼진다(:? 금지).
+      - SNOWTHING_APPLE_CLIENT_ID=${SNOWTHING_APPLE_CLIENT_ID:-}
+      - SNOWTHING_APPLE_TEAM_ID=${SNOWTHING_APPLE_TEAM_ID:-}
+      - SNOWTHING_APPLE_KEY_ID=${SNOWTHING_APPLE_KEY_ID:-}
+      - SNOWTHING_APPLE_PRIVATE_KEY=${SNOWTHING_APPLE_PRIVATE_KEY:-}
+      - SNOWTHING_APPLE_REDIRECT_URI=${SNOWTHING_APPLE_REDIRECT_URI:-https://snowthing.org/api/v1/auth/oauth2/callback/apple}
+      - SNOWTHING_APPLE_BUNDLE_ID=${SNOWTHING_APPLE_BUNDLE_ID:-}
+      - SNOWTHING_APPLE_TOKEN_ENCRYPTION_KEY=${SNOWTHING_APPLE_TOKEN_ENCRYPTION_KEY:-}
       - SNOWTHING_MAIL_PROVIDER=${SNOWTHING_MAIL_PROVIDER:-ses}
       - SNOWTHING_SES_REGION=${SNOWTHING_SES_REGION:-ap-northeast-2}
       - SNOWTHING_MAIL_FROM=${SNOWTHING_MAIL_FROM:-help@snowthing.org}
@@ -100,12 +110,17 @@ services:
       - DISCORD_WEBHOOK_EVENT=${DISCORD_WEBHOOK_EVENT:-}
       # 휘구리 칼럼 예약 게시(IKA-112). 웹훅이 비면 게시 알림만 꺼진다.
       - DISCORD_WEBHOOK_COLUMN=${DISCORD_WEBHOOK_COLUMN:-}
+      # IKA-154. 1:1 문의 알림 채널.
+      - DISCORD_WEBHOOK_INQUIRY=${DISCORD_WEBHOOK_INQUIRY:-}
       - SNOWTHING_COLUMN_REPOST_ENABLED=${SNOWTHING_COLUMN_REPOST_ENABLED:-false}
       - SNOWTHING_COLUMN_REPOST_MEMBER_EMAIL=${SNOWTHING_COLUMN_REPOST_MEMBER_EMAIL:-}
       # 웹 푸시(IKA-65). 셋 중 하나라도 비어 있으면 휴대폰 알림 발송과 구독 등록이 꺼진다.
       - WEB_PUSH_VAPID_PUBLIC_KEY=${WEB_PUSH_VAPID_PUBLIC_KEY:-}
       - WEB_PUSH_VAPID_PRIVATE_KEY=${WEB_PUSH_VAPID_PRIVATE_KEY:-}
       - WEB_PUSH_VAPID_SUBJECT=${WEB_PUSH_VAPID_SUBJECT:-}
+      # 앱 푸시(IKA-149). 꺼져 있으면 Expo 발송만 멈춘다. 토큰은 Expo 향상된 푸시 보안을 켰을 때만 넣는다.
+      - SNOWTHING_APP_PUSH_ENABLED=${SNOWTHING_APP_PUSH_ENABLED:-false}
+      - EXPO_ACCESS_TOKEN=${EXPO_ACCESS_TOKEN:-}
       # OOM 뒤 멈춘 채 남지 않고 종료되어 restart 정책으로 다시 뜨게 한다.
       # 힙 비율의 기준은 아래 mem_limit(2GB)다. 60%면 힙 상한 약 1.2GB로, 2GB 서버 시절(호스트 50%, 약 1GB)보다 조금 넉넉하다.
       # 사진 디코딩 2건(약 300MB)과 라이브톡이 겹쳐도 여유가 있다. 나머지 약 0.8GB는 JVM 힙 밖 메모리(메타스페이스, 코드 캐시,
@@ -196,6 +211,8 @@ services:
       - SNOWTHING_POINT_DB_PASSWORD=${SNOWTHING_POINT_DB_PASSWORD:-}
       # 백엔드가 포인트 조회에 붙이는 단기 서명 토큰의 비밀값. 백엔드에도 같은 값을 넣는다(P5).
       - SNOWTHING_POINT_SERVICE_TOKEN_SECRET=${SNOWTHING_POINT_SERVICE_TOKEN_SECRET:-}
+      # IKA-138 사용자 액세스 토큰 검증용 공개키 JWK Set(비밀 아님). 비어 있으면 /api/v1/points/me가 늘 401이다.
+      - SNOWTHING_POINT_USER_TOKEN_JWKS=${SNOWTHING_POINT_USER_TOKEN_JWKS:-}
       # 적립 큐. 소비자는 기본 꺼짐이고, 큐 주소가 비어 있으면 켜도 읽지 않는다(P7).
       - SNOWTHING_POINT_QUEUE_URL=${SNOWTHING_POINT_QUEUE_URL:-}
       - SNOWTHING_POINT_CONSUMER_ENABLED=${SNOWTHING_POINT_CONSUMER_ENABLED:-false}

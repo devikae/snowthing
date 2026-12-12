@@ -72,3 +72,6 @@ snowthing:
   auth:
     token:
       allow-ephemeral-key: true
+    # IKA-148 앱 로그인 API 한도도 같은 IP로 반복하므로 끈다. 한도 테스트만 클래스에서 켠다.
+    app:
+      rate-limit-enabled: false

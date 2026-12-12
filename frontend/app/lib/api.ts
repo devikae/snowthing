@@ -1,16 +1,23 @@
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
 export const API_V1_URL = `${API_BASE_URL}/api/v1`;
 
-export type SocialLoginProvider = "google" | "naver" | "kakao";
+export type SocialLoginProvider = "google" | "naver" | "kakao" | "apple";
 
 export const API_ENDPOINTS = {
   csrf: `${API_V1_URL}/csrf`,
   auth: {
     login: `${API_V1_URL}/auth/login`,
     logout: `${API_V1_URL}/auth/logout`,
+    refresh: `${API_V1_URL}/auth/refresh`,
+    // 앱 액세스 토큰(Bearer)으로 앱 웹뷰에 웹 로그인 쿠키를 만든다 (IKA-147).
+    appWebSession: `${API_V1_URL}/auth/app/web-session`,
+    // 웹뷰 로그인 쿠키로 앱용 1회용 교환 코드를 받는다. 앱은 /auth/app/exchange로 토큰을 받는다.
+    appCode: `${API_V1_URL}/auth/app/code`,
     oauth2Authorize: (provider: SocialLoginProvider, returnUrl?: string | null) =>
       `${API_V1_URL}/auth/oauth2/authorize/${provider}${returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ""}`,
     oauth2Link: (provider: SocialLoginProvider) => `${API_V1_URL}/auth/oauth2/link/${provider}`,
+    // 켜진 소셜 로그인 수단 (IKA-150).
+    providers: `${API_V1_URL}/auth/providers`,
     oauth2SignUpPending: `${API_V1_URL}/auth/oauth2/signup/pending`,
     oauth2SignUp: `${API_V1_URL}/auth/oauth2/signup`,
     requestSignUpVerification: `${API_V1_URL}/auth/email-verifications/sign-up`,
@@ -67,6 +74,7 @@ export const API_ENDPOINTS = {
   chat: {
     recent: `${API_V1_URL}/chat/recent`,
     me: `${API_V1_URL}/chat/me`,
+    report: (messageId: string) => `${API_V1_URL}/chat/messages/${encodeURIComponent(messageId)}/reports`,
   },
   resortCams: {
     list: `${API_V1_URL}/resort-cams`,
@@ -199,6 +207,7 @@ export const API_ENDPOINTS = {
     configs: `${API_V1_URL}/public/configs`,
     banners: `${API_V1_URL}/public/banners`,
     seasonOpenings: `${API_V1_URL}/public/season-openings`,
+    weeklyWeather: `${API_V1_URL}/public/weekly-weather`,
   },
 } as const;
 

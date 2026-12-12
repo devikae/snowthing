@@ -31,7 +31,7 @@ class TokenCookieIssuerTest {
     void redisDownIssuesAccessOnly() {
         AccessTokenService accessTokenService = mock(AccessTokenService.class);
         RefreshTokenStore refreshTokenStore = mock(RefreshTokenStore.class);
-        given(accessTokenService.issue(eq("member-1"), anyString(), any(Instant.class)))
+        given(accessTokenService.issue(eq("member-1"), any(), anyString(), any(Instant.class)))
                 .willReturn("signed.jwt.value");
         given(refreshTokenStore.issue(anyString(), anyString(), anyBoolean(), any()))
                 .willThrow(new RedisConnectionFailureException("down"));

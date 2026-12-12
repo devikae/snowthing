@@ -73,7 +73,7 @@ class AccessTokenAuthenticationFilterTest {
         filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
 
         verify(tokenCookieIssuer)
-                .upgradeSession(any(), any(), eq("member-1"), eq(Role.ROLE_USER), any());
+                .upgradeSession(any(), any(), eq("member-1"), any(), eq(Role.ROLE_USER), any());
     }
 
     @Test
@@ -89,7 +89,7 @@ class AccessTokenAuthenticationFilterTest {
                     requestWithSession(), new MockHttpServletResponse(), new MockFilterChain());
         }
 
-        verify(tokenCookieIssuer, never()).upgradeSession(any(), any(), any(), any(), any());
+        verify(tokenCookieIssuer, never()).upgradeSession(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -101,7 +101,7 @@ class AccessTokenAuthenticationFilterTest {
 
         filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
 
-        verify(tokenCookieIssuer, never()).upgradeSession(any(), any(), any(), any(), any());
+        verify(tokenCookieIssuer, never()).upgradeSession(any(), any(), any(), any(), any(), any());
         verify(accessTokenService, never()).verify(any());
     }
 

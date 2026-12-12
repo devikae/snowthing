@@ -263,7 +263,8 @@ public class CommentRepositoryImpl implements CommentRepositoryCustom {
                 false,
                 rs.getObject("created_at", LocalDateTime.class),
                 held,
-                null);
+                null,
+                false);
     }
 
     /** 보는 사람을 모르면 아무 보류 댓글과도 맞지 않는 값(null)이 들어간다. */

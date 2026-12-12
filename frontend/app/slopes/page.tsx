@@ -29,13 +29,15 @@ export default async function SlopesPage() {
             {COUNTRIES.map((country) => {
               const list = resorts.filter((resort) => resort.country === country);
               return list.length === 0 ? null : (
-                <div key={country} className={styles.specLinks}>
+                <div key={country} id={country.toLowerCase()} className={styles.specLinks}>
                   <span className={styles.pickLabel}>{COUNTRY_LABEL[country]}</span>
-                  {list.map((resort) => (
-                    <Link key={resort.code} href={`/slopes/${resortSlug(resort.code)}`}>
-                      {resort.name}
-                    </Link>
-                  ))}
+                  <div className={styles.specChips}>
+                    {list.map((resort) => (
+                      <Link key={resort.code} href={`/slopes/${resortSlug(resort.code)}`}>
+                        {resort.name}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               );
             })}

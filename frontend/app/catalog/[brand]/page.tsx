@@ -21,7 +21,7 @@ async function findBook(code: string) {
 export async function generateMetadata({ params }: CatalogBrandPageProps): Promise<Metadata> {
   const { brand } = await params;
   const found = await findBook(brand);
-  if (!found) return publicPageMetadata("카탈로그", "26-27 스노보드 카탈로그", "/catalog");
+  if (!found) return publicPageMetadata("카탈로그", "26-27 스노보드 스키 카탈로그", "/catalog");
   const { book, season } = found;
   return publicPageMetadata(
     `${book.name} ${season} 카탈로그`,

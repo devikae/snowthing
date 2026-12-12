@@ -1,3 +1,5 @@
+import { shareInApp } from "../lib/appBridge";
+
 /** 다운로드는 저장 위치를 알 수 없어서 어디를 볼지 같이 알려 준다. */
 export const SAVED_NOTICE = "이미지를 내려받았어요. 사진첩에 없으면 다운로드 폴더나 파일 앱을 확인해 주세요.";
 
@@ -76,6 +78,8 @@ export type LinkOutcome = "shared" | "copied" | "cancelled" | "failed";
 
 /** 링크 공유 창, 안 되면 클립보드 복사. 둘 다 안 되면 호출한 쪽이 링크를 화면에 보여 준다. */
 export async function shareLink(url: string, title: string, text: string): Promise<LinkOutcome> {
+  // 앱 웹뷰는 앱 공유 시트로 넘긴다 (IKA-147).
+  if (shareInApp({ url, title, text })) return "shared";
   if (typeof navigator.share === "function") {
     try {
       await navigator.share({ title, text, url });

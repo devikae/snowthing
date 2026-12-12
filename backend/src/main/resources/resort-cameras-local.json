@@ -92,11 +92,74 @@
   {
     "resortCode": "ELYSIAN",
     "code": "CAM_01",
-    "name": "실시간 영상",
-    "sourceType": "YOUTUBE",
-    "sourceUrl": "https://www.youtube.com/embed/O6_8VBu4FSA",
-    "externalPageUrl": "https://www.youtube.com/@11-lf8zw/streams",
+    "name": "챌린지하우스 광장",
+    "sourceType": "HLS",
+    "sourceUrl": "https://webcam01.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g",
+    "externalPageUrl": "https://elysian.co.kr/about-gangchon/ski",
     "displayOrder": 1
+  },
+  {
+    "resortCode": "ELYSIAN",
+    "code": "CAM_02",
+    "name": "페가수스 슬로프",
+    "sourceType": "HLS",
+    "sourceUrl": "https://webcam02.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g",
+    "externalPageUrl": "https://elysian.co.kr/about-gangchon/ski",
+    "displayOrder": 2
+  },
+  {
+    "resortCode": "ELYSIAN",
+    "code": "CAM_03",
+    "name": "디어 슬로프",
+    "sourceType": "HLS",
+    "sourceUrl": "https://webcam03.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g",
+    "externalPageUrl": "https://elysian.co.kr/about-gangchon/ski",
+    "displayOrder": 3
+  },
+  {
+    "resortCode": "ELYSIAN",
+    "code": "CAM_04",
+    "name": "래빗 슬로프",
+    "sourceType": "HLS",
+    "sourceUrl": "https://webcam04.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g",
+    "externalPageUrl": "https://elysian.co.kr/about-gangchon/ski",
+    "displayOrder": 4
+  },
+  {
+    "resortCode": "ELYSIAN",
+    "code": "CAM_05",
+    "name": "드래곤 슬로프",
+    "sourceType": "HLS",
+    "sourceUrl": "https://webcam05.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g",
+    "externalPageUrl": "https://elysian.co.kr/about-gangchon/ski",
+    "displayOrder": 5
+  },
+  {
+    "resortCode": "ELYSIAN",
+    "code": "CAM_06",
+    "name": "알프하우스 광장",
+    "sourceType": "HLS",
+    "sourceUrl": "https://webcam06.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g",
+    "externalPageUrl": "https://elysian.co.kr/about-gangchon/ski",
+    "displayOrder": 6
+  },
+  {
+    "resortCode": "ELYSIAN",
+    "code": "CAM_07",
+    "name": "스키하우스 광장",
+    "sourceType": "HLS",
+    "sourceUrl": "https://webcam07.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g",
+    "externalPageUrl": "https://elysian.co.kr/about-gangchon/ski",
+    "displayOrder": 7
+  },
+  {
+    "resortCode": "ELYSIAN",
+    "code": "CAM_08",
+    "name": "눈썰매장",
+    "sourceType": "HLS",
+    "sourceUrl": "https://webcam08.elysian.co.kr/main.stream/playlist.m3u8?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwYXRoIjoiL21haW4uc3RyZWFtIiwiZXhwIjoxODI0ODcyNDAwfQ.ZQxQ30C3ZxdlaA88LHJTN1dhdMhxxjPUAEI1ymZnB1g",
+    "externalPageUrl": "https://elysian.co.kr/about-gangchon/ski",
+    "displayOrder": 8
   },
   {
     "resortCode": "VIVALDI",
@@ -243,48 +306,57 @@
     "displayOrder": 16
   },
   {
+    "resortCode": "VIVALDI",
+    "code": "CAM_17",
+    "name": "스노위랜드3",
+    "sourceType": "IFRAME",
+    "sourceUrl": "/vivaldi.html?channel=2&serial=TD0314A17496&autoplay=true",
+    "externalPageUrl": "https://www.sonohotelsresorts.com/skiboard",
+    "displayOrder": 17
+  },
+  {
     "resortCode": "OAK_VALLEY",
     "code": "CAM_01",
-    "name": "베이스",
+    "name": "스노우파크 옥탑",
     "sourceType": "HLS",
-    "sourceUrl": "https://cctv-oak9.ktcdn.co.kr/cctv/ch2.stream/chunklist.m3u8",
-    "externalPageUrl": "https://app.oakvalley.co.kr/mobileapp/reserve/ski/webcam.do",
+    "sourceUrl": "https://cctv-oak9.ktcdn.co.kr/ch1.stream/playlist.m3u8",
+    "externalPageUrl": "https://oakvalley.co.kr/ski/introduction/realtime",
     "displayOrder": 1
   },
   {
     "resortCode": "OAK_VALLEY",
     "code": "CAM_02",
-    "name": "I 슬로프",
+    "name": "I 슬로프 전경",
     "sourceType": "HLS",
-    "sourceUrl": "https://cctv-oak9.ktcdn.co.kr/cctv/ch9.stream/chunklist.m3u8",
-    "externalPageUrl": "https://app.oakvalley.co.kr/mobileapp/reserve/ski/webcam.do",
+    "sourceUrl": "https://cctv-oak9.ktcdn.co.kr/ch5.stream/playlist.m3u8",
+    "externalPageUrl": "https://oakvalley.co.kr/ski/introduction/realtime",
     "displayOrder": 2
   },
   {
     "resortCode": "OAK_VALLEY",
     "code": "CAM_03",
-    "name": "G 슬로프 하단",
+    "name": "G 슬로프 전경",
     "sourceType": "HLS",
-    "sourceUrl": "https://cctv-oak9.ktcdn.co.kr/cctv/ch7.stream/chunklist.m3u8",
-    "externalPageUrl": "https://app.oakvalley.co.kr/mobileapp/reserve/ski/webcam.do",
+    "sourceUrl": "https://cctv-oak9.ktcdn.co.kr/ch4.stream/playlist.m3u8",
+    "externalPageUrl": "https://oakvalley.co.kr/ski/introduction/realtime",
     "displayOrder": 3
   },
   {
     "resortCode": "OAK_VALLEY",
     "code": "CAM_04",
-    "name": "F 슬로프 상단",
+    "name": "F 슬로프 전경",
     "sourceType": "HLS",
-    "sourceUrl": "https://cctv-oak9.ktcdn.co.kr/cctv/ch6.stream/chunklist.m3u8",
-    "externalPageUrl": "https://app.oakvalley.co.kr/mobileapp/reserve/ski/webcam.do",
+    "sourceUrl": "https://cctv-oak9.ktcdn.co.kr/ch3.stream/playlist.m3u8",
+    "externalPageUrl": "https://oakvalley.co.kr/ski/introduction/realtime",
     "displayOrder": 4
   },
   {
     "resortCode": "OAK_VALLEY",
     "code": "CAM_05",
-    "name": "플라워 휴게소",
+    "name": "플라워 정상",
     "sourceType": "HLS",
-    "sourceUrl": "https://cctv-oak9.ktcdn.co.kr/cctv/ch5.stream/chunklist.m3u8",
-    "externalPageUrl": "https://app.oakvalley.co.kr/mobileapp/reserve/ski/webcam.do",
+    "sourceUrl": "https://cctv-oak9.ktcdn.co.kr/ch2.stream/playlist.m3u8",
+    "externalPageUrl": "https://oakvalley.co.kr/ski/introduction/realtime",
     "displayOrder": 5
   },
   {
@@ -409,7 +481,7 @@
     "code": "CAM_01",
     "name": "알펜시아 리조트 라이브캠",
     "sourceType": "YOUTUBE",
-    "sourceUrl": "https://www.youtube.com/embed/I3azd8f2HhM",
+    "sourceUrl": "https://www.youtube.com/embed/kE62d_yM-t8",
     "externalPageUrl": "https://www.alpensia.com/guide/web-cam.do",
     "displayOrder": 1
   },
@@ -456,7 +528,7 @@
     "sourceType": "HLS",
     "sourceUrl": "https://live.yongpyong.co.kr/cam01/index.m3u8",
     "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
-    "displayOrder": 5
+    "displayOrder": 9
   },
   {
     "resortCode": "YONGPYONG",
@@ -465,7 +537,7 @@
     "sourceType": "HLS",
     "sourceUrl": "https://live.yongpyong.co.kr/cam02/index.m3u8",
     "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
-    "displayOrder": 6
+    "displayOrder": 10
   },
   {
     "resortCode": "YONGPYONG",
@@ -474,7 +546,43 @@
     "sourceType": "HLS",
     "sourceUrl": "https://live.yongpyong.co.kr/cam05/index.m3u8",
     "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
+    "displayOrder": 11
+  },
+  {
+    "resortCode": "YONGPYONG",
+    "code": "CAM_11",
+    "name": "골드 베이스",
+    "sourceType": "HLS",
+    "sourceUrl": "https://live.yongpyong.co.kr/cam09/index.m3u8",
+    "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
+    "displayOrder": 5
+  },
+  {
+    "resortCode": "YONGPYONG",
+    "code": "CAM_08",
+    "name": "골드 정상",
+    "sourceType": "HLS",
+    "sourceUrl": "https://live.yongpyong.co.kr/cam03/index.m3u8",
+    "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
+    "displayOrder": 6
+  },
+  {
+    "resortCode": "YONGPYONG",
+    "code": "CAM_10",
+    "name": "레인보우 전경",
+    "sourceType": "HLS",
+    "sourceUrl": "https://live.yongpyong.co.kr/cam07/index.m3u8",
+    "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
     "displayOrder": 7
+  },
+  {
+    "resortCode": "YONGPYONG",
+    "code": "CAM_09",
+    "name": "레인보우 파라다이스 입구",
+    "sourceType": "HLS",
+    "sourceUrl": "https://live.yongpyong.co.kr/cam06/index.m3u8",
+    "externalPageUrl": "https://www.yongpyong.co.kr/kor/guide/realTimeNews/ypResortWebcam.do",
+    "displayOrder": 8
   },
   {
     "resortCode": "HIGH1",
@@ -501,7 +609,7 @@
     "sourceType": "HLS",
     "sourceUrl": "/stream-proxy/high1/4/playlist.m3u8",
     "externalPageUrl": "https://www.high1.com/webcam/pop_webcam.do?ch=4",
-    "displayOrder": 3
+    "displayOrder": 4
   },
   {
     "resortCode": "HIGH1",
@@ -510,7 +618,7 @@
     "sourceType": "HLS",
     "sourceUrl": "/stream-proxy/high1/5/playlist.m3u8",
     "externalPageUrl": "https://www.high1.com/webcam/pop_webcam.do?ch=5",
-    "displayOrder": 4
+    "displayOrder": 5
   },
   {
     "resortCode": "HIGH1",
@@ -519,7 +627,7 @@
     "sourceType": "HLS",
     "sourceUrl": "/stream-proxy/high1/6/playlist.m3u8",
     "externalPageUrl": "https://www.high1.com/webcam/pop_webcam.do?ch=6",
-    "displayOrder": 5
+    "displayOrder": 6
   },
   {
     "resortCode": "HIGH1",
@@ -528,7 +636,7 @@
     "sourceType": "HLS",
     "sourceUrl": "/stream-proxy/high1/7/playlist.m3u8",
     "externalPageUrl": "https://www.high1.com/webcam/pop_webcam.do?ch=7",
-    "displayOrder": 6
+    "displayOrder": 7
   },
   {
     "resortCode": "HIGH1",
@@ -537,7 +645,7 @@
     "sourceType": "HLS",
     "sourceUrl": "/stream-proxy/high1/8/playlist.m3u8",
     "externalPageUrl": "https://www.high1.com/webcam/pop_webcam.do?ch=8",
-    "displayOrder": 7
+    "displayOrder": 8
   },
   {
     "resortCode": "HIGH1",
@@ -546,7 +654,7 @@
     "sourceType": "HLS",
     "sourceUrl": "/stream-proxy/high1/11/playlist.m3u8",
     "externalPageUrl": "https://www.high1.com/webcam/pop_webcam.do?ch=11",
-    "displayOrder": 8
+    "displayOrder": 11
   },
   {
     "resortCode": "HIGH1",
@@ -555,7 +663,7 @@
     "sourceType": "HLS",
     "sourceUrl": "/stream-proxy/high1/12/playlist.m3u8",
     "externalPageUrl": "https://www.high1.com/webcam/pop_webcam.do?ch=12",
-    "displayOrder": 9
+    "displayOrder": 12
   },
   {
     "resortCode": "HIGH1",
@@ -564,7 +672,7 @@
     "sourceType": "HLS",
     "sourceUrl": "/stream-proxy/high1/13/playlist.m3u8",
     "externalPageUrl": "https://www.high1.com/webcam/pop_webcam.do?ch=13",
-    "displayOrder": 10
+    "displayOrder": 13
   },
   {
     "resortCode": "HIGH1",
@@ -573,7 +681,7 @@
     "sourceType": "HLS",
     "sourceUrl": "/stream-proxy/high1/14/playlist.m3u8",
     "externalPageUrl": "https://www.high1.com/webcam/pop_webcam.do?ch=14",
-    "displayOrder": 11
+    "displayOrder": 14
   },
   {
     "resortCode": "HIGH1",
@@ -582,7 +690,7 @@
     "sourceType": "HLS",
     "sourceUrl": "/stream-proxy/high1/15/playlist.m3u8",
     "externalPageUrl": "https://www.high1.com/webcam/pop_webcam.do?ch=15",
-    "displayOrder": 12
+    "displayOrder": 15
   },
   {
     "resortCode": "HIGH1",
@@ -591,7 +699,7 @@
     "sourceType": "HLS",
     "sourceUrl": "/stream-proxy/high1/16/playlist.m3u8",
     "externalPageUrl": "https://www.high1.com/webcam/pop_webcam.do?ch=16",
-    "displayOrder": 13
+    "displayOrder": 16
   },
   {
     "resortCode": "HIGH1",
@@ -600,7 +708,7 @@
     "sourceType": "HLS",
     "sourceUrl": "/stream-proxy/high1/17/playlist.m3u8",
     "externalPageUrl": "https://www.high1.com/webcam/pop_webcam.do?ch=17",
-    "displayOrder": 14
+    "displayOrder": 17
   },
   {
     "resortCode": "HIGH1",
@@ -609,7 +717,34 @@
     "sourceType": "HLS",
     "sourceUrl": "/stream-proxy/high1/18/playlist.m3u8",
     "externalPageUrl": "https://www.high1.com/webcam/pop_webcam.do?ch=18",
-    "displayOrder": 15
+    "displayOrder": 18
+  },
+  {
+    "resortCode": "HIGH1",
+    "code": "CAM_16",
+    "name": "하이원탑 (아폴로1 입구)",
+    "sourceType": "HLS",
+    "sourceUrl": "/stream-proxy/high1/3/playlist.m3u8",
+    "externalPageUrl": "https://www.high1.com/webcam/pop_webcam.do?ch=3",
+    "displayOrder": 3
+  },
+  {
+    "resortCode": "HIGH1",
+    "code": "CAM_17",
+    "name": "밸리탑 (빅토리아1 입구)",
+    "sourceType": "HLS",
+    "sourceUrl": "/stream-proxy/high1/9/playlist.m3u8",
+    "externalPageUrl": "https://www.high1.com/webcam/pop_webcam.do?ch=9",
+    "displayOrder": 9
+  },
+  {
+    "resortCode": "HIGH1",
+    "code": "CAM_18",
+    "name": "제우스2 합류구간",
+    "sourceType": "HLS",
+    "sourceUrl": "/stream-proxy/high1/10/playlist.m3u8",
+    "externalPageUrl": "https://www.high1.com/webcam/pop_webcam.do?ch=10",
+    "displayOrder": 10
   },
   {
     "resortCode": "MUJU",

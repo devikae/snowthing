@@ -70,8 +70,25 @@ export type MapWay = {
   // 공식 슬로프맵을 보고 직접 그린 선(OSM에 선이 없는 코스)
   drawn?: boolean;
   pts: [number, number][];
+  // 선 시작점과 끝점의 지형 고도(m). 고도 자료에서 읽은 값이라 공식 제원이 아니다. (IKA-143)
+  ele?: [number, number];
 };
-export type SlopeMap = { resortCode: string; attribution: string; width: number; height: number; ways: MapWay[] };
+
+// IKA-143 지형과 시설. 고도 자료가 없던 예전 맵 파일에는 없다.
+export type Contour = { elevation: number; major: boolean; pts: [number, number][] };
+export type FacilityKind = "base" | "ticket" | "rental" | "station" | "restaurant" | "parking" | "patrol";
+export type Facility = { kind: FacilityKind; name: string; pt: [number, number] };
+
+export type SlopeMap = {
+  resortCode: string;
+  attribution: string;
+  width: number;
+  height: number;
+  ways: MapWay[];
+  elevation?: { min: number; max: number };
+  contours?: Contour[];
+  facilities?: Facility[];
+};
 
 export const COUNTRY_LABEL: Record<Country, string> = { KR: "국내", JP: "일본" };
 

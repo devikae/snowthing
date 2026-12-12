@@ -323,5 +323,59 @@
   "레드골드브릿지": [
     533196095
   ],
-  "_레드골드브릿지_note": "OSM 533196095 'Red to Gold'(중급, 313 m). 레드파라다이스 위쪽에서 갈라져 뉴골드 선(533196096)에 닿는다. 공식 설명(주석 처리된 introduce.do 문구) '레드 상단부에서 골드지역으로 이동할 수 있는 슬로프', 코스 안내(tourInfo.do) '레드 정상 → 레드 파라다이스 → 레드골드 사잇길 → 골드 베이스존'과 같은 위치."
+  "_레드골드브릿지_note": "OSM 533196095 'Red to Gold'(중급, 313 m). 레드파라다이스 위쪽에서 갈라져 뉴골드 선(533196096)에 닿는다. 공식 설명(주석 처리된 introduce.do 문구) '레드 상단부에서 골드지역으로 이동할 수 있는 슬로프', 코스 안내(tourInfo.do) '레드 정상 → 레드 파라다이스 → 레드골드 사잇길 → 골드 베이스존'과 같은 위치.",
+  "_facilities": [
+    {
+      "kind": "base",
+      "name": "드래곤프라자",
+      "at": [
+        37.644292,
+        128.679235
+      ],
+      "source": "https://www.yongpyong.co.kr/kor/skiNboard/useInfo/house.do",
+      "note": "OSM w473057964 '드래곤프라자' 건물 면의 가운데. 공식 안내상 매표소, 스키/보드 렌탈, 패트롤, 의무실이 이 건물 1층에 있다"
+    },
+    {
+      "kind": "ticket",
+      "name": "타워프라자 매표소",
+      "at": [
+        37.645185,
+        128.682343
+      ],
+      "source": "https://www.yongpyong.co.kr/kor/skiNboard/useInfo/house.do",
+      "note": "공식 안내 '타워프라자 야외무대 옆'. OSM w473057965 '타워프라자' 건물 면의 가운데"
+    },
+    {
+      "kind": "restaurant",
+      "name": "드래곤캐슬",
+      "lift": "발왕산 관광케이블카",
+      "end": "top",
+      "source": "https://www.yongpyong.co.kr/kor/convenience/leports/gondola.do",
+      "note": "발왕산 정상 케이블카 하차장 건물(공식 슬로프맵, 케이블카 안내). OSM w376364814가 상부역에서 12m"
+    },
+    {
+      "kind": "restaurant",
+      "name": "골드스낵",
+      "lift": "골드",
+      "end": "bottom",
+      "source": "https://www.yongpyong.co.kr/images/kor/skiNboard/img_slope01.png",
+      "note": "공식 슬로프맵에서 골드 리프트 하단 옆, 식당 표시"
+    },
+    {
+      "kind": "restaurant",
+      "name": "그린스낵",
+      "lift": "그린",
+      "end": "bottom",
+      "source": "https://www.yongpyong.co.kr/images/kor/skiNboard/img_slope01.png",
+      "note": "공식 슬로프맵에서 곤돌라 하단 서쪽, 그린 리프트 하단 옆, 식당 표시"
+    },
+    {
+      "kind": "restaurant",
+      "name": "루시하우스",
+      "lift": "레인보우",
+      "end": "bottom",
+      "source": "https://www.yongpyong.co.kr/images/kor/skiNboard/img_slope01.png",
+      "note": "공식 슬로프맵에서 레인보우 슬로프 끝, 레인보우 리프트 하단 옆, 식당 표시"
+    }
+  ]
 }

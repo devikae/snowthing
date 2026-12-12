@@ -6,12 +6,13 @@ import { useRouter } from "next/navigation";
 import { Footer, TopNav } from "../../components/SiteChrome";
 import { PageHeading } from "../../components/PageHeading";
 import { LoginExpiredNotice } from "../../components/LoginExpiredNotice";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { useLeaveWarning } from "../../lib/useLeaveWarning";
 import { IDEMPOTENCY_HEADER, useIdempotencyKey } from "../../lib/idempotencyKey";
 import { API_ENDPOINTS } from "../../lib/api";
 import { readApiError } from "../../lib/http";
 import KakaoMapPicker, { MapPlace } from "../KakaoMapPicker";
+import { track } from "../../lib/analytics";
 
 type TripType = "ONE_WAY" | "ROUND_TRIP";
 type FuelType = "GASOLINE" | "DIESEL" | "LPG" | "HYBRID_GASOLINE";
@@ -181,7 +182,7 @@ export default function NewCarpoolPage() {
   }, []);
 
   useEffect(() => {
-    void fetch(API_ENDPOINTS.members.me, { credentials: "include" })
+    void apiFetch(API_ENDPOINTS.members.me, { credentials: "include" })
       .then((response) => setAuthenticated(response.ok))
       .catch(() => setAuthenticated(false))
       .finally(() => setAuthChecked(true));
@@ -189,7 +190,7 @@ export default function NewCarpoolPage() {
 
   useEffect(() => {
     if (!editPublicId) return;
-    void fetch(API_ENDPOINTS.carpool.detail(editPublicId), {
+    void apiFetch(API_ENDPOINTS.carpool.detail(editPublicId), {
       credentials: "include",
     })
       .then(async (response) => {
@@ -283,7 +284,7 @@ export default function NewCarpoolPage() {
   }, [editPublicId]);
 
   useEffect(() => {
-    void fetch(API_ENDPOINTS.master.resorts)
+    void apiFetch(API_ENDPOINTS.master.resorts)
       .then((response) => (response.ok ? response.json() : Promise.reject()))
       .then((data: Resort[]) => setResorts(data))
       .catch(() => setError("리조트 목록을 불러오지 못했습니다."));
@@ -580,6 +581,7 @@ export default function NewCarpoolPage() {
         throw new Error(apiError.message);
       }
       idempotencyKey.reset();
+      if (!editPublicId) track("carpool_create");
       const data = await response.json();
       router.push(`/carpool/${data.publicId}`);
     } catch (submitError) {

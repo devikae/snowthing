@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PushState, disablePush, enablePush, readPushState } from "../lib/push";
+import { isAppWebView } from "../lib/appBridge";
 
 const HINTS: Partial<Record<PushState, string>> = {
   "ios-install": "아이폰과 아이패드는 Safari 공유 버튼에서 '홈 화면에 추가'를 누른 뒤, 홈 화면의 눈팅 앱에서 켤 수 있어요.",
@@ -16,6 +17,8 @@ export default function PushToggle() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    // 앱은 앱 푸시를 쓴다. 웹 푸시 스위치와 홈 화면 추가 안내를 띄우지 않는다 (IKA-147).
+    if (isAppWebView()) return;
     let active = true;
     readPushState()
       .then((next) => { if (active) setState(next); })

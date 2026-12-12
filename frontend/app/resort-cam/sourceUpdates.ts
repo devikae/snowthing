@@ -25,14 +25,7 @@ export function updateOfficialCameraSource(resortCode: string, camera: ResortCam
     };
   }
   if (resortCode === "ALPENSIA" && camera.sourceUrl === "https://www.youtube.com/embed/I3azd8f2HhM") {
-    return { ...camera, sourceUrl: "https://www.youtube.com/embed/vvRfdby4YxI" };
-  }
-  if (resortCode === "ELYSIAN" && camera.sourceUrl === "https://www.youtube.com/embed/O6_8VBu4FSA") {
-    return { ...camera, sourceType: "EXTERNAL_LINK",
-      externalPageUrl: "https://elysian.co.kr/about-gangchon/ski",
-      availabilityNote: "현재 리조트 공식 웹캠에 재생 가능한 영상이 등록되지 않았습니다.",
-      sourceIssue: "not-published", availabilityCheckedAt: "2026-11-01",
-    };
+    return { ...camera, sourceUrl: "https://www.youtube.com/embed/kE62d_yM-t8" };
   }
   if (resortCode === "EDEN_VALLEY") {
     const url = camera.sourceUrl.replace(/\/$/, "");
@@ -64,15 +57,14 @@ function updateOfficialPage(resortCode: string, camera: ResortCameraItem): Resor
   return move && camera.externalPageUrl === move.from ? { ...camera, externalPageUrl: move.to } : camera;
 }
 
-// 리조트 공식 페이지가 쓰는 원본에서도 영상이 나오지 않는 카메라. (2026-11-20 확인)
+// 리조트 공식 페이지가 쓰는 원본에서도 영상이 나오지 않는 카메라. (2026-11-20 확인, 2026-12-11 다시 확인)
 // 재생기를 띄워도 영상이 오지 않으므로 공식 페이지에서 보기로 돌린다. 원본이 다시 나오면 여기서 빼면 된다.
 const offAirSources: Record<string, RegExp> = {
-  // 공식 사이트 스크립트와 같은 주소. HTTP와 HTTPS 모두 502.
-  OAK_VALLEY: /^https:\/\/cctv-oak9\.ktcdn\.co\.kr\/cctv\/ch(2|6|7|9)\.stream\/(chunklist|playlist)\.m3u8$/,
-  // 공식 플레이어(ant.livecity)가 쓰는 주소. 404.
-  JISAN: /^https:\/\/ant\.livecity\.co\.kr:5443\/jisancam\/streams\/jisan(1|4|5)\.m3u8$/,
-  // 공식 웹캠 목록 API에는 있지만 원본 404.
-  WELLI_HILLI: /^https:\/\/live\.wellihillipark\.com\/wellihillipark\/_definst_\/cam05\.stream\/playlist\.m3u8$/,
+  // 공식 사이트 스크립트가 아직 쓰는 옛 /cctv/ 주소. 지금은 모든 채널이 404다.
+  // 073 마이그레이션이 새 주소(/chN.stream/)로 바꾸므로, 적용 전에만 걸린다.
+  OAK_VALLEY: /^https:\/\/cctv-oak9\.ktcdn\.co\.kr\/cctv\/ch\d+\.stream\/(chunklist|playlist)\.m3u8$/,
+  // 원본 재생 목록이 404. (지산 1, 4, 5번과 웰리힐리 cam05는 12-11에 송출이 돌아와 뺐다)
+  MUJU: /^\/stream-proxy\/muju\/08\//,
   // 영상 서버가 이 채널은 어떤 형식으로 요청해도 영상을 보내지 않는다.
   VIVALDI: /^\/vivaldi\.html\?channel=(8|10|5|9)&serial=TW0014A15451(&|$)/,
 };

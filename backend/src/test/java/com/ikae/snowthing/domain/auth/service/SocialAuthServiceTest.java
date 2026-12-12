@@ -26,6 +26,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.ikae.snowthing.domain.auth.apple.ProviderTokenCipher;
 import com.ikae.snowthing.domain.auth.dto.SocialSignUpRequest;
 import com.ikae.snowthing.domain.auth.oauth2.OAuthUserProfile;
 import com.ikae.snowthing.domain.member.entity.Member;
@@ -59,6 +60,8 @@ class SocialAuthServiceTest {
     private static final SocialSignUpRequest CONSENT = SocialSignUpRequest.builder().build();
 
     private SocialAuthService socialAuthService;
+    private static final ProviderTokenCipher CIPHER =
+            new ProviderTokenCipher("", "test-email-verification-secret-at-least-32-bytes");
 
     @BeforeEach
     void setUp() {
@@ -74,7 +77,8 @@ class SocialAuthServiceTest {
                         eventPublisher,
                         consentService,
                         withdrawnEmails,
-                        notificationSettings);
+                        notificationSettings,
+                        CIPHER);
     }
 
     private Member completeSignUp(OAuthUserProfile profile) {

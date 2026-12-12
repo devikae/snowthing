@@ -75,6 +75,24 @@ class DiscordNotifierTest {
     }
 
     @Test
+    @DisplayName("문의 알림은 문의 웹훅으로만 보내고, 비어 있으면 보내지 않는다(IKA-154)")
+    void sendsInquiryToInquiryWebhook() {
+        String inquiry = "https://discord.com/api/webhooks/4/inquiry";
+        server.expect(requestTo(inquiry))
+                .andExpect(jsonPath("$.content").value("📮 1:1 문의"))
+                .andRespond(withSuccess());
+
+        new DiscordNotifier(
+                        builder.build(),
+                        new DiscordProperties(ALERT, EVENT, "", inquiry, "", Duration.ofSeconds(3)),
+                        Runnable::run)
+                .inquiry("📮 1:1 문의");
+        notifier(ALERT, EVENT).inquiry("웹훅 없음");
+
+        server.verify();
+    }
+
+    @Test
     @DisplayName("웹훅 URL이 비어 있으면 아무 요청도 보내지 않는다")
     void skipsWhenWebhookBlank() {
         DiscordNotifier notifier = notifier(" ", null);

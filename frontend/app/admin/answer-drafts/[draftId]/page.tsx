@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { PageHeading } from "../../../components/PageHeading";
 import { API_ENDPOINTS } from "../../../lib/api";
-import { csrfFetch } from "../../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../../lib/csrfFetch";
 import { confirm } from "../../../lib/feedback";
 import {
   ANSWER_DRAFT_STATUS_LABEL,
@@ -30,7 +30,7 @@ export default function AnswerDraftDetailPage() {
   const [rejectReason, setRejectReason] = useState("");
 
   const fetchDetail = useCallback(async () => {
-    const response = await fetch(API_ENDPOINTS.admin.answerDraft(draftId), { credentials: "include" });
+    const response = await apiFetch(API_ENDPOINTS.admin.answerDraft(draftId), { credentials: "include" });
     if (!response.ok) throw new Error(await readErrorMessage(response, "초안을 불러오지 못했습니다."));
     return (await response.json()) as AnswerDraftDetail;
   }, [draftId]);

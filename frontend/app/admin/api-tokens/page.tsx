@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { PageHeading } from "../../components/PageHeading";
 import { API_ENDPOINTS } from "../../lib/api";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { confirm } from "../../lib/feedback";
 import { ask } from "../adminConfirm";
 import { type ApiTokenItem, formatDateTime, readErrorMessage } from "../adminTypes";
@@ -18,7 +18,7 @@ export default function ApiTokenPage() {
   const [busy, setBusy] = useState(false);
 
   const fetchTokens = useCallback(async () => {
-    const response = await fetch(API_ENDPOINTS.admin.apiTokens, { credentials: "include" });
+    const response = await apiFetch(API_ENDPOINTS.admin.apiTokens, { credentials: "include" });
     if (!response.ok) throw new Error(await readErrorMessage(response, "토큰 목록을 불러오지 못했습니다."));
     return (await response.json()) as ApiTokenItem[];
   }, []);

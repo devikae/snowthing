@@ -61,5 +61,23 @@
     "1047299738": "D",
     "1047299734": "E"
   },
-  "_lifts_source": "2026-11-24 공식 리프트 안내와 슬로프맵으로 확인: https://www.elysian.co.kr/about-gangchon/ski ('리프트 현황' 표 리프트 칸, '슬로프 오픈 현황' 표 이용 리프트 칸; 번들 https://www.elysian.co.kr/chunks/Sky-5e55686a.js)"
+  "_lifts_source": "2026-11-24 공식 리프트 안내와 슬로프맵으로 확인: https://www.elysian.co.kr/about-gangchon/ski ('리프트 현황' 표 리프트 칸, '슬로프 오픈 현황' 표 이용 리프트 칸; 번들 https://www.elysian.co.kr/chunks/Sky-5e55686a.js)",
+  "_facilities": [
+    {
+      "kind": "base",
+      "name": "스키하우스",
+      "lift": "C",
+      "end": "bottom",
+      "source": "https://www.elysian.co.kr/about-gangchon/ski",
+      "note": "공식 안내: 스키하우스 1층 매표소, 렌탈, 스키학교 접수처. 공식 슬로프맵에서 C, D, E 리프트 하단 옆(OSM에 건물 없음)"
+    },
+    {
+      "kind": "base",
+      "name": "챌린지하우스",
+      "lift": "B",
+      "end": "bottom",
+      "source": "https://www.elysian.co.kr/about-gangchon/ski",
+      "note": "공식 안내: 챌린지하우스 매표소(키오스크 옆). 공식 슬로프맵에서 A, B 리프트 하단 바로 앞(OSM에 건물 없음)"
+    }
+  ]
 }

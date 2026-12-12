@@ -1,13 +1,39 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import styles from "./slopeSpecs.module.css";
-import { colorVar, indexWays, path, useSlopeMap, wayColor, type Pt } from "./SlopeMapViews";
-import { slopePath, type Difficulty, type MapWay, type SlopeItem, type SlopeMap } from "./specs";
+import { ContourLayer, colorVar, indexWays, path, slopeElevation, useSlopeMap, wayColor, type Pt } from "./SlopeMapViews";
+import { slopePath, type Contour, type Difficulty, type MapWay, type SlopeItem, type SlopeMap } from "./specs";
+
+// 3D는 누를 때만 three.js를 받는다. 첫 화면 번들에 넣지 않는다.
+const Terrain3D = dynamic(() => import("./Terrain3D"), {
+  ssr: false,
+  loading: () => <div className={styles.terrainLoading}>3D 지형을 불러오는 중입니다.</div>,
+});
+
+const subscribeNothing = () => () => {};
+// WebGL 지원 여부는 한 번만 확인한다. 확인할 때마다 컨텍스트가 하나씩 생기고, 브라우저는 컨텍스트 수에 상한이 있어
+// 렌더마다 만들면 3D 화면의 컨텍스트가 밀려날 수 있다.
+let webglSupport: boolean | null = null;
+function hasWebGL() {
+  if (webglSupport === null) {
+    try {
+      const canvas = document.createElement("canvas");
+      const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+      webglSupport = !!gl;
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    } catch {
+      webglSupport = false;
+    }
+  }
+  return webglSupport;
+}
 
 // 리조트 전체 코스 맵. 난이도 칩으로 걸러 보기, 슬로프를 눌러 강조하고 타는 리프트 보기, 화면 가득 크게 보기를 한다.
-// 리프트는 OSM이 아래에서 위로 그리므로 선의 첫 점이 타는 곳이다.
+// 리프트는 아래에서 위로 그린다(빌드 때 고도로 방향을 맞춤). 선의 첫 점이 타는 곳이다.
+// IKA-143: 등고선과 고도 숫자, 시설 위치. "3D 지형"을 누르면 같은 맵 칸에서 3D로 바뀌고, 3D에서 크게 보기는 화면 가득 3D다.
 
 type View = [number, number, number, number];
 
@@ -21,6 +47,9 @@ export function ResortMap({ resortCode, slopes, difficulty }: Props) {
   const state = useSlopeMap(resortCode);
   const [focus, setFocus] = useState<{ key: string; id: number } | null>(null);
   const [zoomed, setZoomed] = useState(false);
+  const [mode, setMode] = useState<"2d" | "3d">("2d");
+  const [terrain3d, setTerrain3d] = useState(false);
+  const webgl = useSyncExternalStore(subscribeNothing, hasWebGL, () => false);
   // 난이도를 바꾸거나 리조트가 바뀌면 누른 슬로프를 푼다.
   const focusKey = `${resortCode}:${difficulty ?? ""}`;
   const focusId = focus && focus.key === focusKey ? focus.id : null;
@@ -37,24 +66,41 @@ export function ResortMap({ resortCode, slopes, difficulty }: Props) {
   return (
     <figure className={styles.mapFrame}>
       <div className={styles.mapStage}>
-        <MapCanvas map={map} slopes={slopes} difficulty={difficulty} focused={focused} onSlope={toggle} />
-        <button type="button" className={styles.expandButton} onClick={() => setZoomed(true)}>
-          <span data-nosnippet className="material-symbols-outlined" aria-hidden="true">open_in_full</span>
-          크게 보기
-        </button>
+        {mode === "3d" && !terrain3d ? (
+          <Terrain3D inline resortCode={resortCode} map={map} slopes={slopes} difficulty={difficulty} focused={focused} onSlope={toggle} />
+        ) : (
+          <MapCanvas map={map} slopes={slopes} difficulty={difficulty} focused={focused} onSlope={toggle} />
+        )}
+        <div className={styles.mapButtons}>
+          {webgl && map.elevation && (
+            <button type="button" className={styles.expandButton} aria-pressed={mode === "3d"} onClick={() => setMode((current) => (current === "3d" ? "2d" : "3d"))}>
+              {mode === "3d" ? "2D 지도" : "3D 지형"}
+            </button>
+          )}
+          <button type="button" className={styles.expandButton} onClick={() => (mode === "3d" ? setTerrain3d(true) : setZoomed(true))}>
+            <span data-nosnippet className="material-symbols-outlined" aria-hidden="true">open_in_full</span>
+            크게 보기
+          </button>
+        </div>
       </div>
-      <FocusBar resortCode={resortCode} slope={focused} />
+      <FocusBar resortCode={resortCode} slope={focused} map={map} />
       <figcaption className={styles.attribution}>{map.attribution}</figcaption>
       {zoomed && (
         <ZoomOverlay map={map} slopes={slopes} difficulty={difficulty} focused={focused} onSlope={toggle} onClose={() => setZoomed(false)}>
-          <FocusBar resortCode={resortCode} slope={focused} />
+          <FocusBar resortCode={resortCode} slope={focused} map={map} />
         </ZoomOverlay>
+      )}
+      {terrain3d && (
+        <Terrain3D resortCode={resortCode} map={map} slopes={slopes} difficulty={difficulty} focused={focused} onSlope={toggle} onClose={() => setTerrain3d(false)}>
+          <FocusBar resortCode={resortCode} slope={focused} map={map} />
+        </Terrain3D>
       )}
     </figure>
   );
 }
 
-function FocusBar({ resortCode, slope }: { resortCode: string; slope: SlopeItem | null }) {
+export function FocusBar({ resortCode, slope, map }: { resortCode: string; slope: SlopeItem | null; map: SlopeMap }) {
+  const elevation = slope ? slopeElevation(map, slope) : null;
   return (
     <div className={styles.focusBar} aria-live="polite">
       {slope ? (
@@ -64,6 +110,11 @@ function FocusBar({ resortCode, slope }: { resortCode: string; slope: SlopeItem 
               <i className={styles.dot} data-difficulty={slope.difficulty} aria-hidden="true" /> {slope.name}
             </strong>
             <small>{slope.liftName ? `타는 리프트: ${slope.liftName}` : "리프트 정보가 없습니다"}</small>
+            {elevation && (
+              <small>
+                지형 고도 {elevation.top.toLocaleString()}m에서 {elevation.bottom.toLocaleString()}m까지
+              </small>
+            )}
           </span>
           <Link href={slopePath(resortCode, slope.id)}>코스 보기</Link>
         </>
@@ -268,7 +319,7 @@ function MapCanvas({ map, slopes, difficulty, focused, onSlope, view, zoomed = f
   // 화면 1px이 맵 좌표로 얼마인지. 글자와 표시는 이 값으로 화면 크기를 고정한다.
   const px = box && box.width > 0 ? Math.max(shownView[2] / box.width, shownView[3] / box.height) : null;
   const labels = useMemo(() => {
-    if (!px) return { slopes: [] as Label[], lifts: [] as Label[] };
+    if (!px) return { slopes: [] as Label[], lifts: [] as Label[], facilities: [] as Label[], contours: [] as ContourLabel[] };
     const byId = new Map(map.ways.map((way) => [way.id, way]));
     const bounds: View = [shownView[0], shownView[1], shownView[0] + shownView[2], shownView[1] + shownView[3]];
     const slopeItems: LabelItem[] = slopes
@@ -286,11 +337,12 @@ function MapCanvas({ map, slopes, difficulty, focused, onSlope, view, zoomed = f
       const r = 8 * px;
       return { key: `m-${lift.id}`, text: "", main: lift.pts, color: "", anchor: [x, y], leader: null, x: x - r, y: y - r, w: r * 2, h: r * 2, fs: 0, crowded: false };
     });
-    // 작은 맵에서는 오른쪽 위 "크게 보기" 버튼(약 120x46px) 아래에 이름표를 두지 않는다.
+    // 작은 맵에서는 오른쪽 위 "3D 지형", "크게 보기" 버튼(약 210x46px) 아래에 이름표를 두지 않는다.
     if (!zoomed && box) {
       const right = shownView[0] + shownView[2] / 2 + (box.width / 2) * px;
       const top = shownView[1] + shownView[3] / 2 - (box.height / 2) * px;
-      marks.push({ key: "expand", text: "", main: [], color: "", anchor: [right, top], leader: null, x: right - 124 * px, y: top, w: 124 * px, h: 48 * px, fs: 0, crowded: false });
+      const bw = (map.elevation ? 214 : 124) * px;
+      marks.push({ key: "expand", text: "", main: [], color: "", anchor: [right, top], leader: null, x: right - bw, y: top, w: bw, h: 48 * px, fs: 0, crowded: false });
     }
     const slopeLabels = placeShrinking(slopeItems, px, bounds, marks);
     // 리프트 이름은 누른 슬로프의 리프트, 크게 보기에서는 모든 리프트. 슬로프 이름표를 피해 놓는다.
@@ -298,7 +350,11 @@ function MapCanvas({ map, slopes, difficulty, focused, onSlope, view, zoomed = f
       .filter((lift) => lift.name && (served.has(lift.id) || zoomed))
       .map((lift) => ({ key: `l-${lift.id}`, text: liftLabel(lift.name!), main: lift.pts, color: "", ts: [0], liftId: lift.id }));
     const liftLabels = placeShrinking(liftItems, px, bounds, [...marks, ...slopeLabels]);
-    return { slopes: slopeLabels, lifts: liftLabels };
+    // 시설 이름은 슬로프, 리프트 이름 다음이다. 빈 자리가 없으면 그 시설은 크게 보기에서만 보인다.
+    const facilityItems: LabelItem[] = (map.facilities ?? []).map((facility, index) => ({ key: `f-${index}`, text: facility.name, main: [facility.pt], color: "", ts: [0] }));
+    const facilityLabels = placeLabels(facilityItems, px, bounds, 11, [...marks, ...slopeLabels, ...liftLabels]).filter((label) => !label.crowded);
+    const contourLabels = placeContourLabels(map.contours, px, bounds, [...marks, ...slopeLabels, ...liftLabels, ...facilityLabels]);
+    return { slopes: slopeLabels, lifts: liftLabels, facilities: facilityLabels, contours: contourLabels };
   }, [px, box, map, slopes, lifts, served, boardLifts, zoomed, active, shownView[0], shownView[1], shownView[2], shownView[3]]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const unit = Math.max(map.width, map.height) / 900;
@@ -318,6 +374,32 @@ function MapCanvas({ map, slopes, difficulty, focused, onSlope, view, zoomed = f
       pick(slope)(event);
     }
   };
+  // 누른 곳에서 가장 가까운 슬로프 선을 고른다(화면 18px 안). 선마다 누름 영역을 겹쳐 두면 나중에 그린 옆 슬로프가
+  // 클릭을 가로채고, 선 위 이름표 점이 클릭을 막아 실패가 잦았다(하이원 60번 중 32번).
+  // 흐리게 그린 슬로프는 6px 멀리 있는 것으로 쳐서, 보이는 슬로프가 먼저 잡히게 한다.
+  const onMapClick = (event: React.MouseEvent<SVGSVGElement>) => {
+    const ctm = event.currentTarget.getScreenCTM();
+    if (!ctm) return;
+    const at = new DOMPoint(event.clientX, event.clientY).matrixTransform(ctm.inverse());
+    // raw: 실제 거리, d: 흐린 슬로프에 6px을 더한 고르는 순서용 거리
+    const nearest = new Map<number, { slope: SlopeItem; raw: number; d: number }>();
+    for (const way of named) {
+      const slope = slopeByWay.get(way.id)!;
+      const raw = distanceToLine([at.x, at.y], way.pts);
+      if (raw <= 18 * k && raw < (nearest.get(slope.id)?.raw ?? Infinity)) nearest.set(slope.id, { slope, raw, d: raw + (dimmed(slope) ? 6 * k : 0) });
+    }
+    const hits = [...nearest.values()].sort((a, b) => a.d - b.d || a.slope.id - b.slope.id);
+    if (hits.length === 0) {
+      if (focused) onSlope(null);
+      return;
+    }
+    // 두 코스 선이 겹친 곳(공유 구간)은 어느 쪽인지 알 수 없다. 같은 자리를 다시 누르면 겹친 다음 코스로 넘어간다.
+    // 겹침은 실제 거리로 본다. 흐림 가산을 쓰면 누른 뒤 다른 코스가 흐려져 겹친 코스가 후보에서 빠진다.
+    const closest = Math.min(...hits.map((hit) => hit.raw));
+    const tied = hits.filter((hit) => hit.raw - closest < 3 * k).sort((a, b) => a.slope.id - b.slope.id);
+    const current = tied.findIndex((hit) => hit.slope.id === focused?.id);
+    onSlope(current >= 0 && tied.length > 1 ? tied[(current + 1) % tied.length].slope : hits[0].slope);
+  };
 
   return (
     <svg
@@ -326,8 +408,24 @@ function MapCanvas({ map, slopes, difficulty, focused, onSlope, view, zoomed = f
       viewBox={shownView.join(" ")}
       role="group"
       aria-label="리조트 전체 코스 맵"
-      onClick={() => focused && onSlope(null)}
+      onClick={onMapClick}
     >
+      <ContourLayer contours={map.contours} metersPerPx={k} />
+      {labels.contours.map((label) => (
+        <text
+          key={label.key}
+          x={label.at[0]}
+          y={label.at[1]}
+          transform={`rotate(${label.angle} ${label.at[0]} ${label.at[1]})`}
+          textAnchor="middle"
+          dominantBaseline="central"
+          className={styles.contourLabel}
+          fontSize={10 * k}
+          strokeWidth={3 * k}
+        >
+          {label.text}
+        </text>
+      ))}
       {lifts.map((lift) => {
         const on = served.has(lift.id);
         return (
@@ -351,7 +449,7 @@ function MapCanvas({ map, slopes, difficulty, focused, onSlope, view, zoomed = f
         const dim = dimmed(slope);
         const strong = focused?.id === slope.id;
         return (
-          <g key={way.id} className={styles.mapSlope} role="button" tabIndex={dim ? -1 : 0} aria-label={`${slope.name} 강조`} aria-pressed={strong} onClick={pick(slope)} onKeyDown={keyPick(slope)}>
+          <g key={way.id} className={styles.mapSlope} role="button" tabIndex={dim ? -1 : 0} aria-label={`${slope.name} 강조`} aria-pressed={strong} onKeyDown={keyPick(slope)}>
             <path
               d={path(way.pts)}
               fill="none"
@@ -379,7 +477,7 @@ function MapCanvas({ map, slopes, difficulty, focused, onSlope, view, zoomed = f
         ) : null,
       )}
       {labels.slopes.map((label) => (
-        <circle key={`dot-${label.key}`} cx={label.anchor[0]} cy={label.anchor[1]} r={3.2 * k} fill={label.color} stroke="var(--snow-canvas, #fff)" strokeWidth={1.2 * k} />
+        <circle key={`dot-${label.key}`} pointerEvents="none" cx={label.anchor[0]} cy={label.anchor[1]} r={3.2 * k} fill={label.color} stroke="var(--snow-canvas, #fff)" strokeWidth={1.2 * k} />
       ))}
       {boardLifts.map((lift) => {
         const [x, y] = lift.pts[0];
@@ -406,6 +504,14 @@ function MapCanvas({ map, slopes, difficulty, focused, onSlope, view, zoomed = f
           {label.text}
         </text>
       ))}
+      {labels.facilities.map((label) => (
+        <g key={label.key} aria-hidden="true" pointerEvents="none">
+          <circle cx={label.anchor[0]} cy={label.anchor[1]} r={3.4 * k} className={styles.facilityDot} strokeWidth={1.4 * k} />
+          <text x={label.x + label.w / 2} y={label.y + label.h * 0.74} textAnchor="middle" className={styles.facilityLabel} fontSize={label.fs} strokeWidth={3 * k}>
+            {label.text}
+          </text>
+        </g>
+      ))}
       {labels.lifts.map((label) => {
         const on = served.has(label.liftId!);
         return (
@@ -424,6 +530,54 @@ function MapCanvas({ map, slopes, difficulty, focused, onSlope, view, zoomed = f
       })}
     </svg>
   );
+}
+
+function distanceToLine(p: Pt, pts: Pt[]) {
+  let best = Infinity;
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const [a, b] = [pts[i], pts[i + 1]];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const length = dx * dx + dy * dy;
+    const t = length ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length)) : 0;
+    best = Math.min(best, Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy));
+  }
+  return pts.length === 1 ? Math.hypot(p[0] - pts[0][0], p[1] - pts[0][1]) : best;
+}
+
+// ---------- 등고선 고도 숫자 ----------
+
+type ContourLabel = { key: string; text: string; at: Pt; angle: number };
+
+// 50m 굵은 등고선 위에 고도 숫자를 선 방향으로 눕혀 쓴다. 다른 이름표와 겹치거나 서로 너무 가까우면 뺀다.
+function placeContourLabels(contours: Contour[] | undefined, px: number, bounds: View, obstacles: Label[]): ContourLabel[] {
+  if (!contours?.length) return [];
+  const fs = 10 * px;
+  const spacing = 110 * px;
+  const out: ContourLabel[] = [];
+  const boxes = obstacles.map((o) => [o.x, o.y, o.x + o.w, o.y + o.h]);
+  const lines = contours
+    .filter((line) => line.major && lineLength(line.pts) > 160 * px)
+    .sort((a, b) => lineLength(b.pts) - lineLength(a.pts) || a.elevation - b.elevation);
+  for (const [index, line] of lines.entries()) {
+    const text = line.elevation.toLocaleString();
+    const w = text.length * fs * 0.62 + fs * 0.4;
+    for (const t of [0.5, 0.25, 0.75]) {
+      const at = pointAt(line.pts, t);
+      const ahead = pointAt(line.pts, Math.min(1, t + 0.02));
+      let angle = (Math.atan2(ahead[1] - at[1], ahead[0] - at[0]) * 180) / Math.PI;
+      if (angle > 90) angle -= 180;
+      if (angle < -90) angle += 180;
+      const half = Math.max(w, fs) / 2;
+      const box = [at[0] - half, at[1] - half, at[0] + half, at[1] + half];
+      if (box[0] < bounds[0] || box[1] < bounds[1] || box[2] > bounds[2] || box[3] > bounds[3]) continue;
+      if (boxes.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])) continue;
+      if (out.some((o) => Math.hypot(o.at[0] - at[0], o.at[1] - at[1]) < spacing)) continue;
+      out.push({ key: `c-${index}`, text, at, angle });
+      break;
+    }
+  }
+  return out;
 }
 
 // ---------- 이름표 자리 ----------

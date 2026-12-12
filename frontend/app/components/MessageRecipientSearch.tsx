@@ -7,6 +7,7 @@ import { CommentProfileAvatar } from "./CommentProfileAvatar";
 import styles from "./messages.module.css";
 import { errorText } from "../lib/errorText";
 import { readErrorMessage } from "../lib/http";
+import { apiFetch } from "../lib/csrfFetch";
 
 const MIN_LENGTH = 2;
 const DEBOUNCE_MS = 300;
@@ -36,7 +37,7 @@ export function MessageRecipientSearch({ onUnauthorized }: { onUnauthorized: () 
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const response = await fetch(MESSAGE_ENDPOINTS.memberSearch(keyword), {
+        const response = await apiFetch(MESSAGE_ENDPOINTS.memberSearch(keyword), {
           credentials: "include",
           cache: "no-store",
           signal: controller.signal,

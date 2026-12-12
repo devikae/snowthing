@@ -4,7 +4,15 @@ import { useState } from "react";
 import { PageHeading } from "../../components/PageHeading";
 import { API_ENDPOINTS } from "../../lib/api";
 import { csrfFetch } from "../../lib/csrfFetch";
-import { BANNER_TITLE_MAX, DEFAULT_BANNER_TITLE, type SeasonOpening, type SeasonOpenings } from "../../lib/seasonOpening";
+import {
+  BANNER_TITLE_MAX,
+  DEFAULT_BANNER_TITLE,
+  WEATHER_PLACEMENT_LABELS,
+  weatherPlacement,
+  type SeasonOpening,
+  type SeasonOpenings,
+  type WeatherPlacement,
+} from "../../lib/seasonOpening";
 import { clearSeasonOpeningsCache } from "../../lib/useSeasonOpenings";
 import { readErrorMessage } from "../adminTypes";
 import { useAdminFetch } from "../useAdminFetch";
@@ -64,6 +72,7 @@ export default function AdminSeasonOpeningsPage() {
           bannerEnabled: current.bannerEnabled,
           bannerTitle: current.bannerTitle?.trim() || DEFAULT_BANNER_TITLE,
           showAfterOpening: current.showAfterOpening ?? false,
+          weatherPlacement: weatherPlacement(current),
           resorts: current.resorts.map((resort, index) => ({
             resortCode: resort.resortCode,
             openingDate: resort.openingDate || null,
@@ -126,6 +135,19 @@ export default function AdminSeasonOpeningsPage() {
                   placeholder={DEFAULT_BANNER_TITLE}
                   onChange={(event) => change({ ...current, bannerTitle: event.target.value })}
                 />
+              </label>
+              <label className="admin-season-title">
+                메인 주간 날씨
+                <select
+                  value={weatherPlacement(current)}
+                  onChange={(event) => change({ ...current, weatherPlacement: event.target.value as WeatherPlacement })}
+                >
+                  {(Object.keys(WEATHER_PLACEMENT_LABELS) as WeatherPlacement[]).map((placement) => (
+                    <option key={placement} value={placement}>
+                      {WEATHER_PLACEMENT_LABELS[placement]}
+                    </option>
+                  ))}
+                </select>
               </label>
               <button className="admin-button primary" type="button" disabled={saving || !dirty} onClick={save}>
                 {saving ? "저장 중..." : "저장"}

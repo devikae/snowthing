@@ -16,6 +16,7 @@ import { SAVED_NOTICE, blobToDataUrl, shareOrSaveImage } from "../../shareFile";
 import { InAppSaveSheet } from "../../InAppSaveSheet";
 import { ShareGroupLink } from "../../ShareGroupLink";
 import { fetchViewer } from "../../../lib/viewer";
+import { track } from "../../../lib/analytics";
 
 type View =
   | { kind: "loading" }
@@ -70,6 +71,7 @@ export function GroupApp({ publicId }: { publicId: string }) {
   // 링크로 들어온 사람은 테스트가 끝나면 따로 누르지 않아도 바로 모임에 들어간다.
   const join = async (nickname: string, answers: string, sport: Sport) => {
     const joined = await joinGroup(publicId, { nickname, sport, answers });
+    track("character_test_complete", { mode: "group", sport });
     saveMembership(publicId, { token: joined.accessToken, nickname, groupName: joined.groupName });
     setView({ kind: "loading" });
     await load();

@@ -31,3 +31,19 @@ test('current documents say under-14s cannot join and offer no guardian path',()
   assert(!text.includes('법정대리인'),name);
  }
 });
+test('upcoming documents are published snapshots the frontend registers',()=>{
+ const manifest=read('current');
+ const frontend=fs.readFileSync(path.join(__dirname,'../frontend/app/lib/registrationPolicy.ts'),'utf8');
+ for(const name of [manifest.upcomingVersion,manifest.upcomingTermsVersion].filter(Boolean)){
+  assert.match(name,/^[a-z0-9-]+$/);
+  const doc=read(name);
+  assert.equal(doc.version,name);assert.equal(doc.draft,false,name);
+  const lines=frontend.split(/\r?\n/);
+  const imported=lines.map(line=>line.match(/^import (\w+) from "[^"]*\/([a-z0-9-]+)\.json";$/)).find(match=>match&&match[2]===name);
+  assert(imported,name+' import');
+  assert(lines.some(line=>line.trim()==='['+imported[1]+'.version]: '+imported[1]+','),name+' registry entry');
+  const text=fs.readFileSync(path.join(directory,name+'.json'),'utf8');
+  assert(text.includes('만 14세 미만은 가입할 수 없습니다'),name);
+  assert(!text.includes('법정대리인'),name);
+ }
+});

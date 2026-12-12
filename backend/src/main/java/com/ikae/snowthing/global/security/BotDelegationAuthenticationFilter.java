@@ -2,6 +2,7 @@ package com.ikae.snowthing.global.security;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import jakarta.servlet.FilterChain;
@@ -28,6 +29,9 @@ import lombok.RequiredArgsConstructor;
 public class BotDelegationAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String BEARER_PREFIX = "Bearer ";
+    // IKA-148 Bearer로 앱 액세스 토큰을 받아 스스로 검증하는 곳은 웹뷰 로그인과 앱 프로필뿐이다. 다른 앱 경로는 봇 위임 규칙을 그대로 탄다.
+    private static final Set<String> APP_BEARER_PATHS =
+            Set.of("/api/v1/auth/app/web-session", "/api/v1/auth/app/me");
     private static final List<Pattern> ALLOWED_READ_PATHS =
             List.of(
                     Pattern.compile("^/api/v1/master/(?:resorts|riding-styles)$"),
@@ -51,7 +55,9 @@ public class BotDelegationAuthenticationFilter extends OncePerRequestFilter {
         String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
         if (authorization == null
                 || !authorization.startsWith(BEARER_PREFIX)
-                || ApiTokenAuthenticationFilter.isApiTokenRequest(request)) {
+                || ApiTokenAuthenticationFilter.isApiTokenRequest(request)
+                // IKA-148 앱 로그인 API는 Bearer로 앱 액세스 토큰을 받아 스스로 검증한다.
+                || APP_BEARER_PATHS.contains(request.getRequestURI())) {
             filterChain.doFilter(request, response);
             return;
         }
