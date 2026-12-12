@@ -10,7 +10,7 @@ import { safeReturnUrl } from "../../lib/safeReturnUrl";
 import { consentPayload, EMPTY_CONSENT, hasRequiredConsent, RegistrationConsentForm } from "../RegistrationConsentForm";
 import { track } from "../../lib/analytics";
 
-const PROVIDER_NAMES: Record<string, string> = { GOOGLE: "구글", NAVER: "네이버", KAKAO: "카카오" };
+const PROVIDER_NAMES: Record<string, string> = { GOOGLE: "구글", NAVER: "네이버", KAKAO: "카카오", APPLE: "Apple" };
 
 export default function SocialSignUpPage() {
   const router = useRouter();
@@ -36,6 +36,8 @@ export default function SocialSignUpPage() {
       if (!response.ok) throw new Error(await readErrorMessage(response, "가입을 처리하지 못했습니다."));
       track("sign_up", { method: provider?.toLowerCase() || "social" });
       const body = await response.json().catch(() => null);
+      // 앱에서 시작한 가입은 서버가 허용 목록에서 고른 앱 주소(1회용 코드 포함)를 준다(IKA-148).
+      if (typeof body?.appRedirectUrl === "string") { window.location.assign(body.appRedirectUrl); return; }
       window.location.assign(safeReturnUrl(body?.returnUrl ?? null));
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : "가입을 처리하지 못했습니다.");

@@ -14,6 +14,78 @@
   - 카풀 요청은 지금 알림을 만들지 않아 대상이 아니다. 카풀 글 댓글은 댓글 알림으로 온다.
 - 남은 항목: 앱 쪽 토큰 발급과 브리지 전달, 실기기 도착 확인(EAS 자격증명 등록 뒤), 운영 `prod.env`에 플래그 켜기.
 
+## 1:1 문의 디스코드 알림 (IKA-154, 2026-12-12)
+
+- 상태: 구현, 테스트 통과, PR #258. 운영 prod.env에는 같은 웹훅 값이 이미 들어 있어 서버 변경 없음(해시로 확인).
+- 원인: 디스코드 알림은 가입, 서버 오류, 일일 요약, 자동 검토, 칼럼 재게시뿐이고 1:1 문의 알림은 처음부터 없었다. 문의 글은 비공개라 자동 검토 대상에서도 빠져 검토 알림으로도 오지 않았다.
+- 완료
+  - `PostService.createPost`: 문의 글이면 `InquiryCreatedEvent(publicId, 닉네임, 제목)` 발행
+  - `InquiryNotificationListener`: AFTER_COMMIT에서 문의 채널로 "📮 1:1 문의 HH:mm / 닉네임 / 제목 / 글 링크"
+  - `DiscordProperties`에 `inquiryWebhook`(`DISCORD_WEBHOOK_INQUIRY`), `linkBaseUrl`(`SNOWTHING_FRONTEND_BASE_URL`). compose.prod.yml에 변수 추가
+- 결정
+  - 본문은 넣지 않는다. 비공개 글이라 채널을 보는 사람이 늘어도 내용이 퍼지지 않게 한다
+  - 사용자가 준 문의 전용 웹훅을 쓴다. 웹훅 주소는 비밀값이라 저장소에 두지 않는다
+  - 일일 요약의 답변 대기 수는 이번 범위 밖
+- 검증: `InquiryNotificationListenerTest`, `DiscordNotifierTest`, `InquiryBoardTest`(문의만 이벤트 발행, 다른 게시판은 발행 안 함), 기존 가입 알림, 디스코드 통합 테스트 통과
+- 발견된 이슈: 워크트리에서는 `spotlessApply`가 git 저장소를 못 찾아 돌지 않는다(ratchetFrom). google-java-format 1.22.0 aosp로 직접 맞췄고 CI의 spotlessCheck로 확인한다
+
+## Apple 로그인 추가 (IKA-150, 2026-12-12)
+
+- 상태: 구현, 테스트 통과, PR(IKA-148 PR #253 위에서 땀, 148 먼저 머지). 운영 키 등록과 Apple Developer 설정은 사용자 몫.
+- 계획: 웹과 앱(시스템 브라우저)은 기존 소셜 로그인 흐름에 APPLE을 더하고, iOS는 네이티브 identity token을 검증하는 API를 둔다. 탈퇴 때 Apple 토큰을 철회한다.
+- 완료
+  - `AppleClient`: form_post 인가, .p8 키로 서명한 ES256 client_secret, id_token(JWKS, iss, aud) 검증, 철회. 키(`SNOWTHING_APPLE_*`)가 없으면 Apple만 꺼진다.
+  - 웹 콜백: Apple은 POST 폼으로 오는데 SameSite=Lax state 쿠키가 실리지 않아, POST는 처음 로그인 때만 오는 이름을 Redis(`auth:apple-name:{state}`, 10분)에 맡기고 같은 주소 GET으로 303.
+  - iOS 네이티브 `POST /api/v1/auth/apple/native`: aud=번들 ID, nonce는 토큰 값이 SHA-256(원본)의 hex일 때만. 기존 회원은 앱 토큰, 처음 온 사용자는 `signupPath`(시스템 브라우저로 동의 화면, 가입 뒤 PKCE 교환).
+  - `GET /api/v1/auth/providers`: 켜진 로그인 수단과 `nativeApple`. 웹 로그인 화면과 로그인 연결 칸이 Apple 버튼을 이걸로 숨긴다.
+  - 철회: Apple 리프레시 토큰을 `member_social_account.provider_refresh_token`에 AES-GCM으로 암호화해 두고(받은 client_id와 함께), 탈퇴, 연결 해제가 커밋된 뒤 비동기로 철회한다.
+  - DB: `076_migration_social_login_apple.sql`(provider APPLE 허용, 토큰 칸 추가).
+- 결정
+  - Apple 이메일(릴레이 포함)은 Apple이 확인한 주소라 `emailAuthoritative`로 본다. 같은 이메일의 기존 회원이 있으면 기존처럼 연결 안내(`OAUTH_ACCOUNT_LINK_REQUIRED`)이고 자동으로 합치지 않는다.
+  - 이름: 한글은 성+이름 붙여 쓰기, 그 밖은 "이름 성". 닉네임 후보로만 쓴다.
+  - 철회용 토큰이 없는 Apple 계정(네이티브에서 authorizationCode가 null이었거나 교환 실패)은 탈퇴 때 철회하지 못하고 WARN만 남긴다. 탈퇴는 그대로 된다.
+- 사용자 할 일: Apple Developer에서 Services ID, 키(.p8), 반환 주소 `https://snowthing.org/api/v1/auth/oauth2/callback/apple` 등록, prod.env에 `SNOWTHING_APPLE_*`, 운영 DB에 076 적용.
+- 검증: 단위(AppleClient, 암호화, 이름), 통합(네이티브 로그인, 가입 경로, providers, 탈퇴 철회), 기존 소셜 테스트.
+
+## 앱 소셜 로그인을 시스템 브라우저로 처리 (IKA-148, 2026-12-12)
+
+- 상태: 구현, 테스트 통과, PR. 머지는 사용자 확인 뒤.
+- 계획: 앱은 구글, 네이버, 카카오 로그인을 시스템 인증 창으로 열고, 로그인을 마치면 앱 딥링크로 1회용 코드를 받아 토큰으로 바꾼다. 앱 웹뷰는 그 토큰으로 웹 로그인 쿠키를 만든다.
+- 완료
+  - 시작: `GET /api/v1/auth/oauth2/authorize/{provider}?app=1[&redirectUri=]`. 앱 주소는 `snowthing.auth.app.allowed-redirect-uris`(기본 `snowthing://auth/callback`)와 글자 그대로 같아야 한다. 고른 주소는 state 쿠키에 함께 서명한다.
+  - 콜백: 앱 흐름이면 웹 세션을 만들지 않고 `snowthing://auth/callback?code=`로 보낸다. 실패는 `?error=코드`로 앱에 보낸다. 처음 온 사용자는 웹과 같은 동의 화면을 거치고 가입 응답의 `appRedirectUrl`로 앱에 돌아간다.
+  - 1회용 코드: Redis `auth:app-code:{코드}`, 60초, GETDEL.
+  - 앱 API: `POST /api/v1/auth/app/exchange {code}`, `refresh {refreshToken}`, `logout {accessToken}`는 몸통으로 토큰을 주고받는다. `web-session`은 Bearer 앱 액세스 토큰으로 웹 로그인과 같은 쿠키를 내린다(PR #251 브리지). `code`는 웹뷰 이메일 로그인 회원이 웹 쿠키와 CSRF로 교환 코드를 받는다.
+- 결정
+  - 앱 토큰 형식, 저장, 회전, 재사용 감지는 웹(IKA-134, 136)을 그대로 쓴다. 재발급 로직을 쿠키와 분리해 앱도 쓴다.
+  - 웹뷰는 앱과 다른 로그인 묶음(family)을 갖고 auth_time은 앱 로그인을 잇는다. 웹 로그아웃이 앱 토큰을 끊지 않는다.
+  - 앱 API는 CSRF를 건너뛴다(쿠키 인증이 아니고 쿠키를 만들지 않음, web-session은 Authorization 헤더라 CORS 사전 요청에 막힘). `/code`만 CSRF를 검사한다.
+  - 봇 위임 필터가 모든 Bearer 요청을 가로채므로 `/api/v1/auth/app/` 경로는 넘긴다.
+  - state 쿠키는 앱 흐름일 때만 6번째 칸을 붙여 웹 로그인 쿠키 형식은 그대로다.
+- 보안 검수 반영(PR #253 리뷰): 웹뷰 로그인을 앱 family의 자식 family(토큰 쿠키만, 세션과 로그인 유지 없음)로 바꿔 앱 로그아웃 때 함께 끊기게 했다. `/web-session`은 앱 family 토큰만 받는다. `/code`는 앱 웹뷰 UA만, app/*에 IP와 회원 기준 요청 한도. 앱 재발급 응답 유실 재시도는 새 리프레시를 준다(유예는 처음 회전 기준).
+- 후속: 반환 주소를 Universal Links, App Links로 옮기기(Apple 팀 ID 필요).
+- 사용자 결정이 필요한 항목: 없음. 앱 주소를 바꾸려면 prod.env에 `SNOWTHING_APP_REDIRECT_URIS`(compose.prod.yml에 기본값과 함께 넣어 둠).
+- 검증: `./gradlew spotlessCheck test` (결과는 PR 본문).
+
+## 홈 장터 미리보기에 제목 공개 (IKA-153, 2026-12-12)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)는 사용자 확인 후.
+- 계획: 홈 중고장터 카드는 그대로 두고 카드 아래에 제목 한 줄을 더한다. 공개 미리보기 API가 제목을 준다.
+- 완료
+  - 백엔드: `MarketPreviewResponse.Item`에 `title`. 미리보기 쿼리는 이미 게시글을 fetch join해 추가 쿼리 없음
+  - 프론트: `.lookbook-title` 한 줄(넘치면 말줄임), 링크 이름을 제목으로. 제목이 없는 응답(백엔드 배포 전)이면 예전처럼 순서 이름
+  - 설계 문서: `002_used_market` 요구사항, 도메인, API 명세, 접근 정책, 테스트 계획, 화면 명세, ADR-201, 결정요구 1.4를 제목 공개로 바꾸고 이유와 날짜를 남겼다. 08 구현 계획은 당시 계획 기록이라 두었다
+- 결정
+  - 처음 설계(썸네일만)를 바꿨다. 사진 없는 매물이 빈 상자와 "매물 보기"만 보여 자리 채우기처럼 보였고, 공유 미리보기가 이미 제목과 가격을 공개하고 있었다
+  - 가격은 넣지 않는다, 관리자 설정은 만들지 않는다, 카드 모양은 바꾸지 않는다(사용자 결정)
+  - 비회원 기능 개방은 검토 후 하지 않기로 했다
+- 영향: 공개 응답 필드 하나 추가(기존 필드 그대로). 프론트와 백엔드 배포 순서와 무관
+- 검증
+  - 백엔드 market 테스트와 `MarketThumbnailIntegrationTest` 62건 통과. 공개 미리보기 테스트를 "제목은 있고 가격, 상태, 판매자, 연락처는 없음"으로 바꿈. spotless(워크트리라 ratchet 끈 init script로 market 패키지) 통과
+  - 프론트 lint 오류 0(기존 경고 6), build 통과
+  - 운영 API를 넘겨 주고 미리보기에만 제목을 붙이는 로컬 프록시로 확인. 운영 실제 매물 2건(사진 없음)과 사진 있는 가짜 2건. WebKit 아이폰 390, 440, PC와 크롬 폴드 344, 갤럭시 360, S25 384, 폴드 673, PC를 라이트, 다크로: 카드 4개 모두 제목 한 줄, 긴 제목 말줄임, 가로 넘침 0, 비로그인 링크는 로그인 화면(returnUrl 유지)
+- 남은 항목: 머지 후 운영 확인
+
 ## 슬로프맵 등고선, 3D 지형, 시설 위치 (IKA-143, 2026-12-11)
 
 - 상태: 구현, 로컬 화면 확인 완료. PR과 머지(사용자 확인: 문제 없으면 PR 올리고 머지). 백엔드 코드 변경 없음, DB는 마이그레이션 075(일본 리조트 6곳 행 추가).

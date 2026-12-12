@@ -241,6 +241,29 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
     return () => window.clearTimeout(timer);
   }, [loadFeed]);
 
+  // 서버가 그린 첫 목록은 로그인 정보 없이 만든다. 로그인한 회원이면 차단한 회원의 글이 빠진 목록으로 조용히 한 번 다시 읽는다 (IKA-151).
+  // 불러오는 중 표시를 띄우지 않고, 실패하면 서버가 그린 목록을 그대로 둔다.
+  const hasInitialPosts = initial.posts !== null;
+  useEffect(() => {
+    if (!hasInitialPosts) return;
+    let cancelled = false;
+    const params = new URLSearchParams({ page: "1", size: String(HOME_FEED_SIZE), ...ALL_FEED_TAB.query });
+    void fetchViewer()
+      .then(async (viewer) => {
+        if (cancelled || !viewer) return;
+        const response = await apiFetch(`${API_ENDPOINTS.posts.list}?${params}`, { credentials: "include" });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!cancelled && Array.isArray(data.content)) {
+          setFeeds((current) => ({ ...current, all: data.content.slice(0, HOME_FEED_SIZE) }));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [hasInitialPosts]);
+
   const showFeed = useCallback((tab: HomeFeedTab) => {
     setActiveFeed(tab.key);
     if (!requestedFeeds.current.has(tab.key)) void loadFeed(tab);
@@ -625,9 +648,10 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
                 {marketPreviews.map((item, index) => {
                   const detailHref = `/market/${item.publicId}`;
                   const href = profile ? detailHref : `/login?returnUrl=${encodeURIComponent(detailHref)}`;
-                  // 공개 미리보기 API는 설계상 제목을 주지 않는다(002_used_market 04_api-spec 4.1). 링크마다 이름이 달라지게 순서를 넣는다.
+                  // 공개 미리보기는 제목까지 준다(IKA-153). 제목이 없으면 링크마다 이름이 달라지게 순서를 넣는다.
+                  const title = item.title?.trim();
                   return (
-                    <Link href={href} key={item.publicId} className="lookbook-item" aria-label={`중고장터 최신 판매글 ${index + 1}번째 보기`}>
+                    <Link href={href} key={item.publicId} className="lookbook-item" aria-label={title ? `${title} 매물 보기` : `중고장터 최신 판매글 ${index + 1}번째 보기`}>
                       <div className="lookbook-media">
                         {item.thumbnailImageUrl ? (
                           <Image src={item.thumbnailImageUrl} alt="" width={240} height={192} unoptimized />
@@ -639,6 +663,7 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
                           <i aria-hidden="true">→</i>
                         </div>
                       </div>
+                      {title && <p className="lookbook-title">{title}</p>}
                     </Link>
                   );
                 })}

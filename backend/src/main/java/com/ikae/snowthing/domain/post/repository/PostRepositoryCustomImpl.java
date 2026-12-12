@@ -1,6 +1,7 @@
 package com.ikae.snowthing.domain.post.repository;
 
 import static com.ikae.snowthing.domain.comment.entity.QComment.comment;
+import static com.ikae.snowthing.domain.member.entity.QMemberBlock.memberBlock;
 import static com.ikae.snowthing.domain.post.entity.QPost.post;
 import static com.ikae.snowthing.domain.post.entity.QPostCategory.postCategory;
 
@@ -31,6 +32,7 @@ import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.core.types.dsl.StringExpression;
+import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 
@@ -61,6 +63,7 @@ public class PostRepositoryCustomImpl implements PostRepositoryCustom {
                                 categoryEq(request.categoryCode()),
                                 visibleCategory(request),
                                 writerEq(request.writerPublicId()),
+                                notBlockedBy(request.blockerMemberId()),
                                 bestEligibility(request.viewType()),
                                 searchCondition(request.searchType(), request.keyword()),
                                 post.status.eq(
@@ -86,6 +89,7 @@ public class PostRepositoryCustomImpl implements PostRepositoryCustom {
                                 categoryEq(request.categoryCode()),
                                 visibleCategory(request),
                                 writerEq(request.writerPublicId()),
+                                notBlockedBy(request.blockerMemberId()),
                                 bestEligibility(request.viewType()),
                                 searchCondition(request.searchType(), request.keyword()),
                                 post.status.eq(
@@ -128,6 +132,7 @@ public class PostRepositoryCustomImpl implements PostRepositoryCustom {
                                 categoryEq(request.categoryCode()),
                                 visibleCategory(request),
                                 writerEq(request.writerPublicId()),
+                                notBlockedBy(request.blockerMemberId()),
                                 bestEligibility(request.viewType()),
                                 searchCondition(request.searchType(), request.keyword()),
                                 cursorCondition(cursorValue),
@@ -179,6 +184,20 @@ public class PostRepositoryCustomImpl implements PostRepositoryCustom {
     private BooleanExpression writerEq(String writerPublicId) {
         if (!StringUtils.hasText(writerPublicId)) return null;
         return post.member.publicId.eq(writerPublicId);
+    }
+
+    /** 차단한 회원의 실명 글을 뺀다 (IKA-151). 익명 글은 빼면 차단한 회원이 쓴 글인지 드러나므로 남긴다. 비회원 글은 작성 회원이 없어 그대로 남는다. */
+    private BooleanExpression notBlockedBy(Long blockerMemberId) {
+        if (blockerMemberId == null) return null;
+        return post.isAnonymous
+                .isTrue()
+                .or(
+                        JPAExpressions.selectOne()
+                                .from(memberBlock)
+                                .where(
+                                        memberBlock.blocker.id.eq(blockerMemberId),
+                                        memberBlock.blocked.id.eq(post.member.id))
+                                .notExists());
     }
 
     private BooleanExpression bestEligibility(PostViewType viewType) {

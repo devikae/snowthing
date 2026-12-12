@@ -1,0 +1,11 @@
+/* 라이브톡 전체 화면 (IKA-147). 홈 라이브톡 카드(.home-live-chat) 모양을 그대로 쓰고 높이만 화면에 맞춘다.
+   대화 칸 밖(제목, 입력 칸, 여백)은 웹 약 320px, 헤더와 푸터가 없는 앱 약 190px이다. */
+.live-page { padding-block: 16px; }
+.live-page-chat .live-chat-feed {
+  height: max(320px, calc(100dvh - 320px));
+  max-height: none;
+}
+html[data-app] .live-page { padding-block: 12px; }
+html[data-app] .live-page-chat .live-chat-feed {
+  height: max(280px, calc(100dvh - 190px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+}

@@ -12,6 +12,7 @@ import { SeasonLog, SeasonVisit, shareUrl } from "./types";
 import { readErrorMessage } from "../lib/http";
 import { confirm } from "../lib/feedback";
 import { track } from "../lib/analytics";
+import { shareInApp } from "../lib/appBridge";
 
 interface ResortMaster {
   id: number;
@@ -181,6 +182,7 @@ export function SeasonLogApp() {
   const shareLink = async () => {
     if (!log?.shareToken) return;
     const url = shareUrl(window.location.origin, log.shareToken);
+    if (shareInApp({ url, title: `${log.season.label} 결산` })) return;
     try {
       if (navigator.share) await navigator.share({ title: `${log.season.label} 결산`, url });
       else {

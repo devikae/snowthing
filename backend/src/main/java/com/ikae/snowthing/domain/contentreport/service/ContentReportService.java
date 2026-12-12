@@ -7,6 +7,8 @@ import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.ikae.snowthing.domain.comment.entity.Comment;
 import com.ikae.snowthing.domain.comment.repository.CommentRepository;
@@ -24,6 +26,7 @@ import com.ikae.snowthing.domain.post.repository.PostRepository;
 import com.ikae.snowthing.domain.post.service.InquiryAccess;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
+import com.ikae.snowthing.global.notification.DiscordNotifier;
 import com.ikae.snowthing.global.security.CustomUserDetails;
 
 import lombok.RequiredArgsConstructor;
@@ -38,6 +41,7 @@ public class ContentReportService {
     private final MemberRepository memberRepository;
     private final DirectMessageRepository directMessageRepository;
     private final Clock clock;
+    private final DiscordNotifier notifier;
 
     @Transactional
     public void create(
@@ -72,6 +76,7 @@ public class ContentReportService {
                 throw new CustomException(ErrorCode.CONTENT_REPORT_DUPLICATE);
             }
             existing.get().reopen(request.reason(), detail, now);
+            notifyOperatorsAfterCommit(request);
             return;
         }
         try {
@@ -87,6 +92,33 @@ public class ContentReportService {
         } catch (DataIntegrityViolationException exception) {
             throw new CustomException(ErrorCode.CONTENT_REPORT_DUPLICATE, exception);
         }
+        notifyOperatorsAfterCommit(request);
+    }
+
+    /**
+     * 신고가 들어오면 운영자에게 Discord #이벤트로 바로 알린다 (IKA-151). 처리 기준 시간(24시간) 안에 확인하기 위해서다. 신고자와 본문은 넣지 않고
+     * 대상과 사유만 보낸다. 신고가 롤백되면 보내지 않는다.
+     */
+    private void notifyOperatorsAfterCommit(ContentReportCreateRequest request) {
+        String message =
+                "🚩 신고 접수: "
+                        + request.targetType()
+                        + " "
+                        + request.targetId()
+                        + ", 사유 "
+                        + request.reason()
+                        + "\n관리자 > 신고 화면에서 확인해 주세요.";
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            notifier.event(message);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        notifier.event(message);
+                    }
+                });
     }
 
     /**

@@ -3,9 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { csrfFetch } from "../lib/csrfFetch";
-import { API_ENDPOINTS } from "../lib/api";
-import { disablePushBeforeLogout } from "../lib/push";
+import { logoutAndGoHome } from "../lib/logout";
 import { clearViewerCache, fetchViewer, peekViewer } from "../lib/viewer";
 import { readLocal, writeLocal } from "../lib/safeStorage";
 import { RotatingWordmark } from "./RotatingWordmark";
@@ -216,15 +214,8 @@ export function TopNav({ active: activeOverride }: { active?: ActiveNav }) {
     if (keyword) router.push(`/search?q=${encodeURIComponent(keyword)}`);
   };
 
-  const handleLogout = async () => {
-    try {
-      await disablePushBeforeLogout();
-      await csrfFetch(API_ENDPOINTS.auth.logout, { method: "POST" });
-    } finally {
-      clearViewerCache();
-      setUser(null);
-      window.location.href = "/";
-    }
+  const handleLogout = () => {
+    void logoutAndGoHome();
   };
 
   return (
@@ -368,7 +359,7 @@ export function Footer() {
     <footer className="community-footer">
       <div className="community-container community-footer-inner">
         <div className="community-footer-brand"><strong>SNOWTHING | 눈팅</strong><span>윈터스포츠 커뮤니티</span></div>
-        <nav aria-label="사이트 안내"><Link href="/terms">이용약관</Link><Link href="/privacy">개인정보처리방침</Link><Link href="/posts?category=NOTICE">공지사항</Link><Link href="/posts?category=INQUIRY">1:1 문의</Link><a href="mailto:manager@snowthing.org">manager@snowthing.org</a></nav>
+        <nav aria-label="사이트 안내"><Link href="/terms">이용약관</Link><Link href="/privacy">개인정보처리방침</Link><Link href="/posts?category=NOTICE">공지사항</Link><Link href="/posts?category=INQUIRY">1:1 문의</Link><Link href="/support">고객지원</Link><a href="mailto:manager@snowthing.org">manager@snowthing.org</a></nav>
       </div>
       <div className="community-container community-copyright">Copyright © 눈팅 SnowThing. All rights reserved.</div>
     </footer>

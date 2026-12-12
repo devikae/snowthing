@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -24,6 +25,7 @@ import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.domain.moderation.service.ModerationEnqueuer;
 import com.ikae.snowthing.domain.post.dto.*;
 import com.ikae.snowthing.domain.post.entity.*;
+import com.ikae.snowthing.domain.post.event.InquiryCreatedEvent;
 import com.ikae.snowthing.domain.post.repository.PostCategoryRepository;
 import com.ikae.snowthing.domain.post.repository.PostRepository;
 import com.ikae.snowthing.global.common.dto.CursorPageResponse;
@@ -60,6 +62,7 @@ public class PostService {
     private final ChatIpBanService chatIpBanService;
     private final ContentFilterService contentFilter;
     private final ModerationEnqueuer moderation;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public PostResponse createPost(
@@ -145,6 +148,14 @@ public class PostService {
         matched.ifPresent(word -> contentFilter.recordPostHold(saved, word));
         searchOutbox.postChanged(saved);
         moderation.postWritten(saved);
+        if (PostCategoryCodes.isInquiry(category.getCode())) {
+            // 문의는 로그인 회원만 쓴다(위에서 확인). 알림은 커밋 뒤에만 나간다.
+            eventPublisher.publishEvent(
+                    new InquiryCreatedEvent(
+                            saved.getPublicId(),
+                            member != null ? member.getNickname() : "",
+                            saved.getTitle()));
+        }
         return PostResponse.from(saved);
     }
 
@@ -280,7 +291,8 @@ public class PostService {
         if (request.size() < MIN_PAGE_SIZE || request.size() > MAX_PAGE_SIZE) {
             throw new CustomAuthException(ErrorCode.INVALID_PAGE_SIZE);
         }
-        PostSearchRequest scoped = scopeInquiry(request, userDetails);
+        PostSearchRequest scoped =
+                scopeInquiry(request, userDetails).withBlockerMemberId(memberIdOf(userDetails));
         boolean firstPage = scoped.page() == null || scoped.page() <= 1;
         return withViewerHeldPosts(
                 scoped,
@@ -304,7 +316,8 @@ public class PostService {
         if (request.size() < MIN_PAGE_SIZE || request.size() > MAX_PAGE_SIZE) {
             throw new CustomAuthException(ErrorCode.INVALID_PAGE_SIZE);
         }
-        PostSearchRequest scoped = scopeInquiry(request, userDetails);
+        PostSearchRequest scoped =
+                scopeInquiry(request, userDetails).withBlockerMemberId(memberIdOf(userDetails));
         boolean firstPage = scoped.cursor() == null || scoped.cursor().isBlank();
         return withViewerHeldPosts(
                 scoped,
@@ -376,6 +389,10 @@ public class PostService {
             throw new CustomAuthException(ErrorCode.INQUIRY_LOGIN_REQUIRED);
         }
         return request.withWriterPublicId(isAdmin(userDetails) ? null : userDetails.getPublicId());
+    }
+
+    private static Long memberIdOf(CustomUserDetails userDetails) {
+        return userDetails == null ? null : userDetails.getMemberId();
     }
 
     private CursorPageResponse<PostListResponse> withAnswered(
