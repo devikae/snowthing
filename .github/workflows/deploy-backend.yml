@@ -183,7 +183,8 @@ jobs:
           provenance: false
           sbom: false
           cache-from: type=gha,scope=backend-image
-          cache-to: type=gha,mode=max,scope=backend-image
+          # 캐시 저장이 실패해도(캐시 서비스 오류, 용량 한도) 이미지 push와 배포는 계속한다.
+          cache-to: type=gha,mode=max,scope=backend-image,ignore-error=true
 
       - name: Resolve image digest
         id: image
