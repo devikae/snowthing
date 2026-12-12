@@ -373,7 +373,7 @@ public enum ErrorCode {
     BOARD_RULE_INVALID(HttpStatus.BAD_REQUEST, "ADMIN_016", "비회원도 쓰는 게시판은 항상 익명이어야 합니다."),
     BOARD_NOT_MANAGED(HttpStatus.NOT_FOUND, "ADMIN_017", "관리할 수 없는 게시판입니다."),
 
-    // 연습 스티커북 (071, IKA-124)
+    // 연습 스티커북 (078, IKA-124)
     PRACTICE_SKILL_NOT_FOUND(HttpStatus.NOT_FOUND, "PRACTICE_001", "없는 기술입니다."),
     PRACTICE_SKILL_CLOSED(HttpStatus.BAD_REQUEST, "PRACTICE_002", "지금은 이 기술에 도장을 찍을 수 없습니다."),
     PRACTICE_STAMP_DATE_OUT_OF_RANGE(

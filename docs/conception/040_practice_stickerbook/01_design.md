@@ -184,5 +184,5 @@ practice_profile (
 
 ## 주의
 
-- 마이그레이션 번호: MSA 작업 계획이 071을 포인트 아웃박스로 잡아 두었다. 먼저 main에 들어가는 쪽이 071을 쓴다. 이 작업은 `071_migration_practice_stickerbook.sql`로 만들었다(2026-11-30 MSA 쪽에는 071 파일이 아직 없다). 새 마이그레이션은 두 번 실행해도 안전해야 한다(`verify-production-migration-rerun.sh`).
+- 마이그레이션 번호: 처음에는 071로 만들었으나 main이 071~077을 먼저 써서 `078_migration_practice_stickerbook.sql`로 옮겼다(2026-12-12). 새 마이그레이션은 두 번 실행해도 안전해야 한다(`verify-production-migration-rerun.sh`).
 - 설계 폴더 번호 040도 MSA 계획과 겹칠 수 있다. 나중에 만드는 쪽이 041을 쓴다.

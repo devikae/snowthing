@@ -13,7 +13,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 연습 스티커북 기술 하나와 팁 3줄. 운영 DDL: 071_migration_practice_stickerbook.sql */
+/** 연습 스티커북 기술 하나와 팁 3줄. 운영 DDL: 078_migration_practice_stickerbook.sql */
 @Entity
 @Table(
         name = "practice_skill",

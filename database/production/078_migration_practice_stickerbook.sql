@@ -1,6 +1,6 @@
 -- ====================================================================
--- Snowthing Production Migration: 071_migration_practice_stickerbook.sql
--- Version: 071
+-- Snowthing Production Migration: 078_migration_practice_stickerbook.sql
+-- Version: 078
 -- Description: IKA-124 연습 스티커북. 보드 기술 목록, 기술별 하루 한 번 도장, 회원의 대표 칭호와 공유 토큰을 담는다.
 --              설계: docs/conception/040_practice_stickerbook/01_design.md
 -- 표
