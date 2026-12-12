@@ -28,6 +28,8 @@ export interface HomeCarpoolItem {
 
 export interface MarketPreviewItem {
   publicId: string;
+  // 제목은 IKA-153에서 공개했다. 백엔드가 먼저 배포되지 않았으면 없을 수 있다.
+  title?: string | null;
   thumbnailImageUrl: string | null;
 }
 
