@@ -1,3 +1,18 @@
+## 1:1 문의 디스코드 알림 (IKA-154, 2026-12-12)
+
+- 상태: 구현, 테스트 통과, PR #258. 운영 prod.env에는 같은 웹훅 값이 이미 들어 있어 서버 변경 없음(해시로 확인).
+- 원인: 디스코드 알림은 가입, 서버 오류, 일일 요약, 자동 검토, 칼럼 재게시뿐이고 1:1 문의 알림은 처음부터 없었다. 문의 글은 비공개라 자동 검토 대상에서도 빠져 검토 알림으로도 오지 않았다.
+- 완료
+  - `PostService.createPost`: 문의 글이면 `InquiryCreatedEvent(publicId, 닉네임, 제목)` 발행
+  - `InquiryNotificationListener`: AFTER_COMMIT에서 문의 채널로 "📮 1:1 문의 HH:mm / 닉네임 / 제목 / 글 링크"
+  - `DiscordProperties`에 `inquiryWebhook`(`DISCORD_WEBHOOK_INQUIRY`), `linkBaseUrl`(`SNOWTHING_FRONTEND_BASE_URL`). compose.prod.yml에 변수 추가
+- 결정
+  - 본문은 넣지 않는다. 비공개 글이라 채널을 보는 사람이 늘어도 내용이 퍼지지 않게 한다
+  - 사용자가 준 문의 전용 웹훅을 쓴다. 웹훅 주소는 비밀값이라 저장소에 두지 않는다
+  - 일일 요약의 답변 대기 수는 이번 범위 밖
+- 검증: `InquiryNotificationListenerTest`, `DiscordNotifierTest`, `InquiryBoardTest`(문의만 이벤트 발행, 다른 게시판은 발행 안 함), 기존 가입 알림, 디스코드 통합 테스트 통과
+- 발견된 이슈: 워크트리에서는 `spotlessApply`가 git 저장소를 못 찾아 돌지 않는다(ratchetFrom). google-java-format 1.22.0 aosp로 직접 맞췄고 CI의 spotlessCheck로 확인한다
+
 ## Apple 로그인 추가 (IKA-150, 2026-12-12)
 
 - 상태: 구현, 테스트 통과, PR(IKA-148 PR #253 위에서 땀, 148 먼저 머지). 운영 키 등록과 Apple Developer 설정은 사용자 몫.
