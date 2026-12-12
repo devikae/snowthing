@@ -195,7 +195,18 @@ public class SecurityConfig {
                                                 "/api/v1/auth/app/exchange",
                                                 "/api/v1/auth/app/refresh",
                                                 "/api/v1/auth/app/logout",
-                                                "/api/v1/auth/app/web-session")
+                                                "/api/v1/auth/app/web-session",
+                                                // IKA-150 몸통의 identity token만 본다. 쿠키를 만들지 않는다.
+                                                "/api/v1/auth/apple/native")
+                                        // IKA-150 Apple form_post 콜백은 다른 사이트 POST다. 상태를 바꾸지 않고 GET
+                                        // 콜백으로 넘기기만 한다.
+                                        .ignoringRequestMatchers(
+                                                request ->
+                                                        HttpMethod.POST.matches(request.getMethod())
+                                                                && "/api/v1/auth/oauth2/callback/apple"
+                                                                        .equals(
+                                                                                request
+                                                                                        .getRequestURI()))
                                         // API 토큰은 쿠키가 아니라 Authorization 헤더로만 온다. 토큰이 틀리면
                                         // ApiTokenAuthenticationFilter가 401로 끝내므로 세션으로 넘어가지 않는다.
                                         // 토큰 허용 경로만 CSRF를 건너뛴다. 로그아웃처럼 토큰 필터보다 앞에서 도는
@@ -370,6 +381,8 @@ public class SecurityConfig {
                                                 "/api/v1/auth/refresh",
                                                 "/api/v1/auth/oauth2/**",
                                                 "/api/v1/auth/app/**",
+                                                "/api/v1/auth/apple/native",
+                                                "/api/v1/auth/providers",
                                                 "/api/v1/auth/email-verifications/**",
                                                 "/api/v1/auth/password-reset",
                                                 "/api/v1/auth/password-reset/**",

@@ -38,6 +38,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.ikae.snowthing.domain.auth.app.AppAuthProperties;
 import com.ikae.snowthing.domain.auth.app.AppTokenService;
 import com.ikae.snowthing.domain.auth.app.Pkce;
+import com.ikae.snowthing.domain.auth.apple.AppleNameStash;
 import com.ikae.snowthing.domain.auth.dto.SocialLinkStartRequest;
 import com.ikae.snowthing.domain.auth.dto.SocialSignUpRequest;
 import com.ikae.snowthing.domain.auth.oauth2.OAuth2ExternalClient;
@@ -79,6 +80,7 @@ class OAuth2AuthControllerTest {
     private OAuthStateCookie stateCookie;
     private PendingSocialSignUpStore pendingStore;
     private AppTokenService appTokenService;
+    private AppleNameStash appleNameStash;
     private OAuth2AuthController controller;
 
     @BeforeEach
@@ -102,6 +104,7 @@ class OAuth2AuthControllerTest {
                 new OAuthStateCookie("oauth-state-test-key", "unused-fallback", false, fixedClock);
         pendingStore = mock(PendingSocialSignUpStore.class);
         appTokenService = mock(AppTokenService.class);
+        appleNameStash = mock(AppleNameStash.class);
         given(appTokenService.isAvailable()).willReturn(true);
 
         controller =
@@ -127,6 +130,7 @@ class OAuth2AuthControllerTest {
                                         "snowthing://auth/callback",
                                         "exp://127.0.0.1:8081/--/auth/callback"),
                                 java.time.Duration.ofSeconds(60)),
+                        appleNameStash,
                         fixedClock);
     }
 
@@ -833,7 +837,7 @@ class OAuth2AuthControllerTest {
 
         ResponseEntity<Void> result =
                 controller.authorize(
-                        "apple",
+                        "facebook",
                         null,
                         null,
                         null,
@@ -1204,6 +1208,65 @@ class OAuth2AuthControllerTest {
                 .isEqualTo(URI.create("snowthing://auth/callback?error=MEMBER_NOT_FOUND"));
     }
 
+    // ===== IKA-150 Apple =====
+
+    @Test
+    @DisplayName("Apple form_post 콜백은 이름을 맡기고 같은 주소의 GET으로 303 이동만 한다")
+    void appleFormPost_StashesNameAndRedirectsToGet() {
+        ResponseEntity<Void> response =
+                controller.appleFormPostCallback(
+                        "apple-code",
+                        "state-1",
+                        null,
+                        "{\"name\":{\"firstName\":\"길동\",\"lastName\":\"홍\"}}",
+                        new MockHttpServletRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SEE_OTHER);
+        assertThat(response.getHeaders().getLocation())
+                .isEqualTo(
+                        URI.create(
+                                "/api/v1/auth/oauth2/callback/apple?code=apple-code&state=state-1"));
+        verify(appleNameStash).put("state-1", "홍길동");
+        verify(oauth2ExternalClient, never()).fetchUserProfile(any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("Apple에서 취소하면 error를 GET 콜백으로 넘긴다")
+    void appleFormPost_Error_ForwardsError() {
+        ResponseEntity<Void> response =
+                controller.appleFormPostCallback(
+                        null,
+                        "state-1",
+                        "user_cancelled_authorize",
+                        null,
+                        new MockHttpServletRequest());
+
+        assertThat(response.getHeaders().getLocation().toString())
+                .isEqualTo(
+                        "/api/v1/auth/oauth2/callback/apple?state=state-1&error=user_cancelled_authorize");
+    }
+
+    @Test
+    @DisplayName("기존 회원이 다시 로그인하면 새 제공자 토큰을 저장하게 한다")
+    void callback_ExistingMember_RemembersProviderToken() {
+        given(oauth2ExternalClient.buildAuthorizationUri(eq(SocialProvider.APPLE), anyString()))
+                .willReturn(URI.create("https://appleid.apple.com/auth/authorize"));
+        Jar jar = new Jar();
+        authorize(jar, "apple", "/");
+        String state = states(jar).get(0).state();
+        OAuthUserProfile profile =
+                new OAuthUserProfile(
+                        SocialProvider.APPLE, "001.a", "a@icloud.com", true, null, "web rt");
+        given(oauth2ExternalClient.fetchUserProfile(SocialProvider.APPLE, "code", state))
+                .willReturn(profile);
+        given(socialAuthService.findMemberForLogin(profile))
+                .willReturn(Optional.of(activeMember("a@icloud.com", "애플보더")));
+
+        callback(jar, "apple", "code", state, new MockHttpServletResponse());
+
+        verify(socialAuthService).rememberProviderToken(profile);
+    }
+
     @Test
     @DisplayName("앱 가입에서 코드 발급이 실패하면 대기 정보를 되돌리고 대기 쿠키는 지우지 않는다")
     void completeSignUp_AppCodeFailure_RestoresPending() {
@@ -1237,5 +1300,37 @@ class OAuth2AuthControllerTest {
                 .isInstanceOf(CustomException.class);
         verify(pendingStore).restore(consumed);
         verify(pendingStore, never()).clearCookie(any());
+    }
+
+    @Test
+    @DisplayName("Apple POST 콜백이 IP 한도를 넘으면 이름을 맡기지 않고 GET으로만 넘긴다")
+    void appleFormPost_RateLimited_SkipsStash() {
+        willThrow(new CustomException(ErrorCode.OAUTH_RATE_LIMIT))
+                .given(authorizationIpRateLimiter)
+                .check(anyString());
+
+        ResponseEntity<Void> response =
+                controller.appleFormPostCallback(
+                        "apple-code",
+                        "state-1",
+                        null,
+                        "{\"name\":{\"firstName\":\"길동\",\"lastName\":\"홍\"}}",
+                        new MockHttpServletRequest());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SEE_OTHER);
+        verify(appleNameStash, never()).put(any(), any());
+    }
+
+    @Test
+    @DisplayName("코드 없는 Apple POST(취소, 위조)는 이름을 맡기지 않는다")
+    void appleFormPost_WithoutCode_SkipsStash() {
+        controller.appleFormPostCallback(
+                null,
+                "state-1",
+                "user_cancelled_authorize",
+                "{\"name\":{\"firstName\":\"a\"}}",
+                new MockHttpServletRequest());
+
+        verify(appleNameStash, never()).put(any(), any());
     }
 }

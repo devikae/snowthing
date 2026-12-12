@@ -1,7 +1,7 @@
 export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
 export const API_V1_URL = `${API_BASE_URL}/api/v1`;
 
-export type SocialLoginProvider = "google" | "naver" | "kakao";
+export type SocialLoginProvider = "google" | "naver" | "kakao" | "apple";
 
 export const API_ENDPOINTS = {
   csrf: `${API_V1_URL}/csrf`,
@@ -12,6 +12,8 @@ export const API_ENDPOINTS = {
     oauth2Authorize: (provider: SocialLoginProvider, returnUrl?: string | null) =>
       `${API_V1_URL}/auth/oauth2/authorize/${provider}${returnUrl ? `?returnUrl=${encodeURIComponent(returnUrl)}` : ""}`,
     oauth2Link: (provider: SocialLoginProvider) => `${API_V1_URL}/auth/oauth2/link/${provider}`,
+    // 켜진 소셜 로그인 수단 (IKA-150).
+    providers: `${API_V1_URL}/auth/providers`,
     oauth2SignUpPending: `${API_V1_URL}/auth/oauth2/signup/pending`,
     oauth2SignUp: `${API_V1_URL}/auth/oauth2/signup`,
     requestSignUpVerification: `${API_V1_URL}/auth/email-verifications/sign-up`,

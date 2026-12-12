@@ -10,7 +10,7 @@ import { safeReturnUrl } from "../../lib/safeReturnUrl";
 import { consentPayload, EMPTY_CONSENT, hasRequiredConsent, RegistrationConsentForm } from "../RegistrationConsentForm";
 import { track } from "../../lib/analytics";
 
-const PROVIDER_NAMES: Record<string, string> = { GOOGLE: "구글", NAVER: "네이버", KAKAO: "카카오" };
+const PROVIDER_NAMES: Record<string, string> = { GOOGLE: "구글", NAVER: "네이버", KAKAO: "카카오", APPLE: "Apple" };
 
 export default function SocialSignUpPage() {
   const router = useRouter();

@@ -20,6 +20,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -36,6 +37,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 import com.ikae.snowthing.domain.auth.app.AppAuthProperties;
 import com.ikae.snowthing.domain.auth.app.AppTokenService;
 import com.ikae.snowthing.domain.auth.app.Pkce;
+import com.ikae.snowthing.domain.auth.apple.AppleNameStash;
+import com.ikae.snowthing.domain.auth.apple.AppleUserName;
 import com.ikae.snowthing.domain.auth.dto.SocialLinkStartRequest;
 import com.ikae.snowthing.domain.auth.dto.SocialSignUpRequest;
 import com.ikae.snowthing.domain.auth.oauth2.OAuth2ExternalClient;
@@ -88,6 +91,7 @@ public class OAuth2AuthController {
     private final WebLoginSession webLoginSession;
     private final AppTokenService appTokenService;
     private final AppAuthProperties appAuthProperties;
+    private final AppleNameStash appleNameStash;
     private final Clock clock;
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -188,6 +192,45 @@ public class OAuth2AuthController {
         return ResponseEntity.ok(new SocialLinkStartResponse(authorizationUri.toString()));
     }
 
+    /**
+     * Apple은 이름, 이메일을 요청하면 콜백을 POST 폼(form_post)으로 보낸다(IKA-150). 다른 사이트에서 온 POST라 SameSite=Lax인
+     * state 쿠키가 실리지 않으므로 여기서는 처음 로그인 때만 오는 이름을 맡겨 두고 같은 주소의 GET으로 넘긴다. 맨 위 수준 GET 이동에는 Lax 쿠키가 실려
+     * 아래 콜백이 state를 검증한다. CSRF 검사는 이 주소만 건너뛴다(SecurityConfig). 이 요청은 아무 상태도 바꾸지 않는다.
+     */
+    @PostMapping(value = "/callback/apple", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+    public ResponseEntity<Void> appleFormPostCallback(
+            @RequestParam(required = false) String code,
+            @RequestParam(required = false) String state,
+            @RequestParam(required = false) String error,
+            @RequestParam(required = false) String user,
+            HttpServletRequest httpRequest) {
+        // 이 POST는 state 쿠키가 실리지 않아 state가 진짜인지 여기서 알 수 없다. 아무나 보내 Redis를 채우지 못하게 성공 응답(code)에만, IP별
+        // 소셜 로그인 요청 한도 안에서만 이름을 맡긴다. 한도를 넘으면 이름 없이 넘어간다(이름은 닉네임 후보일 뿐).
+        String name = AppleUserName.fromFormUser(user);
+        if (code != null && !code.isBlank() && name != null) {
+            try {
+                authorizationIpRateLimiter.check(clientIpResolver.resolve(httpRequest));
+                appleNameStash.put(state, name);
+            } catch (CustomException limited) {
+                // 이름만 버린다.
+            }
+        }
+        UriComponentsBuilder builder =
+                UriComponentsBuilder.fromPath("/api/v1/auth/oauth2/callback/apple");
+        if (code != null) {
+            builder.queryParam("code", code);
+        }
+        if (state != null) {
+            builder.queryParam("state", state);
+        }
+        if (error != null) {
+            builder.queryParam("error", error);
+        }
+        return ResponseEntity.status(HttpStatus.SEE_OTHER)
+                .location(URI.create(builder.encode().build().toUriString()))
+                .build();
+    }
+
     @GetMapping("/callback/{provider}")
     public ResponseEntity<Void> callback(
             @PathVariable String provider,
@@ -220,6 +263,7 @@ public class OAuth2AuthController {
                 return redirectToFrontend("/signup/social");
             }
 
+            socialAuthService.rememberProviderToken(profile);
             establishAuthenticatedSession(member.get(), httpRequest, httpResponse);
             return redirectToFrontend(savedState.returnUrl());
         } catch (AccountSuspendedException exception) {
@@ -258,6 +302,7 @@ public class OAuth2AuthController {
                 return redirectToFrontend("/signup/social");
             }
             authService.ensureStillActive(member.get().getPublicId());
+            socialAuthService.rememberProviderToken(profile);
             String loginCode =
                     appTokenService.issueExchangeCode(member.get(), savedState.codeChallenge());
             return redirectToApp(appRedirectUri, "code", loginCode);

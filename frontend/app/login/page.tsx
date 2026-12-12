@@ -14,6 +14,7 @@ import { toast } from "../lib/feedback";
 import { readApiError } from "../lib/http";
 import { detectInAppBrowser, externalBrowserUrl, type InAppBrowser } from "../lib/inAppBrowser";
 import { rememberSocialLogin, track } from "../lib/analytics";
+import { useProviderEnabled } from "../lib/enabledProviders";
 
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
 
@@ -107,6 +108,8 @@ export default function LoginPage() {
     }
   };
 
+  const appleEnabled = useProviderEnabled("APPLE");
+
   const handleSocialLogin = (provider: SocialLoginProvider) => {
     if (provider === "google" && inAppBrowser) {
       setShowInAppGuide(true);
@@ -194,6 +197,14 @@ export default function LoginPage() {
                   </svg>
               Google 로그인
             </button>
+            {appleEnabled && (
+              <button type="button" className={`${styles.button} ${styles.apple}`} onClick={() => handleSocialLogin("apple")} disabled={loading}>
+                <svg className={styles.providerIcon} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M16.37 12.6c-.02-2.3 1.88-3.41 1.97-3.46-1.07-1.57-2.74-1.78-3.33-1.8-1.42-.14-2.77.84-3.49.84-.72 0-1.83-.82-3.01-.8-1.55.02-2.98.9-3.77 2.28-1.61 2.79-.41 6.92 1.16 9.18.77 1.11 1.68 2.35 2.88 2.3 1.16-.05 1.6-.75 3-.75 1.4 0 1.79.75 3.01.73 1.24-.02 2.03-1.13 2.79-2.24.88-1.29 1.24-2.53 1.26-2.6-.03-.01-2.42-.93-2.47-3.68zM14.08 5.85c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.11 1.77-.97 2.82 1.03.08 2.07-.52 2.71-1.28z" />
+                </svg>
+                Apple로 로그인
+              </button>
+            )}
           </div>
           {inAppBrowser && (
             <div className={`${styles.notice} ${styles.inAppNotice}`} role={showInAppGuide ? "alert" : "note"}>
