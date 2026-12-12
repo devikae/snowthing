@@ -323,17 +323,6 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
           <section className="home-feed tier-1-left">
             <div className="post-board">
               {/* 모바일 전용 제목 줄. 아래 카풀과 동행과 같은 버튼, 링크 모양으로 글쓰기와 전체 보기를 둔다. PC는 탭 옆 버튼을 그대로 쓴다. */}
-              {/* 앱 전용 제목 줄. 게시판 탭이 따로 있어 카테고리 버튼 없이 최신 글 몇 개와 전체 보기만 둔다. */}
-              <div className="section-head app-home-feed-head app-only">
-                <div className="section-head-title">
-                  <h2>최신 글</h2>
-                </div>
-                <div className="section-actions">
-                  <Link href="/posts" className="board-tabs-more">
-                    전체 보기 →
-                  </Link>
-                </div>
-              </div>
               <div className="section-head home-board-head">
                 <div className="section-head-title">
                   <h2>게시판</h2>
