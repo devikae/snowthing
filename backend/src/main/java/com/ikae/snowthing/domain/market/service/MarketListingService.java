@@ -84,6 +84,7 @@ public class MarketListingService {
                                 listing ->
                                         new MarketPreviewResponse.Item(
                                                 listing.getPost().getPublicId(),
+                                                listing.getPost().getTitle(),
                                                 thumbnails.get(listing.getPost().getId())))
                         .toList());
     }

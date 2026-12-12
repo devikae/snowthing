@@ -2461,6 +2461,19 @@ html[data-theme="dark"] .cp-equip.ok {
   font-style: normal;
 }
 
+/* 카드 아래 제목 한 줄. 사진 칸은 그대로 두고 넘치는 제목은 말줄임 */
+.lookbook-title {
+  overflow: hidden;
+  margin: 0;
+  padding: 9px 11px 10px;
+  color: var(--snow-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Board Page (/posts) Alignment with 2026 Row Spec */
 .board-page {
   padding-block: 28px 64px;
