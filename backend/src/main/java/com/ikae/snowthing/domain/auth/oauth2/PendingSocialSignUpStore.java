@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
+import com.ikae.snowthing.domain.auth.apple.ProviderTokenCipher;
 import com.ikae.snowthing.domain.member.entity.SocialProvider;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
@@ -42,28 +43,89 @@ public class PendingSocialSignUpStore {
     private static final Base64.Decoder DECODER = Base64.getUrlDecoder();
 
     private final StringRedisTemplate redis;
+    // IKA-150 가입 대기 중에도 Apple 리프레시 토큰을 Redis에 평문으로 두지 않는다.
+    private final ProviderTokenCipher tokenCipher;
     private final boolean secureCookies;
     private final Clock clock;
     private final SecureRandom secureRandom = new SecureRandom();
 
     public PendingSocialSignUpStore(
             StringRedisTemplate redis,
+            ProviderTokenCipher tokenCipher,
             @Value("${snowthing.web.secure-cookies:false}") boolean secureCookies,
             Clock clock) {
         this.redis = redis;
+        this.tokenCipher = tokenCipher;
         this.secureCookies = secureCookies;
         this.clock = clock;
     }
 
     /** 프로필을 저장하고 id 쿠키를 내린다. 만료 시각은 지금부터 10분이다. */
     public void save(HttpServletResponse response, OAuthUserProfile profile, String returnUrl) {
+        save(response, profile, returnUrl, null, null);
+    }
+
+    /** 앱 로그인에서 시작한 가입이면 앱 주소를 함께 둔다(IKA-148). */
+    public void save(
+            HttpServletResponse response,
+            OAuthUserProfile profile,
+            String returnUrl,
+            String appRedirectUri,
+            String codeChallenge) {
         byte[] bytes = new byte[ID_BYTES];
         secureRandom.nextBytes(bytes);
         String id = ENCODER.encodeToString(bytes);
         PendingSocialSignUp pending =
-                PendingSocialSignUp.of(profile, returnUrl, Instant.now(clock).plus(TTL));
+                PendingSocialSignUp.of(
+                        profile,
+                        returnUrl,
+                        Instant.now(clock).plus(TTL),
+                        appRedirectUri,
+                        codeChallenge);
         store(id, pending, TTL);
         response.addCookie(cookie(id, TTL));
+    }
+
+    /**
+     * 쿠키 없이 저장하고 id를 돌려준다. Apple 네이티브 로그인(IKA-150)은 앱 API로 오므로 브라우저 쿠키를 바로 줄 수 없다. 앱이 시스템 브라우저로
+     * {@link #attach}하는 주소를 열어 쿠키를 받는다.
+     */
+    public String saveDetached(
+            OAuthUserProfile profile,
+            String returnUrl,
+            String appRedirectUri,
+            String codeChallenge) {
+        byte[] bytes = new byte[ID_BYTES];
+        secureRandom.nextBytes(bytes);
+        String id = ENCODER.encodeToString(bytes);
+        store(
+                id,
+                PendingSocialSignUp.of(
+                        profile,
+                        returnUrl,
+                        Instant.now(clock).plus(TTL),
+                        appRedirectUri,
+                        codeChallenge),
+                TTL);
+        return id;
+    }
+
+    /** {@link #saveDetached}로 둔 대기 정보가 있으면 그 id 쿠키를 내린다. 없거나 만료됐으면 false다. */
+    public boolean attach(HttpServletResponse response, String id) {
+        if (id == null || id.isBlank() || id.length() > 64) {
+            return false;
+        }
+        Long ttlSeconds;
+        try {
+            ttlSeconds = redis.getExpire(KEY_PREFIX + id);
+        } catch (RuntimeException exception) {
+            throw unavailable(exception);
+        }
+        if (ttlSeconds == null || ttlSeconds <= 0) {
+            return false;
+        }
+        response.addCookie(cookie(id, Duration.ofSeconds(ttlSeconds)));
+        return true;
     }
 
     /** 지우지 않고 읽는다. 동의 화면이 제공자 이름을 보여줄 때 쓴다. */
@@ -74,7 +136,7 @@ public class PendingSocialSignUpStore {
         }
         try {
             return Optional.ofNullable(redis.opsForValue().get(KEY_PREFIX + id))
-                    .flatMap(PendingSocialSignUpStore::decode);
+                    .flatMap(this::decode);
         } catch (RuntimeException exception) {
             throw unavailable(exception);
         }
@@ -93,7 +155,7 @@ public class PendingSocialSignUpStore {
             throw unavailable(exception);
         }
         return Optional.ofNullable(value)
-                .flatMap(PendingSocialSignUpStore::decode)
+                .flatMap(this::decode)
                 .map(pending -> new Consumed(id, pending));
     }
 
@@ -129,7 +191,7 @@ public class PendingSocialSignUpStore {
         return new CustomException(ErrorCode.TOKEN_STORE_UNAVAILABLE);
     }
 
-    private static String encode(PendingSocialSignUp pending) {
+    private String encode(PendingSocialSignUp pending) {
         return String.join(
                 ".",
                 field(pending.provider().name()),
@@ -138,12 +200,17 @@ public class PendingSocialSignUpStore {
                 field(Boolean.toString(pending.emailAuthoritative())),
                 field(pending.nickname()),
                 field(pending.returnUrl()),
-                field(Long.toString(pending.expiresAt().getEpochSecond())));
+                field(Long.toString(pending.expiresAt().getEpochSecond())),
+                field(pending.appRedirectUri()),
+                field(pending.codeChallenge()),
+                field(tokenCipher.encrypt(pending.providerRefreshToken())));
     }
 
-    private static Optional<PendingSocialSignUp> decode(String value) {
+    private Optional<PendingSocialSignUp> decode(String value) {
         String[] parts = value.split("\\.", -1);
-        if (parts.length != 7) {
+        // 8, 9번째 칸(앱 주소, PKCE challenge, IKA-148)은 나중에 붙었다. 배포 직전에 저장한 7칸 값도 읽는다.
+        // 10번째 칸(제공자 리프레시 토큰, IKA-150)도 나중에 붙었다.
+        if (parts.length != 7 && parts.length != 9 && parts.length != 10) {
             return Optional.empty();
         }
         try {
@@ -155,7 +222,10 @@ public class PendingSocialSignUpStore {
                             Boolean.parseBoolean(text(parts[3])),
                             text(parts[4]),
                             text(parts[5]),
-                            Instant.ofEpochSecond(Long.parseLong(text(parts[6])))));
+                            Instant.ofEpochSecond(Long.parseLong(text(parts[6]))),
+                            parts.length >= 9 ? text(parts[7]) : null,
+                            parts.length >= 9 ? text(parts[8]) : null,
+                            parts.length == 10 ? tokenCipher.decrypt(text(parts[9])) : null));
         } catch (RuntimeException exception) {
             return Optional.empty();
         }

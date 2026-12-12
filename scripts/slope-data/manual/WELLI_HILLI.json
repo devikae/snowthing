@@ -818,5 +818,22 @@
     "1036250237": "뉴알파",
     "1036250238": "알파"
   },
-  "_lifts_source": "2026-11-24 official slope guide liftName values (https://www.wellihillipark.com/snowpark/snowpark/slope-guide) and official maps https://www.wellihillipark.com/image/snowpark/slope_map01.jpg ~ slope_map04.jpg; OSM lift ids matched by position on the official map. Magic carpet 1036272167 has no official name, left unnamed."
+  "_lifts_source": "2026-11-24 official slope guide liftName values (https://www.wellihillipark.com/snowpark/snowpark/slope-guide) and official maps https://www.wellihillipark.com/image/snowpark/slope_map01.jpg ~ slope_map04.jpg; OSM lift ids matched by position on the official map. Magic carpet 1036272167 has no official name, left unnamed.",
+  "_facilities": [
+    {
+      "kind": "ticket",
+      "name": "스키하우스 매표소",
+      "osm": "n10758024528",
+      "source": "https://www.wellihillipark.com/home/customer/telephone",
+      "note": "공식 주요 전화번호 안내 '매표소 스키하우스 1층, 리프트/장비렌탈/의류렌탈 발권', 고객데스크와 스키학교도 스키하우스(서관) 1층. OSM shop=ticket 점이 '웰리힐리파크 서관' 건물(w1036272162) 안에 있다."
+    },
+    {
+      "kind": "restaurant",
+      "name": "델리힐리(정상휴게소)",
+      "lift": "곤도라",
+      "end": "top",
+      "source": "https://www.wellihillipark.com/home/customer/telephone",
+      "note": "공식 식음 안내 '델리힐리 정상휴게소'. 정상 곤돌라 하차장 옆(OSM 곤돌라 하차장 건물 옆 식당 건물)"
+    }
+  ]
 }

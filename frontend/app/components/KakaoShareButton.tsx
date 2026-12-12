@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { shareLink } from "../character-test/shareFile";
 import styles from "./kakaoShare.module.css";
 import { track } from "../lib/analytics";
+import { shareInApp } from "../lib/appBridge";
 
 // 카카오 JavaScript SDK(공유용). 지도 SDK(dapi.kakao.com, window.kakao 소문자)와는 다른 파일이며 window.Kakao(대문자)를 쓴다.
 // 버전과 integrity 값은 https://developers.kakao.com/docs/ko/javascript/download 에 게시된 값이다. 버전을 올릴 때 둘 다 바꾼다.
@@ -130,6 +131,8 @@ export default function KakaoShareButton({ title, description, url, imageUrl, im
     // 다른 출처 주소는 카카오가 열지 않는다. 받은 쪽에서 막히지 않게 같은 출처만 쓴다.
     if (link.origin !== origin) return;
     const absoluteUrl = link.toString();
+    // 앱 웹뷰에서는 카카오 SDK 대신 앱 공유 시트를 연다. 공유 시트에 카카오톡도 있다 (IKA-147).
+    if (shareInApp({ url: absoluteUrl, title, text: description })) return;
     const sdk = await loadKakaoSdk();
     if (!sdk?.Share) return fallback(absoluteUrl);
     const linkObject = { mobileWebUrl: absoluteUrl, webUrl: absoluteUrl };

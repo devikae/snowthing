@@ -253,9 +253,9 @@
   gap: 6px;
   border: 1px solid var(--snow-border, #cbd5e1);
   border-radius: 8px;
-  padding: 0 13px;
+  padding: 0 14px;
   color: var(--snow-ink-soft, #475569);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, var(--press);
 }
@@ -266,8 +266,14 @@
   color: var(--snow-ink, #0284c7);
 }
 
-.backLink span {
+/* 머리 버튼 아이콘은 모두 같은 크기와 굵기로 맞춘다. 아이콘마다 글리프 모양이 달라 상자 크기와 획 굵기까지 고정한다. */
+.backLink span,
+.mapLink span {
+  width: 18px;
+  height: 18px;
   font-size: 18px;
+  line-height: 1;
+  font-variation-settings: "FILL" 0, "wght" 500, "GRAD" 0, "opsz" 20;
 }
 
 /* 슬로프맵 버튼. 다른 버튼보다 먼저 눈에 들어오도록 강조색으로 채운다. */
@@ -280,7 +286,7 @@
   border: 1px solid var(--community-accent, #2563eb);
   border-radius: 8px;
   background: var(--community-accent, #2563eb);
-  padding: 0 15px;
+  padding: 0 14px;
   color: var(--snow-canvas, #fff);
   font-size: 13px;
   font-weight: 800;
@@ -291,9 +297,6 @@
   filter: brightness(1.08);
 }
 
-.mapLink span {
-  font-size: 18px;
-}
 
 /* 카메라 그리드 레이아웃 */
 .cameraGrid {

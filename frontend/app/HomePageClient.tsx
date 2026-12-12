@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { Footer, TopNav } from "./components/SiteChrome";
 import LiveChatSection, { MemberProfile } from "./components/LiveChatSection";
+import { RotatingWordmark } from "./components/RotatingWordmark";
+import { SnowflakeMark } from "./components/SnowflakeMark";
+import { isAppWebView } from "./lib/appBridge";
 import { CompactSelect } from "./components/CompactSelect";
-import { OpeningDdayBanner } from "./components/OpeningDdayBanner";
+import { HomeSlotWeather, HomeTopBanner } from "./components/HomeTopBanner";
 import { PostImageIcon } from "./components/PostImageIcon";
 import { PostListAuthor } from "./components/PostListAuthor";
 import { API_ENDPOINTS, OffsetPage, ResortReportItem } from "./lib/api";
@@ -59,7 +62,15 @@ function mobileTabColumns(tabCount: number): number {
 }
 
 
+const subscribeNothing = () => () => {};
+
+/** 앱 웹뷰면 홈 라이브채팅을 띄우지 않는다. 앱에는 라이브톡 탭이 따로 있어 같은 채팅 연결을 두 번 열 필요가 없다. */
+function useInAppWebView(): boolean {
+  return useSyncExternalStore(subscribeNothing, isAppWebView, () => false);
+}
+
 export default function HomePageClient({ initial }: { initial: HomeInitialData }) {
+  const inApp = useInAppWebView();
   const router = useRouter();
   const [profile, setProfile] = useState<MemberProfile | null>(null);
   const [activeFeed, setActiveFeed] = useState<HomeFeedKey>("all");
@@ -241,10 +252,54 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
     return () => window.clearTimeout(timer);
   }, [loadFeed]);
 
-  const selectFeed = (tab: HomeFeedTab) => {
+  // 서버가 그린 첫 목록은 로그인 정보 없이 만든다. 로그인한 회원이면 차단한 회원의 글이 빠진 목록으로 조용히 한 번 다시 읽는다 (IKA-151).
+  // 불러오는 중 표시를 띄우지 않고, 실패하면 서버가 그린 목록을 그대로 둔다.
+  const hasInitialPosts = initial.posts !== null;
+  useEffect(() => {
+    if (!hasInitialPosts) return;
+    let cancelled = false;
+    const params = new URLSearchParams({ page: "1", size: String(HOME_FEED_SIZE), ...ALL_FEED_TAB.query });
+    void fetchViewer()
+      .then(async (viewer) => {
+        if (cancelled || !viewer) return;
+        const response = await apiFetch(`${API_ENDPOINTS.posts.list}?${params}`, { credentials: "include" });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!cancelled && Array.isArray(data.content)) {
+          setFeeds((current) => ({ ...current, all: data.content.slice(0, HOME_FEED_SIZE) }));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [hasInitialPosts]);
+
+  const showFeed = useCallback((tab: HomeFeedTab) => {
     setActiveFeed(tab.key);
     if (!requestedFeeds.current.has(tab.key)) void loadFeed(tab);
+  }, [loadFeed]);
+
+  // 고른 탭을 주소(?tab=)에 남긴다. 글을 보고 뒤로가기하면 같은 탭으로 돌아오고, 주소를 공유해도 그 탭이 열린다.
+  const selectFeed = (tab: HomeFeedTab) => {
+    showFeed(tab);
+    const url = new URL(window.location.href);
+    if (tab.key === "all") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", tab.key);
+    window.history.replaceState(null, "", url);
   };
+
+  // 서버는 전체글 탭으로 그리므로, 주소에 탭이 있으면 화면이 뜬 뒤 그 탭으로 바꾼다. 없는 게시판 코드는 무시한다.
+  const restoredTab = useRef(false);
+  useEffect(() => {
+    if (restoredTab.current) return;
+    restoredTab.current = true;
+    const key = new URLSearchParams(window.location.search).get("tab");
+    const tab = key ? feedTabs.find((item) => item.key === key) : undefined;
+    if (!tab || tab.key === "all") return;
+    const timer = window.setTimeout(() => showFeed(tab), 0);
+    return () => window.clearTimeout(timer);
+  }, [feedTabs, showFeed]);
 
   return (
     <div className="community-page">
@@ -252,11 +307,32 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
       <main className="community-container home-main">
         {/* 소개 문구는 헤더 로고 옆에 보인다. 홈 제목은 화면 낭독기와 검색엔진용으로 둔다. */}
         <h1 className="sr-only">윈터스포츠 커뮤니티 눈팅</h1>
-        <OpeningDdayBanner />
+        {/* 앱 웹뷰는 사이트 헤더를 숨기므로 홈 맨 위에 로고를 둔다. 메뉴는 앱 하단 탭이, 글쓰기는 오른쪽 아래 떠 있는 버튼이 맡는다. */}
+        <div className="app-home-header app-only">
+          <span className="alpine-logo" aria-hidden="true">
+            <SnowflakeMark />
+            <RotatingWordmark />
+          </span>
+        </div>
+        <HomeTopBanner />
         {/* TIER 1: Left Board Feed + Right Live Chat */}
         <div className="home-tier-1">
           <section className="home-feed tier-1-left">
             <div className="post-board">
+              {/* 모바일 전용 제목 줄. 아래 카풀과 동행과 같은 버튼, 링크 모양으로 글쓰기와 전체 보기를 둔다. PC는 탭 옆 버튼을 그대로 쓴다. */}
+              <div className="section-head home-board-head">
+                <div className="section-head-title">
+                  <h2>게시판</h2>
+                </div>
+                <div className="section-actions">
+                  <Link href={writeHref} className="btn-outline-pill">
+                    글쓰기
+                  </Link>
+                  <Link href={activeFeedConfig.moreHref} className="board-tabs-more">
+                    전체 보기 →
+                  </Link>
+                </div>
+              </div>
               <nav className="board-tabs" aria-label="홈 게시판 선택">
                 <div className="filter-pills" style={{ "--home-tab-cols": mobileTabColumns(feedTabs.length) } as CSSProperties}>
                   {feedTabs.map((tab) => (
@@ -367,15 +443,26 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
                   })
                 )}
               </div>
+              {/* 홈은 15개까지만 보인다. 더 볼 글은 페이지가 있는 게시판 목록으로 보낸다. */}
+              {!feedLoading[activeFeed] && !feedErrors[activeFeed] && activePosts.length >= HOME_FEED_SIZE && (
+                <Link href={activeFeedConfig.moreHref} className="home-feed-more">
+                  {activeFeed === "all" ? "전체글" : `${activeFeedConfig.label} 글`} 더 보기 →
+                </Link>
+              )}
             </div>
           </section>
 
-          <div className="home-live-chat tier-1-right">
-            <LiveChatSection currentMember={profile} />
-          </div>
+          {!inApp && (
+            <div className="home-live-chat tier-1-right">
+              <LiveChatSection currentMember={profile} />
+            </div>
+          )}
         </div>
 
         {/* TIER 2: Full-Width Wide Snow Report Section */}
+        {/* 관리자가 날씨 자리를 중간으로 골랐을 때만 게시판 아래, 오늘의 설질 위에 주간 날씨가 나온다 (IKA-144). */}
+        <HomeSlotWeather placement="MIDDLE" />
+
         <section className="snow-report-widget home-tier-2">
           <div className="section-head">
             <div className="section-head-title">
@@ -581,9 +668,10 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
                 {marketPreviews.map((item, index) => {
                   const detailHref = `/market/${item.publicId}`;
                   const href = profile ? detailHref : `/login?returnUrl=${encodeURIComponent(detailHref)}`;
-                  // 공개 미리보기 API는 설계상 제목을 주지 않는다(002_used_market 04_api-spec 4.1). 링크마다 이름이 달라지게 순서를 넣는다.
+                  // 공개 미리보기는 제목까지 준다(IKA-153). 제목이 없으면 링크마다 이름이 달라지게 순서를 넣는다.
+                  const title = item.title?.trim();
                   return (
-                    <Link href={href} key={item.publicId} className="lookbook-item" aria-label={`중고장터 최신 판매글 ${index + 1}번째 보기`}>
+                    <Link href={href} key={item.publicId} className="lookbook-item" aria-label={title ? `${title} 매물 보기` : `중고장터 최신 판매글 ${index + 1}번째 보기`}>
                       <div className="lookbook-media">
                         {item.thumbnailImageUrl ? (
                           <Image src={item.thumbnailImageUrl} alt="" width={240} height={192} unoptimized />
@@ -595,6 +683,7 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
                           <i aria-hidden="true">→</i>
                         </div>
                       </div>
+                      {title && <p className="lookbook-title">{title}</p>}
                     </Link>
                   );
                 })}
@@ -607,7 +696,13 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
             )}
           </section>
         </div>
+        {/* 관리자가 날씨 자리를 하단으로 골랐을 때만 맨 끝에 주간 날씨가 나온다 (IKA-144). */}
+        <HomeSlotWeather placement="BOTTOM" />
       </main>
+      {/* 앱 홈 글쓰기. 스크롤해도 오른쪽 아래에 떠 있다. */}
+      <Link href={writeHref} className="app-write-fab app-only" aria-label="글쓰기">
+        <span data-nosnippet className="material-symbols-outlined" aria-hidden="true">edit</span>
+      </Link>
       <Footer />
     </div>
   );

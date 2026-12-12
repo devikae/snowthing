@@ -32,7 +32,9 @@ public class ContentWriteRateLimiter {
         // 비회원 글과 댓글의 수정, 삭제 비밀번호 확인. 최소 4자 비밀번호를 대입하지 못하게 하고 BCrypt 연산으로 CPU를 쓰는 요청을 묶는다.
         GUEST_PASSWORD(Duration.ofSeconds(1), 3, 30),
         // 비회원 추천은 쿠키로만 중복을 막아 쿠키를 지우면 다시 누를 수 있다. IP 단위 상한을 둔다.
-        GUEST_REACTION(Duration.ofSeconds(1), 5, 120);
+        GUEST_REACTION(Duration.ofSeconds(1), 5, 120),
+        // 링크로만 여는 1to50 게임 기록. 한 판이 몇 초는 걸리므로 연타만 막는다.
+        ONE_TO_FIFTY_RECORD(Duration.ofSeconds(3), 60);
 
         // 짧은 간격마다 burstLimit건(기본 1건), 1시간마다 hourlyLimit건까지 허용한다. 서비스 검증에서 실패한 요청도 횟수를 쓰므로
         // 간격은 연타만 막을 만큼 짧게 둔다(오류를 고쳐 바로 다시 보내는 사용자를 막지 않도록).

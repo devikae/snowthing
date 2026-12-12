@@ -2,6 +2,7 @@ package com.ikae.snowthing.global.security;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -29,5 +30,15 @@ public final class RecentAuthentication {
             return age >= 0 && age <= maxAge.toMillis();
         }
         return false;
+    }
+
+    /** 액세스 토큰 필터가 검증한 토큰의 auth_time. 토큰으로 인증되지 않은 요청은 비어 있다. */
+    public static Optional<Instant> authenticatedAt(HttpServletRequest request) {
+        if (request != null
+                && request.getAttribute(TOKEN_AUTH_TIME_ATTRIBUTE)
+                        instanceof Instant tokenAuthTime) {
+            return Optional.of(tokenAuthTime);
+        }
+        return Optional.empty();
     }
 }

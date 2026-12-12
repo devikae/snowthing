@@ -112,6 +112,15 @@ tasks.register('schemaValidate', Test) {
     outputs.upToDateWhen { false }
 }
 
+// 배포 이미지 빌드에서 소스 없이 의존성 jar만 먼저 받아 도커 레이어로 캐시한다(IKA-155, backend/Dockerfile).
+tasks.register('resolveDependencies') {
+    description = 'bootJar에 필요한 컴파일·런타임·어노테이션 프로세서 의존성 jar를 미리 받는다.'
+    def classpaths = files(configurations.compileClasspath, configurations.runtimeClasspath, configurations.annotationProcessor)
+    doLast {
+        logger.lifecycle("resolved ${classpaths.files.size()} dependency files")
+    }
+}
+
 tasks.named('processResources') {
     from('../shared/registration-policies') { into 'registration-policies' }
 }

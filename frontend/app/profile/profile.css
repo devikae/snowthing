@@ -25,6 +25,8 @@
 .profile-preferences > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .profile-preferences .profile-saved-preferences { margin: 0 0 12px; color: var(--snow-ink-soft); line-height: 1.5; }
 .profile-password-entry { display: flex; align-items: flex-start; }
+.profile-help-links { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 12px 20px; font-size: 14px; }
+.profile-help-links a { color: var(--snow-ink); text-decoration: underline; text-underline-offset: 3px; }
 .profile-settings button,
 .profile-settings .profile-file-label {
   display: inline-flex;

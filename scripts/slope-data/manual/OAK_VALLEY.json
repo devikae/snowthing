@@ -59,5 +59,23 @@
     "1554480098": null
   },
   "_lifts_source": "2026-11-24 공식 리프트 안내와 슬로프맵으로 확인: https://www.oakvalley.co.kr/ski/introduction/slope, https://oakvalley.co.kr/assets/index-9ab30d3c.js, https://oakvalley.co.kr/assets/ski_rest_map-a380f8a9.png, https://api.oakvalley.co.kr/api/v1/skis/slopes",
-  "_lifts_removed_note": "마운틴: 공식 사이트(슬로프 3면, 플라워와 버드 2기 운영)와 공식 맵 어디에도 없고 OSM에만 이름이 있다. 공식 자료 기준(2026-11-25 사용자 결정)이라 맵에서 뺐다."
+  "_lifts_removed_note": "마운틴: 공식 사이트(슬로프 3면, 플라워와 버드 2기 운영)와 공식 맵 어디에도 없고 OSM에만 이름이 있다. 공식 자료 기준(2026-11-25 사용자 결정)이라 맵에서 뺐다.",
+  "_facilities": [
+    {
+      "kind": "base",
+      "name": "스키하우스",
+      "lift": "플라워",
+      "end": "bottom",
+      "source": "https://www.oakvalley.co.kr/assets/ski_rest_map-a380f8a9.png, https://www.oakvalley.co.kr/ski/introduction/rental",
+      "note": "공식 지도에서 타워 C, 타워 D 핀이 플라워 하단 바로 옆. 공식 사이트상 스키하우스는 C동 1층(렌탈샵도 스키 하우스 1층). 플라워 하단에 붙은 건물(OSM w486294062) 가운데는 맵 아래 경계 밖이라 플라워 하단에 둔다"
+    },
+    {
+      "kind": "patrol",
+      "name": "의무실",
+      "lift": "버드",
+      "end": "bottom",
+      "source": "https://www.oakvalley.co.kr/assets/ski_rest_map-a380f8a9.png",
+      "note": "공식 지도에서 의무실이 버드 하단과 플라워 하단 사이, 버드 하단에서 약 40m"
+    }
+  ]
 }

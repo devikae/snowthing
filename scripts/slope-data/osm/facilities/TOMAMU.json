@@ -1,0 +1,709 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:19:50Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 3081653945,
+   "lat": 43.0769125,
+   "lon": 142.5985569,
+   "tags": {
+    "aerialway": "station",
+    "name": "山頂駅"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3081653946,
+   "lat": 43.0771201,
+   "lon": 142.5988864,
+   "tags": {
+    "amenity": "cafe",
+    "name": "雲海テラス",
+    "name:en": "Unkai Terrace",
+    "name:ja-Hira": "うんかいてらす",
+    "name:ja_en": "Ünkai Terrace",
+    "name:ja_rm": "unkaiterasu"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3081653947,
+   "lat": 43.0650021,
+   "lon": 142.6232633,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3104849322,
+   "lat": 43.0623823,
+   "lon": 142.6294689,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "グリーンキッチン",
+    "name:en": "Green kitchen",
+    "name:ja": "グリーンキッチン",
+    "name:ja-Hira": "ぐりーんきっちん"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4389356912,
+   "lat": 43.0640646,
+   "lon": 142.6308514,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4389356913,
+   "lat": 43.0732438,
+   "lon": 142.6302973,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4389399775,
+   "lat": 43.063943,
+   "lon": 142.6317197,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4389399783,
+   "lat": 43.0653188,
+   "lon": 142.623456,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4389399995,
+   "lat": 43.0698512,
+   "lon": 142.6278971,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:summer:access": "exit",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4389399996,
+   "lat": 43.0687431,
+   "lon": 142.6327638,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4389417235,
+   "lat": 43.0694,
+   "lon": 142.6062323,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:summer:access": "exit",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4389417236,
+   "lat": 43.071238,
+   "lon": 142.6160062,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4389417237,
+   "lat": 43.0782225,
+   "lon": 142.5973342,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8558391916,
+   "lat": 43.0651482,
+   "lon": 142.6220363,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:summer:access": "entry",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9956304826,
+   "lat": 43.0652529,
+   "lon": 142.6323679,
+   "tags": {
+    "amenity": "food_court",
+    "name": "ホタルストリート",
+    "name:en": "Hotalu street"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9956304833,
+   "lat": 43.0634716,
+   "lon": 142.6277009,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "ビュッフェダイニング hal -ハル-",
+    "name:en": "Buffet Dining hal",
+    "website": "https://www.snowtomamu.jp/winter/restaurant/hal.php"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9956304849,
+   "lat": 43.0668761,
+   "lon": 142.6347462,
+   "tags": {
+    "amenity": "restaurant",
+    "level": "32",
+    "name": "N43°SEAFOOD 〜鉄板焼きの店〜 GRILLED・AGI",
+    "website": "https://www.snowtomamu.jp/summer/restaurant/agi.php"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9956304868,
+   "lat": 43.0634052,
+   "lon": 142.633087,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "ジンギスカンキング",
+    "name:en": "Hokkaido Jingisukan KING",
+    "website": "https://www.snowtomamu.jp/winter/restaurant/king.php"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9956304896,
+   "lat": 43.0668029,
+   "lon": 142.6348422,
+   "tags": {
+    "amenity": "restaurant",
+    "level": "31",
+    "name": "オットセッテトマム",
+    "name:en": "OTTO SETTE TOMAMU",
+    "name:ja": "オットセッテトマム",
+    "reservation": "required",
+    "website": "https://www.snowtomamu.jp/summer/ottosette/"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9956304911,
+   "lat": 43.0670688,
+   "lon": 142.6338361,
+   "tags": {
+    "amenity": "restaurant",
+    "level": "31",
+    "name": "和牛・海鮮しゃぶしゃぶ S O R A -天空-",
+    "name:en": "Sora",
+    "name:ja": "和牛・海鮮しゃぶしゃぶ S O R A -天空-",
+    "reservation": "required"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9956304929,
+   "lat": 43.0632659,
+   "lon": 142.6330787,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "seafood",
+    "name": "カネマル後藤商店",
+    "name:en": "Kanemaru Goto Shoten",
+    "name:ja": "カネマル後藤商店",
+    "website": "https://www.snowtomamu.jp/winter/restaurant/goto.php"
+   }
+  },
+  {
+   "type": "way",
+   "id": 327228186,
+   "bounds": {
+    "minlat": 43.0571284,
+    "minlon": 142.6124154,
+    "maxlat": 43.0573298,
+    "maxlon": 142.6127355
+   },
+   "tags": {
+    "building": "train_station",
+    "name": "Tomamu station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 434694443,
+   "bounds": {
+    "minlat": 43.0640432,
+    "minlon": 142.6235428,
+    "maxlat": 43.0644346,
+    "maxlon": 142.6241152
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 434694445,
+   "bounds": {
+    "minlat": 43.0645188,
+    "minlon": 142.622847,
+    "maxlat": 43.0651837,
+    "maxlon": 142.6235974
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Resort Center",
+    "name:en": "Resort Center"
+   }
+  },
+  {
+   "type": "way",
+   "id": 440575181,
+   "bounds": {
+    "minlat": 43.0652496,
+    "minlon": 142.6350582,
+    "maxlat": 43.0657638,
+    "maxlon": 142.6358096
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "buffet": "yes",
+    "building": "yes",
+    "name": "森のレストラン ニニヌプリ",
+    "name:en": "Forest Restaurant Nininupuri",
+    "website": "https://www.snowtomamu.jp/summer/restaurant/nininupuri.php"
+   }
+  },
+  {
+   "type": "way",
+   "id": 440575182,
+   "bounds": {
+    "minlat": 43.063692,
+    "minlon": 142.6261638,
+    "maxlat": 43.0638213,
+    "maxlon": 142.626314
+   },
+   "tags": {
+    "amenity": "place_of_worship",
+    "building": "chapel",
+    "name": "水の教会",
+    "name:en": "Chapel on the Water",
+    "name:ja": "水の教会",
+    "wikidata": "Q11548172",
+    "wikipedia": "ja:水の教会"
+   }
+  },
+  {
+   "type": "way",
+   "id": 440578721,
+   "bounds": {
+    "minlat": 43.0697184,
+    "minlon": 142.6277196,
+    "maxlat": 43.0699936,
+    "maxlon": 142.628047
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "source": "Mapbox"
+   }
+  },
+  {
+   "type": "way",
+   "id": 441152927,
+   "bounds": {
+    "minlat": 43.0618744,
+    "minlon": 142.6308602,
+    "maxlat": 43.0627022,
+    "maxlon": 142.6329397
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 851568998,
+   "bounds": {
+    "minlat": 43.0561163,
+    "minlon": 142.6108771,
+    "maxlat": 43.0562286,
+    "maxlon": 142.6112311
+   },
+   "tags": {
+    "building": "train_station",
+    "name": "トマム駅",
+    "network": "石勝線",
+    "operator": "北海道旅客鉄道"
+   }
+  },
+  {
+   "type": "way",
+   "id": 858739992,
+   "bounds": {
+    "minlat": 43.0606851,
+    "minlon": 142.6325853,
+    "maxlat": 43.0626692,
+    "maxlon": 142.6340437
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 859112009,
+   "bounds": {
+    "minlat": 43.0630665,
+    "minlon": 142.6279198,
+    "maxlat": 43.063964,
+    "maxlon": 142.628931
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 859112012,
+   "bounds": {
+    "minlat": 43.0630347,
+    "minlon": 142.6276261,
+    "maxlat": 43.0632801,
+    "maxlon": 142.6279817
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 859538646,
+   "bounds": {
+    "minlat": 43.0623744,
+    "minlon": 142.6286923,
+    "maxlat": 43.0626639,
+    "maxlon": 142.6293427
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 860511167,
+   "bounds": {
+    "minlat": 43.0633083,
+    "minlon": 142.6193197,
+    "maxlat": 43.0637724,
+    "maxlon": 142.6198553
+   },
+   "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 913279900,
+   "bounds": {
+    "minlat": 43.0721002,
+    "minlon": 142.6141339,
+    "maxlat": 43.0723373,
+    "maxlon": 142.6144504
+   },
+   "tags": {
+    "amenity": "cafe",
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1086603419,
+   "bounds": {
+    "minlat": 43.0646051,
+    "minlon": 142.6319907,
+    "maxlat": 43.0647579,
+    "maxlon": 142.6321975
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "noodle",
+    "name": "麺屋 竹蔵",
+    "name:en": "TAKEZOU",
+    "website": "https://www.snowtomamu.jp/hotalu-street/shop/takezou.php"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1086603420,
+   "bounds": {
+    "minlat": 43.0647575,
+    "minlon": 142.6320251,
+    "maxlat": 43.0649521,
+    "maxlon": 142.6322823
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "steak_house",
+    "name": "カマロ・ステーキダイナー",
+    "website": "https://www.snowtomamu.jp/winter/restaurant/camaro.php"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1086603424,
+   "bounds": {
+    "minlat": 43.066731,
+    "minlon": 142.6346277,
+    "maxlat": 43.0669367,
+    "maxlon": 142.6349389
+   },
+   "tags": {
+    "building": "hotel",
+    "building:levels": "32",
+    "name": "リゾナーレトマム",
+    "name:en": "Risonare Tomamu",
+    "name:ja": "リゾナーレトマム"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1086603427,
+   "bounds": {
+    "minlat": 43.0651789,
+    "minlon": 142.6326647,
+    "maxlat": 43.0653495,
+    "maxlon": 142.6328673
+   },
+   "tags": {
+    "building": "yes",
+    "name": "フルマークストマム",
+    "name:ja": "フルマークストマム",
+    "shop": "outdoor"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1086603429,
+   "bounds": {
+    "minlat": 43.0654848,
+    "minlon": 142.6322207,
+    "maxlat": 43.0656139,
+    "maxlon": 142.6323699
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "japanese;curry",
+    "name": "スープカレーガラク トマムの森",
+    "name:en": "SOUP CURRY GARAKU 〜Tomamu's forest〜",
+    "name:ja": "スープカレーガラク トマムの森",
+    "name:zh": "湯咖哩 GARAKU Tomamu之森",
+    "website": "https://www.snowtomamu.jp/summer/restaurant/garaku.php"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1086603430,
+   "bounds": {
+    "minlat": 43.0650611,
+    "minlon": 142.6321066,
+    "maxlat": 43.0652505,
+    "maxlon": 142.6323378
+   },
+   "tags": {
+    "amenity": "cafe",
+    "building": "yes",
+    "name": "ミセス ファームデザインズ",
+    "name:en": "Farm Designs",
+    "name:ja": "ミセス ファームデザインズ",
+    "website": "https://www.snowtomamu.jp/sp/summer/restaurant/farm/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1086603435,
+   "bounds": {
+    "minlat": 43.0632732,
+    "minlon": 142.6306321,
+    "maxlat": 43.0635162,
+    "maxlon": 142.6309789
+   },
+   "tags": {
+    "building": "hotel",
+    "building:levels": "36",
+    "name": "ザ・タワー",
+    "name:en": "The Tower",
+    "name:ja": "ザ・タワー"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1086603436,
+   "bounds": {
+    "minlat": 43.0652733,
+    "minlon": 142.6321613,
+    "maxlat": 43.0654381,
+    "maxlon": 142.6324569
+   },
+   "tags": {
+    "amenity": "cafe",
+    "building": "yes",
+    "name": "cafe&bar つきの",
+    "website": "https://www.snowtomamu.jp/winter/restaurant/tukino.php"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1086603437,
+   "bounds": {
+    "minlat": 43.0669744,
+    "minlon": 142.6336108,
+    "maxlat": 43.0671993,
+    "maxlon": 142.6339699
+   },
+   "tags": {
+    "building": "hotel",
+    "building:levels": "32",
+    "name": "リゾナーレトマム",
+    "name:en": "Risonare Tomamu",
+    "name:ja": "リゾナーレトマム"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1086603439,
+   "bounds": {
+    "minlat": 43.0654168,
+    "minlon": 142.6324837,
+    "maxlat": 43.0655078,
+    "maxlon": 142.6326676
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "seafood",
+    "name": "蝦夷活海",
+    "name:en": "ezokatsumi",
+    "name:ja": "蝦夷活海",
+    "website": "https://www.snowtomamu.jp/winter/restaurant/ezokatsumi.php"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1086603442,
+   "bounds": {
+    "minlat": 43.0634821,
+    "minlon": 142.6312543,
+    "maxlat": 43.0637063,
+    "maxlon": 142.6315709
+   },
+   "tags": {
+    "building": "hotel",
+    "building:levels": "36",
+    "name": "ザ・タワー",
+    "name:en": "The Tower",
+    "name:ja": "ザ・タワー"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1086603443,
+   "bounds": {
+    "minlat": 43.0655747,
+    "minlon": 142.6323985,
+    "maxlat": 43.0657418,
+    "maxlon": 142.6326695
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "italian",
+    "name": "アルテッツァ･トマム",
+    "name:en": "Altezza Tomamu",
+    "name:ja": "アルテッツァ･トマム",
+    "website": "https://www.snowtomamu.jp/summer/restaurant/altezza.php"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1086603444,
+   "bounds": {
+    "minlat": 43.0644556,
+    "minlon": 142.6322109,
+    "maxlat": 43.0645801,
+    "maxlon": 142.6323316
+   },
+   "tags": {
+    "building": "yes",
+    "name": "TOMAMU Wine House",
+    "shop": "wine",
+    "website": "https://www.snowtomamu.jp/sp/winter/restaurant/winehouse/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1110363274,
+   "bounds": {
+    "minlat": 43.0606291,
+    "minlon": 142.6227348,
+    "maxlat": 43.0613362,
+    "maxlon": 142.6234218
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1456909802,
+   "bounds": {
+    "minlat": 43.0634711,
+    "minlon": 142.6215361,
+    "maxlat": 43.0647538,
+    "maxlon": 142.6225735
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  }
+ ]
+}

@@ -1,0 +1,226 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:29:00Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 5175076432,
+   "lat": 37.6442464,
+   "lon": 128.6819996,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12584928632,
+   "lat": 37.6444861,
+   "lon": 128.6795846,
+   "tags": {
+    "addr:floor": "1",
+    "amenity": "cafe",
+    "check_date": "2025-02-13",
+    "level": "0",
+    "name": "Coffee M Stable",
+    "name:ko": "커피 엠 스테이블",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "payment:debit_cards": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 376364814,
+   "bounds": {
+    "minlat": 37.6115535,
+    "minlon": 128.6717025,
+    "maxlat": 37.6121195,
+    "maxlon": 128.6722833
+   },
+   "tags": {
+    "building": "yes",
+    "name": "드래곤캐슬"
+   }
+  },
+  {
+   "type": "way",
+   "id": 376364822,
+   "bounds": {
+    "minlat": 37.645523,
+    "minlon": 128.682573,
+    "maxlat": 37.6465748,
+    "maxlon": 128.683854
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 472858564,
+   "bounds": {
+    "minlat": 37.6454105,
+    "minlon": 128.6841193,
+    "maxlat": 37.6462491,
+    "maxlon": 128.6848606
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 472863990,
+   "bounds": {
+    "minlat": 37.6389825,
+    "minlon": 128.6857845,
+    "maxlat": 37.6395557,
+    "maxlon": 128.6866437
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 472869142,
+   "bounds": {
+    "minlat": 37.6459462,
+    "minlon": 128.6849705,
+    "maxlat": 37.6462822,
+    "maxlon": 128.685313
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 473057964,
+   "bounds": {
+    "minlat": 37.643573,
+    "minlon": 128.6785171,
+    "maxlat": 37.6450119,
+    "maxlon": 128.6799536
+   },
+   "tags": {
+    "building": "yes",
+    "name": "드래곤프라자",
+    "name:en": "Dragon Plaza"
+   }
+  },
+  {
+   "type": "way",
+   "id": 473057965,
+   "bounds": {
+    "minlat": 37.6445901,
+    "minlon": 128.6817385,
+    "maxlat": 37.6457804,
+    "maxlon": 128.6829468
+   },
+   "tags": {
+    "building": "yes",
+    "name": "타워프라자",
+    "name:en": "Tower Plaza"
+   }
+  },
+  {
+   "type": "way",
+   "id": 473057967,
+   "bounds": {
+    "minlat": 37.6452267,
+    "minlon": 128.6792826,
+    "maxlat": 37.6460038,
+    "maxlon": 128.6800882
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 473058962,
+   "bounds": {
+    "minlat": 37.6418219,
+    "minlon": 128.6774664,
+    "maxlat": 37.6436403,
+    "maxlon": 128.6787464
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 473058964,
+   "bounds": {
+    "minlat": 37.6435198,
+    "minlon": 128.6777657,
+    "maxlat": 37.6444573,
+    "maxlon": 128.6785678
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 473071232,
+   "bounds": {
+    "minlat": 37.6432525,
+    "minlon": 128.6719424,
+    "maxlat": 37.6444274,
+    "maxlon": 128.6776939
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1467172793,
+   "bounds": {
+    "minlat": 37.6235879,
+    "minlon": 128.6637238,
+    "maxlat": 37.6245906,
+    "maxlon": 128.6646706
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1562973110,
+   "bounds": {
+    "minlat": 37.6443267,
+    "minlon": 128.6804674,
+    "maxlat": 37.6445381,
+    "maxlon": 128.680862
+   },
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1562973115,
+   "bounds": {
+    "minlat": 37.6416305,
+    "minlon": 128.6815936,
+    "maxlat": 37.6417677,
+    "maxlon": 128.6817696
+   },
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  }
+ ]
+}

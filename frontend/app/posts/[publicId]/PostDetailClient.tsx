@@ -27,6 +27,7 @@ import "@toast-ui/editor/dist/toastui-editor-viewer.css";
 import { getJson, readApiError, readErrorMessage } from "../../lib/http";
 import { confirm, toast } from "../../lib/feedback";
 import { track } from "../../lib/analytics";
+import { shareInApp } from "../../lib/appBridge";
 
 // 뷰어 코드를 받는 동안에는 서버가 만든 본문 HTML(없으면 평문 본문)이 자리를 채운다.
 const ToastViewer = dynamic(() => import("../../components/ToastViewer"), { ssr: false });
@@ -69,6 +70,8 @@ interface CommentItem {
   writerIp: string;
   content: string;
   isDeleted: boolean;
+  /** 내가 차단한 회원의 댓글이면 true. 내용은 서버가 가려서 보낸다 (IKA-151). */
+  blockedWriter?: boolean;
   replyCount: number;
   previewReplies: CommentItem[];
   hasMoreReplies: boolean;
@@ -480,6 +483,7 @@ export default function PostDetailClient({
 
   const handleShare = async () => {
     const url = window.location.href;
+    if (shareInApp({ url, title: post?.title ?? document.title })) return;
     // 휴대폰에서는 카카오톡 등으로 바로 보낼 수 있는 공유 창을 먼저 연다. 데스크톱은 기존처럼 주소를 복사한다.
     if (typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches) {
       try {
@@ -491,9 +495,10 @@ export default function PostDetailClient({
     }
     try {
       await navigator.clipboard.writeText(url);
-      setReactionMsg("게시글 주소를 복사했습니다.");
+      // 안내를 본문 아래 문구가 아니라 토스트로 띄운다. 공유 버튼은 글 위쪽에 있어 아래 문구는 보이지 않았다.
+      toast.success("게시글 주소를 복사했습니다.");
     } catch {
-      setReactionMsg("주소를 복사하지 못했습니다.");
+      toast.error("주소를 복사하지 못했습니다.");
     }
   };
 
@@ -1157,7 +1162,7 @@ function CommentRow({
             />
           ) : (
             <>
-              <p className={item.isDeleted ? "deleted" : ""}>{item.content}</p>
+              <p className={item.isDeleted || item.blockedWriter ? "deleted" : ""}>{item.content}</p>
               <div className="comment-youtube-actions">
                 <button type="button" onClick={() => openReply(item)}>{isReplyingTo(item) ? "답글 취소" : "답글"}</button>
                 {canEdit && <button type="button" onClick={() => handleStartEditComment(item)}>수정</button>}
@@ -1314,7 +1319,7 @@ function ReplyRow({
               onCancel={handleCancelEditComment}
               onSubmit={() => void handleUpdateComment(item)}
             />
-          ) : <p className={item.isDeleted ? "deleted" : ""}>{item.content}</p>}
+          ) : <p className={item.isDeleted || item.blockedWriter ? "deleted" : ""}>{item.content}</p>}
           {!item.isDeleted && !isEditing && <div className="comment-youtube-actions">
             <button type="button" onClick={onReply}>{isReplying ? "답글 취소" : "답글"}</button>
             {canEdit && <button type="button" onClick={() => handleStartEditComment(item)}>수정</button>}

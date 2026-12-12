@@ -31,6 +31,8 @@ interface CommentItem {
   isAnonymous: boolean;
   content: string;
   isDeleted: boolean;
+  /** 내가 차단한 회원의 댓글이면 true. 내용은 서버가 가려서 보낸다 (IKA-151). */
+  blockedWriter?: boolean;
   replyCount: number;
   previewReplies: CommentItem[];
   hasMoreReplies: boolean;
@@ -232,7 +234,7 @@ export default function PostComments({ postPublicId }: { postPublicId: string })
               <button type="button" onClick={() => void updateComment(item.commentId)}>저장</button>
               <button type="button" onClick={() => setEditingId(null)}>취소</button>
             </div>
-          ) : <p className={item.isDeleted ? "deleted" : ""}>{item.content}</p>}
+          ) : <p className={item.isDeleted || item.blockedWriter ? "deleted" : ""}>{item.content}</p>}
           {!item.isDeleted && editingId !== item.commentId && <div className="comment-youtube-actions">
             <button type="button" onClick={() => reply.toggle(root?.commentId ?? item.commentId, item.commentId, item.writer?.nickname || "탈퇴한 회원")}>{reply.isReplyingTo(item.commentId) ? "답글 취소" : "답글"}</button>
             {item.canEdit && <button type="button" onClick={() => { setEditingId(item.commentId); setEditingContent(item.content); }}>수정</button>}

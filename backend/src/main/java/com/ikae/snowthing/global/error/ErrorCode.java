@@ -51,6 +51,18 @@ public enum ErrorCode {
     // IKA-136 리프레시 토큰 저장소(Redis)에 닿지 못해 재발급이나 비밀번호 변경을 할 수 없을 때.
     TOKEN_STORE_UNAVAILABLE(
             HttpStatus.SERVICE_UNAVAILABLE, "AUTH_023", "요청을 일시적으로 처리할 수 없습니다. 잠시 후 다시 시도해 주세요."),
+    // IKA-148 앱 로그인. 1회용 코드가 없거나 만료됐거나 이미 쓰였다.
+    APP_LOGIN_CODE_INVALID(
+            HttpStatus.UNAUTHORIZED, "AUTH_024", "로그인 코드가 만료되었거나 이미 사용되었습니다. 다시 로그인해 주세요."),
+    APP_REDIRECT_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "AUTH_025", "허용되지 않은 앱 주소입니다."),
+    // 토큰 인증 플래그가 꺼져 있으면 앱에 토큰을 줄 수 없다.
+    APP_LOGIN_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "AUTH_026", "앱 로그인을 일시적으로 사용할 수 없습니다."),
+    APP_WEBVIEW_REQUIRED(HttpStatus.FORBIDDEN, "AUTH_027", "앱에서만 사용할 수 있는 주소입니다."),
+    APP_RATE_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "AUTH_030", "로그인 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."),
+    // PKCE: 교환 때 code_verifier가 없거나 로그인 시작 때 낸 code_challenge와 맞지 않다.
+    APP_PKCE_INVALID(HttpStatus.BAD_REQUEST, "AUTH_028", "로그인 확인 값이 맞지 않습니다. 다시 로그인해 주세요."),
+    // PKCE: 앱 로그인을 시작하거나 코드를 받을 때 S256 code_challenge가 없다.
+    APP_PKCE_REQUIRED(HttpStatus.BAD_REQUEST, "AUTH_029", "로그인 확인 값이 필요합니다. 앱을 최신으로 업데이트해 주세요."),
     MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER_001", "존재하지 않는 회원입니다."),
     MEMBER_SELF_SUSPEND_NOT_ALLOWED(HttpStatus.FORBIDDEN, "MEMBER_010", "자신의 계정은 정지할 수 없습니다."),
     MEMBER_ADMIN_SUSPEND_NOT_ALLOWED(HttpStatus.FORBIDDEN, "MEMBER_011", "관리자 계정은 정지할 수 없습니다."),
@@ -138,6 +150,7 @@ public enum ErrorCode {
             HttpStatus.UNAUTHORIZED, "NOTIFICATION_002", "로그인 후 알림을 확인할 수 있습니다."),
     PUSH_DISABLED(HttpStatus.SERVICE_UNAVAILABLE, "PUSH_001", "휴대폰 알림을 지금은 사용할 수 없습니다."),
     PUSH_SUBSCRIPTION_INVALID(HttpStatus.BAD_REQUEST, "PUSH_002", "지원하지 않는 알림 구독 정보입니다."),
+    PUSH_DEVICE_INVALID(HttpStatus.BAD_REQUEST, "PUSH_003", "지원하지 않는 앱 알림 토큰입니다."),
     SCRAP_LOGIN_REQUIRED(HttpStatus.UNAUTHORIZED, "SCRAP_001", "로그인 후 글을 스크랩할 수 있습니다."),
     SCRAP_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "SCRAP_002", "판매글과 카풀 글은 스크랩할 수 없습니다."),
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "COMMON_001", "잘못된 입력값입니다."),

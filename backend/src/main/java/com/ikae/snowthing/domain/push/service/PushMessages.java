@@ -28,6 +28,13 @@ final class PushMessages {
         return message;
     }
 
+    static final String DIRECT_MESSAGE_BODY = "새 쪽지가 도착했어요";
+
+    /** 쪽지 화면 경로. 앱 푸시에서만 쓴다(IKA-149). 웹 푸시는 쪽지를 보내지 않는다. */
+    static String directMessageUrl(Long messageId) {
+        return "/messages/" + messageId;
+    }
+
     static String body(Item item) {
         return switch (item.type()) {
             case POST_COMMENT -> "내 글에 새 댓글이 달렸어요";

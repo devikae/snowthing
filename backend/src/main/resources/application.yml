@@ -64,6 +64,10 @@ snowthing:
       signing-jwk: ${SNOWTHING_TOKEN_SIGNING_JWK:}
       verification-jwks: ${SNOWTHING_TOKEN_VERIFICATION_JWKS:}
       allow-ephemeral-key: false
+    # IKA-148 앱 소셜 로그인. 로그인을 마친 뒤 1회용 코드를 보낼 수 있는 앱 주소(쉼표로 여럿, 첫 값이 기본). 글자 그대로 같아야 한다.
+    app:
+      allowed-redirect-uris: ${SNOWTHING_APP_REDIRECT_URIS:snowthing://auth/callback}
+      code-ttl: 60s
   email:
     verification:
       secret: ${SNOWTHING_EMAIL_VERIFICATION_SECRET:local-development-email-verification-secret}
@@ -227,6 +231,9 @@ snowthing:
     event-webhook: ${DISCORD_WEBHOOK_EVENT:}
     # IKA-112. 휘구리 칼럼 게시 알림 채널.
     column-webhook: ${DISCORD_WEBHOOK_COLUMN:}
+    # IKA-154. 1:1 문의 알림 채널. 알림 속 글 링크는 프론트 주소로 만든다.
+    inquiry-webhook: ${DISCORD_WEBHOOK_INQUIRY:}
+    link-base-url: ${SNOWTHING_FRONTEND_BASE_URL:http://localhost:3000}
     timeout: 3s
   column-repost:
     # IKA-112. 휘구리 칼럼을 매일 KST 10시, 15시에 하나씩 올린다. 기본 꺼짐. 대기열이 비면 아무것도 하지 않는다.
@@ -244,6 +251,17 @@ snowthing:
     subject: ${WEB_PUSH_VAPID_SUBJECT:}
     timeout: 5s
     ttl: 1d
+  app-push:
+    # IKA-149. 앱(Expo) 푸시 발송 스위치. 꺼져 있으면 발송만 멈추고 기기 토큰 등록은 받는다.
+    enabled: ${SNOWTHING_APP_PUSH_ENABLED:false}
+    # Expo 프로젝트에서 향상된 푸시 보안을 켰을 때만 필요하다. 비밀값이라 운영 prod.env에만 둔다.
+    access-token: ${EXPO_ACCESS_TOKEN:}
+    timeout: 10s
+    # 연결 실패, 429, 5xx만 다시 보낸다. 간격은 retry-backoff부터 두 배씩 늘린다.
+    max-attempts: 3
+    retry-backoff: 1s
+    # Expo 권장대로 발송 뒤 기다렸다가 receipt를 한 번 확인해 DeviceNotRegistered 토큰을 지운다. 0s면 확인하지 않는다.
+    receipt-delay: 15m
   admin:
     # IKA-12. 쉼표 구분 이메일. 기동할 때 해당 활성 회원을 ROLE_ADMIN으로 올린다. 목록에서 빼도 권한은 거두지 않는다.
     bootstrap-emails: ${SNOWTHING_ADMIN_BOOTSTRAP_EMAILS:}
@@ -267,6 +285,16 @@ snowthing:
       client-id: ${SNOWTHING_KAKAO_LOGIN_CLIENT_ID:${SNOWTHING_KAKAO_REST_API_KEY:}}
       client-secret: ${SNOWTHING_KAKAO_LOGIN_CLIENT_SECRET:}
       redirect-uri: ${SNOWTHING_KAKAO_LOGIN_REDIRECT_URI:http://localhost:8080/api/v1/auth/oauth2/callback/kakao}
+    # IKA-150 Sign in with Apple. 키는 환경변수로만 넣는다. 하나라도 비면 Apple 로그인이 꺼진 채로 뜬다.
+    # private-key는 .p8 파일 내용(PEM 그대로, 줄바꿈은 역슬래시 n으로 써도 됨). bundle-id는 iOS 네이티브 로그인용이다.
+    apple:
+      client-id: ${SNOWTHING_APPLE_CLIENT_ID:}
+      team-id: ${SNOWTHING_APPLE_TEAM_ID:}
+      key-id: ${SNOWTHING_APPLE_KEY_ID:}
+      private-key: ${SNOWTHING_APPLE_PRIVATE_KEY:}
+      redirect-uri: ${SNOWTHING_APPLE_REDIRECT_URI:http://localhost:8080/api/v1/auth/oauth2/callback/apple}
+      bundle-id: ${SNOWTHING_APPLE_BUNDLE_ID:}
+      token-encryption-key: ${SNOWTHING_APPLE_TOKEN_ENCRYPTION_KEY:}
 
 server:
   shutdown: graceful
@@ -397,6 +425,8 @@ snowthing:
       redirect-uri: ${SNOWTHING_NAVER_REDIRECT_URI:https://snowthing.org/api/v1/auth/oauth2/callback/naver}
     kakao:
       redirect-uri: ${SNOWTHING_KAKAO_LOGIN_REDIRECT_URI:https://snowthing.org/api/v1/auth/oauth2/callback/kakao}
+    apple:
+      redirect-uri: ${SNOWTHING_APPLE_REDIRECT_URI:https://snowthing.org/api/v1/auth/oauth2/callback/apple}
   # 운영은 https로만 열리므로 쿠키에 Secure를 붙이고, 개발용 localhost 출처를 받지 않는다.
   web:
     secure-cookies: true

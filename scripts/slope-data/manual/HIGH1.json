@@ -2030,5 +2030,59 @@
     "535760439": "팰리스 케이블카",
     "632081931": "밸리 케이블카"
   },
-  "_lifts_source": "2026-11-24 공식 리프트 안내와 슬로프맵으로 확인: https://www.high1.com/ski/slopeView.do?key=749&mode=g, https://www.high1.com/ski/slopeView.do?key=748&mode=p, https://www.high1.com/site/ski/images/contents/ski_map.jpg with lift overlays line_hera/line_victoria/line_zeus/line_jupiter/line_apollo/line_athena/line_mountain/line_valley/line_high1.png and slope overlays line_z1..line_at3_1.png"
+  "_lifts_source": "2026-11-24 공식 리프트 안내와 슬로프맵으로 확인: https://www.high1.com/ski/slopeView.do?key=749&mode=g, https://www.high1.com/ski/slopeView.do?key=748&mode=p, https://www.high1.com/site/ski/images/contents/ski_map.jpg with lift overlays line_hera/line_victoria/line_zeus/line_jupiter/line_apollo/line_athena/line_mountain/line_valley/line_high1.png and slope overlays line_z1..line_at3_1.png",
+  "_facilities": [
+    {
+      "kind": "base",
+      "name": "마운틴 스키하우스",
+      "at": [
+        37.208156,
+        128.825957
+      ],
+      "source": "https://www.high1.com/ski/contents.do?key=743",
+      "note": "OSM w632080131 '마운틴콘도 스키하우스' 건물 면의 가운데. 공식 안내상 매표소, 렌탈, 의무실, 마운틴 케이블카 승차장이 있다"
+    },
+    {
+      "kind": "base",
+      "name": "밸리 스키하우스",
+      "lift": "밸리 케이블카",
+      "end": "bottom",
+      "source": "https://www.high1.com/ski/contents.do?key=745",
+      "note": "공식 안내상 3층이 밸리 운탄고도케이블카 승하차장. 매표소, 렌탈, 패트롤 스테이션, 의무실이 있다"
+    },
+    {
+      "kind": "restaurant",
+      "name": "하이원 탑",
+      "lift": "마운틴 케이블카",
+      "end": "top",
+      "source": "https://www.high1.com/www/tnbsshmanage/bsshDetail.do?key=1797&bsshCode=238",
+      "note": "마운틴 케이블카 종점(해발 1,340m). OSM w632081068 '마운틴 탑'이 상부역에서 30m"
+    },
+    {
+      "kind": "restaurant",
+      "name": "마운틴 허브",
+      "at": [
+        37.194356,
+        128.819886
+      ],
+      "source": "https://www.high1.com/www/tnbsshmanage/bsshDetail.do?key=956&bsshCode=398",
+      "note": "곤돌라 중간 스테이션, 1층 카페테리아. OSM w632081067 '마운틴 허브' 건물 면의 가운데"
+    },
+    {
+      "kind": "restaurant",
+      "name": "밸리 허브",
+      "lift": "빅토리아",
+      "end": "bottom",
+      "source": "https://www.high1.com/www/tnbsshmanage/bsshDetail.do?key=956&bsshCode=402",
+      "note": "공식 안내 '제우스 슬로프 중간, 제우스, 빅토리아, 헤라, 아폴로 존이 만나는 곳'. 빅토리아 하단"
+    },
+    {
+      "kind": "patrol",
+      "name": "밸리 탑",
+      "lift": "빅토리아",
+      "end": "top",
+      "source": "https://www.high1.com/www/tnbsshmanage/bsshDetail.do?key=956&bsshCode=406",
+      "note": "공식 안내 '빅토리아 슬로프 정상, 패트롤 스테이션이 있다'. 빅토리아 상단"
+    }
+  ]
 }

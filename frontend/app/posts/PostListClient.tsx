@@ -124,6 +124,19 @@ function PostListContent({ initial }: { initial: InitialPostList | null }) {
         setTotalPages(serverList.totalPages);
         setError(null);
         setLoading(false);
+        // 서버 목록은 로그인 정보 없이 만든다. 로그인한 회원이면 차단한 회원의 글이 빠진 목록으로 조용히 다시 읽는다 (IKA-151).
+        // 불러오는 중 표시를 띄우지 않고, 실패하면 서버 목록을 그대로 둔다.
+        void fetchViewer()
+          .then(async (viewer) => {
+            if (controller.signal.aborted || !viewer) return;
+            const response = await apiFetch(`${API_ENDPOINTS.posts.list}?${listQuery}`, { credentials: "include", signal: controller.signal });
+            if (!response.ok) return;
+            const data = await response.json();
+            if (controller.signal.aborted || !Array.isArray(data.content)) return;
+            setPosts(data.content);
+            setTotalPages(Math.max(1, data.pageInfo?.totalPages || 1));
+          })
+          .catch(() => undefined);
         return;
       }
       void fetchPosts(controller.signal);
@@ -132,7 +145,7 @@ function PostListContent({ initial }: { initial: InitialPostList | null }) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [fetchPosts, serverList]);
+  }, [fetchPosts, serverList, listQuery]);
 
   const visiblePages = useMemo(() => {
     const start = Math.max(0, Math.min(page - 2, totalPages - 5));

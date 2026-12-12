@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +30,7 @@ import com.ikae.snowthing.domain.message.dto.MessageListingResponse;
 import com.ikae.snowthing.domain.message.dto.MessageMemberResponse;
 import com.ikae.snowthing.domain.message.dto.UnreadMessageCountResponse;
 import com.ikae.snowthing.domain.message.entity.DirectMessage;
+import com.ikae.snowthing.domain.message.event.DirectMessageSentEvent;
 import com.ikae.snowthing.domain.message.repository.DirectMessageRepository;
 import com.ikae.snowthing.domain.message.repository.MessageListingRef;
 import com.ikae.snowthing.domain.post.entity.Post;
@@ -59,6 +61,7 @@ public class DirectMessageService {
     private final MemberBlockRepository memberBlockRepository;
     private final MarketListingRepository marketListingRepository;
     private final DmMailOutboxWriter dmMailOutbox;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public DirectMessageSendResponse send(
@@ -94,6 +97,8 @@ public class DirectMessageService {
                                 content));
         // 메일 발송 요청은 쪽지와 같은 트랜잭션에 쓴다. 실패하면 쪽지도 롤백된다(IKA-88).
         dmMailOutbox.messageSent(saved);
+        // 커밋 뒤 앱 푸시 리스너가 받는다(IKA-149). 롤백되면 나가지 않는다.
+        eventPublisher.publishEvent(new DirectMessageSentEvent(receiver.getId(), saved.getId()));
         return new DirectMessageSendResponse(saved.getId().toString(), saved.getCreatedAt());
     }
 
