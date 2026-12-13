@@ -53,7 +53,8 @@ class MemberWithdrawalServiceTest {
                         encoder,
                         new EmailNormalizer(),
                         Clock.systemUTC(),
-                        mock(org.springframework.context.ApplicationEventPublisher.class));
+                        mock(org.springframework.context.ApplicationEventPublisher.class),
+                        mock(com.ikae.snowthing.domain.auth.partner.PartnerAuthService.class));
 
         assertThatThrownBy(() -> service.withdraw(7L, new MemberWithdrawalRequest("pw", null)))
                 .isInstanceOf(CustomException.class)

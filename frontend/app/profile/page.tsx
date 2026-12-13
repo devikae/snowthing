@@ -8,6 +8,7 @@ import { Footer, TopNav } from "../components/SiteChrome";
 import { BlockedMembersSection } from "../components/BlockedMembersSection";
 import { CarpoolReviewSection } from "../components/CarpoolReviewSection";
 import { CommentProfileAvatar } from "../components/CommentProfileAvatar";
+import { ConnectedAppsSection } from "../components/ConnectedAppsSection";
 import { MarketingConsentSection } from "../components/MarketingConsentSection";
 import { ScrappedPostsSection } from "../components/ScrappedPostsSection";
 import { SocialAccountsSection } from "../components/SocialAccountsSection";
@@ -216,6 +217,7 @@ export default function ProfilePage() {
       {/* 앱에서는 사이트 푸터를 숨기므로 고객지원, 약관, 처리방침, 회원 탈퇴를 마이 탭 맨 위에서 바로 찾게 한다 (IKA-151, 앱 심사 1.2, 5.1.1). */}
       <section className="profile-section app-only"><div><h2>도움말과 정책</h2><p>문의, 신고 처리 기준, 계정 삭제 방법을 안내합니다.</p></div><nav className="profile-help-links" aria-label="도움말과 정책"><Link href="/support">고객지원</Link><Link href="/terms">이용약관</Link><Link href="/privacy">개인정보처리방침</Link><a href="#withdrawal">회원 탈퇴</a></nav></section>
       <SocialAccountsSection />
+      <ConnectedAppsSection />
       <form onSubmit={save}><fieldset className="profile-section" disabled={!!busy}><div><h2>기본 정보</h2><p>{profile.email}</p></div><div className="profile-fields">
         <label>닉네임<div className="profile-nickname"><input value={form.nickname} minLength={2} maxLength={10} pattern="[a-zA-Z0-9가-힣]{2,10}" required onChange={event => { ++nicknameVersion.current; setCheckedNickname(null); setNicknameMessage(""); setForm({ ...form, nickname: event.target.value }); }} /><button type="button" disabled={checkingNickname || form.nickname === profile.nickname} onClick={() => void checkNickname()}>{checkingNickname ? "확인 중" : form.nickname === profile.nickname ? "현재 닉네임" : "중복 확인"}</button></div><small aria-live="polite">{nicknameMessage || "한글, 영문, 숫자 2~10자"}</small></label>
         <label>자기소개<textarea value={form.bio} rows={3} maxLength={255} onChange={event => setForm({ ...form, bio: event.target.value })} /><small>{form.bio.length}/255</small></label>
