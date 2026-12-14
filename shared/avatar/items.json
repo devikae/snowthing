@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "canvas": {
     "character": [
       40,
@@ -30,6 +30,7 @@
     "FACE",
     "HAIR",
     "BEANIE",
+    "GOGGLES",
     "BOOTS",
     "PANTS",
     "JACKET",
@@ -116,9 +117,9 @@
       "unlock": null
     },
     {
-      "code": "face/sleepy",
+      "code": "face/cool",
       "slot": "FACE",
-      "name": "졸린 얼굴",
+      "name": "시크한 얼굴",
       "unlock": null
     },
     {
@@ -142,55 +143,55 @@
     {
       "code": "hair/part-black",
       "slot": "HAIR",
-      "name": "가르마 머리 검정",
+      "name": "쉼표 가르마 검정",
       "unlock": null
     },
     {
       "code": "hair/part-brown",
       "slot": "HAIR",
-      "name": "가르마 머리 갈색",
+      "name": "쉼표 가르마 갈색",
       "unlock": null
     },
     {
       "code": "hair/part-ash",
       "slot": "HAIR",
-      "name": "가르마 머리 애쉬",
+      "name": "쉼표 가르마 애쉬",
       "unlock": null
     },
     {
-      "code": "hair/crop-black",
+      "code": "hair/buzz-black",
       "slot": "HAIR",
-      "name": "짧은 머리 검정",
+      "name": "투블럭 검정",
       "unlock": null
     },
     {
-      "code": "hair/crop-brown",
+      "code": "hair/buzz-brown",
       "slot": "HAIR",
-      "name": "짧은 머리 갈색",
+      "name": "투블럭 갈색",
       "unlock": null
     },
     {
-      "code": "hair/crop-ash",
+      "code": "hair/buzz-ash",
       "slot": "HAIR",
-      "name": "짧은 머리 애쉬",
+      "name": "투블럭 애쉬",
       "unlock": null
     },
     {
       "code": "hair/bob-black",
       "slot": "HAIR",
-      "name": "단발 검정",
+      "name": "일자 단발 검정",
       "unlock": null
     },
     {
       "code": "hair/bob-brown",
       "slot": "HAIR",
-      "name": "단발 갈색",
+      "name": "일자 단발 갈색",
       "unlock": null
     },
     {
       "code": "hair/bob-ash",
       "slot": "HAIR",
-      "name": "단발 애쉬",
+      "name": "일자 단발 애쉬",
       "unlock": null
     },
     {
@@ -212,21 +213,21 @@
       "unlock": null
     },
     {
-      "code": "hair/pony-black",
+      "code": "hair/bun-black",
       "slot": "HAIR",
-      "name": "포니테일 검정",
+      "name": "똥머리 검정",
       "unlock": null
     },
     {
-      "code": "hair/pony-brown",
+      "code": "hair/bun-brown",
       "slot": "HAIR",
-      "name": "포니테일 갈색",
+      "name": "똥머리 갈색",
       "unlock": null
     },
     {
-      "code": "hair/pony-ash",
+      "code": "hair/bun-ash",
       "slot": "HAIR",
-      "name": "포니테일 애쉬",
+      "name": "똥머리 애쉬",
       "unlock": null
     },
     {
@@ -290,22 +291,40 @@
       "unlock": null
     },
     {
-      "code": "beanie/goggle-black",
+      "code": "beanie/cuff-white",
       "slot": "BEANIE",
-      "name": "고글 비니 블랙",
+      "name": "화이트 비니",
+      "unlock": null
+    },
+    {
+      "code": "goggles/goggle-orange",
+      "slot": "GOGGLES",
+      "name": "오렌지 미러 고글",
       "unlock": {
         "type": "POST_WRITTEN",
         "count": 1
       }
     },
     {
-      "code": "beanie/goggle-white",
-      "slot": "BEANIE",
-      "name": "고글 비니 화이트",
+      "code": "goggles/goggle-purple",
+      "slot": "GOGGLES",
+      "name": "퍼플 미러 고글",
       "unlock": {
         "type": "RESORT_REPORT_WRITTEN",
         "count": 3
       }
+    },
+    {
+      "code": "goggles/goggle-blue",
+      "slot": "GOGGLES",
+      "name": "블루 미러 고글",
+      "unlock": null
+    },
+    {
+      "code": "goggles/goggle-clear",
+      "slot": "GOGGLES",
+      "name": "클리어 렌즈 고글",
+      "unlock": null
     },
     {
       "code": "jacket/puffer-coral",

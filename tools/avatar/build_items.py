@@ -24,13 +24,13 @@ from art import background, body, hair, outfit  # noqa: E402
 ROOT = HERE.parents[1]
 OUT = ROOT / "shared" / "avatar"
 DECK_REFS = HERE / "deck_refs"
-CATALOG_VERSION = 5
+CATALOG_VERSION = 6
 
 # 캐릭터 40x46을 48x48 배경의 (4, 1)에 놓고 6배로 키운다(전신 288x288). 아이콘은 머리 32x32를 잘라 192x192.
 CANVAS = {"character": [stamp.W, stamp.H], "background": [48, 48], "anchor": [4, 1], "scale": 6,
           "iconCrop": [4, 2, 32, 32], "iconBackground": "#cfe6f5"}
-# 데크와 바인딩은 몸 뒤에 세워 둔다. 머리는 비니 아래, 바지 밑단은 부츠 위, 장갑은 자켓 소매 위.
-LAYER_ORDER = ["BACKGROUND", "BOARD", "BINDING", "BODY", "FACE", "HAIR", "BEANIE", "BOOTS", "PANTS", "JACKET", "GLOVES"]
+# 데크와 바인딩은 몸 뒤에 세워 둔다. 머리는 비니 아래, 고글은 비니(또는 이마) 위, 바지 밑단은 부츠 위, 장갑은 자켓 소매 위.
+LAYER_ORDER = ["BACKGROUND", "BOARD", "BINDING", "BODY", "FACE", "HAIR", "BEANIE", "GOGGLES", "BOOTS", "PANTS", "JACKET", "GLOVES"]
 
 # ---------------------------------------------------------------- 피부와 얼굴
 # 피부톤은 기준색 4개(외곽선, 피부, 그림자, 볼)를 같은 순서의 톤별 색으로 바꿔 끼운다.
@@ -42,22 +42,28 @@ SKIN_TONES = [
     ("skin/4", "짙은 톤", ["#3e2119", "#9a6646", "#7a4b32", "#c25a4c"]),
 ]
 BASE_SKIN = dict(zip(SKIN_ROLES, SKIN_TONES[0][2]))
-BODY_COLORS = {**BASE_SKIN, "e": "#2b1f3a", "w": "#ffffff", "n": "#8370a0", "g": "#c8cce6", "q": "#1d2244", "p": "#3f4f8c"}
-FACES = [("simple", "기본"), ("smile", "웃는 얼굴"), ("wink", "윙크"), ("sleepy", "졸린 얼굴")]
+BODY_COLORS = {**BASE_SKIN, "e": "#2b1f3a", "y": "#6a4a50", "w": "#ffffff", "n": "#8370a0", "g": "#c8cce6", "q": "#1d2244", "p": "#3f4f8c"}
+FACES = [("simple", "기본"), ("smile", "웃는 얼굴"), ("wink", "윙크"), ("cool", "시크한 얼굴")]
 
 # ---------------------------------------------------------------- 머리 (모양 6 x 색 3)
-HAIR_SHAPES = [("messy", "덮은 머리"), ("part", "가르마 머리"), ("crop", "짧은 머리"),
-               ("bob", "단발"), ("long", "긴 생머리"), ("pony", "포니테일")]
+HAIR_SHAPES = [("messy", "덮은 머리"), ("part", "쉼표 가르마"), ("buzz", "투블럭"),
+               ("bob", "일자 단발"), ("long", "긴 생머리"), ("bun", "똥머리")]
 HAIR_COLORS = [
-    ("black", "검정", {"k": "#2a2138", "K": "#4b3d60", "n": "#8370a0"}),
-    ("brown", "갈색", {"k": "#4a2618", "K": "#7d4a2c", "n": "#b9794a"}),
-    ("ash", "애쉬", {"k": "#4c4752", "K": "#8f8796", "n": "#c9c1cc"}),
+    ("black", "검정", {"k": "#2a2138", "d": "#3a2e4e", "K": "#4b3d60", "n": "#8370a0"}),
+    ("brown", "갈색", {"k": "#4a2618", "d": "#62391f", "K": "#7d4a2c", "n": "#b9794a"}),
+    ("ash", "애쉬", {"k": "#4c4752", "d": "#6e6776", "K": "#8f8796", "n": "#c9c1cc"}),
 ]
 
 
-def wear(m, d, o, a=None, A=None, z=None):
-    """옷 색 조합. 포인트색과 지퍼색이 없는 옷은 본색을 쓴다."""
-    return {"m": m, "d": d, "o": o, "a": a or m, "A": A or d, "z": z or m}
+def mix(c1, c2, t):
+    """두 색을 t 비율로 섞은 색. 밝은 면, 니트 그림자 색을 고를 때만 쓴다(모양은 격자가 정한다)."""
+    a, b = stamp.hexrgb(c1), stamp.hexrgb(c2)
+    return "#%02x%02x%02x" % tuple(round(x + (y - x) * t) for x, y in zip(a, b))
+
+
+def wear(m, d, o, a=None, A=None, z=None, l=None):
+    """옷 색 조합. 포인트색과 지퍼색이 없는 옷은 본색을 쓰고, 밝은 면은 본색을 흰색 쪽으로 30% 섞는다."""
+    return {"m": m, "d": d, "o": o, "a": a or m, "A": A or d, "z": z or m, "l": l or mix(m, "#ffffff", 0.3)}
 
 
 # ---------------------------------------------------------------- 자켓 (틀, 코드, 이름, 색)
@@ -115,7 +121,7 @@ GLOVES = [
 
 
 def knit(m, o, h, **extra):
-    return {"m": m, "o": o, "h": h, **extra}
+    return {"m": m, "o": o, "h": h, "d": mix(m, o, 0.45), **extra}
 
 
 BEANIES = [
@@ -129,14 +135,21 @@ BEANIES = [
     ("fisherman", "orange", "오렌지 피셔맨 비니", knit("#ff8a3d", "#a84a10", "#ffd0a8")),
     ("fisherman", "gray", "그레이 피셔맨 비니", knit("#9aa0ac", "#4a4e58", "#e0e4ea")),
     ("fisherman", "green", "그린 피셔맨 비니", knit("#4a8a5a", "#1e4a2a", "#9ad0a8")),
-    ("goggle", "black", "고글 비니 블랙", knit("#3a3a44", "#16161c", "#7a7a88", f="#f2f2f4", l="#ff8a3d", L="#ffd27a", D="#c2501c", s="#e2343c")),
-    ("goggle", "white", "고글 비니 화이트", knit("#f2f2f4", "#6a7088", "#ffffff", f="#2a2a32", l="#8a5fd8", L="#d0b8ff", D="#4a2a9a", s="#2a2a32")),
+    ("cuff", "white", "화이트 비니", knit("#f2f2f4", "#6a7088", "#ffffff")),
+]
+
+# 고글은 비니를 썼으면 접단 위에, 안 썼으면 이마 위 앞머리에 걸친다.
+GOGGLES = [
+    ("goggle", "orange", "오렌지 미러 고글", {"f": "#f2f2f4", "l": "#ff8a3d", "L": "#ffd27a", "D": "#c2501c", "s": "#e2343c"}),
+    ("goggle", "purple", "퍼플 미러 고글", {"f": "#2a2a32", "l": "#8a5fd8", "L": "#d0b8ff", "D": "#4a2a9a", "s": "#2a2a32"}),
+    ("goggle", "blue", "블루 미러 고글", {"f": "#1f2a55", "l": "#3f8fe0", "L": "#b8e0ff", "D": "#1f4ea6", "s": "#f2f2f4"}),
+    ("goggle", "clear", "클리어 렌즈 고글", {"f": "#3a3a44", "l": "#cfe3f0", "L": "#ffffff", "D": "#8fa8bc", "s": "#3a3a44"}),
 ]
 
 # 활동으로 여는 아이템. 나머지는 처음부터 고를 수 있다.
 UNLOCKS = {
-    "beanie/goggle-black": {"type": "POST_WRITTEN", "count": 1},
-    "beanie/goggle-white": {"type": "RESORT_REPORT_WRITTEN", "count": 3},
+    "goggles/goggle-orange": {"type": "POST_WRITTEN", "count": 1},
+    "goggles/goggle-purple": {"type": "RESORT_REPORT_WRITTEN", "count": 3},
     "jacket/long-sky": {"type": "CARPOOL_POSTED", "count": 3},
     "gloves/mitt-pink": {"type": "COMMENT_WRITTEN", "count": 10},
     "board/capita-doa": {"type": "MARKET_TRADE_COMPLETED", "count": 1},
@@ -239,7 +252,7 @@ def main():
     for shape, shape_name in HAIR_SHAPES:
         for color, color_name, palette in HAIR_COLORS:
             add("HAIR", f"hair/{shape}-{color}", f"{shape_name} {color_name}", stamp.paint(shape, hair.HAIRS[shape], palette))
-    for slot, grids, rows in (("BEANIE", outfit.BEANIES, BEANIES), ("JACKET", outfit.JACKETS, JACKETS),
+    for slot, grids, rows in (("BEANIE", outfit.BEANIES, BEANIES), ("GOGGLES", outfit.GOGGLES, GOGGLES), ("JACKET", outfit.JACKETS, JACKETS),
                               ("PANTS", outfit.PANTS, PANTS), ("GLOVES", outfit.GLOVES, GLOVES), ("BOOTS", outfit.BOOTS, BOOTS)):
         for shape, color, name, palette in rows:
             code = f"{slot.lower()}/{shape}-{color}"

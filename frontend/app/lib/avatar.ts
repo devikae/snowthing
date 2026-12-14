@@ -141,6 +141,8 @@ export async function drawItemThumb(target: HTMLCanvasElement, base: AvatarOutfi
     : item.slot === "BOOTS" ? region(0.15, 0.74, 0.7, 0.26)
     : item.slot === "BOARD" || item.slot === "BINDING" ? region(0, 0.3, 0.42, 0.7)
     : item.slot === "JACKET" || item.slot === "GLOVES" ? region(0.1, 0.6, 0.8, 0.32)
+    // 헤어는 정수리 위 묶음(똥머리)까지 보이게 맨 윗줄부터 자른다.
+    : item.slot === "HAIR" ? [CROP_X, 0, CROP_W, CROP_H]
     : [CROP_X, CROP_Y, CROP_W, CROP_H];
   target.width = focus[2]; target.height = focus[3];
   const context = target.getContext("2d")!;

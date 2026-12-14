@@ -207,9 +207,9 @@ class AvatarIntegrationTest {
 
         assertThat(avatarItems.findByMemberId(member.getId()))
                 .extracting(item -> item.getItemCode())
-                .containsExactly("beanie/goggle-black");
+                .containsExactly("goggles/goggle-orange");
         var wardrobe = avatarService.wardrobe(email);
-        assertThat(wardrobe.newCodes()).containsExactly("beanie/goggle-black");
+        assertThat(wardrobe.newCodes()).containsExactly("goggles/goggle-orange");
     }
 
     @Test

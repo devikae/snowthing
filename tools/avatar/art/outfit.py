@@ -1,143 +1,153 @@
 """옷, 장갑, 부츠, 비니, 데크 틀, 바인딩. 모두 40x46 캐릭터 격자 위의 같은 원점에 겹친다.
 
 역할 글자(색은 build_items.py의 색 조합이 정한다)
-  o 외곽선(본색을 진하게)  m 본색  d 그림자(오른쪽)  a 포인트색  A 포인트 그림자  z 지퍼, 밝은 줄
-  비니: h 광택   고글: f 테  l 렌즈  L 렌즈 반사  D 렌즈 아래  s 끈   방울: c 방울  C 방울 외곽선
+  o 외곽선(본색을 진하게)  l 밝은 면(왼쪽 위 빛)  m 본색  d 그림자, 솔기, 주름  a 포인트색  A 포인트 그림자  z 지퍼, 밝은 줄
+  비니: h 광택, d 오른쪽 그림자와 뜨개 결   고글: f 테  l 렌즈  L 렌즈 반사  D 렌즈 아래  s 끈   방울: c 방울  C 방울 외곽선
 """
 
-# ---------------------------------------------------------------- 자켓 (스노보드 3, 스키 1)
+# ---------------------------------------------------------------- 자켓, 바지, 부츠, 장갑, 고글
 JACKETS = {
-    # 패딩: 가로 퀼팅 줄 두 개, 가운데 지퍼
-    "puffer": (0, 30, [
-        "..........ooommmmmmzmmmmmddooo",
-        ".........oommmmmmmmzmmmmmmdddoo",
-        "........oommmmmmmmmzmmmmmmmdddoo",
-        "........oodddoddddmzdddddddoddoo",
-        "........oommmommmmmzmmmmmmomddoo",
-        "........oommmommmmmzmmmmmmomddoo",
-        "........oooooodddddzddddddoooooo",
-        "............oommmmmzmmmmmdoo",
-        "............oommmmmzmmmmmdoo",
+    # 패딩: 퀼팅 칸마다 위는 밝고 아래 솔기는 어둡게, 목 뒤로 부푼 깃, 손난로 주머니 트임
+    "puffer": (0, 29, [
+        "...........ooo............ooo",
+        "..........oollmmmmmzmmmmmmddoo",
+        ".........oollmmmmmmzmmmmmmmddoo",
+        "........oodddddddddzddddddddddoo",
+        "........oollmolllllzllllllomddoo",
+        "........oommmommmmmzmmmmmmodddoo",
+        "........oodddodddddzddddddodddoo",
+        "........oooooollmmmzmmmmmdoooooo",
+        "............oomommmzmmmomdoo",
+        "............oodddddzddddddoo",
         "............oooooooooooooooo",
     ]),
-    # 아노락: 어깨 배색, 반 지퍼, 캥거루 주머니, 밑단 조임끈. 목 뒤로 후드가 보인다.
+    # 아노락: 어깨 배색, 반 지퍼 손잡이, 캥거루 주머니, 조임끈 끝
     "anorak": (0, 29, [
         "...........ooo............ooo",
         "..........ooaaaaaaazaaaaaaAAoo",
         ".........ooaaaaaaaaoaaaaaaaAAoo",
-        "........oommmmmmmmmmmmmmmmmdddoo",
-        "........oommmommmmmmmmmmmmomddoo",
+        "........oollmmmmmmmmmmmmmmddddoo",
+        "........oollmommmmmmdmmmmmomddoo",
         "........oommmomoooooooooomomddoo",
         "........oommmoodmmmmmmmmdoomddoo",
         "........ooooooommmmmmmmmmooooooo",
         "............oomoooooooooomoo",
-        "............ooaaaaaaaaaaaAoo",
+        "............ooaaoaaaaaaoaAoo",
         "............oooooooooooooooo",
     ]),
-    # 오버핏 롱 자켓: 세운 깃, 허벅지까지 내려오는 기장, 플랩 주머니
+    # 오버핏 롱 자켓: 세운 깃, 접힌 주름, 플랩 주머니와 그 아래 그림자
     "long": (0, 29, [
         "............oo............oo",
-        "..........ooommmmmmzmmmmmddooo",
-        ".........oommmmmmmmzmmmmmmdddoo",
-        "........oommmmmmmmmzmmmmmmmdddoo",
-        "........oommmommmmmzmmmmmmomddoo",
-        "........oommmommmmmzmmmmmmomddoo",
-        "........oommmommmmmzmmmmmmomddoo",
+        "..........ooollmmmmzmmmmmddooo",
+        ".........oollmmmmmmzmmmmmmdddoo",
+        "........oollmmmmmmmzmmmmmmmdddoo",
+        "........oolmmommmmmzmmmmmmomddoo",
+        "........oolmmommdmmzmmmmmmomddoo",
+        "........oommmommmmmzmmmdmmodddoo",
         "........oooooommmmmzmmmmmmoooooo",
         "...........oomoooomzmoooomdoo",
-        "...........oommmmmmzmmmmmmdoo",
-        "..........oommmmmmmzmmmmmmmdoo",
+        "...........oommdmmmzmmmmmmdoo",
+        "..........oollmmmmmzmmmmmmmdoo",
         "..........oooooooooooooooooooo",
     ]),
-    # 스키 자켓: 몸에 붙는 핏, 가슴 배색 띠, 허리 밴드
+    # 스키 자켓: 몸에 붙는 핏, 가슴 배색 띠 두 줄, 허리 밴드
     "ski": (0, 29, [
         "............oo............oo",
-        "..........ooommmmmmzmmmmmddooo",
-        ".........oommmmmmmmzmmmmmmdddoo",
+        "..........ooollmmmmzmmmmmddooo",
+        ".........oollmmmmmmzmmmmmmdddoo",
         "........ooaaaaaaaaazaaaaaaaaAAoo",
         "........ooAAAoAAAAAzAAAAAAoAAAoo",
-        "........oommmommmmmzmmmmmmomddoo",
-        "........oommmommmmmzmmmmmmomddoo",
-        "........oooooommmmmzmmmmmmoooooo",
-        "............oommmmmzmmmmmdoo",
+        "........oolmmommmmmzmmmmmmomddoo",
+        "........oommmommmmdzmmmmmmodddoo",
+        "........oooooommmmmzmmmmmdoooooo",
+        "............oolmmmmzmmmmmdoo",
         "............oodddddzddddddoo",
         "............oooooooooooooooo",
     ]),
 }
 
-# ---------------------------------------------------------------- 바지 (스노보드 3, 스키 1)
 PANTS = {
+    # 일자 팬츠: 왼쪽 위 빛, 무릎 주름
     "straight": (0, 38, [
-        "...........oommmmmmmmmmmmmdoo",
-        "...........oommmmmmmmmmmmmdoo",
-        "...........oommmmmmoommmmmdoo",
-        "..........oommmmmmmoommmmmmdoo",
+        "...........oollmmmmmmmmmmddoo",
+        "...........oolmmmmmmmdmmmddoo",
+        "...........oolmmmdmoommmdmdoo",
+        "..........oolmmmmdmoommdmmddoo",
         "..........ooooooooo..ooooooooo",
     ]),
     # 와이드: 밑단이 넓어져 부츠 윗부분을 덮는다
     "wide": (0, 38, [
-        "...........oommmmmmmmmmmmmdoo",
-        "...........oommmmmmmmmmmmmdoo",
-        "..........oommmmmmmoommmmmmdoo",
-        ".........oommmmmmmo..ommmmmmddoo",
-        "........oommmmmmmmo..ommmmmmmddoo",
+        "...........oollmmmmmmmmmmddoo",
+        "...........oolmmmmmmmdmmmddoo",
+        "..........oolmmmmdmoommdmmddoo",
+        ".........oolmmmmmdo..ommdmmmddoo",
+        "........oolmmmmmmdo..ommmdmmmddoo",
         "........ooooooooooo..oooooooooooo",
     ]),
-    # 카고: 허벅지 바깥쪽 주머니
+    # 카고: 허벅지 바깥 주머니 덮개와 주머니
     "cargo": (0, 38, [
-        "...........oommmmmmmmmmmmmdoo",
-        "...........oommmmmmmmmmmmmdoo",
-        "...........oooommmmoommmoodoo",
-        "..........oomddmmmmoommmddmdoo",
+        "...........oollmmmmmmmmmmddoo",
+        "...........oolmmmmmmmdmmmddoo",
+        "...........ooooomdmoomdmooooo",
+        "..........ooldddmmmoommmddddoo",
         "..........ooooooooo..ooooooooo",
     ]),
     # 스키 팬츠: 좁은 다리, 바깥쪽 배색 줄
     "ski": (0, 38, [
-        "...........oommmmmmmmmmmmmdoo",
-        "...........oommmmmmmmmmmmmdoo",
-        "............oommmmmoommmmdoo",
+        "...........oollmmmmmmmmmmddoo",
+        "...........oolmmmmmmmdmmmddoo",
         "............ooammmmoommmmaoo",
+        "............ooammmdoommmdaoo",
         "............ooooooo..ooooooo",
     ]),
 }
 
-# ---------------------------------------------------------------- 부츠 (스노보드 1, 스키 1)
 BOOTS = {
-    # 스노보드 부츠: 둥근 앞코, 옆에 다이얼
+    # 스노보드 부츠: 둥근 앞코, 옆 다이얼, 밝은 윗면
     "snowboard": (0, 42, [
         "..........ommmmmmmo..ommmmmmmo",
-        ".........oommmammdo..omammmmddo",
-        "........oommmmmmddo..ommmmmmmdoo",
+        ".........oolmmmammo..ommammmddo",
+        "........oolmmmmmddo..ommmmmmddoo",
         "........ooooooooooo..ooooooooooo",
     ]),
-    # 스키 부츠: 단단한 셸에 버클 두 줄, 바지가 좁으면 정강이까지 보인다
+    # 스키 부츠: 단단한 셸에 버클 두 줄
     "ski": (0, 40, [
         "..........oommmmmoo..oommmmmoo",
-        "..........oaaaaaado..oaaaaaado",
-        "..........ommmmmmdo..ommmmmmdo",
-        ".........oommmmmmdo..ommmmmmmdo",
-        "........ooaaaaaaado..oaaaaaaaaoo",
+        "..........oaaaaaaAo..oaaaaaaAo",
+        "..........olmmmmmdo..ommmmmmdo",
+        ".........oolmmmmmdo..ommmmmmmdo",
+        "........ooaaaaaaaAo..oaaaaaaaaAo",
         "........ooooooooooo..ooooooooooo",
     ]),
 }
 
-# ---------------------------------------------------------------- 장갑. 왼손은 데크를 잡고 있어 데크 오른쪽 가장자리를 덮는다.
 GLOVES = {
-    # 벙어리 장갑: 손목 배색 밴드, 몸 쪽으로 엄지
+    # 벙어리 장갑: 손목 배색 밴드, 엄지 선
     "mitt": (0, 35, [
         ".......oaaaaao............oaaaaao",
-        "......oommmmmmo..........ommmmmmoo",
-        "......ommmmmdmo..........omdmmmmdo",
+        "......oolmmmmoo..........oommmmmoo",
+        "......olmmmmdmo..........omdmmmmdo",
         "......ommmmmddo...........oddmmmmo",
         ".......oooooo...............oooooo",
     ]),
-    # 다섯 손가락 장갑: 손끝이 갈라져 있다
+    # 다섯 손가락 장갑: 손가락 사이 선과 울퉁불퉁한 손끝
     "glove": (0, 35, [
         ".......oaaaaao............oaaaaao",
-        "......oommmmmmo..........ommmmmmoo",
-        "......ommmmmmmo..........ommmmmmdo",
+        "......oolmmmmoo..........oommmmmoo",
+        "......olmmmmmdo..........odmmmmmdo",
         "......omdmdmdmo..........omdmdmddo",
-        ".......o.o.o.o............o.o.o.oo",
+        ".......oo.o.oo.............oo.o.ooo",
+    ]),
+}
+
+GOGGLES = {
+    # 고글: 이마(또는 비니 접단) 위에 걸친다. 끈은 머리 옆까지만 보이고 뒤로 넘어간다.
+    "goggle": (0, 10, [
+        ".........ffffffffffffffffffffff",
+        ".......ssfLLlllllllfflllllllllfss",
+        ".......ssfLllllllllffllllllllLfss",
+        ".......ssfDDlllllllfflllllllDDfss",
+        ".........ffffffffff..ffffffffff",
     ]),
 }
 
@@ -146,15 +156,15 @@ BEANIES = {
     # 커프 비니: 둥근 돔과 골지 접단
     "cuff": (0, 0, [
         ".............oooooooooooooo",
-        "..........ooommmmmmmmmmmmmmooo",
-        "........oommmmmmmmmmmmmmmmmmmooo",
-        "......oommhhmmmmmmmmmmmmmmmmmmoooo",
-        ".....oomhhmmmmmmmmmmmmmmmmmmmmooooo",
-        "....oomhmmmmmmmmmmmmmmmmmmmmmmoooooo",
-        "....oommmmmmmmmmmmmmmmmmmmmmmmoooooo",
-        "...oommmmmmmmmmmmmmmmmmmmmmmmmooooooo",
-        "...oommmmmmmmmmmmmmmmmmmmmmmmmooooooo",
-        "...oommmmmmmmmmmmmmmmmmmmmmmmmmoooooo",
+        "..........oommmmmmmmmmmmmdddoo",
+        "........oommmmmmmmmmmmmmmmmdddoo",
+        "......oommhhmmmmmmmmmmmmmmmdddddoo",
+        ".....oomhhmmmmmmmmmmmmmmmmmmdddddoo",
+        "....oomhmmmmmmmdmmmmmmdmmmmmddddddoo",
+        "....oommmmmmmmmdmmmmmmdmmmmmmdddddoo",
+        "...oommmmmmmmmmdmmmmmmdmmmmmdddddddoo",
+        "...oommmmmmmmmmdmmmmmmdmmmmmmddddddoo",
+        "...oommmmmmmmmmdmmmmmmdmmmmmmddddddoo",
         "..oooooooooooooooooooooooooooooooooooo",
         "..oommommmommommmommommmommommmommomoo",
         "..oommommmommommmommommmommommmommomoo",
@@ -167,12 +177,12 @@ BEANIES = {
         "...............CCcccccC",
         "...............CcccccCC",
         "...........ooooCCCCCCooooo",
-        "........oooommmmmmmmmmmmmmoooo",
-        "......oommhhmmmmmmmmmmmmmmmmmoooo",
-        ".....oomhhmmmmmmmmmmmmmmmmmmmmoooo",
-        "....oomhmmmmmmmmmmmmmmmmmmmmmmoooooo",
-        "...oommmmmmmmmmmmmmmmmmmmmmmmmooooooo",
-        "...oommmmmmmmmmmmmmmmmmmmmmmmmmoooooo",
+        "........ooommmmmmmmmmmmmmdddoo",
+        "......oommhhmmmmmmmmmmmmmmdddddoo",
+        ".....oomhhmmmmdmmmmmmdmmmmmmddddoo",
+        "....oomhmmmmmmmdmmmmmmdmmmmmddddddoo",
+        "...oommmmmmmmmmdmmmmmmdmmmmmdddddddoo",
+        "...oommmmmmmmmmdmmmmmmdmmmmmmddddddoo",
         "..oooooooooooooooooooooooooooooooooooo",
         "..oommommmommommmommommmommommmommomoo",
         "..oommommmommommmommommmommommmommomoo",
@@ -182,32 +192,14 @@ BEANIES = {
     # 피셔맨 비니: 짧아서 귀 위에 얹힌다. 옆머리가 접단 아래로 나온다.
     "fisherman": (0, 3, [
         "..............oooooooooooo",
-        "...........ooommmmmmmmmmmmooo",
-        ".........oomhhmmmmmmmmmmmmmmmoo",
-        "........oomhmmmmmmmmmmmmmmmmmmoo",
-        "........oommmmmmmmmmmmmmmmmmmooo",
+        "...........oommmmmmmmmmmmddoo",
+        ".........oomhhmmmmmmmmmmmmdddoo",
+        "........oomhmmmdmmmmmmdmmmmmddoo",
+        "........oommmmmdmmmmmmdmmmmmddoo",
         "......oooooooooooooooooooooooooooo",
         "......oomommommommommommommommoo",
         "......oomommommommommommommoomoo",
         "......oooooooooooooooooooooooooooo",
-    ]),
-    # 고글 비니: 커프 비니 접단 위에 고글을 걸쳤다
-    "goggle": (0, 0, [
-        ".............oooooooooooooo",
-        "..........ooommmmmmmmmmmmmmooo",
-        "........oommmmmmmmmmmmmmmmmmmooo",
-        "......oommhhmmmmmmmmmmmmmmmmmmoooo",
-        ".....oomhhmmmmmmmmmmmmmmmmmmmmooooo",
-        "....oomhmmmmmmmmmmmmmmmmmmmmmmoooooo",
-        "....oommmmmmmmmmmmmmmmmmmmmmmmoooooo",
-        "...oommmmmmmmmmmmmmmmmmmmmmmmmooooooo",
-        "...oommmmmmmmmmmmmmmmmmmmmmmmmooooooo",
-        "...oommmmmmmmmmmmmmmmmmmmmmmmmmoooooo",
-        "..ooooooofffffffffffffffffffffffooooooo",
-        "..oossssfLLlllllllffllllllllllfssssoo",
-        "..oossssfLllllllllfflllllllllLfssssoo",
-        "..oossssfDDlllllllffllllllllDDfssssoo",
-        "...ooooooffffffffffffffffffffffoooooo",
     ]),
 }
 
