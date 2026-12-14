@@ -13,7 +13,6 @@ import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
 import com.ikae.snowthing.global.security.CustomUserDetails;
-import com.ikae.snowthing.global.security.MemberSessionRegistry;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,7 +22,7 @@ import lombok.extern.slf4j.Slf4j;
  *
  * <ul>
  *   <li>리프레시 쿠키가 없거나, family가 없거나, 회원이 정지, 탈퇴, 비활성이면 두 쿠키를 지우고 401.
- *   <li>재사용(탈취 의심)이면 스크립트가 그 회원의 family를 모두 지웠다. 세션과 로그인 유지 토큰도 끊고 401.
+ *   <li>재사용(탈취 의심)이면 스크립트가 그 회원의 family를 모두 지웠다. 채팅 연결도 끊고 401.
  *   <li>Redis에 닿지 못하면 503. 액세스가 남아 있으면 그것으로 버티고, 만료되면 다시 로그인한다. DB로 대신 처리하지 않는다(11장).
  * </ul>
  *
@@ -38,7 +37,7 @@ public class TokenRefreshService {
     private final AccessTokenService accessTokenService;
     private final TokenCookieIssuer tokenCookieIssuer;
     private final MemberRepository memberRepository;
-    private final MemberSessionRegistry memberSessionRegistry;
+    private final MemberAuthRevoker memberAuthRevoker;
 
     public void refresh(HttpServletRequest request, HttpServletResponse response) {
         String cookieValue = tokenCookieIssuer.readRefreshCookie(request);
@@ -88,7 +87,7 @@ public class TokenRefreshService {
             case INVALID -> throw new CustomException(ErrorCode.LOGIN_REQUIRED);
             case REUSED -> {
                 log.warn("리프레시 토큰 재사용 감지, 회원의 모든 로그인 해제 member={}", result.publicId());
-                memberSessionRegistry.invalidateAll(result.publicId());
+                memberAuthRevoker.revokeAll(result.publicId());
                 throw new CustomException(ErrorCode.LOGIN_REQUIRED);
             }
             case ROTATED, GRACE -> issue(result);

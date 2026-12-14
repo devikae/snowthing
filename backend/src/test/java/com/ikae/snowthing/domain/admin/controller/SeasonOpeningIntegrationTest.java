@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +25,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -56,8 +57,8 @@ class SeasonOpeningIntegrationTest {
 
     private final List<Long> memberIds = new ArrayList<>();
     private Member admin;
-    private MockHttpSession adminSession;
-    private MockHttpSession userSession;
+    private Cookie adminSession;
+    private Cookie userSession;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -92,11 +93,11 @@ class SeasonOpeningIntegrationTest {
     @Test
     @DisplayName("관리자 조회와 저장은 일반 회원 403, 비로그인 401이고 값이 바뀌지 않는다")
     void adminApisAreAdminOnly() throws Exception {
-        mockMvc.perform(get(ADMIN).session(userSession)).andExpect(status().isForbidden());
+        mockMvc.perform(get(ADMIN).cookie(userSession)).andExpect(status().isForbidden());
         mockMvc.perform(get(ADMIN)).andExpect(status().isUnauthorized());
-        mockMvc.perform(get(ADMIN).session(adminSession)).andExpect(status().isOk());
+        mockMvc.perform(get(ADMIN).cookie(adminSession)).andExpect(status().isOk());
 
-        mockMvc.perform(saveRequest(false, "2026-12-01").session(userSession).with(csrf()))
+        mockMvc.perform(saveRequest(false, "2026-12-01").cookie(userSession).with(csrf()))
                 .andExpect(status().isForbidden());
         mockMvc.perform(saveRequest(false, "2026-12-01").with(csrf()))
                 .andExpect(status().isUnauthorized());
@@ -107,7 +108,7 @@ class SeasonOpeningIntegrationTest {
     @Test
     @DisplayName("관리자가 저장하면 공개 조회에 바로 보이고 조치 기록이 남는다")
     void adminSaveShowsOnPublicRead() throws Exception {
-        mockMvc.perform(saveRequest(false, "2026-12-01").session(adminSession).with(csrf()))
+        mockMvc.perform(saveRequest(false, "2026-12-01").cookie(adminSession).with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.bannerEnabled").value(false))
                 .andExpect(jsonPath("$.resorts[0].resortCode").value("HIGH1"));
@@ -141,7 +142,7 @@ class SeasonOpeningIntegrationTest {
                                 item("HIGH1", "2026-12-01", true, 1)));
         mockMvc.perform(
                         put(ADMIN)
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(body)))
@@ -209,7 +210,7 @@ class SeasonOpeningIntegrationTest {
                 .build();
     }
 
-    private MockHttpSession login(Member member) throws Exception {
+    private Cookie login(Member member) throws Exception {
         MvcResult result =
                 mockMvc.perform(
                                 post("/api/v1/auth/login")
@@ -224,7 +225,7 @@ class SeasonOpeningIntegrationTest {
                                                                 PASSWORD))))
                         .andExpect(status().isOk())
                         .andReturn();
-        return (MockHttpSession) result.getRequest().getSession(false);
+        return result.getResponse().getCookie("SNOWTHING_ACCESS");
     }
 
     private Member member(String prefix, Role role) {

@@ -14,13 +14,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -68,9 +69,9 @@ class ModerationIntegrationTest extends ModerationTestSupport {
     @Autowired private PlatformTransactionManager transactionManager;
 
     private Member writer;
-    private MockHttpSession writerSession;
-    private MockHttpSession otherSession;
-    private MockHttpSession adminSession;
+    private Cookie writerSession;
+    private Cookie otherSession;
+    private Cookie adminSession;
     private Member admin;
 
     @BeforeEach
@@ -110,7 +111,7 @@ class ModerationIntegrationTest extends ModerationTestSupport {
 
         mockMvc.perform(
                         post(POSTS)
-                                .session(writerSession)
+                                .cookie(writerSession)
                                 .with(csrf())
                                 .contentType("application/json")
                                 .content(
@@ -195,7 +196,7 @@ class ModerationIntegrationTest extends ModerationTestSupport {
     @DisplayName("확실한 스팸은 숨긴다. AI 회원 글도 사람 글과 똑같이 판정하고 숨긴다")
     void certainSpamHiddenSameForAiMember() throws Exception {
         Member aiMember = member("ai", Role.ROLE_USER, "@snowthing.invalid");
-        MockHttpSession aiSession = login(aiMember);
+        Cookie aiSession = login(aiMember);
 
         long human = writePost(writerSession, "사람 광고", CERTAIN_SPAM);
         long ai = writePost(aiSession, "AI 광고", CERTAIN_SPAM);
@@ -208,7 +209,7 @@ class ModerationIntegrationTest extends ModerationTestSupport {
                     .contains("CONTACT_TELEGRAM")
                     .contains("NEW_ACCOUNT_LINKS");
             assertThat(postStatus(postId)).isEqualTo("BLOCKED");
-            mockMvc.perform(get(POSTS + "/" + publicId(postId)).session(otherSession))
+            mockMvc.perform(get(POSTS + "/" + publicId(postId)).cookie(otherSession))
                     .andExpect(status().isNotFound());
         }
     }
@@ -250,7 +251,7 @@ class ModerationIntegrationTest extends ModerationTestSupport {
                                 commentId))
                 .containsEntry("is_deleted", true)
                 .containsEntry("moderation_held", true);
-        mockMvc.perform(get(POSTS + "/" + publicId(postId) + "/comments").session(otherSession))
+        mockMvc.perform(get(POSTS + "/" + publicId(postId) + "/comments").cookie(otherSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.comments[0].content").value("임시조치된 댓글입니다."));
     }
@@ -276,7 +277,7 @@ class ModerationIntegrationTest extends ModerationTestSupport {
         long deleted = writePost(writerSession, "지움", CERTAIN_SPAM);
         mockMvc.perform(
                         delete(POSTS + "/" + publicId(deleted))
-                                .session(writerSession)
+                                .cookie(writerSession)
                                 .with(csrf())
                                 .contentType("application/json")
                                 .content("{}"))
@@ -398,13 +399,13 @@ class ModerationIntegrationTest extends ModerationTestSupport {
     @Test
     @DisplayName("관리자 API는 일반 회원 403, 비로그인 401")
     void adminApisAreAdminOnly() throws Exception {
-        mockMvc.perform(get(ADMIN_API).session(writerSession)).andExpect(status().isForbidden());
+        mockMvc.perform(get(ADMIN_API).cookie(writerSession)).andExpect(status().isForbidden());
         mockMvc.perform(get(ADMIN_API)).andExpect(status().isUnauthorized());
         for (String action : List.of("pass", "keep")) {
-            mockMvc.perform(post(ADMIN_API + "/1/" + action).session(writerSession).with(csrf()))
+            mockMvc.perform(post(ADMIN_API + "/1/" + action).cookie(writerSession).with(csrf()))
                     .andExpect(status().isForbidden());
         }
-        mockMvc.perform(delete(ADMIN_API + "/1").session(writerSession).with(csrf()))
+        mockMvc.perform(delete(ADMIN_API + "/1").cookie(writerSession).with(csrf()))
                 .andExpect(status().isForbidden());
     }
 
@@ -423,7 +424,7 @@ class ModerationIntegrationTest extends ModerationTestSupport {
         assertThat(item.get("postPublicId").asText()).isEqualTo(publicId(postId));
         assertThat(item.get("reasons").toString()).contains("텔레그램 연락", "새 계정 링크 여러 개");
 
-        mockMvc.perform(post(ADMIN_API + "/" + rowId + "/pass").session(adminSession).with(csrf()))
+        mockMvc.perform(post(ADMIN_API + "/" + rowId + "/pass").cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
 
         assertThat(postStatus(postId)).isEqualTo("NORMAL");
@@ -432,7 +433,7 @@ class ModerationIntegrationTest extends ModerationTestSupport {
         assertThat(actionCount("MODERATION_PASS")).isEqualTo(1);
         assertThat(actionCount("POST_UNBLIND")).isEqualTo(1);
         assertThat(queueItem(rowId)).isNull();
-        mockMvc.perform(post(ADMIN_API + "/" + rowId + "/pass").session(adminSession).with(csrf()))
+        mockMvc.perform(post(ADMIN_API + "/" + rowId + "/pass").cookie(adminSession).with(csrf()))
                 .andExpect(status().isNotFound());
 
         long again = writePost(writerSession, "오판정", CERTAIN_SPAM);
@@ -451,12 +452,9 @@ class ModerationIntegrationTest extends ModerationTestSupport {
         long keepRow = ((Number) latest("POST", keep).get("content_moderation_id")).longValue();
         long removeRow = ((Number) latest("POST", remove).get("content_moderation_id")).longValue();
 
-        mockMvc.perform(
-                        post(ADMIN_API + "/" + keepRow + "/keep")
-                                .session(adminSession)
-                                .with(csrf()))
+        mockMvc.perform(post(ADMIN_API + "/" + keepRow + "/keep").cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
-        mockMvc.perform(delete(ADMIN_API + "/" + removeRow).session(adminSession).with(csrf()))
+        mockMvc.perform(delete(ADMIN_API + "/" + removeRow).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
 
         assertThat(postStatus(keep)).isEqualTo("BLOCKED");
@@ -491,7 +489,7 @@ class ModerationIntegrationTest extends ModerationTestSupport {
                 now);
         long newer = ((Number) latest("POST", postId).get("content_moderation_id")).longValue();
 
-        mockMvc.perform(post(ADMIN_API + "/" + older + "/pass").session(adminSession).with(csrf()))
+        mockMvc.perform(post(ADMIN_API + "/" + older + "/pass").cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
 
         assertThat(
@@ -536,7 +534,7 @@ class ModerationIntegrationTest extends ModerationTestSupport {
                                 mockMvc.perform(
                                                 get(ADMIN_API)
                                                         .param("size", "50")
-                                                        .session(adminSession))
+                                                        .cookie(adminSession))
                                         .andExpect(status().isOk())
                                         .andReturn()
                                         .getResponse()

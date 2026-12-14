@@ -56,10 +56,9 @@ dependencies {
     implementation 'net.coobird:thumbnailator:0.4.21'
     implementation 'com.twelvemonkeys.imageio:imageio-webp:3.14.0'
 
-    // Security & Session Redis
+    // Security & Redis (리프레시 토큰, 속도 제한)
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
-    implementation 'org.springframework.session:spring-session-data-redis'
     // IKA-134 사용자 액세스 토큰(JWT ES256) 서명과 검증. 버전은 Spring Boot가 관리한다.
     implementation 'org.springframework.security:spring-security-oauth2-jose'
 

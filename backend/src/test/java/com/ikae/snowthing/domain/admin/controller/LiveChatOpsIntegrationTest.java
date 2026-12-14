@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +25,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -61,8 +62,8 @@ class LiveChatOpsIntegrationTest {
     private final List<String> messageIds = new ArrayList<>();
     private Member admin;
     private Member user;
-    private MockHttpSession adminSession;
-    private MockHttpSession userSession;
+    private Cookie adminSession;
+    private Cookie userSession;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -93,7 +94,7 @@ class LiveChatOpsIntegrationTest {
         ChatMessageResponse kept = appendMessage("남길 메시지");
         ChatMessageResponse hidden = appendMessage("가릴 메시지");
 
-        mockMvc.perform(hide(hidden.messageId()).session(adminSession).with(csrf()))
+        mockMvc.perform(hide(hidden.messageId()).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
 
         assertThat(historyBuffer.getRecentMessages())
@@ -117,7 +118,7 @@ class LiveChatOpsIntegrationTest {
         String messageId = UUID.randomUUID().toString();
         messageIds.add(messageId);
 
-        mockMvc.perform(hide(messageId).session(adminSession).with(csrf()))
+        mockMvc.perform(hide(messageId).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
 
         assertThat(
@@ -133,7 +134,7 @@ class LiveChatOpsIntegrationTest {
     void hideIsAdminOnly() throws Exception {
         ChatMessageResponse message = appendMessage("남아야 하는 메시지");
 
-        mockMvc.perform(hide(message.messageId()).session(userSession).with(csrf()))
+        mockMvc.perform(hide(message.messageId()).cookie(userSession).with(csrf()))
                 .andExpect(status().isForbidden());
         mockMvc.perform(hide(message.messageId()).with(csrf()))
                 .andExpect(status().isUnauthorized());
@@ -157,7 +158,7 @@ class LiveChatOpsIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.guestNickname").value(chatService.guestNickname(ip)));
 
-        mockMvc.perform(get("/api/v1/chat/me").session(userSession))
+        mockMvc.perform(get("/api/v1/chat/me").cookie(userSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.guestNickname").doesNotExist());
     }
@@ -179,7 +180,7 @@ class LiveChatOpsIntegrationTest {
                 json(
                         mockMvc.perform(
                                         suspend(user)
-                                                .session(adminSession)
+                                                .cookie(adminSession)
                                                 .with(csrf())
                                                 .contentType(MediaType.APPLICATION_JSON)
                                                 .content("{\"days\":7,\"reason\":\"라이브톡 욕설\"}"))
@@ -214,7 +215,7 @@ class LiveChatOpsIntegrationTest {
     void suspendWithoutBodyIsIndefinite() throws Exception {
         JsonNode body =
                 json(
-                        mockMvc.perform(suspend(user).session(adminSession).with(csrf()))
+                        mockMvc.perform(suspend(user).cookie(adminSession).with(csrf()))
                                 .andExpect(status().isOk()));
 
         assertThat(body.get("suspendedUntil").isNull()).isTrue();
@@ -229,7 +230,7 @@ class LiveChatOpsIntegrationTest {
         for (String days : List.of("0", "366")) {
             mockMvc.perform(
                             suspend(user)
-                                    .session(adminSession)
+                                    .cookie(adminSession)
                                     .with(csrf())
                                     .contentType(MediaType.APPLICATION_JSON)
                                     .content("{\"days\":" + days + "}"))
@@ -312,10 +313,10 @@ class LiveChatOpsIntegrationTest {
                                         Map.of("email", email, "password", password))));
     }
 
-    private MockHttpSession login(Member member) throws Exception {
+    private Cookie login(Member member) throws Exception {
         MvcResult result =
                 loginRequest(member.getEmail(), PASSWORD).andExpect(status().isOk()).andReturn();
-        return (MockHttpSession) result.getRequest().getSession(false);
+        return result.getResponse().getCookie("SNOWTHING_ACCESS");
     }
 
     private Member member(String prefix, Role role) {

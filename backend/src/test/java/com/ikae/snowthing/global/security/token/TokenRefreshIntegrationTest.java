@@ -36,7 +36,6 @@ import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -53,7 +52,6 @@ import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.domain.member.repository.MemberResortRepository;
 import com.ikae.snowthing.domain.member.repository.MemberRidingStyleRepository;
 import com.ikae.snowthing.domain.member.service.MemberService;
-import com.ikae.snowthing.global.security.MemberSessionRegistry;
 
 /**
  * 재발급, 회전, 재사용 감지, 강제 로그아웃 보안 표(IKA-136, 설계 02_token.md "T4 재발급과 로그아웃"). 실제 Redis를 쓴다. 로컬은 docker
@@ -83,7 +81,7 @@ class TokenRefreshIntegrationTest {
     @Autowired private StringRedisTemplate redis;
     @Autowired private AccessTokenService accessTokenService;
     @Autowired private PasswordEncoder passwordEncoder;
-    @Autowired private MemberSessionRegistry memberSessionRegistry;
+    @Autowired private MemberAuthRevoker memberAuthRevoker;
     @MockitoSpyBean private RefreshTokenStore refreshTokenStore;
 
     @BeforeEach
@@ -217,11 +215,9 @@ class TokenRefreshIntegrationTest {
     }
 
     @Test
-    @DisplayName("회전 뒤 60초가 지나 바로 전 토큰이 오면 재사용으로 보고 그 회원의 모든 family와 세션을 지운다")
+    @DisplayName("회전 뒤 60초가 지나 바로 전 토큰이 오면 재사용으로 보고 그 회원의 모든 family를 지운다")
     void previousTokenAfterGrace_RevokesAll() throws Exception {
         MvcResult otherDevice = login();
-        MockHttpSession otherSession = (MockHttpSession) otherDevice.getRequest().getSession(false);
-        assertThat(otherSession).isNotNull();
         Cookie first = login().getResponse().getCookie(REFRESH);
         Cookie second = refresh(first).andReturn().getResponse().getCookie(REFRESH);
         String family = familyOf(first);
@@ -237,8 +233,8 @@ class TokenRefreshIntegrationTest {
         assertThat(redis.keys("auth:rt:*")).isEmpty();
         refresh(second).andExpect(status().isUnauthorized());
         refresh(otherDevice.getResponse().getCookie(REFRESH)).andExpect(status().isUnauthorized());
-        // 로그인했던 세션도 끊겼다.
-        assertThat(otherSession.isInvalid()).isTrue();
+        // IKA-139 로그인은 세션을 만들지 않는다.
+        assertThat(otherDevice.getRequest().getSession(false)).isNull();
     }
 
     @Test
@@ -358,12 +354,12 @@ class TokenRefreshIntegrationTest {
     }
 
     @Test
-    @DisplayName("강제 로그아웃(invalidateAll)은 세션이 없는 기기의 리프레시도 지운다")
-    void invalidateAll_DeletesFamilies() throws Exception {
+    @DisplayName("강제 로그아웃(revokeAll)은 그 회원의 모든 기기 리프레시를 지운다")
+    void revokeAll_DeletesFamilies() throws Exception {
         Cookie refresh = login().getResponse().getCookie(REFRESH);
         Member member = memberRepository.findByEmail(EMAIL).orElseThrow();
 
-        memberSessionRegistry.invalidateAll(member.getPublicId());
+        memberAuthRevoker.revokeAll(member.getPublicId());
 
         assertThat(redis.keys("auth:rt:*")).isEmpty();
         refresh(refresh).andExpect(status().isUnauthorized());

@@ -12,12 +12,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
@@ -48,7 +49,7 @@ class ModerationApiStageIntegrationTest extends ModerationTestSupport {
     @MockitoBean private ModerationApiClient apiClient;
 
     private Member writer;
-    private MockHttpSession writerSession;
+    private Cookie writerSession;
     private final List<String> sentInputs = new ArrayList<>();
 
     @BeforeEach
@@ -191,7 +192,7 @@ class ModerationApiStageIntegrationTest extends ModerationTestSupport {
         }
     }
 
-    private MockHttpSession otherWriter() throws Exception {
+    private Cookie otherWriter() throws Exception {
         return login(member("short", Role.ROLE_USER));
     }
 

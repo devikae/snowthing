@@ -217,7 +217,7 @@ class ChatLoadTest {
             if (loginResponse.statusCode() != HttpStatus.OK.value()) {
                 throw new IllegalStateException();
             }
-            return cookie(loginResponse, "JSESSIONID");
+            return cookie(loginResponse, "SNOWTHING_ACCESS");
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException(exception);

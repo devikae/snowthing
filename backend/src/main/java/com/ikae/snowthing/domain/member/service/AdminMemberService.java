@@ -17,7 +17,7 @@ import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.global.config.websocket.ChatConnectionRegistry;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
-import com.ikae.snowthing.global.security.MemberSessionRegistry;
+import com.ikae.snowthing.global.security.token.MemberAuthRevoker;
 
 import lombok.RequiredArgsConstructor;
 
@@ -39,7 +39,7 @@ public class AdminMemberService {
     private final MemberRepository memberRepository;
     private final AdminMemberStatusWriter statusWriter;
     private final AdminMemberRoleWriter roleWriter;
-    private final MemberSessionRegistry memberSessionRegistry;
+    private final MemberAuthRevoker memberAuthRevoker;
     private final ChatConnectionRegistry chatConnectionRegistry;
     private final Clock clock;
 
@@ -79,7 +79,7 @@ public class AdminMemberService {
         String note = reason == null || reason.isBlank() ? null : reason.strip();
         AdminMemberStatusWriter.Change change =
                 statusWriter.suspend(actorPublicId, targetPublicId, until, note, label);
-        memberSessionRegistry.invalidateAll(targetPublicId);
+        memberAuthRevoker.revokeAll(targetPublicId);
         chatConnectionRegistry.disconnectMember(change.memberId());
         audit("SUSPEND", actorPublicId, change);
         return change.member();
@@ -110,14 +110,17 @@ public class AdminMemberService {
         return released;
     }
 
-    /** 관리자로 지정한다. 세션 권한은 로그인 때 정해지므로 커밋 뒤 대상의 기존 세션을 끊어 다시 로그인하면 바로 관리자 화면을 쓰게 한다. */
+    /**
+     * 관리자로 지정한다. 권한은 요청마다 회원 행에서 읽으므로 다음 요청부터 반영된다. 커밋 뒤 대상의 토큰을 지워 관리자 수명 정책(유휴 60분, 절대 8시간)이 새
+     * 로그인부터 적용되게 한다.
+     */
     public AdminMemberResponse grantAdmin(String actorPublicId, String targetPublicId) {
         AdminMemberRoleWriter.Change change = roleWriter.grant(actorPublicId, targetPublicId);
         afterRoleChange("GRANT_ADMIN", actorPublicId, change);
         return change.member();
     }
 
-    /** 관리자 권한을 해제한다. 커밋 뒤 대상의 기존 세션을 끊어 세션에 남은 ROLE_ADMIN을 바로 없앤다. */
+    /** 관리자 권한을 해제한다. 권한은 요청마다 회원 행에서 읽어 다음 요청부터 막힌다. 커밋 뒤 대상의 토큰도 지운다. */
     public AdminMemberResponse revokeAdmin(String actorPublicId, String targetPublicId) {
         AdminMemberRoleWriter.Change change = roleWriter.revoke(actorPublicId, targetPublicId);
         afterRoleChange("REVOKE_ADMIN", actorPublicId, change);
@@ -129,7 +132,7 @@ public class AdminMemberService {
         if (!change.changed()) {
             return;
         }
-        memberSessionRegistry.invalidateAll(change.member().publicId());
+        memberAuthRevoker.revokeAll(change.member().publicId());
         AUDIT_LOG.info(
                 "action={} actor={} target={} from={} to={}",
                 action,

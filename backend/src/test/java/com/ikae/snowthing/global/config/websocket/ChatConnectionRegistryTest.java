@@ -88,26 +88,26 @@ class ChatConnectionRegistryTest {
     }
 
     @Test
-    @DisplayName("HTTP 로그아웃 시 연결된 WebSocket을 종료하고 등록에서 제거한다")
+    @DisplayName("로그아웃 시 그 로그인 묶음(sid)으로 연결된 WebSocket을 종료하고 등록에서 제거한다")
     void logoutDisconnectsRegisteredWebSocket() throws Exception {
         ChatConnectionRegistry registry = new ChatConnectionRegistry(MAX_CONNECTIONS);
         WebSocketSession session = memberSession(FIRST_SESSION_ID, MEMBER_ID, HTTP_SESSION_ID);
         registry.register(session);
 
-        registry.disconnectHttpSession(HTTP_SESSION_ID);
+        registry.disconnectTokenSession(HTTP_SESSION_ID);
 
         verify(session).close(ChatConnectionRegistry.MEMBER_LOGOUT);
         assertThat(registry.connectionCount()).isZero();
     }
 
     @Test
-    @DisplayName("회원 기준으로 끊으면 HTTP 세션 ID가 달라진 연결도 종료한다")
-    void disconnectMemberClosesConnectionRegardlessOfHttpSessionId() throws Exception {
+    @DisplayName("회원 기준으로 끊으면 다른 sid로 붙은 연결도 종료한다")
+    void disconnectMemberClosesConnectionRegardlessOfSid() throws Exception {
         ChatConnectionRegistry registry = new ChatConnectionRegistry(MAX_CONNECTIONS);
         WebSocketSession session = memberSession(FIRST_SESSION_ID, MEMBER_ID, HTTP_SESSION_ID);
         registry.register(session);
 
-        registry.disconnectHttpSession("rotated-http-session");
+        registry.disconnectTokenSession("other-sid");
         verify(session, never()).close(ChatConnectionRegistry.MEMBER_LOGOUT);
 
         registry.disconnectMember(MEMBER_ID);
@@ -156,9 +156,7 @@ class ChatConnectionRegistryTest {
         when(session.getAttributes())
                 .thenReturn(
                         new HashMap<>(
-                                Map.of(
-                                        ChatHandshakeInterceptor.ATTR_HTTP_SESSION_ID,
-                                        httpSessionId)));
+                                Map.of(ChatHandshakeInterceptor.ATTR_TOKEN_SID, httpSessionId)));
         return session;
     }
 

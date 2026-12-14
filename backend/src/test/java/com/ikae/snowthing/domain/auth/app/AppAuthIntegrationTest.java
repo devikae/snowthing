@@ -2,6 +2,7 @@ package com.ikae.snowthing.domain.auth.app;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -40,6 +41,7 @@ import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.domain.member.repository.MemberResortRepository;
 import com.ikae.snowthing.domain.member.repository.MemberRidingStyleRepository;
 import com.ikae.snowthing.domain.member.service.MemberService;
+import com.ikae.snowthing.global.security.CustomUserDetails;
 import com.ikae.snowthing.global.security.token.AccessTokenClaims;
 import com.ikae.snowthing.global.security.token.AccessTokenService;
 
@@ -368,6 +370,22 @@ class AppAuthIntegrationTest {
                                 .header(HttpHeaders.USER_AGENT, APP_UA)
                                 .with(csrf()))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("토큰 auth_time 없이 인증된 요청은 로그인 묶음을 확인할 수 없어 교환 코드를 받지 못한다")
+    void code_AuthenticatedWithoutToken_Unauthorized() throws Exception {
+        mockMvc.perform(
+                        post("/api/v1/auth/app/code")
+                                .header(HttpHeaders.USER_AGENT, APP_UA)
+                                .with(user(new CustomUserDetails(member)))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                Map.of("codeChallenge", CHALLENGE))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_020"));
     }
 
     @Test

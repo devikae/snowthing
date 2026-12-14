@@ -11,7 +11,6 @@ import com.ikae.snowthing.domain.email.dto.*;
 import com.ikae.snowthing.domain.email.entity.EmailVerificationPurpose;
 import com.ikae.snowthing.domain.email.service.EmailVerificationService;
 import com.ikae.snowthing.domain.email.service.PasswordResetService;
-import com.ikae.snowthing.global.security.MemberSessionRegistry;
 import com.ikae.snowthing.global.web.ClientIpResolver;
 
 import lombok.RequiredArgsConstructor;
@@ -25,7 +24,6 @@ public class EmailVerificationController {
 
     private final EmailVerificationService verificationService;
     private final PasswordResetService passwordResetService;
-    private final MemberSessionRegistry memberSessionRegistry;
     private final ClientIpResolver clientIpResolver;
 
     @PostMapping("/email-verifications/sign-up")
@@ -72,7 +70,6 @@ public class EmailVerificationController {
     public ResponseEntity<Void> resetPassword(@Valid @RequestBody PasswordResetRequest request) {
         String memberPublicId =
                 passwordResetService.reset(request.resetToken(), request.newPassword());
-        memberSessionRegistry.invalidateAll(memberPublicId);
         return ResponseEntity.noContent().build();
     }
 }

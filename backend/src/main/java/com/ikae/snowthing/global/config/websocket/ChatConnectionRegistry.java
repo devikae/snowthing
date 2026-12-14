@@ -22,7 +22,6 @@ public class ChatConnectionRegistry {
     private final int maxConnections;
     private final Map<String, WebSocketSession> sessionsById = new HashMap<>();
     private final Map<Long, String> sessionIdByMemberId = new HashMap<>();
-    private final Map<String, String> sessionIdByHttpSessionId = new HashMap<>();
     private final Map<String, String> sessionIdByTokenSid = new HashMap<>();
 
     public ChatConnectionRegistry(
@@ -44,13 +43,6 @@ public class ChatConnectionRegistry {
             }
 
             sessionsById.put(session.getId(), session);
-            String httpSessionId =
-                    (String)
-                            session.getAttributes()
-                                    .get(ChatHandshakeInterceptor.ATTR_HTTP_SESSION_ID);
-            if (httpSessionId != null) {
-                sessionIdByHttpSessionId.put(httpSessionId, session.getId());
-            }
             String tokenSid =
                     (String) session.getAttributes().get(ChatHandshakeInterceptor.ATTR_TOKEN_SID);
             if (tokenSid != null) {
@@ -70,15 +62,6 @@ public class ChatConnectionRegistry {
         }
     }
 
-    public void disconnectHttpSession(String httpSessionId) {
-        WebSocketSession session;
-        synchronized (this) {
-            String webSocketSessionId = sessionIdByHttpSessionId.get(httpSessionId);
-            session = detach(webSocketSessionId);
-        }
-        closeQuietly(session, MEMBER_LOGOUT);
-    }
-
     /** 토큰으로 붙은 연결을 로그인 묶음(sid) 기준으로 끊는다(IKA-138 로그아웃). */
     public void disconnectTokenSession(String tokenSid) {
         WebSocketSession session;
@@ -88,7 +71,7 @@ public class ChatConnectionRegistry {
         closeQuietly(session, MEMBER_LOGOUT);
     }
 
-    /** HTTP 세션 ID가 연결 뒤 바뀌면 세션 기준으로는 찾지 못하므로 정지는 회원 기준으로도 끊는다. */
+    /** 강제 로그아웃(정지, 탈퇴, 비밀번호 변경, 권한 변경)은 회원 기준으로 끊는다. */
     public void disconnectMember(Long memberId) {
         WebSocketSession session;
         synchronized (this) {
@@ -122,11 +105,6 @@ public class ChatConnectionRegistry {
         Long memberId = resolveMemberId(removed);
         if (memberId != null) {
             sessionIdByMemberId.remove(memberId, sessionId);
-        }
-        String httpSessionId =
-                (String) removed.getAttributes().get(ChatHandshakeInterceptor.ATTR_HTTP_SESSION_ID);
-        if (httpSessionId != null) {
-            sessionIdByHttpSessionId.remove(httpSessionId, sessionId);
         }
         String tokenSid =
                 (String) removed.getAttributes().get(ChatHandshakeInterceptor.ATTR_TOKEN_SID);

@@ -18,6 +18,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +29,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -89,8 +90,8 @@ class AdminHiddenDetailIntegrationTest {
     private final List<Long> resortIds = new ArrayList<>();
     private Member admin;
     private Member writer;
-    private MockHttpSession adminSession;
-    private MockHttpSession userSession;
+    private Cookie adminSession;
+    private Cookie userSession;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -121,23 +122,23 @@ class AdminHiddenDetailIntegrationTest {
     void hiddenCarpoolDetailIsAdminOnly() throws Exception {
         String publicId = carpool();
         String url = "/api/v1/carpools/" + publicId;
-        mockMvc.perform(get(url).session(userSession))
+        mockMvc.perform(get(url).cookie(userSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("NORMAL"));
 
-        mockMvc.perform(blind(publicId, true).session(adminSession).with(csrf()))
+        mockMvc.perform(blind(publicId, true).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
         assertThat(statusOf(publicId)).isEqualTo("BLOCKED");
 
-        mockMvc.perform(get(url).session(adminSession))
+        mockMvc.perform(get(url).cookie(adminSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("BLOCKED"));
-        mockMvc.perform(get(url).session(userSession)).andExpect(status().isNotFound());
+        mockMvc.perform(get(url).cookie(userSession)).andExpect(status().isNotFound());
         mockMvc.perform(get(url)).andExpect(status().isNotFound());
 
-        mockMvc.perform(blind(publicId, false).session(adminSession).with(csrf()))
+        mockMvc.perform(blind(publicId, false).cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
-        mockMvc.perform(get(url).session(userSession))
+        mockMvc.perform(get(url).cookie(userSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("NORMAL"));
     }
@@ -149,10 +150,10 @@ class AdminHiddenDetailIntegrationTest {
         jdbc.update("UPDATE post SET status = 'TEMPORARY_HOLD' WHERE public_id = ?", publicId);
         String url = "/api/v1/carpools/" + publicId;
 
-        mockMvc.perform(get(url).session(adminSession))
+        mockMvc.perform(get(url).cookie(adminSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("TEMPORARY_HOLD"));
-        mockMvc.perform(get(url).session(userSession))
+        mockMvc.perform(get(url).cookie(userSession))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("POST_009"));
     }
@@ -162,28 +163,28 @@ class AdminHiddenDetailIntegrationTest {
     void hiddenMarketListingDetailIsAdminOnly() throws Exception {
         String publicId = marketListing();
         String url = "/api/v1/market-listings/" + publicId;
-        mockMvc.perform(get(url).session(userSession))
+        mockMvc.perform(get(url).cookie(userSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("NORMAL"));
 
         for (String hidden : List.of("HIDDEN", "BLOCKED")) {
-            mockMvc.perform(moderate(publicId, hidden).session(adminSession).with(csrf()))
+            mockMvc.perform(moderate(publicId, hidden).cookie(adminSession).with(csrf()))
                     .andExpect(status().isNoContent());
             assertThat(statusOf(publicId)).isEqualTo(hidden);
 
-            mockMvc.perform(get(url).session(adminSession))
+            mockMvc.perform(get(url).cookie(adminSession))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.status").value(hidden))
                     .andExpect(jsonPath("$.canDelete").value(true));
-            mockMvc.perform(get(url).session(userSession)).andExpect(status().isNotFound());
+            mockMvc.perform(get(url).cookie(userSession)).andExpect(status().isNotFound());
             mockMvc.perform(get(url)).andExpect(status().isNotFound());
-            mockMvc.perform(get(url + "/share-preview").session(adminSession))
+            mockMvc.perform(get(url + "/share-preview").cookie(adminSession))
                     .andExpect(status().isNotFound());
         }
 
-        mockMvc.perform(moderate(publicId, "NORMAL").session(adminSession).with(csrf()))
+        mockMvc.perform(moderate(publicId, "NORMAL").cookie(adminSession).with(csrf()))
                 .andExpect(status().isNoContent());
-        mockMvc.perform(get(url).session(userSession))
+        mockMvc.perform(get(url).cookie(userSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("NORMAL"));
     }
@@ -327,7 +328,7 @@ class AdminHiddenDetailIntegrationTest {
         return saved;
     }
 
-    private MockHttpSession login(Member member) throws Exception {
+    private Cookie login(Member member) throws Exception {
         MvcResult result =
                 mockMvc.perform(
                                 post("/api/v1/auth/login")
@@ -342,7 +343,7 @@ class AdminHiddenDetailIntegrationTest {
                                                                 PASSWORD))))
                         .andExpect(status().isOk())
                         .andReturn();
-        return (MockHttpSession) result.getRequest().getSession(false);
+        return result.getResponse().getCookie("SNOWTHING_ACCESS");
     }
 
     private Member member(String prefix, Role role) {

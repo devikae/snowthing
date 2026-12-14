@@ -3,7 +3,6 @@ package com.ikae.snowthing.domain.member.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.spy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -23,6 +22,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +35,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
@@ -58,7 +58,7 @@ import com.ikae.snowthing.domain.member.repository.MemberSocialAccountRepository
 import com.ikae.snowthing.domain.member.service.AdminMemberService;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
-import com.ikae.snowthing.global.security.MemberSessionRegistry;
+import com.ikae.snowthing.global.security.token.TokenCookieIssuer;
 
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -81,7 +81,8 @@ class AdminMemberIntegrationTest {
     @Autowired private ApiTokenService apiTokenService;
     @Autowired private AdminMemberService adminMemberService;
 
-    @Autowired private MemberSessionRegistry memberSessionRegistry;
+    @Autowired private TokenCookieIssuer tokenCookieIssuer;
+    @Autowired private org.springframework.data.redis.core.StringRedisTemplate redis;
     @Autowired private AuthController authController;
     @Autowired private SocialAuthService socialAuthService;
 
@@ -90,7 +91,7 @@ class AdminMemberIntegrationTest {
     private Member admin;
     private Member otherAdmin;
     private Member target;
-    private MockHttpSession adminSession;
+    private Cookie adminSession;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -115,14 +116,14 @@ class AdminMemberIntegrationTest {
     @Test
     @DisplayName("비관리자는 403, 비로그인은 401, CSRF 토큰이 없으면 관리자도 403이다")
     void requiresAdminAndCsrf() throws Exception {
-        MockHttpSession userSession = login(target);
+        Cookie userSession = login(target);
         Member other = member("other", Role.ROLE_USER, MemberStatus.ACTIVE);
 
-        mockMvc.perform(get(MEMBERS).session(userSession)).andExpect(status().isForbidden());
-        mockMvc.perform(suspendRequest(other).session(userSession).with(csrf()))
+        mockMvc.perform(get(MEMBERS).cookie(userSession)).andExpect(status().isForbidden());
+        mockMvc.perform(suspendRequest(other).cookie(userSession).with(csrf()))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get(MEMBERS)).andExpect(status().isUnauthorized());
-        mockMvc.perform(suspendRequest(other).session(adminSession))
+        mockMvc.perform(suspendRequest(other).cookie(adminSession))
                 .andExpect(status().isForbidden());
 
         assertThat(statusOf(other)).isEqualTo(MemberStatus.ACTIVE);
@@ -142,7 +143,7 @@ class AdminMemberIntegrationTest {
                 second.getId());
 
         MvcResult result =
-                mockMvc.perform(get(MEMBERS).param("query", keyword).session(adminSession))
+                mockMvc.perform(get(MEMBERS).param("query", keyword).cookie(adminSession))
                         .andExpect(status().isOk())
                         .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                         .andExpect(jsonPath("$.hasNext").value(false))
@@ -155,45 +156,44 @@ class AdminMemberIntegrationTest {
         assertThat(items.get(0).has("id")).isFalse();
         assertThat(result.getResponse().getContentAsString()).doesNotContain(second.getPassword());
 
-        mockMvc.perform(get(MEMBERS).param("query", first.getEmail()).session(adminSession))
+        mockMvc.perform(get(MEMBERS).param("query", first.getEmail()).cookie(adminSession))
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].email").value(first.getEmail()));
         // LIKE 특수문자는 글자로 찾는다.
-        mockMvc.perform(get(MEMBERS).param("query", "%" + keyword).session(adminSession))
+        mockMvc.perform(get(MEMBERS).param("query", "%" + keyword).cookie(adminSession))
                 .andExpect(jsonPath("$.items.length()").value(0));
         // 페이지 크기 제한
-        mockMvc.perform(get(MEMBERS).param("size", "101").session(adminSession))
+        mockMvc.perform(get(MEMBERS).param("size", "101").cookie(adminSession))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(
                         get(MEMBERS)
                                 .param("query", keyword)
                                 .param("size", "1")
-                                .session(adminSession))
+                                .cookie(adminSession))
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.hasNext").value(true));
     }
 
     @Test
-    @DisplayName("정지하면 모든 기존 세션이 끊기고, 쪽지도 못 보내고, 새 로그인은 비밀번호가 맞을 때만 정지 사실을 알린다")
+    @DisplayName("정지하면 모든 기기의 토큰이 지워지고 바로 막히며, 쪽지도 못 보내고, 새 로그인은 비밀번호가 맞을 때만 정지 사실을 알린다")
     void suspendInvalidatesSessionsAndRejectsLogin() throws Exception {
-        MockHttpSession firstDevice = login(target);
-        MockHttpSession secondDevice = login(target);
-        mockMvc.perform(get("/api/v1/members/me").session(firstDevice)).andExpect(status().isOk());
+        Cookie firstDevice = login(target);
+        Cookie secondDevice = login(target);
+        mockMvc.perform(get("/api/v1/members/me").cookie(firstDevice)).andExpect(status().isOk());
 
-        mockMvc.perform(suspendRequest(target).session(adminSession).with(csrf()))
+        mockMvc.perform(suspendRequest(target).cookie(adminSession).with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                 .andExpect(jsonPath("$.status").value("SUSPENDED"))
                 .andExpect(jsonPath("$.password").doesNotExist());
 
         assertThat(statusOf(target)).isEqualTo(MemberStatus.SUSPENDED);
-        assertThat(firstDevice.isInvalid()).isTrue();
-        assertThat(secondDevice.isInvalid()).isTrue();
-        mockMvc.perform(get("/api/v1/members/me").session(firstDevice))
+        assertNoRefreshTokens(target);
+        mockMvc.perform(get("/api/v1/members/me").cookie(firstDevice))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(
                         post("/api/v1/messages")
-                                .session(secondDevice)
+                                .cookie(secondDevice)
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
@@ -221,24 +221,28 @@ class AdminMemberIntegrationTest {
     }
 
     @Test
-    @DisplayName("해제하면 다시 로그인되지만 정지 때 끊긴 세션은 되살아나지 않는다")
+    @DisplayName("해제하면 다시 로그인되지만 정지 때 지운 리프레시 토큰은 되살아나지 않는다")
     void reinstateAllowsLoginAgain() throws Exception {
-        MockHttpSession oldSession = login(target);
-        mockMvc.perform(suspendRequest(target).session(adminSession).with(csrf()))
+        Cookie oldSession = login(target);
+        mockMvc.perform(suspendRequest(target).cookie(adminSession).with(csrf()))
                 .andExpect(status().isOk());
+        // 정지 중에는 남은 액세스도 회원 상태로 바로 막힌다.
+        mockMvc.perform(get("/api/v1/members/me").cookie(oldSession))
+                .andExpect(status().isUnauthorized());
 
         mockMvc.perform(
                         post(MEMBERS + "/{id}/reinstate", target.getPublicId())
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
 
         assertThat(statusOf(target)).isEqualTo(MemberStatus.ACTIVE);
-        mockMvc.perform(get("/api/v1/members/me").session(oldSession))
-                .andExpect(status().isUnauthorized());
-        MockHttpSession newSession = login(target);
-        mockMvc.perform(get("/api/v1/members/me").session(newSession)).andExpect(status().isOk());
+        // IKA-139 정지 때 리프레시를 지웠으므로 옛 로그인은 액세스 만료(최대 15분) 뒤 다시 들어올 수 없다.
+        // 액세스 자체는 서버에 저장하지 않아 해제 직후 남은 몇 분은 다시 통한다(설계 02_token.md 4장에서 받아들인 한계).
+        assertNoRefreshTokens(target);
+        Cookie newSession = login(target);
+        mockMvc.perform(get("/api/v1/members/me").cookie(newSession)).andExpect(status().isOk());
     }
 
     @Test
@@ -262,7 +266,7 @@ class AdminMemberIntegrationTest {
                         true,
                         social.getNickname());
 
-        mockMvc.perform(suspendRequest(social).session(adminSession).with(csrf()))
+        mockMvc.perform(suspendRequest(social).cookie(adminSession).with(csrf()))
                 .andExpect(status().isOk());
         assertThatThrownBy(() -> socialAuthService.findMemberForLogin(profile))
                 .isInstanceOf(CustomException.class)
@@ -271,7 +275,7 @@ class AdminMemberIntegrationTest {
 
         mockMvc.perform(
                         post(MEMBERS + "/{id}/reinstate", social.getPublicId())
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf()))
                 .andExpect(status().isOk());
         assertThat(socialAuthService.findMemberForLogin(profile).orElseThrow().getId())
@@ -279,18 +283,19 @@ class AdminMemberIntegrationTest {
     }
 
     @Test
-    @DisplayName("인증 뒤 세션 등록 전에 정지되어도 세션이 남지 않는다")
-    void suspensionDuringLoginDoesNotLeaveSession() throws Exception {
+    @DisplayName("인증 뒤 토큰 발급 사이에 정지되어도 토큰이 남지 않는다")
+    void suspensionDuringLoginDoesNotLeaveToken() throws Exception {
         // 빈을 교체하면 스프링 컨텍스트가 하나 더 떠서 이 필드만 잠시 바꾼다.
-        MemberSessionRegistry registry = spy(memberSessionRegistry);
+        // 정지 처리가 토큰을 지운 "뒤에" 발급이 끝나는 가장 나쁜 순서를 만든다.
+        TokenCookieIssuer issuer = spy(tokenCookieIssuer);
         doAnswer(
                         invocation -> {
                             adminMemberService.suspend(admin.getPublicId(), target.getPublicId());
                             return invocation.callRealMethod();
                         })
-                .when(registry)
-                .register(eq(target.getPublicId()), any());
-        ReflectionTestUtils.setField(authController, "memberSessionRegistry", registry);
+                .when(issuer)
+                .issueOnLogin(any(), any(), any());
+        ReflectionTestUtils.setField(authController, "tokenCookieIssuer", issuer);
         try {
             MvcResult result =
                     loginRequest(target)
@@ -299,9 +304,13 @@ class AdminMemberIntegrationTest {
                             .andReturn();
 
             assertThat(result.getRequest().getSession(false)).isNull();
+            assertThat(redis.opsForSet().members("auth:rt:member:" + target.getPublicId()))
+                    .isNullOrEmpty();
+            // 발급한 쿠키 뒤에 지우는 쿠키가 붙어 브라우저에는 남지 않는다.
+            assertThat(result.getResponse().getHeaders("Set-Cookie"))
+                    .anyMatch(h -> h.startsWith("SNOWTHING_ACCESS=;") && h.contains("Max-Age=0"));
         } finally {
-            ReflectionTestUtils.setField(
-                    authController, "memberSessionRegistry", memberSessionRegistry);
+            ReflectionTestUtils.setField(authController, "tokenCookieIssuer", tokenCookieIssuer);
         }
     }
 
@@ -310,23 +319,23 @@ class AdminMemberIntegrationTest {
     void rejectsForbiddenTargets() throws Exception {
         Member withdrawn = member("gone", Role.ROLE_USER, MemberStatus.WITHDRAWN);
 
-        mockMvc.perform(suspendRequest(admin).session(adminSession).with(csrf()))
+        mockMvc.perform(suspendRequest(admin).cookie(adminSession).with(csrf()))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("MEMBER_010"));
-        mockMvc.perform(suspendRequest(otherAdmin).session(adminSession).with(csrf()))
+        mockMvc.perform(suspendRequest(otherAdmin).cookie(adminSession).with(csrf()))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("MEMBER_011"));
-        mockMvc.perform(suspendRequest(withdrawn).session(adminSession).with(csrf()))
+        mockMvc.perform(suspendRequest(withdrawn).cookie(adminSession).with(csrf()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("MEMBER_012"));
         mockMvc.perform(
                         post(MEMBERS + "/{id}/reinstate", withdrawn.getPublicId())
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf()))
                 .andExpect(status().isConflict());
         mockMvc.perform(
                         post(MEMBERS + "/{id}/suspend", UUID.randomUUID().toString())
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf()))
                 .andExpect(status().isNotFound());
 
@@ -342,7 +351,7 @@ class AdminMemberIntegrationTest {
         int patched =
                 mockMvc.perform(
                                 patch(MEMBERS + "/{id}/status", target.getPublicId())
-                                        .session(adminSession)
+                                        .cookie(adminSession)
                                         .with(csrf())
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content("{\"status\":\"WITHDRAWN\"}"))
@@ -353,7 +362,7 @@ class AdminMemberIntegrationTest {
 
         mockMvc.perform(
                         suspendRequest(target)
-                                .session(adminSession)
+                                .cookie(adminSession)
                                 .with(csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("{\"status\":\"WITHDRAWN\"}"))
@@ -391,9 +400,9 @@ class AdminMemberIntegrationTest {
     @Test
     @DisplayName("상태가 바뀔 때만 감사 로그를 남기고 이메일은 넣지 않는다")
     void writesAuditLogOnChangeOnly() throws Exception {
-        mockMvc.perform(suspendRequest(target).session(adminSession).with(csrf()))
+        mockMvc.perform(suspendRequest(target).cookie(adminSession).with(csrf()))
                 .andExpect(status().isOk());
-        mockMvc.perform(suspendRequest(target).session(adminSession).with(csrf()))
+        mockMvc.perform(suspendRequest(target).cookie(adminSession).with(csrf()))
                 .andExpect(status().isOk());
 
         assertThat(auditLog.list).hasSize(1);
@@ -429,20 +438,23 @@ class AdminMemberIntegrationTest {
     }
 
     @Test
-    @DisplayName("관리자로 지정하면 대상의 기존 세션이 끊기고 다시 로그인하면 관리자 API를 쓴다 (IKA-77)")
+    @DisplayName("관리자로 지정하면 권한은 다음 요청부터 반영되고 대상의 토큰은 지워진다 (IKA-77, IKA-139)")
     void grantAdminTakesEffectOnNextLogin() throws Exception {
-        MockHttpSession oldSession = login(target);
-        mockMvc.perform(get(MEMBERS).session(oldSession)).andExpect(status().isForbidden());
+        Cookie oldSession = login(target);
+        mockMvc.perform(get(MEMBERS).cookie(oldSession)).andExpect(status().isForbidden());
 
-        mockMvc.perform(roleRequest(target, "grant-admin").session(adminSession).with(csrf()))
+        mockMvc.perform(roleRequest(target, "grant-admin").cookie(adminSession).with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                 .andExpect(jsonPath("$.role").value("ROLE_ADMIN"));
 
         assertThat(roleOf(target)).isEqualTo(Role.ROLE_ADMIN);
-        assertThat(oldSession.isInvalid()).isTrue();
-        MockHttpSession newSession = login(target);
-        mockMvc.perform(get(MEMBERS).session(newSession)).andExpect(status().isOk());
+        // 권한은 토큰이 아니라 회원 행에서 읽는다. 남은 액세스로도 바로 관리자 API가 열린다.
+        mockMvc.perform(get(MEMBERS).cookie(oldSession)).andExpect(status().isOk());
+        // 일반 회원 수명으로 만든 리프레시는 지워 다음 로그인부터 관리자 수명 정책을 받는다.
+        assertNoRefreshTokens(target);
+        Cookie newSession = login(target);
+        mockMvc.perform(get(MEMBERS).cookie(newSession)).andExpect(status().isOk());
         assertThat(auditLog.list).hasSize(1);
         assertThat(auditLog.list.get(0).getFormattedMessage())
                 .contains("action=GRANT_ADMIN")
@@ -453,42 +465,43 @@ class AdminMemberIntegrationTest {
     }
 
     @Test
-    @DisplayName("관리자를 해제하면 대상 세션에 남은 관리자 권한이 바로 사라진다 (IKA-77)")
+    @DisplayName("관리자를 해제하면 대상의 남은 토큰으로도 관리자 권한이 바로 사라진다 (IKA-77)")
     void revokeAdminRemovesSessionAuthority() throws Exception {
-        MockHttpSession otherAdminSession = login(otherAdmin);
-        mockMvc.perform(get(MEMBERS).session(otherAdminSession)).andExpect(status().isOk());
+        Cookie otherAdminSession = login(otherAdmin);
+        mockMvc.perform(get(MEMBERS).cookie(otherAdminSession)).andExpect(status().isOk());
 
-        mockMvc.perform(roleRequest(otherAdmin, "revoke-admin").session(adminSession).with(csrf()))
+        mockMvc.perform(roleRequest(otherAdmin, "revoke-admin").cookie(adminSession).with(csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("ROLE_USER"));
 
         assertThat(roleOf(otherAdmin)).isEqualTo(Role.ROLE_USER);
-        assertThat(otherAdminSession.isInvalid()).isTrue();
-        mockMvc.perform(get(MEMBERS).session(login(otherAdmin))).andExpect(status().isForbidden());
+        mockMvc.perform(get(MEMBERS).cookie(otherAdminSession)).andExpect(status().isForbidden());
+        assertNoRefreshTokens(otherAdmin);
+        mockMvc.perform(get(MEMBERS).cookie(login(otherAdmin))).andExpect(status().isForbidden());
     }
 
     @Test
     @DisplayName("자신은 해제할 수 없고, 비관리자와 CSRF 없는 요청은 403이며, AI와 정지 회원은 지정할 수 없다 (IKA-77)")
     void rejectsForbiddenRoleChanges() throws Exception {
-        MockHttpSession userSession = login(target);
+        Cookie userSession = login(target);
         Member suspended = member("susp", Role.ROLE_USER, MemberStatus.SUSPENDED);
         Member ai = aiMember();
 
-        mockMvc.perform(roleRequest(admin, "revoke-admin").session(adminSession).with(csrf()))
+        mockMvc.perform(roleRequest(admin, "revoke-admin").cookie(adminSession).with(csrf()))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("MEMBER_013"));
-        mockMvc.perform(roleRequest(target, "grant-admin").session(userSession).with(csrf()))
+        mockMvc.perform(roleRequest(target, "grant-admin").cookie(userSession).with(csrf()))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(roleRequest(admin, "revoke-admin").session(userSession).with(csrf()))
+        mockMvc.perform(roleRequest(admin, "revoke-admin").cookie(userSession).with(csrf()))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(roleRequest(target, "grant-admin").session(adminSession))
+        mockMvc.perform(roleRequest(target, "grant-admin").cookie(adminSession))
                 .andExpect(status().isForbidden());
         mockMvc.perform(roleRequest(target, "grant-admin").with(csrf()))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(roleRequest(suspended, "grant-admin").session(adminSession).with(csrf()))
+        mockMvc.perform(roleRequest(suspended, "grant-admin").cookie(adminSession).with(csrf()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("MEMBER_015"));
-        mockMvc.perform(roleRequest(ai, "grant-admin").session(adminSession).with(csrf()))
+        mockMvc.perform(roleRequest(ai, "grant-admin").cookie(adminSession).with(csrf()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("MEMBER_015"));
 
@@ -565,9 +578,9 @@ class AdminMemberIntegrationTest {
         return post(MEMBERS + "/{id}/suspend", member.getPublicId());
     }
 
-    private MockHttpSession login(Member member) throws Exception {
+    private Cookie login(Member member) throws Exception {
         MvcResult result = loginRequest(member).andExpect(status().isOk()).andReturn();
-        return (MockHttpSession) result.getRequest().getSession(false);
+        return result.getResponse().getCookie("SNOWTHING_ACCESS");
     }
 
     private ResultActions loginRequest(Member member) throws Exception {
@@ -605,5 +618,10 @@ class AdminMemberIntegrationTest {
                                 .build());
         memberIds.add(saved.getId());
         return saved;
+    }
+
+    private void assertNoRefreshTokens(Member member) {
+        assertThat(redis.opsForSet().members("auth:rt:member:" + member.getPublicId()))
+                .isNullOrEmpty();
     }
 }

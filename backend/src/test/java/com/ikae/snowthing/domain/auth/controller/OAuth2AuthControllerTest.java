@@ -28,11 +28,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.ikae.snowthing.domain.auth.app.AppAuthProperties;
@@ -60,9 +58,7 @@ import com.ikae.snowthing.domain.member.entity.SocialProvider;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
 import com.ikae.snowthing.global.security.CustomUserDetails;
-import com.ikae.snowthing.global.security.MemberSessionRegistry;
-import com.ikae.snowthing.global.security.RecentAuthentication;
-import com.ikae.snowthing.global.security.SnowthingRememberMeServices;
+import com.ikae.snowthing.global.security.token.MemberAuthRevoker;
 import com.ikae.snowthing.global.security.token.TokenCookieIssuer;
 import com.ikae.snowthing.global.web.ClientIpResolver;
 
@@ -71,12 +67,11 @@ class OAuth2AuthControllerTest {
     private OAuth2ExternalClient oauth2ExternalClient;
     private SocialAuthService socialAuthService;
     private AuthService authService;
-    private SecurityContextRepository securityContextRepository;
-    private MemberSessionRegistry memberSessionRegistry;
+    private MemberAuthRevoker memberAuthRevoker;
+    private TokenCookieIssuer tokenCookieIssuer;
     private OAuthAuthorizationIpRateLimiter authorizationIpRateLimiter;
     private SocialLinkReauthService socialLinkReauthService;
     private ClientIpResolver clientIpResolver;
-    private SnowthingRememberMeServices rememberMeServices;
     private OAuthStateCookie stateCookie;
     private PendingSocialSignUpStore pendingStore;
     private AppTokenService appTokenService;
@@ -88,12 +83,11 @@ class OAuth2AuthControllerTest {
         oauth2ExternalClient = mock(OAuth2ExternalClient.class);
         socialAuthService = mock(SocialAuthService.class);
         authService = mock(AuthService.class);
-        securityContextRepository = mock(SecurityContextRepository.class);
-        memberSessionRegistry = mock(MemberSessionRegistry.class);
+        memberAuthRevoker = mock(MemberAuthRevoker.class);
+        tokenCookieIssuer = mock(TokenCookieIssuer.class);
         authorizationIpRateLimiter = mock(OAuthAuthorizationIpRateLimiter.class);
         socialLinkReauthService = mock(SocialLinkReauthService.class);
         clientIpResolver = mock(ClientIpResolver.class);
-        rememberMeServices = mock(SnowthingRememberMeServices.class);
         given(clientIpResolver.resolve(any())).willReturn("203.0.113.10");
 
         OAuth2Properties oauth2Properties =
@@ -118,12 +112,7 @@ class OAuth2AuthControllerTest {
                         clientIpResolver,
                         stateCookie,
                         pendingStore,
-                        new WebLoginSession(
-                                securityContextRepository,
-                                memberSessionRegistry,
-                                authService,
-                                rememberMeServices,
-                                mock(TokenCookieIssuer.class)),
+                        new WebLoginSession(authService, tokenCookieIssuer, memberAuthRevoker),
                         appTokenService,
                         new AppAuthProperties(
                                 List.of(
@@ -254,7 +243,7 @@ class OAuth2AuthControllerTest {
                 .isEqualTo(URI.create("https://snowthing.org/profile?socialLinked=KAKAO"));
         verify(socialAuthService).linkSocialAccount(7L, profile);
         verify(socialAuthService, never()).findMemberForLogin(any());
-        verify(securityContextRepository, never()).saveContext(any(), any(), any());
+        verify(tokenCookieIssuer, never()).issueOnLogin(any(), any(), any());
     }
 
     @Test
@@ -436,7 +425,7 @@ class OAuth2AuthControllerTest {
         startPendingSignUp(callbackResponse);
 
         verify(socialAuthService, never()).completeSignUp(any(), any());
-        verify(securityContextRepository, never()).saveContext(any(), any(), any());
+        verify(tokenCookieIssuer, never()).issueOnLogin(any(), any(), any());
         verify(pendingStore)
                 .save(
                         eq(callbackResponse),
@@ -479,8 +468,8 @@ class OAuth2AuthControllerTest {
         assertThat(response.getBody().returnUrl()).isEqualTo("/carpool");
         verify(pendingStore).clearCookie(httpResponse);
         verify(pendingStore, never()).restore(any());
-        verify(securityContextRepository).saveContext(any(SecurityContext.class), any(), any());
-        verify(rememberMeServices).loginSuccess(any(), any(), any());
+        // IKA-139 세션 대신 토큰 쿠키로 로그인시킨다.
+        verify(tokenCookieIssuer).issueOnLogin(eq(httpResponse), any(), any());
     }
 
     @Test
@@ -500,7 +489,7 @@ class OAuth2AuthControllerTest {
                                         new MockHttpServletResponse()))
                 .isInstanceOf(CustomException.class);
         verify(pendingStore).restore(consumed);
-        verify(securityContextRepository, never()).saveContext(any(), any(), any());
+        verify(tokenCookieIssuer, never()).issueOnLogin(any(), any(), any());
     }
 
     @Test
@@ -521,7 +510,7 @@ class OAuth2AuthControllerTest {
     }
 
     @Test
-    @DisplayName("인증 뒤 세션 등록 전에 정지되면 세션을 끊고 로그인 오류로 보낸다")
+    @DisplayName("인증 뒤 토큰 발급 사이에 정지되면 토큰을 지우고 로그인 오류로 보낸다")
     void callback_SuspendedDuringLogin_InvalidatesAndRedirectsToLoginError() {
         given(oauth2ExternalClient.buildAuthorizationUri(eq(SocialProvider.NAVER), anyString()))
                 .willReturn(URI.create("https://nid.naver.com/oauth2.0/authorize?state=test"));
@@ -552,8 +541,8 @@ class OAuth2AuthControllerTest {
         assertThat(response.getHeaders().getLocation().getPath()).isEqualTo("/login");
         assertThat(response.getHeaders().getLocation().getQuery())
                 .isEqualTo("error=ACCOUNT_SUSPENDED");
-        verify(memberSessionRegistry).invalidateAll("member-1");
-        verify(rememberMeServices, never()).loginSuccess(any(), any(), any());
+        verify(memberAuthRevoker).revokeAll("member-1");
+        verify(tokenCookieIssuer).clearCookies(any());
     }
 
     @Test
@@ -616,17 +605,13 @@ class OAuth2AuthControllerTest {
                 .isEqualTo(URI.create("https://snowthing.org/carpool"));
         assertThat(callbackHttpResponse.getCookie(OAuthStateCookie.COOKIE_NAME).getMaxAge())
                 .isZero();
-        verify(securityContextRepository)
-                .saveContext(
-                        any(SecurityContext.class), eq(callbackRequest), eq(callbackHttpResponse));
-        MockHttpSession session = (MockHttpSession) callbackRequest.getSession(false);
-        verify(memberSessionRegistry).register(eq(member.getPublicId()), eq(session));
-        assertThat(
-                        RecentAuthentication.isWithin(
-                                session,
-                                Instant.parse("2026-10-19T05:00:00Z"),
-                                java.time.Duration.ZERO))
-                .isTrue();
+        // IKA-139 세션을 만들지 않고 토큰 쿠키로 로그인시킨다. auth_time은 콜백 시각이다.
+        assertThat(callbackRequest.getSession(false)).isNull();
+        verify(tokenCookieIssuer)
+                .issueOnLogin(
+                        eq(callbackHttpResponse),
+                        eq(member),
+                        eq(Instant.parse("2026-10-19T05:00:00Z")));
     }
 
     @Test
@@ -1043,7 +1028,7 @@ class OAuth2AuthControllerTest {
     }
 
     @Test
-    @DisplayName("앱 로그인 콜백은 웹 세션 없이 1회용 코드를 앱 주소로 보낸다")
+    @DisplayName("앱 로그인 콜백은 웹 로그인 쿠키 없이 1회용 코드를 앱 주소로 보낸다")
     void callbackApp_ExistingMember_RedirectsToAppWithCode() {
         Jar jar = startAppLogin(SocialProvider.NAVER);
         String state = states(jar).get(0).state();
@@ -1060,8 +1045,7 @@ class OAuth2AuthControllerTest {
 
         assertThat(response.getHeaders().getLocation())
                 .isEqualTo(URI.create("snowthing://auth/callback?code=one-time-code"));
-        verify(securityContextRepository, never()).saveContext(any(), any(), any());
-        verify(rememberMeServices, never()).loginSuccess(any(), any(), any());
+        verify(tokenCookieIssuer, never()).issueOnLogin(any(), any(), any());
     }
 
     @Test
@@ -1159,7 +1143,7 @@ class OAuth2AuthControllerTest {
         assertThat(response.getBody().appRedirectUrl())
                 .isEqualTo("snowthing://auth/callback?code=signup-code");
         verify(pendingStore).clearCookie(httpResponse);
-        verify(securityContextRepository, never()).saveContext(any(), any(), any());
+        verify(tokenCookieIssuer, never()).issueOnLogin(any(), any(), any());
     }
 
     @Test
