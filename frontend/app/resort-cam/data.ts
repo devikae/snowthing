@@ -46,3 +46,8 @@ async function loadResortCameras(): Promise<ResortCameraGroup[]> {
 }
 
 export const getResortCameras = cache(loadResortCameras);
+
+/** 실제 목록을 한 번이라도 받았는가. false면 지금 목록은 대체 데이터다. 리조트 카드가 완성본 보관 여부를 정할 때 쓴다. */
+export function hasLiveResortList(): boolean {
+  return cachedResorts !== null;
+}

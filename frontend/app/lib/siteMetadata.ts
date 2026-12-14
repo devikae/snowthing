@@ -20,15 +20,18 @@ export function sectionOpenGraph(title: string, description: string): Metadata {
   };
 }
 
-export function publicPageMetadata(title: string, description: string, path: string): Metadata {
+export type OgImage = { url: string; width: number; height: number; alt: string };
+
+/** image를 주지 않으면 사이트 기본 이미지. 리조트 오늘 카드처럼 페이지마다 그린 이미지를 쓸 때 넘긴다. */
+export function publicPageMetadata(title: string, description: string, path: string, image: OgImage = DEFAULT_OG_IMAGE): Metadata {
   const pageTitle = `${title} | 눈팅 SnowThing`;
   const url = new URL(path, SITE_URL).toString();
   return {
     title: pageTitle,
     description,
     alternates: { canonical: url },
-    openGraph: { type: "website", title: pageTitle, description, url, siteName: SITE_NAME, locale: "ko_KR", images: [DEFAULT_OG_IMAGE] },
-    twitter: { card: "summary_large_image", title: pageTitle, description, images: [DEFAULT_OG_IMAGE.url] },
+    openGraph: { type: "website", title: pageTitle, description, url, siteName: SITE_NAME, locale: "ko_KR", images: [image] },
+    twitter: { card: "summary_large_image", title: pageTitle, description, images: [image.url] },
   };
 }
 
