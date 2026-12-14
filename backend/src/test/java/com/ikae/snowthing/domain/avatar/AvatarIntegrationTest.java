@@ -147,7 +147,7 @@ class AvatarIntegrationTest {
     @Test
     void lockedItemIsRejectedUntilUnlocked() {
         Map<AvatarSlot, String> codes = defaults();
-        codes.put(AvatarSlot.JACKET, "jacket/volcom-orange");
+        codes.put(AvatarSlot.JACKET, "jacket/long-sky");
         assertThatThrownBy(() -> avatarService.save(email, codes))
                 .isInstanceOf(CustomException.class)
                 .extracting(e -> ((CustomException) e).getErrorCode())
@@ -155,7 +155,7 @@ class AvatarIntegrationTest {
 
         jdbc.update(
                 "INSERT INTO member_avatar_item (member_id, item_code, acquired_at, source)"
-                        + " VALUES (?, 'jacket/volcom-orange', NOW(6), 'CARPOOL_POSTED')",
+                        + " VALUES (?, 'jacket/long-sky', NOW(6), 'CARPOOL_POSTED')",
                 member.getId());
         assertThat(avatarService.save(email, codes).iconUrl()).isNotBlank();
     }
@@ -207,9 +207,9 @@ class AvatarIntegrationTest {
 
         assertThat(avatarItems.findByMemberId(member.getId()))
                 .extracting(item -> item.getItemCode())
-                .containsExactly("beanie/goggles-beanie");
+                .containsExactly("beanie/goggle-black");
         var wardrobe = avatarService.wardrobe(email);
-        assertThat(wardrobe.newCodes()).containsExactly("beanie/goggles-beanie");
+        assertThat(wardrobe.newCodes()).containsExactly("beanie/goggle-black");
     }
 
     @Test

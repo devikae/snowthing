@@ -136,10 +136,11 @@ export async function drawItemThumb(target: HTMLCanvasElement, base: AvatarOutfi
   const character = await drawCharacter(outfit);
   // 부위가 잘 보이는 영역을 캔버스 비율로 정한다(캔버스 크기가 바뀌어도 그대로 맞는다).
   const region = (x: number, y: number, w: number, h: number) => [x * CHAR_W, y * CHAR_H, w * CHAR_W, h * CHAR_H].map(Math.round);
-  const focus = item.slot === "PANTS" ? region(0.3, 0.44, 0.48, 0.5)
-    : item.slot === "BOOTS" ? region(0.33, 0.7, 0.42, 0.26)
-    : item.slot === "BOARD" || item.slot === "BINDING" ? region(0.2, 0.38, 0.32, 0.56)
-    : item.slot === "JACKET" || item.slot === "GLOVES" ? region(0.26, 0.26, 0.5, 0.42)
+  // 40x46 격자 기준: 데크는 몸 뒤 왼쪽(x 0..8, y 15..45)에 서 있고, 자켓은 y 29..40, 바지는 y 38..43, 부츠는 y 40..45.
+  const focus = item.slot === "PANTS" ? region(0.15, 0.6, 0.7, 0.4)
+    : item.slot === "BOOTS" ? region(0.15, 0.74, 0.7, 0.26)
+    : item.slot === "BOARD" || item.slot === "BINDING" ? region(0, 0.3, 0.42, 0.7)
+    : item.slot === "JACKET" || item.slot === "GLOVES" ? region(0.1, 0.6, 0.8, 0.32)
     : [CROP_X, CROP_Y, CROP_W, CROP_H];
   target.width = focus[2]; target.height = focus[3];
   const context = target.getContext("2d")!;

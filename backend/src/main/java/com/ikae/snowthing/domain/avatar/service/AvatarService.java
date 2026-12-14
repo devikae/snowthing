@@ -98,7 +98,7 @@ public class AvatarService {
                 iconUrl != null && iconUrl.equals(member.getProfileImageUrl()),
                 iconUrl,
                 avatar == null ? null : images.avatarUrl(avatar.getFullImageKey()),
-                avatar == null ? catalog.defaultOutfit().codes() : avatar.codes(),
+                avatar == null ? catalog.defaultOutfit().codes() : catalog.current(avatar.codes()),
                 owned.stream().map(MemberAvatarItem::getItemCode).toList(),
                 newCodes,
                 progress);

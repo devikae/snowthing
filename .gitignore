@@ -59,3 +59,6 @@ frontend/*.log
 frontend/next-env.d.ts
 # shared/avatar에서 빌드 전에 복사한다
 frontend/public/avatar/
+# 데크 상품 사진 크롭(저작권). 생성기 입력으로만 로컬에 둔다
+tools/avatar/deck_refs/
+tools/avatar/**/__pycache__/

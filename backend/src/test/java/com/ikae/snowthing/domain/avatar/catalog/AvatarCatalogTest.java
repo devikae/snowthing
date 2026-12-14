@@ -56,6 +56,24 @@ class AvatarCatalogTest {
     }
 
     @Test
+    void storedCodesRemovedFromCatalogFallBackToDefaults() {
+        Map<AvatarSlot, String> stored = defaults();
+        // 이전 그림체에서 쓰던 코드는 목록에 없다.
+        stored.put(AvatarSlot.JACKET, "jacket/686-limestone");
+        stored.put(AvatarSlot.BEANIE, "beanie/686-kanji-limestone");
+        stored.put(AvatarSlot.HAIR, catalog.defaultOutfit().get(AvatarSlot.HAIR));
+
+        Map<AvatarSlot, String> current = catalog.current(stored);
+
+        assertThat(current.get(AvatarSlot.JACKET))
+                .isEqualTo(catalog.defaultOutfit().get(AvatarSlot.JACKET));
+        assertThat(current.get(AvatarSlot.BEANIE)).isNull();
+        assertThat(current.get(AvatarSlot.HAIR))
+                .isEqualTo(catalog.defaultOutfit().get(AvatarSlot.HAIR));
+        catalog.validate(current);
+    }
+
+    @Test
     void beanieAndGogglesMayBeEmpty() {
         Map<AvatarSlot, String> codes = defaults();
         codes.remove(AvatarSlot.BEANIE);
@@ -79,23 +97,23 @@ class AvatarCatalogTest {
     }
 
     @Test
-    void composesFourTimesScaledIconAndFullImage() throws Exception {
+    void composesSixTimesScaledIconAndFullImage() throws Exception {
         AvatarComposer.Composed composed = composer.compose(catalog.defaultOutfit());
         BufferedImage icon = ImageIO.read(new ByteArrayInputStream(composed.icon()));
         BufferedImage full = ImageIO.read(new ByteArrayInputStream(composed.full()));
-        // 크기는 목록 파일(items.json)의 캔버스 값을 따른다: 키트는 512x512를 확대 없이 쓰고, 아이콘은 240x240 크롭이다.
-        assertThat(icon.getWidth()).isEqualTo(240);
-        assertThat(icon.getHeight()).isEqualTo(240);
-        assertThat(full.getWidth()).isEqualTo(512);
-        assertThat(full.getHeight()).isEqualTo(512);
+        // 크기는 목록 파일(items.json)의 캔버스 값을 따른다: 48x48 배경과 32x32 머리 크롭을 6배로 키운다.
+        assertThat(icon.getWidth()).isEqualTo(192);
+        assertThat(icon.getHeight()).isEqualTo(192);
+        assertThat(full.getWidth()).isEqualTo(288);
+        assertThat(full.getHeight()).isEqualTo(288);
     }
 
     @Test
     void beanieCoversHairCrownAndBareHeadShowsHair() {
         Map<AvatarSlot, String> bare = defaults();
         bare.remove(AvatarSlot.BEANIE);
-        int crownBare = composer.character(catalog.validate(bare)).getRGB(280, 90);
-        int crownWorn = composer.character(catalog.defaultOutfit()).getRGB(280, 90);
+        int crownBare = composer.character(catalog.validate(bare)).getRGB(20, 8);
+        int crownWorn = composer.character(catalog.defaultOutfit()).getRGB(20, 8);
         // 비니를 벗으면 정수리에 머리카락이, 쓰면 비니가 보인다.
         assertThat(crownBare >>> 24).isEqualTo(255);
         assertThat(crownBare).isNotEqualTo(crownWorn);

@@ -1,10 +1,10 @@
 ## 도트 아바타 꾸미기와 전신 카드 팝업 (IKA-97, 2026-11-19)
 
-- 상태: 구조 구현과 로컬 검증 완료. 사용자 스타터 키트(512x512 도트 레이어 34장)로 에셋 교체, 로컬 화면 확인 중. 아트 브리프 `docs/conception/025_avatar/03_art_brief.md`. 036 운영 적용, 운영 S3 권한, 배포는 하지 않았다.
+- 상태: C 스티커 마스코트 그림체(40x46)로 에셋 전체를 다시 찍고 PR. 스타터 키트는 지웠다. 아트 브리프 `docs/conception/025_avatar/03_art_brief.md`. 036 운영 적용, 운영 S3 권한, 배포는 하지 않았다.
 - 계획: 2.5등신 48x64 도트 캐릭터를 11칸(피부, 헤어, 얼굴, 비니, 고글, 자켓, 바지, 장갑, 부츠, 보드, 배경)으로 꾸미고, 저장하면 서버가 합성해 프로필 아이콘과 전신 카드로 쓴다. 설계 `docs/conception/025_avatar/01_design.md`.
 - 완료
   - 에셋: `tools/avatar/build_base_set.py`로 시안을 부위별 레이어로 나눠 `shared/avatar`에 PNG 43종과 `items.json`을 만든다. 무료는 색 조합 변형, 해금 4종.
-  - DB: `database/production/036_migration_member_avatar.sql`(`member_avatar`, `member_avatar_item`). 로컬 `snowthing`에 적용.
+  - DB: `database/production/080_migration_member_avatar.sql`(`member_avatar`, `member_avatar_item`). 로컬 `snowthing`에 적용.
   - 백엔드 `domain/avatar`: 시작 시 아이템 목록과 PNG 규격 검사(크기, 알파, 피부 기준색), 서버 합성(아이콘 128px, 전신 288px), 옷 조합 해시 파일명 S3 업로드(같은 조합 재사용, immutable, CDN 무효화 없음), 옷장 조회 시 해금 지급(INSERT IGNORE), 저장, 사진에서 아바타로 되돌리기, 공개 전신 카드.
   - 백엔드 기존: 정리 작업이 아바타 파일 참조를 확인하고 무효화 없이 지운다. 아바타 저장 한도(계정 하루 30회, 전체 3,000회). 글 목록과 설질 제보 응답에 작성자 공개 ID(익명 null).
   - 프론트: `/profile/avatar` 옷장, 기본 도트 아이콘, 전신 카드 팝업(글 목록, 글 상세, 댓글, 카풀, 장터, 라이브톡, 설질 제보, 회원 메뉴), 빌드 전 PNG 복사 스크립트.
@@ -25,8 +25,14 @@
   - 브라우저(로컬 8081 백엔드, 3001 프론트): 옷장 로딩, 탭 전환, 잠금 표시와 진행도, 헤어 썸네일, 모바일 390px, 전신 카드 팝업(아바타 없는 회원은 아이콘 확대), 저장 실패 메시지.
   - 백엔드 `./gradlew spotlessCheck test`: 782건 중 실패 17, skip 1. 실패 17건은 모두 공용 MySQL의 `Too many connections`로 컨텍스트가 뜨지 못한 4개 클래스(`ResortWeatherApiAccessTest`, `SemanticSearch*IntegrationTest` 2개, `DiscordNotificationIntegrationTest`)이고, 따로 다시 돌려 17건 모두 통과했다.
   - 미실행: 실제 S3 저장 후 아이콘 교체 화면(운영 버킷이라 하지 않음), 운영 DB 적용과 배포.
-- 남은 항목: PR, 운영 S3 `public/avatars/` 권한과 036 운영 적용(사용자 확인 후).
+- 남은 항목: 운영 S3 `public/avatars/` 권한과 080 운영 적용(사용자 확인 후), 머지(사용자 확인 후).
 - 사용자 결정 필요: 해금 조건과 수치 검수, 브랜드명과 로고(686, Burton, Volcom, CAPITA 등)를 그대로 쓸지, 머지 시점.
+- C 스티커 그림체 완성(2026-12-14): 주인이 v2 시안 3개 중 C(40x46, 1.6등신)를 골랐다. `tools/avatar/art/*.py`에 몸, 얼굴 4, 머리 6종 x 3색, 자켓 4종, 바지 4종, 부츠 2종, 장갑 2종, 비니 4종, 데크 틀, 바인딩, 배경 2종을 글자 격자로 한 칸씩 찍고, `build_items.py`가 색 조합을 넣어 99종과 `items.json`(version 5)을 만든다. 데크 16종은 사진을 데크 틀 칸 수로 줄였다. 키트 기반 생성기(engine, templates, hairdraw, kit, import_kit)는 지웠다.
+  - 결정: 데크를 몸 앞에서 몸 뒤 왼쪽으로 옮겼다(40칸 폭에서 앞에 두면 몸을 가린다). 레이어 순서는 배경, 데크, 바인딩, 몸, 얼굴, 헤어, 비니, 부츠, 바지, 자켓, 장갑.
+  - 결정: 전신 288px(배경 48x48 x 6), 아이콘 192px(머리 32x32 x 6). 티켓의 아이콘 128px와 다르다. 배율이 하나라 128을 맞추려면 머리 크롭이 21칸이 되어 얼굴이 잘린다.
+  - 결정: 옷 이름에서 브랜드명을 뺐다(모양을 새로 찍어 실제 제품과 다르다). 데크만 브랜드 이름을 둔다.
+  - 결정: 옷장 조회가 저장된 코드 중 목록에 없는 코드를 기본 착용으로 바꿔 내려준다(`AvatarCatalog.current`). 이전 그림체 코드가 남은 회원도 옷장이 깨지지 않는다.
+  - 결정: 마이그레이션 번호를 036에서 080으로 바꿨다(main 최신이 079).
 - 스타터 키트 적용(2026-11-20): `tools/avatar/import_kit.py`가 키트를 가져온다(39종, 456KB). 바인딩 칸 추가(`AvatarSlot.BINDING`, 036에 `binding_code`, 로컬 DB에 ALTER 적용). 비니용 헤어 변형은 있을 때만 쓰게 바꿨다. 고를 게 없는 칸(피부, 고글)은 탭을 숨긴다. 이미지 주소에 목록 버전(`?v=3`)을 붙여 예전 에셋 캐시가 섞이지 않게 했다. 80x100 초안 도구(draft-layers, export_layers, build_base_set)는 지웠다. 아바타 테스트 14건, 기존 프로필 이미지 테스트 5건 통과.
 - 80x100 초안 에셋(2026-11-20): `tools/avatar/draft-layers.html`에 부위별 SVG를 5배 크기로 그리고 5x5칸 다수결로 도트화한다. `export_layers.mjs`(헤드리스 Chrome)가 기준 레이어 15장을 `tools/avatar/layers`에 뽑고, `build_base_set.py`가 팔레트 치환으로 41종과 `items.json`(version 2, 캐릭터 80x100, 배경 120x120, 확대 4배)을 만든다. 저장 이미지는 아이콘 192px, 전신 480px. 옷장 썸네일 크롭을 캔버스 비율로 바꿨다. 아바타 테스트 15건 통과.
 - 화풍 변경(2026-11-20): 48x64 도트 시안은 사용자 검토에서 탈락했다. 사용자가 만든 예시(고해상도 도트 치비, 3/4 각도)를 기준으로 캐릭터 80x100, 배경 120x120으로 간다. 코드는 캔버스 크기와 피부 기준색 목록을 `items.json`에서 읽게 바꿨다(피부톤은 기준색 여러 개를 톤별 색 목록으로 치환). 도트 규칙(반투명 없음)은 유지한다. 아바타 테스트 14건, tsc, lint 통과.

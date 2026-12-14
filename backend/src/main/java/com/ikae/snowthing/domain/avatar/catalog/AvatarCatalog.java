@@ -221,6 +221,21 @@ public class AvatarCatalog {
         return validate(defaults);
     }
 
+    /**
+     * 저장된 착용 코드 중 지금 목록에 없는 코드(그림체를 바꾸며 지운 아이템 등)를 기본 착용으로 바꾼다. 비울 수 있는 칸은 비운다. 옷장이 없는 그림을 불러오지 않게
+     * 한다.
+     */
+    public Map<AvatarSlot, String> current(Map<AvatarSlot, String> stored) {
+        Map<AvatarSlot, String> codes = new EnumMap<>(AvatarSlot.class);
+        for (AvatarSlot slot : AvatarSlot.values()) {
+            String code = stored.get(slot);
+            AvatarItem item = code == null ? null : items.get(code);
+            if (item != null && item.slot() == slot && !item.hidden()) codes.put(slot, code);
+            else if (!slot.optional()) codes.put(slot, defaults.get(slot));
+        }
+        return codes;
+    }
+
     public AvatarOutfit fromStored(Map<AvatarSlot, String> stored) {
         return new AvatarOutfit(stored);
     }
