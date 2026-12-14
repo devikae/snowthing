@@ -14,5 +14,6 @@ public enum AdminTargetType {
     SEASON_OPENING,
     BANNED_WORD,
     CONTENT_MODERATION,
-    BOARD
+    BOARD,
+    PRACTICE_SKILL
 }

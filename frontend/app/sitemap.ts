@@ -27,6 +27,7 @@ const STATIC_PATHS = [
   "/tools/deck-size",
   "/tools/ski-size",
   "/character-test",
+  "/practice",
   "/catalog",
   "/terms",
   "/privacy",

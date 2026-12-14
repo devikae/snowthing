@@ -39,6 +39,8 @@ interface WriterInfo {
   publicId: string | null;
   nickname: string;
   profileImageUrl: string | null;
+  // 연습 스티커북 대표 칭호 (IKA-124). 익명 글, 칭호 없음, 닫힌 기술이면 없다.
+  practiceTitle?: { name: string; days: number } | null;
 }
 
 export interface PostDetail {
@@ -765,7 +767,7 @@ export default function PostDetailClient({
                   size={32}
                 />
               )}
-              <div><AuthorMenu publicId={isAnonymousPost ? null : post.writer.publicId} nickname={post.writer.nickname} /><small>{formatPostDateTime(post.createdAt)}</small></div>
+              <div><span className="post-author-line">{!isAnonymousPost && post.writer.practiceTitle && <Link href="/practice" className="post-practice-title" title={`${post.writer.practiceTitle.days}일 연습한 기술`}>{post.writer.practiceTitle.name}</Link>}<AuthorMenu publicId={isAnonymousPost ? null : post.writer.publicId} nickname={post.writer.nickname} /></span><small>{formatPostDateTime(post.createdAt)}</small></div>
               {post.categoryCode !== "INQUIRY" && (
                 <div className="post-detail-tools">
                   <button type="button" onClick={() => void handleScrap()} disabled={scrapBusy} className={post.scrapped ? "active" : ""} aria-pressed={post.scrapped} title={post.scrapped ? "스크랩됨" : "스크랩"}>

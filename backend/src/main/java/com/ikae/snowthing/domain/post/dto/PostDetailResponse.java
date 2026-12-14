@@ -9,6 +9,7 @@ import com.ikae.snowthing.domain.post.entity.Post;
 import com.ikae.snowthing.domain.post.entity.PostImage;
 import com.ikae.snowthing.domain.post.entity.PostStatus;
 import com.ikae.snowthing.domain.post.entity.ReactionType;
+import com.ikae.snowthing.domain.practice.dto.PracticeTitle;
 import com.ikae.snowthing.global.util.WriterDisplayFormatter;
 
 public record PostDetailResponse(
@@ -47,13 +48,21 @@ public record PostDetailResponse(
                 member.getPublicId(), member.getNickname(), member.getProfileImageUrl());
     }
 
-    public record WriterInfo(String publicId, String nickname, String profileImageUrl) {
+    /**
+     * @param practiceTitle 연습 스티커북 대표 칭호 (IKA-124). 익명 글, 칭호를 고르지 않음, 닫힌 기술이면 null
+     */
+    public record WriterInfo(
+            String publicId, String nickname, String profileImageUrl, PracticeTitle practiceTitle) {
         public static WriterInfo anonymous(String maskedIp) {
-            return new WriterInfo(null, maskedIp, null);
+            return new WriterInfo(null, maskedIp, null, null);
         }
 
         public static WriterInfo member(String publicId, String nickname, String profileImageUrl) {
-            return new WriterInfo(publicId, nickname, profileImageUrl);
+            return new WriterInfo(publicId, nickname, profileImageUrl, null);
+        }
+
+        public WriterInfo withPracticeTitle(PracticeTitle title) {
+            return new WriterInfo(publicId, nickname, profileImageUrl, title);
         }
     }
 
@@ -108,6 +117,29 @@ public record PostDetailResponse(
                 writer,
                 images,
                 reactionTypes,
+                scrapped,
+                createdAt);
+    }
+
+    /** 작성자 칭호. 서비스가 익명 글이 아닐 때만 붙인다. */
+    public PostDetailResponse withPracticeTitle(PracticeTitle practiceTitle) {
+        return new PostDetailResponse(
+                publicId,
+                categoryName,
+                categoryCode,
+                title,
+                content,
+                status,
+                isAnonymous,
+                isAuthor,
+                requiresPassword,
+                viewCount,
+                commentCount,
+                likeCount,
+                dislikeCount,
+                writer.withPracticeTitle(practiceTitle),
+                images,
+                activeReactionTypes,
                 scrapped,
                 createdAt);
     }

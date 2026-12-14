@@ -300,6 +300,12 @@ export function TopNav({ active: activeOverride }: { active?: ActiveNav }) {
                       내 시즌 기록
                     </Link>
                     <Link
+                      href="/practice"
+                      onClick={() => profileMenuRef.current?.removeAttribute("open")}
+                    >
+                      연습 스티커북
+                    </Link>
+                    <Link
                       href="/posts?category=INQUIRY"
                       onClick={() => profileMenuRef.current?.removeAttribute("open")}
                     >
@@ -345,6 +351,7 @@ export function TopNav({ active: activeOverride }: { active?: ActiveNav }) {
               <Link href="/catalog" className={active === "catalog" ? "active" : ""} onClick={() => setMobileOpen(false)}>카탈로그</Link>
               <Link href="/character-test" onClick={() => setMobileOpen(false)}>스키장 캐릭터 테스트</Link>
               {user && <Link href="/season-log" onClick={() => setMobileOpen(false)}>내 시즌 기록</Link>}
+              {user && <Link href="/practice" onClick={() => setMobileOpen(false)}>연습 스티커북</Link>}
               {user && <Link href="/posts?category=INQUIRY" className={active === "inquiry" ? "active" : ""} onClick={() => setMobileOpen(false)}>1:1 문의</Link>}
             </nav>
           </div>
