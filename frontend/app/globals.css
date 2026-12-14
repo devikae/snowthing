@@ -4833,11 +4833,11 @@ html[data-app] .community-page { min-height: calc(100vh - env(safe-area-inset-to
 html[data-app] .web-login-panel:not(.app-bridge-missing) { visibility: hidden; }
 /* 앱 웹뷰에서만 보이는 요소. */
 html:not([data-app]) .app-only { display: none !important; }
-/* 앱 홈은 게시판이 메인이다. 로고 줄 아래 바로 카테고리 버튼과 글 목록이 온다. "게시판" 제목 줄과 라이브채팅(라이브톡 탭과 겹침)은 뺀다. */
+/* 앱 홈은 게시판이 메인이다. 로고 줄 아래 바로 카테고리 버튼과 글 목록이 온다. "게시판" 제목 줄과 라이브채팅(라이브톡 탭과 겹침)은 뺀다. 라이브톡 탭(/live)의 채팅은 같은 클래스를 쓰므로 빼지 않는다. */
 .app-home-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0 14px; }
 .app-home-header .alpine-logo { font-size: 21px; }
 html[data-app] .home-board-head,
-html[data-app] .home-live-chat,
+html[data-app] .home-live-chat:not(.live-page-chat),
 html[data-app] .home-tier-1 .board-tabs-actions .board-tabs-write { display: none !important; }
 html[data-app] .home-tier-1 { grid-template-columns: minmax(0, 1fr); }
 /* 앱은 위에 "‹ 뒤로" 막대가 있어 글, 카풀, 장터 상세의 "목록으로 돌아가기"를 숨긴다. 링크만 있던 줄은 통째로 빼고, 공유 버튼이 있는 줄(카풀)은 링크만 뺀다. */
