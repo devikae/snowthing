@@ -4,7 +4,8 @@ import Link from "next/link";
 import { PageHeading } from "../components/PageHeading";
 import { useEffect, useRef, useState } from "react";
 import { CameraPlayer } from "./CameraPlayer";
-import { OpeningDdayTag, ResortWeatherChip } from "./ResortHeaderInfo";
+import { MainWeeklyWeather } from "../components/MainWeeklyWeather";
+import { useSlopeSpecResorts } from "../slopes/useSlopeSpecResorts";
 import styles from "./resortCam.module.css";
 import type { ResortCameraGroup } from "./types";
 import { cameraSlug, resortSlug } from "./types";
@@ -27,6 +28,9 @@ export function ResortCamView({
   const cameras = selectedCamera ? [selectedCamera] : (selectedResort?.cameras ?? []);
   const gridRef = useRef<HTMLDivElement>(null);
   const [visibleCodes, setVisibleCodes] = useState<Set<string>>(new Set());
+  // IKA-98 제원 페이지가 있는 리조트에만 "슬로프맵" 버튼을 보인다.
+  const specResorts = useSlopeSpecResorts();
+  const hasSlopeSpec = specResorts.some((resort) => resort.code === selectedResortCode);
 
   useEffect(() => {
     if (selectedCamera || !gridRef.current) return;
@@ -62,7 +66,7 @@ export function ResortCamView({
 
   return (
     <main className={styles.page}>
-      <PageHeading title="스키장 웹캠" description="리조트에서 제공하는 웹캠·슬로프캠으로 현장 모습을 확인하세요." />
+      <PageHeading title="스키장 웹캠" description="리조트에서 제공하는 웹캠과 슬로프캠으로 현장 모습을 확인하세요." />
 
       {/* 리조트 선택 탭 */}
       <nav className={styles.resortNav} aria-label="리조트 선택">
@@ -84,6 +88,9 @@ export function ResortCamView({
         </div>
       </nav>
 
+      {/* 선택한 리조트의 주간 날씨. 메인과 같은 카드를 리조트 하나로 고정해 쓴다. */}
+      <MainWeeklyWeather resortCode={selectedResort.code} />
+
       {/* 리조트 상세 섹션 */}
       <section className={styles.resortSection}>
         <header className={styles.resortHeader}>
@@ -99,17 +106,20 @@ export function ResortCamView({
             </div>
             <div className={styles.resortTitle}>
               <h2>{selectedCamera ? selectedCamera.name : selectedResort.name}</h2>
-              <OpeningDdayTag resortCode={selectedResort.code} />
             </div>
           </div>
           <div className={styles.resortHeaderActions}>
-            <ResortWeatherChip resortCode={selectedResort.code} />
-            {selectedCamera && (
-              <Link className={styles.backLink} href={`/resort-cam/${resortSlug(selectedResort.code)}`}>
-                <span className="material-symbols-outlined" aria-hidden="true">grid_view</span>
-                전체 보기
+            {/* 슬로프맵은 처음 온 사람도 찾도록 맨 앞에 채운 버튼으로 둔다. */}
+            {hasSlopeSpec && (
+              <Link className={styles.mapLink} href={`/slopes/${resortSlug(selectedResort.code)}`}>
+                <span data-nosnippet className="material-symbols-outlined" aria-hidden="true">map</span>
+                슬로프맵 보기
               </Link>
             )}
+            <Link className={styles.backLink} href={`/resorts/${resortSlug(selectedResort.code)}`}>
+              <span data-nosnippet className="material-symbols-outlined" aria-hidden="true">info</span>
+              리조트 정보
+            </Link>
           </div>
         </header>
 
@@ -127,16 +137,19 @@ export function ResortCamView({
                   <div className={styles.cardHeaderLeft}>
                     <h3>{camera.name}</h3>
                   </div>
-                  {!selectedCamera && (
-                    <Link
-                      href={`/resort-cam/${resortSlug(selectedResort.code)}/${cameraSlug(camera.code)}`}
-                      className={styles.expandButton}
-                      aria-label={`${camera.name} 크게 보기`}
-                      title="크게 보기"
-                    >
-                      <span className="material-symbols-outlined" aria-hidden="true">open_in_full</span>
-                    </Link>
-                  )}
+                  {/* 크게 보기와 돌아가기를 같은 자리의 아이콘으로 오간다. */}
+                  <Link
+                    href={selectedCamera
+                      ? `/resort-cam/${resortSlug(selectedResort.code)}`
+                      : `/resort-cam/${resortSlug(selectedResort.code)}/${cameraSlug(camera.code)}`}
+                    className={styles.expandButton}
+                    aria-label={selectedCamera ? "작게 보기, 전체 카메라로 돌아가기" : `${camera.name} 크게 보기`}
+                    title={selectedCamera ? "작게 보기" : "크게 보기"}
+                  >
+                    <span data-nosnippet className="material-symbols-outlined" aria-hidden="true">
+                      {selectedCamera ? "close_fullscreen" : "open_in_full"}
+                    </span>
+                  </Link>
                 </div>
                 <CameraPlayer
                   key={`${selectedResort.code}:${camera.code}:${camera.sourceUrl}`}
@@ -160,7 +173,7 @@ export function ResortCamView({
 function EmptyState({ message }: { message: string }) {
   return (
     <div className={styles.empty}>
-      <span className="material-symbols-outlined" aria-hidden="true">videocam_off</span>
+      <span data-nosnippet className="material-symbols-outlined" aria-hidden="true">videocam_off</span>
       <p>{message}</p>
     </div>
   );

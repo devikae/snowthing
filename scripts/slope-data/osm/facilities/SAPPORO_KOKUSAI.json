@@ -1,0 +1,232 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T13:08:50Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 2838592224,
+   "lat": 43.0698341,
+   "lon": 141.0611319,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2838592232,
+   "lat": 43.0759174,
+   "lon": 141.0624275,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2838592239,
+   "lat": 43.077848,
+   "lon": 141.067832,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2838592240,
+   "lat": 43.0720237,
+   "lon": 141.080912,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2838592241,
+   "lat": 43.0715958,
+   "lon": 141.0822223,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2838592242,
+   "lat": 43.06889,
+   "lon": 141.0591128,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2838592243,
+   "lat": 43.0693,
+   "lon": 141.058925,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4963910375,
+   "lat": 43.0759578,
+   "lon": 141.062897,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9934733692,
+   "lat": 43.0775736,
+   "lon": 141.0665399,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 279650741,
+   "bounds": {
+    "minlat": 43.0717667,
+    "minlon": 141.082381,
+    "maxlat": 43.0727291,
+    "maxlon": 141.0829661
+   },
+   "tags": {
+    "building": "yes",
+    "name": "スキーセンター (Ski Center)",
+    "name:en": "Ski Center",
+    "name:ja": "スキーセンター",
+    "source": "GSImaps/seamless"
+   }
+  },
+  {
+   "type": "way",
+   "id": 279650744,
+   "bounds": {
+    "minlat": 43.0726207,
+    "minlon": 141.0813728,
+    "maxlat": 43.0727819,
+    "maxlon": 141.0816671
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "source": "source=GSImaps/std"
+   }
+  },
+  {
+   "type": "way",
+   "id": 506713329,
+   "bounds": {
+    "minlat": 43.0728574,
+    "minlon": 141.0828128,
+    "maxlat": 43.0738969,
+    "maxlon": 141.0845644
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "GSImaps/seamless",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1304048919,
+   "bounds": {
+    "minlat": 43.0717103,
+    "minlon": 141.0834204,
+    "maxlat": 43.0720679,
+    "maxlon": 141.0840909
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "GSImaps/seamless",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1304048920,
+   "bounds": {
+    "minlat": 43.0718063,
+    "minlon": 141.0829966,
+    "maxlat": 43.0722442,
+    "maxlon": 141.0833815
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "GSImaps/seamless",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1304048921,
+   "bounds": {
+    "minlat": 43.0723765,
+    "minlon": 141.0828879,
+    "maxlat": 43.0727174,
+    "maxlon": 141.0836121
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "GSImaps/seamless",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1304048923,
+   "bounds": {
+    "minlat": 43.0724146,
+    "minlon": 141.0837865,
+    "maxlat": 43.0738195,
+    "maxlon": 141.0856024
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "GSImaps/seamless",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1304048924,
+   "bounds": {
+    "minlat": 43.0726469,
+    "minlon": 141.0821879,
+    "maxlat": 43.0734531,
+    "maxlon": 141.0836014
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "GSImaps/seamless",
+    "surface": "asphalt"
+   }
+  }
+ ]
+}

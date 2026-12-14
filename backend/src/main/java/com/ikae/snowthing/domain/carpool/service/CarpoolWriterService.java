@@ -19,6 +19,7 @@ import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.entity.Resort;
 import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.domain.member.repository.ResortRepository;
+import com.ikae.snowthing.domain.moderation.service.ModerationEnqueuer;
 import com.ikae.snowthing.domain.post.entity.Post;
 import com.ikae.snowthing.domain.post.entity.PostCategory;
 import com.ikae.snowthing.domain.post.entity.PostStatus;
@@ -42,6 +43,8 @@ public class CarpoolWriterService {
     private final ResortRepository resortRepository;
     private final CarpoolDetailRepository carpoolDetailRepository;
     private final com.ikae.snowthing.domain.search.service.SearchOutboxWriter searchOutbox;
+    private final com.ikae.snowthing.domain.image.service.PostImageLifecycleService imageLifecycle;
+    private final ModerationEnqueuer moderation;
 
     @Transactional
     public CarpoolResponse save(
@@ -60,7 +63,7 @@ public class CarpoolWriterService {
         Resort resort =
                 resortRepository
                         .findById(request.destinationResortId())
-                        .filter(Resort::isActive)
+                        .filter(Resort::isServiceTarget)
                         .orElseThrow(() -> new CustomException(ErrorCode.INVALID_CARPOOL_VALUE));
 
         Post post =
@@ -75,6 +78,7 @@ public class CarpoolWriterService {
                         .build();
         postRepository.save(post);
         searchOutbox.postChanged(post);
+        moderation.carpoolWritten(post);
 
         CostSnapshot cost = CostSnapshot.of(request, calculation);
         CarpoolDetail detail =
@@ -132,11 +136,12 @@ public class CarpoolWriterService {
         Resort resort =
                 resortRepository
                         .findById(request.destinationResortId())
-                        .filter(Resort::isActive)
+                        .filter(Resort::isServiceTarget)
                         .orElseThrow(() -> new CustomException(ErrorCode.INVALID_CARPOOL_VALUE));
 
         post.update(request.title(), request.content(), post.getCategory());
         searchOutbox.postChanged(post);
+        moderation.carpoolWritten(post);
         CostSnapshot cost = CostSnapshot.of(request, calculation);
         detail.update(
                 request.departureRegion(),
@@ -181,6 +186,7 @@ public class CarpoolWriterService {
             throw new CustomException(ErrorCode.CARPOOL_DETAIL_REQUIRED);
         }
         post.softDelete();
+        imageLifecycle.releasePostImages(post);
         searchOutbox.postChanged(post);
     }
 
@@ -202,7 +208,11 @@ public class CarpoolWriterService {
         return clientIp == null || clientIp.isBlank() ? DEFAULT_WRITER_IP : clientIp;
     }
 
-    /** 저장할 비용 값. 직접 입력(MANUAL)은 계산하지 않으므로 1인 금액 외에는 모두 null이다. */
+    /**
+     * 저장할 비용 값. 직접 입력(MANUAL)은 계산하지 않으므로 1인 금액 외에는 모두 null이다.
+     *
+     * <p>출발 좌표는 계산 값이 아니라 지도에서 고른 출발 장소라 직접 입력에서도 둘 다 있으면 저장한다.
+     */
     private record CostSnapshot(
             BigDecimal departureLatitude,
             BigDecimal departureLongitude,
@@ -222,9 +232,11 @@ public class CarpoolWriterService {
         static CostSnapshot of(
                 CarpoolCreateRequest request, CarpoolAutoPreviewResponse calculation) {
             if (request.costMode() == CarpoolCostMode.MANUAL) {
+                boolean hasCoordinate =
+                        request.departureLatitude() != null && request.departureLongitude() != null;
                 return new CostSnapshot(
-                        null,
-                        null,
+                        hasCoordinate ? request.departureLatitude() : null,
+                        hasCoordinate ? request.departureLongitude() : null,
                         null,
                         null,
                         null,

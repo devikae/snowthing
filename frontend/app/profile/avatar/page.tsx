@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Footer, TopNav } from "../../components/SiteChrome";
 import { API_ENDPOINTS } from "../../lib/api";
 import { csrfFetch } from "../../lib/csrfFetch";
+import { confirm } from "../../lib/feedback";
 import {
   AVATAR_ITEMS, AVATAR_SLOTS, DEFAULT_OUTFIT, VISIBLE_SLOTS, OPTIONAL_SLOTS, SLOT_LABELS,
   buildShareCard, drawAvatarScene, drawItemThumb, unlockText,
@@ -141,7 +142,7 @@ export default function AvatarStudioPage() {
   return <div className="community-page"><TopNav active="profile" /><main className="community-container avatar-studio">
     <header className="avatar-studio-heading">
       <div><h1>아바타 꾸미기</h1><p>실제로 입는 옷처럼 골라 보세요. 저장하면 프로필 아이콘이 바뀌어요.</p></div>
-      <Link href="/profile" onClick={event => { if (dirty && !window.confirm("저장하지 않은 변경이 있어요. 나갈까요?")) event.preventDefault(); }}>내 정보로</Link>
+      <Link href="/profile" onClick={event => { if (!dirty) return; event.preventDefault(); void confirm({ title: "저장하지 않은 변경이 있어요. 나갈까요?", confirmLabel: "나가기" }).then(ok => { if (ok) router.push("/profile"); }); }}>내 정보로</Link>
     </header>
     {error && <p className="avatar-feedback error" role="alert">{error}</p>}
     {notice && <p className="avatar-feedback" role="status">{notice}</p>}

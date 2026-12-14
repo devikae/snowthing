@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ikae.snowthing.domain.aimember.AiMemberQueryRepository;
@@ -29,6 +31,7 @@ import com.ikae.snowthing.domain.post.dto.PostSearchRequest;
 import com.ikae.snowthing.domain.post.dto.PostUpdateRequest;
 import com.ikae.snowthing.domain.post.entity.PostCategory;
 import com.ikae.snowthing.domain.post.entity.ReactionType;
+import com.ikae.snowthing.domain.post.event.InquiryCreatedEvent;
 import com.ikae.snowthing.domain.post.repository.PostCategoryRepository;
 import com.ikae.snowthing.domain.search.repository.SearchSourceRepository;
 import com.ikae.snowthing.global.error.ErrorCode;
@@ -38,6 +41,7 @@ import com.ikae.snowthing.global.security.CustomUserDetails;
 /** 1:1 문의가 작성자와 관리자 외에는 어떤 경로로도 보이지 않는지 확인한다. */
 @SpringBootTest
 @Transactional
+@RecordApplicationEvents
 class InquiryBoardTest {
 
     @Autowired private PostService postService;
@@ -48,6 +52,7 @@ class InquiryBoardTest {
     @Autowired private SearchSourceRepository searchSourceRepository;
     @Autowired private AiMemberQueryRepository aiMemberQueryRepository;
     @Autowired private EntityManager entityManager;
+    @Autowired private ApplicationEvents events;
 
     private CustomUserDetails writer;
     private CustomUserDetails other;
@@ -90,6 +95,25 @@ class InquiryBoardTest {
                             () -> postService.createPost(inquiry("문의", true), writer, "127.0.0.1"))
                     .extracting("errorCode")
                     .isEqualTo(ErrorCode.ANONYMOUS_POST_NOT_ALLOWED);
+        }
+
+        @Test
+        @DisplayName("문의를 쓰면 디스코드 알림용 이벤트를 닉네임과 제목만 담아 보낸다(IKA-154)")
+        void publishesInquiryCreatedEvent() {
+            assertThat(events.stream(InquiryCreatedEvent.class))
+                    .containsExactly(new InquiryCreatedEvent(inquiryId, "문의작성자", "결제 문의"));
+        }
+
+        @Test
+        @DisplayName("다른 게시판 글은 문의 알림 이벤트를 보내지 않는다(IKA-154)")
+        void otherCategoryDoesNotPublish() {
+            events.clear();
+            postService.createPost(
+                    new PostCreateRequest("FREE", "자유글", "본문", false, null, List.of()),
+                    writer,
+                    "127.0.0.1");
+
+            assertThat(events.stream(InquiryCreatedEvent.class)).isEmpty();
         }
     }
 

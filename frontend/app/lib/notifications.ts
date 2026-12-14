@@ -1,7 +1,7 @@
 import { API_V1_URL } from "./api";
 import { csrfFetch } from "./csrfFetch";
 
-export type NotificationType = "POST_COMMENT" | "COMMENT_REPLY" | "INQUIRY_ANSWER";
+export type NotificationType = "POST_COMMENT" | "COMMENT_REPLY" | "INQUIRY_ANSWER" | "MODERATION_RESULT";
 
 export interface NotificationItem {
   notificationId: string;
@@ -51,14 +51,16 @@ export function notificationMessage(item: NotificationItem) {
       return `${item.actorName}님이 내 댓글에 답글을 남겼어요`;
     case "INQUIRY_ANSWER":
       return "문의에 답변이 달렸어요";
+    case "MODERATION_RESULT":
+      return "운영팀 조치 안내";
     default:
       return "새 알림이 있어요";
   }
 }
 
-/** 중고장터 글은 /posts 상세가 없어서 /market 상세로 보낸다. */
+/** 중고장터와 카풀 글은 전용 상세 화면으로 보낸다. */
 export function notificationHref(item: NotificationItem) {
-  const base = item.postCategoryCode === "MARKET" ? "/market" : "/posts";
+  const base = item.postCategoryCode === "MARKET" ? "/market" : item.postCategoryCode === "CARPOOL" ? "/carpool" : "/posts";
   return `${base}/${encodeURIComponent(item.postPublicId)}#comments`;
 }
 

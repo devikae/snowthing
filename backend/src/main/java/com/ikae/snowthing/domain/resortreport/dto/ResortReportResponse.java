@@ -3,6 +3,7 @@ package com.ikae.snowthing.domain.resortreport.dto;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 
+import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.resortreport.entity.ResortReport;
 
 import lombok.Builder;
@@ -29,8 +30,13 @@ public class ResortReportResponse {
                 .resortId(report.getResort().getId())
                 .resortName(report.getResort().getName())
                 .resortCode(report.getResort().getCode())
-                .authorNickname(report.getAuthor().getNickname())
-                .authorPublicId(report.getAuthor().getPublicId())
+                .authorNickname(
+                        report.getAuthor().isWithdrawn()
+                                ? Member.WITHDRAWN_NICKNAME
+                                : report.getAuthor().getNickname())
+                // 전신 카드 팝업용. 탈퇴한 회원은 카드를 열 수 없게 비운다.
+                .authorPublicId(
+                        report.getAuthor().isWithdrawn() ? null : report.getAuthor().getPublicId())
                 .content(report.getContent())
                 .createdAt(report.getCreatedAt().atZone(ZoneId.of("Asia/Seoul")).toOffsetDateTime())
                 .canDelete(canDelete)

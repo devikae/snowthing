@@ -12,11 +12,15 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ikae.snowthing.domain.admin.log.AdminActionLogger;
+import com.ikae.snowthing.domain.admin.log.AdminActionType;
+import com.ikae.snowthing.domain.admin.log.AdminTargetType;
 import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.entity.Resort;
 import com.ikae.snowthing.domain.member.entity.Role;
 import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.domain.member.repository.ResortRepository;
+import com.ikae.snowthing.domain.moderation.service.ModerationEnqueuer;
 import com.ikae.snowthing.domain.resortreport.dto.ResortReportCreateRequest;
 import com.ikae.snowthing.domain.resortreport.dto.ResortReportResponse;
 import com.ikae.snowthing.domain.resortreport.entity.ResortReport;
@@ -44,6 +48,8 @@ public class ResortReportService {
     private final ResortRepository resortRepository;
     private final MemberRepository memberRepository;
     private final Clock clock;
+    private final AdminActionLogger actionLogger;
+    private final ModerationEnqueuer moderation;
 
     @Transactional
     public ResortReportResponse createReport(Long memberId, ResortReportCreateRequest request) {
@@ -67,7 +73,7 @@ public class ResortReportService {
         Resort resort =
                 resortRepository
                         .findById(request.getResortId())
-                        .filter(Resort::isActive)
+                        .filter(Resort::isServiceTarget)
                         .orElseThrow(() -> new CustomException(ErrorCode.RESORT_NOT_FOUND));
 
         ResortReport report =
@@ -79,6 +85,7 @@ public class ResortReportService {
                         .build();
 
         ResortReport savedReport = resortReportRepository.save(report);
+        moderation.resortReportWritten(savedReport);
         return ResortReportResponse.from(savedReport, true);
     }
 
@@ -155,7 +162,15 @@ public class ResortReportService {
                         .findByIdWithAuthor(reportId)
                         .filter(candidate -> !candidate.isDeleted())
                         .orElseThrow(() -> new CustomException(ErrorCode.RESORT_REPORT_NOT_FOUND));
+        ResortReportStatus previous = report.getStatus();
         report.changeModerationStatus(status);
+        if (previous != status) {
+            actionLogger.record(
+                    AdminActionType.RESORT_REPORT_MODERATION,
+                    AdminTargetType.RESORT_REPORT,
+                    reportId,
+                    previous + " -> " + status);
+        }
     }
 
     private void validateSeason(LocalDate date) {
@@ -177,7 +192,7 @@ public class ResortReportService {
 
     private Member requireMember(CustomUserDetails userDetails) {
         if (userDetails == null || userDetails.getMember() == null) {
-            throw new CustomException(ErrorCode.INVALID_CREDENTIALS);
+            throw new CustomException(ErrorCode.LOGIN_REQUIRED);
         }
         return userDetails.getMember();
     }

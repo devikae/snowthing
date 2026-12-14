@@ -13,7 +13,9 @@ import {
   notificationHref,
   notificationMessage,
 } from "../lib/notifications";
+import PushToggle from "./PushToggle";
 import "./notifications.css";
+import { apiFetch } from "../lib/csrfFetch";
 
 type Tab = "all" | "unread";
 
@@ -35,7 +37,7 @@ export default function NotificationsPage() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         NOTIFICATION_ENDPOINTS.list({ unreadOnly: targetTab === "unread", cursor, size: PAGE_SIZE }),
         { credentials: "include" },
       );
@@ -91,6 +93,7 @@ export default function NotificationsPage() {
             모두 읽음
           </button>
         </div>
+        <PushToggle />
         <div className="notifications-tabs" role="tablist" aria-label="알림 보기">
           {(["all", "unread"] as const).map((value) => (
             <button
@@ -127,7 +130,7 @@ export default function NotificationsPage() {
               ))}
             </ul>
           )}
-          {loading && <p className="notification-empty">불러오는 중...</p>}
+          {loading && <p className="notification-empty">불러오는 중</p>}
           {!loading && hasNext && (
             <button type="button" className="notifications-more" onClick={() => void load(tab, nextCursor)}>
               더 보기

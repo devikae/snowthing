@@ -10,7 +10,7 @@
 
 ## 1. 기본 원칙
 
-중고장터 화면과 상세 데이터는 로그인 회원에게만 제공한다. 예외적으로 홈 공개 미리보기 API는 최신 판매글의 `publicId`와 썸네일 URL만 반환한다. 제목·가격·상태·판매자·연락처는 공개하지 않는다.
+중고장터 화면과 상세 데이터는 로그인 회원에게만 제공한다. 예외적으로 홈 공개 미리보기 API는 최신 판매글의 `publicId`, 제목, 썸네일 URL만 반환한다. 가격, 상태, 판매자, 연락처는 공개하지 않는다.
 
 판매글은 기존 `Post`와 중고거래 확장 정보를 함께 사용하지만, 외부 API에서는 하나의 `market-listing` 자원으로 다룬다. 일반 게시글 API로 중고 판매글을 생성하거나 수정하지 않는다.
 
@@ -127,6 +127,7 @@
   "items": [
     {
       "publicId": "0a4dd90c-9937-4c45-b58b-38f9ea44b33a",
+      "title": "2425 데크 판매합니다",
       "thumbnailImageUrl": "https://images.snowthing.org/public/posts/thumbnails/image-id.jpg"
     }
   ]
@@ -134,7 +135,8 @@
 ```
 
 - `ON_SALE`, `RESERVED`이면서 운영 상태가 `NORMAL`인 최신 판매글만 대상이다.
-- 제목, 가격, 상품 상태, 거래 상태, 판매자, 연락처, 등록 시각은 반환하지 않는다.
+- 가격, 상품 상태, 거래 상태, 판매자, 연락처, 등록 시각은 반환하지 않는다.
+- 제목은 2026-12-12 IKA-153에서 공개했다. 사진이 없는 매물이 빈 상자로만 보여 실제 매물로 보이지 않았고, 공유 미리보기(`/share-preview`)가 이미 제목과 가격을 비로그인에게 주고 있었다.
 - 이미지가 없는 판매글의 `thumbnailImageUrl`은 `null`이며 홈에서 기본 이미지를 표시한다.
 - 썸네일 클릭 시 비로그인은 로그인 화면으로, 로그인 회원은 `/market/{publicId}`로 이동한다.
 
@@ -211,6 +213,8 @@ GET /api/v1/market-listings?page=1&size=20&categoryCode=SNOWBOARD&productConditi
 
 사진이 없는 판매글의 `thumbnailImageUrl`은 `null`로 반환한다. 기본 이미지 선택은 프런트엔드가 담당한다.
 
+대표 사진은 사진 칸의 첫 사진, 없으면 본문의 첫 S3 사진, 없으면 본문의 첫 base64 사진이다. base64 사진은 썸네일 작업이 끝난 뒤부터 나온다.
+
 ## 6. 판매글 등록
 
 ### `POST /api/v1/market-listings`
@@ -275,6 +279,8 @@ GET /api/v1/market-listings?page=1&size=20&categoryCode=SNOWBOARD&productConditi
 ### `GET /api/v1/market-listings/{publicId}`
 
 정상 판매글만 조회한다. 조회수 중복 방지 규칙은 기존 게시글 상세와 같은 `viewed_posts` 쿠키 정책을 사용한다.
+
+`coverImageUrl`은 사진 칸(`images`)이 비었을 때만 값이 있다. 본문의 첫 S3 사진 원본, 없으면 base64 사진으로 만든 썸네일이다. 수정 화면이 `images`를 그대로 다시 보내므로 본문 사진을 `images`에 섞지 않는다.
 
 #### Response `200 OK`
 
@@ -517,7 +523,7 @@ DELETE /api/v1/posts/{publicId}/reaction?type=LIKE
 | `400` | `INVALID_INPUT` | `COMMON_001` | 필수값·길이·Enum 등 입력 검증 실패 |
 | `400` | `MARKET_PAGE_LIMIT_EXCEEDED` | `MARKET_011` | 100페이지 초과 요청 |
 | `400` | `MARKET_INVALID_PAGE_SIZE` | `MARKET_010` | 페이지 크기가 1~50 범위를 벗어남 |
-| `401` | `INVALID_CREDENTIALS` | `AUTH_001` | 비로그인 사용자의 중고장터 요청 |
+| `401` | `LOGIN_REQUIRED` | `AUTH_020` | 비로그인 사용자의 중고장터 요청 |
 | `403` | `ACCESS_DENIED` | `AUTH_002` | 다른 회원의 판매글 수정·삭제 |
 | `404` | `MARKET_LISTING_NOT_FOUND` | `MARKET_001` | 없거나 일반 회원에게 보이지 않는 판매글 |
 | `404` | `MARKET_CATEGORY_NOT_FOUND` | `MARKET_002` | 존재하지 않는 상품 분류 코드 |

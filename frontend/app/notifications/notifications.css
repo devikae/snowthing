@@ -2,7 +2,7 @@
 .header-notification-menu { position: relative; display: flex; align-items: center; }
 .header-notification-menu summary { list-style: none; }
 .header-notification-menu summary::-webkit-details-marker { display: none; }
-.header-notification-button { position: relative; display: grid; width: 36px; height: 36px; place-items: center; color: #64748b; cursor: pointer; transition: color .16s ease; }
+.header-notification-button { position: relative; display: grid; width: 36px; height: 36px; place-items: center; color: #64748b; cursor: pointer; transition: color .16s ease, var(--press); }
 .header-notification-button:hover, .header-notification-button:focus-visible { color: #0369a1; }
 .header-notification-button .material-symbols-outlined { font-size: 20px; line-height: 1; }
 .header-notification-badge { position: absolute; top: 3px; right: 1px; min-width: 16px; height: 16px; border-radius: 999px; background: #ef4444; padding: 0 4px; color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; box-sizing: border-box; }
@@ -26,7 +26,7 @@
 .notification-item-preview { overflow: hidden; color: var(--snow-ink-soft); font-size: 12px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
 .notification-item-time { color: var(--snow-muted); font-size: 11px; }
 .notification-empty { margin: 0; padding: 24px 14px; color: var(--snow-muted); font-size: 13px; text-align: center; }
-.notification-error { margin: 0; padding: 12px 14px; color: #ef4444; font-size: 13px; }
+.notification-error { margin: 0; padding: 12px 14px; color: #dc2626; font-size: 13px; }
 
 /* /notifications 페이지 */
 .notifications-page { max-width: 720px; padding-top: 32px; padding-bottom: 48px; }
@@ -40,6 +40,22 @@
 .notifications-panel .notification-item { padding: 14px 18px; }
 .notifications-more { display: block; width: 100%; border: 0; border-top: 1px solid var(--snow-border); background: transparent; padding: 12px; color: var(--snow-ink-soft); font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
 .notifications-more:hover, .notifications-more:focus-visible { background: var(--snow-surface-mid); }
+
+/* 휴대폰 알림 받기 (IKA-65) */
+.push-toggle { margin-bottom: 12px; border: 1px solid var(--snow-border); border-radius: 8px; background: var(--snow-canvas); padding: 14px 18px; }
+.push-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.push-toggle-row strong { color: var(--snow-ink); font-size: 14px; }
+.push-toggle-row p { margin: 2px 0 0; color: var(--snow-ink-soft); font-size: 12px; line-height: 1.5; }
+.push-toggle-hint { margin: 10px 0 0; color: var(--snow-ink-soft); font-size: 12px; line-height: 1.5; }
+.push-toggle-hint.error { color: #dc2626; }
+html[data-theme="dark"] .notification-error,
+html[data-theme="dark"] .push-toggle-hint.error { color: #f87171; }
+.push-switch { position: relative; flex: none; width: 44px; height: 26px; border: 0; border-radius: 999px; background: var(--snow-border); padding: 0; cursor: pointer; transition: background .16s ease; }
+.push-switch span { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .16s ease; }
+.push-switch.on { background: var(--community-accent, #0f6fbd); }
+.push-switch.on span { transform: translateX(18px); }
+.push-switch:disabled { opacity: .6; cursor: default; }
+.push-switch:focus-visible { outline: 2px solid var(--community-accent, #0f6fbd); outline-offset: 2px; }
 
 @media (max-width: 640px) {
   .header-notification-dropdown { position: fixed; top: 64px; right: 16px; left: 16px; width: auto; }

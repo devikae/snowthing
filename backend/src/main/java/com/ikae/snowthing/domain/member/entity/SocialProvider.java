@@ -7,7 +7,10 @@ import com.ikae.snowthing.global.exception.CustomException;
 
 public enum SocialProvider {
     GOOGLE,
-    NAVER;
+    NAVER,
+    KAKAO,
+    // IKA-150 설정(AppleProperties)이 있을 때만 쓴다.
+    APPLE;
 
     public static SocialProvider from(String rawValue) {
         if (rawValue == null || rawValue.isBlank()) {

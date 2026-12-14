@@ -2,8 +2,10 @@ package com.ikae.snowthing.domain.comment.dto;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import com.ikae.snowthing.domain.comment.entity.Comment;
@@ -27,9 +29,17 @@ public record CommentResponse(
         boolean requiresPassword,
         boolean canDelete,
         boolean requiresDeletePassword,
-        LocalDateTime createdAt) {
+        LocalDateTime createdAt,
+        @JsonIgnore boolean moderationHeld,
+        // 관리자에게만 가림 여부를 내려 준다. 일반 사용자 응답에는 이 필드가 없다 (IKA-89).
+        @JsonInclude(JsonInclude.Include.NON_NULL) Boolean blinded,
+        // 보는 회원이 차단한 회원의 실명 댓글이면 true. 내용은 BLOCKED_TEXT로 바꿔 보낸다 (IKA-151).
+        boolean blockedWriter) {
 
     private static final String ANONYMOUS_NAME = "ㅇㅇ";
+    public static final String DELETED_TEXT = "삭제된 댓글입니다.";
+    public static final String HELD_TEXT = "임시조치된 댓글입니다.";
+    public static final String BLOCKED_TEXT = "차단한 회원의 댓글입니다.";
 
     public CommentResponse {
         previewReplies = previewReplies == null ? List.of() : List.copyOf(previewReplies);
@@ -40,7 +50,7 @@ public record CommentResponse(
     public static CommentResponse from(Comment comment) {
         Member member = comment.getMember();
         WriterResponse writer =
-                !comment.isAnonymous() && member != null
+                !comment.isAnonymous() && member != null && !member.isWithdrawn()
                         ? new WriterResponse(
                                 member.getPublicId(),
                                 member.getNickname(),
@@ -53,8 +63,10 @@ public record CommentResponse(
                 writer,
                 comment.isAnonymous(),
                 comment.isAnonymous() ? WriterDisplayFormatter.maskIp(comment.getWriterIp()) : null,
-                comment.isDeleted() ? "삭제된 댓글입니다." : comment.getContent(),
-                comment.isDeleted(),
+                comment.isModerationHeld()
+                        ? HELD_TEXT
+                        : isHiddenDeleted(comment) ? DELETED_TEXT : comment.getContent(),
+                isHiddenDeleted(comment),
                 0,
                 List.of(),
                 false,
@@ -63,7 +75,15 @@ public record CommentResponse(
                 false,
                 false,
                 false,
-                comment.getCreatedAt());
+                comment.getCreatedAt(),
+                comment.isModerationHeld(),
+                null,
+                false);
+    }
+
+    /** 금칙어 보류 댓글은 작성자 본인에게만 응답하므로 평소 댓글처럼 보낸다 (IKA-96). */
+    private static boolean isHiddenDeleted(Comment comment) {
+        return comment.isDeleted() && !comment.isFilterHeld();
     }
 
     public CommentResponse withPreviewReplies(List<CommentResponse> replies) {
@@ -84,7 +104,10 @@ public record CommentResponse(
                 requiresPassword,
                 canDelete,
                 requiresDeletePassword,
-                createdAt);
+                createdAt,
+                moderationHeld,
+                blinded,
+                blockedWriter);
     }
 
     public CommentResponse withReplyInfo(
@@ -106,7 +129,10 @@ public record CommentResponse(
                 requiresPassword,
                 canDelete,
                 requiresDeletePassword,
-                createdAt);
+                createdAt,
+                moderationHeld,
+                blinded,
+                blockedWriter);
     }
 
     public CommentResponse withViewerPermissions(String viewerPublicId, boolean admin) {
@@ -141,7 +167,50 @@ public record CommentResponse(
                 editPasswordRequired,
                 deletable,
                 deletePasswordRequired,
-                createdAt);
+                createdAt,
+                moderationHeld,
+                admin ? moderationHeld : null,
+                blockedWriter);
+    }
+
+    /**
+     * 보는 회원이 차단한 회원의 댓글을 가린다 (IKA-151). 답글 미리보기에도 같이 적용한다. 익명 댓글은 가리면 차단한 회원이 쓴 댓글인지 드러나므로 그대로 둔다.
+     * 수정, 삭제 권한을 정하기 전에 부른다.
+     */
+    public CommentResponse hideBlockedWriters(Set<String> blockedPublicIds) {
+        if (blockedPublicIds.isEmpty()) {
+            return this;
+        }
+        List<CommentResponse> replies =
+                previewReplies.stream()
+                        .map(reply -> reply.hideBlockedWriters(blockedPublicIds))
+                        .toList();
+        boolean hide =
+                !isAnonymous
+                        && !isDeleted
+                        && ownerPublicId != null
+                        && blockedPublicIds.contains(ownerPublicId);
+        return new CommentResponse(
+                commentId,
+                postId,
+                parentId,
+                writer,
+                isAnonymous,
+                writerIp,
+                hide ? BLOCKED_TEXT : content,
+                isDeleted,
+                replyCount,
+                replies,
+                hasMoreReplies,
+                ownerPublicId,
+                canEdit,
+                requiresPassword,
+                canDelete,
+                requiresDeletePassword,
+                createdAt,
+                moderationHeld,
+                blinded,
+                blockedWriter || hide);
     }
 
     public CommentResponse withViewerPermissions(String viewerPublicId) {

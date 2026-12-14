@@ -179,7 +179,7 @@ CHECK, FK, 인덱스, MySQL `LIKE`, 낙관적 락 동작은 H2로 대체하지 �
 
 ### 6.3. 응답 데이터 최소화
 
-- 홈 공개 미리보기에는 publicId와 thumbnailImageUrl만 포함
+- 홈 공개 미리보기에는 publicId, title, thumbnailImageUrl만 포함(가격, 상태, 판매자, 연락처 없음)
 - 목록에 연락처 없음
 - 상세에 판매자 이메일·출발 지역·내부 ID 없음
 - 상세 응답에 `Cache-Control: private, no-store`

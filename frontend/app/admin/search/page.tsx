@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { PageHeading } from "../../components/PageHeading";
 import { API_ENDPOINTS } from "../../lib/api";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
 import { formatDateTime, readErrorMessage } from "../adminTypes";
 
 interface OutboxSummary {
@@ -31,7 +31,7 @@ export default function SearchAdminPage() {
 
   const loadSummary = useCallback(async () => {
     try {
-      const response = await fetch(API_ENDPOINTS.admin.searchOutboxSummary, { credentials: "include" });
+      const response = await apiFetch(API_ENDPOINTS.admin.searchOutboxSummary, { credentials: "include" });
       if (!response.ok) throw new Error(await readErrorMessage(response, "outbox 상태를 불러오지 못했습니다."));
       setSummary((await response.json()) as OutboxSummary);
     } catch (cause) {
@@ -41,7 +41,7 @@ export default function SearchAdminPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(API_ENDPOINTS.admin.searchOutboxSummary, { credentials: "include" })
+    apiFetch(API_ENDPOINTS.admin.searchOutboxSummary, { credentials: "include" })
       .then(async (response) => {
         if (!response.ok) throw new Error(await readErrorMessage(response, "outbox 상태를 불러오지 못했습니다."));
         return (await response.json()) as OutboxSummary;

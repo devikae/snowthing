@@ -37,7 +37,7 @@
   font-weight: 700;
   white-space: nowrap;
   text-align: center;
-  transition: all 0.16s ease;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, var(--press);
 }
 
 .resortTab:hover {
@@ -73,6 +73,10 @@
 }
 
 .resortActive .countBadge {
+  color: #7dd3fc;
+}
+
+:global(html[data-theme="dark"]) .resortActive .countBadge {
   color: var(--community-accent, #60a5fa);
 }
 
@@ -249,11 +253,11 @@
   gap: 6px;
   border: 1px solid var(--snow-border, #cbd5e1);
   border-radius: 8px;
-  padding: 0 13px;
+  padding: 0 14px;
   color: var(--snow-ink-soft, #475569);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  transition: all 0.16s ease;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, var(--press);
 }
 
 .backLink:hover {
@@ -262,9 +266,37 @@
   color: var(--snow-ink, #0284c7);
 }
 
-.backLink span {
+/* 머리 버튼 아이콘은 모두 같은 크기와 굵기로 맞춘다. 아이콘마다 글리프 모양이 달라 상자 크기와 획 굵기까지 고정한다. */
+.backLink span,
+.mapLink span {
+  width: 18px;
+  height: 18px;
   font-size: 18px;
+  line-height: 1;
+  font-variation-settings: "FILL" 0, "wght" 500, "GRAD" 0, "opsz" 20;
 }
+
+/* 슬로프맵 버튼. 다른 버튼보다 먼저 눈에 들어오도록 강조색으로 채운다. */
+.mapLink {
+  display: inline-flex;
+  min-height: 38px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--community-accent, #2563eb);
+  border-radius: 8px;
+  background: var(--community-accent, #2563eb);
+  padding: 0 14px;
+  color: var(--snow-canvas, #fff);
+  font-size: 13px;
+  font-weight: 800;
+  transition: filter 0.16s ease;
+}
+
+.mapLink:hover {
+  filter: brightness(1.08);
+}
+
 
 /* 카메라 그리드 레이아웃 */
 .cameraGrid {
@@ -348,7 +380,7 @@
   place-items: center;
   border-radius: 6px;
   color: var(--snow-muted, #64748b);
-  transition: all 0.16s ease;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, var(--press);
 }
 
 .expandButton:hover {
@@ -402,6 +434,14 @@
   animation: spin 1s linear infinite;
 }
 
+/* 동작 줄이기에서도 로딩 회전은 남긴다(motion.css의 전체 끄기 규칙보다 우선) */
+@media (prefers-reduced-motion: reduce) {
+  .loadingOverlay.loadingOverlay span:first-child {
+    animation-duration: 1s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
 @keyframes spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
@@ -434,8 +474,22 @@
   transition: transform 0.16s ease;
 }
 
+@media (hover: hover) {
 .playCover:hover span:first-child {
   transform: scale(1.1);
+}
+}
+
+/* 목록 미리보기가 끝난 뒤 마지막 화면 위에 얹는 커버. 화면이 비치도록 옅게 */
+.frozenCover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.15) 0%, rgba(15, 23, 42, 0.6) 100%);
+}
+
+.frozenCover:hover {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.05) 0%, rgba(15, 23, 42, 0.45) 100%);
 }
 
 .playText {
@@ -514,7 +568,7 @@
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
-  transition: all 0.16s ease;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, box-shadow .16s ease, var(--press);
 }
 
 .officialSiteBtn:hover {
@@ -596,7 +650,7 @@
 }
 
 .fallbackLink {
-  background: #0284c7;
+  background: #0275b3;
   color: #ffffff;
   text-decoration: none;
 }
@@ -681,6 +735,17 @@
     align-items: flex-start;
     gap: 10px;
   }
+  .resortHeaderActions {
+    width: 100%;
+  }
+  /* 휴대폰에서는 슬로프맵 버튼을 버튼 줄 맨 위에 한 줄로 둔다. */
+  .mapLink {
+    order: -1;
+    flex-basis: 100%;
+    justify-content: center;
+    min-height: 44px;
+    font-size: 14px;
+  }
   .resortNavTrack {
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 4px;
@@ -699,13 +764,14 @@
 
 @media (max-width: 480px) {
   .resortNavTrack {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 3px;
     padding: 4px;
   }
   .resortTab {
-    min-height: 36px;
-    padding: 3px 1px;
-    font-size: 10px;
+    min-height: 40px;
+    padding: 3px 4px;
+    font-size: 12px;
     letter-spacing: -0.03em;
   }
 }

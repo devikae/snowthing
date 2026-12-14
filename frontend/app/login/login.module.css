@@ -6,14 +6,13 @@
 .heading p { margin: 8px 0 0; color: var(--snow-muted); font-size: 14px; line-height: 20px; }
 .form { display: grid; gap: 24px; }
 .field { display: grid; gap: 8px; color: var(--snow-ink); font-size: 14px; line-height: 20px; font-weight: 500; }
-.field input { width: 100%; min-width: 0; height: 48px; border: 1px solid var(--snow-border-strong); border-radius: 8px; background: var(--snow-surface-low); padding: 12px; color: var(--snow-ink); font: inherit; font-weight: 400; transition: border-color 300ms cubic-bezier(.22,1,.36,1), background-color 300ms cubic-bezier(.22,1,.36,1); }
+.field input { width: 100%; min-width: 0; height: 48px; border: 1px solid var(--snow-border-strong); border-radius: 8px; background: var(--snow-surface-low); padding: 12px; color: var(--snow-ink); font: inherit; font-weight: 400; transition: border-color var(--motion-fast) ease, background-color var(--motion-fast) ease; }
 .field input::placeholder { color: var(--snow-muted); }
 .field input:focus { background: var(--snow-canvas); border-color: var(--snow-ink-soft); }
-.options { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--snow-muted); font-size: 14px; line-height: 20px; }
-.remember { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-.remember input { width: 16px; height: 16px; accent-color: var(--snow-ink); }
+.options { display: flex; align-items: center; justify-content: flex-end; gap: 12px; color: var(--snow-muted); font-size: 14px; line-height: 20px; }
+.options a { display: inline-flex; min-height: 36px; align-items: center; }
 .options a:hover,.signup a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.button { display: flex; align-items: center; justify-content: center; position: relative; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--snow-border-strong); border-radius: 8px; background: var(--snow-canvas); color: var(--snow-ink); font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: inherit; transition: background-color 300ms cubic-bezier(.22,1,.36,1), border-color 300ms cubic-bezier(.22,1,.36,1), opacity 300ms cubic-bezier(.22,1,.36,1); }
+.button { display: flex; align-items: center; justify-content: center; position: relative; gap: 12px; width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--snow-border-strong); border-radius: 8px; background: var(--snow-canvas); color: var(--snow-ink); font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; letter-spacing: inherit; transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, opacity var(--motion-fast) ease, var(--press); }
 .button:hover:not(:disabled) { background: var(--snow-surface-mid); }
 .button:active:not(:disabled) { opacity: .8; }
 .button:disabled { opacity: .5; cursor: not-allowed; }
@@ -24,8 +23,21 @@
 .social { display: grid; gap: 12px; }
 .providerIcon { position: absolute; left: 16px; width: 16px; height: 16px; }
 .naver { color: #03c75a; }
+.kakao { border-color: #fee500; border-radius: 12px; background: #fee500; color: rgba(0,0,0,.85); }
+.kakao:hover:not(:disabled) { background: #fee500; opacity: .9; }
+.kakao .providerIcon { color: #000; }
+/* Apple 로그인 버튼 가이드: 검은 바탕, 흰 로고와 글자 (IKA-150) */
+.apple { border-color: #000; background: #000; color: #fff; }
+.apple:hover:not(:disabled) { background: #000; opacity: .88; }
+.apple .providerIcon { color: #fff; }
 .signup { margin: 32px 0 0; text-align: center; color: var(--snow-muted); font-size: 14px; line-height: 20px; }
 .signup a { margin-left: 8px; color: var(--snow-ink); font-weight: 500; }
+.keepNotice { margin: 12px 0 0; text-align: center; color: var(--snow-muted); font-size: 12px; line-height: 18px; }
+.notice { margin-bottom: 24px; border: 1px solid var(--snow-border); border-radius: 8px; background: var(--snow-canvas); padding: 12px 16px; font-size: 14px; line-height: 20px; }
 .error { margin-bottom: 24px; border: 1px solid var(--snow-error); border-radius: 8px; background: var(--snow-canvas); padding: 12px 16px; color: var(--snow-error); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+:global(html[data-theme="dark"]) .error { border-color: #fb7185; color: #fb7185; }
+.inAppNotice { margin: 16px 0 0; }
+.inAppNotice p { margin: 0; }
+.inAppNotice .button { margin-top: 12px; }
 .panel :is(input,button,a):focus-visible { outline: 2px solid var(--snow-ink); outline-offset: 4px; }
 @media (max-width: 640px) { .main { align-content: start; padding-block: 40px 48px; } }

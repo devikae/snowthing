@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { MESSAGE_ENDPOINTS, MESSAGES_UPDATED_EVENT } from "../lib/messageApi";
 import styles from "./messages.module.css";
+import { NoteIcon } from "./NoteIcon";
+import { apiFetch } from "../lib/csrfFetch";
 
 const POLL_INTERVAL_MS = 60_000;
 
@@ -21,7 +23,7 @@ export function MessageNavLink() {
     if (inFlight.current || document.visibilityState !== "visible") return;
     inFlight.current = true;
     try {
-      const response = await fetch(MESSAGE_ENDPOINTS.unreadCount, { credentials: "include", cache: "no-store" });
+      const response = await apiFetch(MESSAGE_ENDPOINTS.unreadCount, { credentials: "include", cache: "no-store" });
       if (response.ok) {
         const data: { count: number } = await response.json();
         setCount(data.count);
@@ -58,7 +60,7 @@ export function MessageNavLink() {
   const label = count > 0 ? `쪽지함, 안 읽은 쪽지 ${count}통` : "쪽지함";
   return (
     <Link href="/messages" className={`header-login ${styles.navLink}`} aria-label={label} title="쪽지함">
-      <span className="material-symbols-outlined" aria-hidden="true">mail</span>
+      <NoteIcon size={20} />
       {count > 0 && <span className={styles.badge} aria-hidden="true">{count > 99 ? "99+" : count}</span>}
     </Link>
   );

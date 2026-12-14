@@ -3,6 +3,7 @@ package com.ikae.snowthing.domain.carpool.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -24,6 +25,7 @@ import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.entity.Resort;
 import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.domain.member.repository.ResortRepository;
+import com.ikae.snowthing.domain.moderation.service.ModerationEnqueuer;
 import com.ikae.snowthing.domain.post.entity.Post;
 import com.ikae.snowthing.domain.post.entity.PostCategory;
 import com.ikae.snowthing.domain.post.entity.PostStatus;
@@ -42,6 +44,8 @@ class CarpoolWriterServiceTest {
     private final CarpoolDetailRepository carpoolDetailRepository =
             mock(CarpoolDetailRepository.class);
     private final ResortRepository resortRepository = mock(ResortRepository.class);
+    private final com.ikae.snowthing.domain.image.service.PostImageLifecycleService imageLifecycle =
+            mock(com.ikae.snowthing.domain.image.service.PostImageLifecycleService.class);
     private CarpoolWriterService service;
     private Post post;
 
@@ -54,7 +58,9 @@ class CarpoolWriterServiceTest {
                         mock(MemberRepository.class),
                         resortRepository,
                         carpoolDetailRepository,
-                        mock(SearchOutboxWriter.class));
+                        mock(SearchOutboxWriter.class),
+                        imageLifecycle,
+                        mock(ModerationEnqueuer.class));
         Member owner =
                 Member.builder()
                         .publicId(OWNER_PUBLIC_ID)
@@ -83,6 +89,7 @@ class CarpoolWriterServiceTest {
         assertThat(post.isDeleted()).isTrue();
         assertThat(post.getStatus()).isEqualTo(PostStatus.DELETED);
         assertThat(post.getDeletedAt()).isNotNull();
+        verify(imageLifecycle).releasePostImages(post);
     }
 
     @Test
@@ -123,7 +130,7 @@ class CarpoolWriterServiceTest {
                         .routeSource(CarpoolRouteSource.KAKAO)
                         .build();
         Resort resort = mock(Resort.class);
-        when(resort.isActive()).thenReturn(true);
+        when(resort.isServiceTarget()).thenReturn(true);
         when(resortRepository.findById(1L)).thenReturn(Optional.of(resort));
         when(carpoolDetailRepository.findByPostPublicId(post.getPublicId()))
                 .thenReturn(Optional.of(detail));
@@ -142,11 +149,55 @@ class CarpoolWriterServiceTest {
     }
 
     @Test
+    void manualCostKeepsDepartureCoordinateChosenOnMap() {
+        CarpoolDetail detail =
+                CarpoolDetail.builder().post(post).costMode(CarpoolCostMode.AUTO).build();
+        Resort resort = mock(Resort.class);
+        when(resort.isServiceTarget()).thenReturn(true);
+        when(resortRepository.findById(1L)).thenReturn(Optional.of(resort));
+        when(carpoolDetailRepository.findByPostPublicId(post.getPublicId()))
+                .thenReturn(Optional.of(detail));
+
+        service.update(
+                post.getPublicId(),
+                manualRequest(BigDecimal.valueOf(37.5384), BigDecimal.valueOf(127.1238)),
+                OWNER_PUBLIC_ID,
+                false,
+                null);
+
+        assertThat(detail.getCostMode()).isEqualTo(CarpoolCostMode.MANUAL);
+        assertThat(detail.getDepartureLatitude()).isEqualByComparingTo("37.5384");
+        assertThat(detail.getDepartureLongitude()).isEqualByComparingTo("127.1238");
+        assertThat(detail.getRouteDistanceKm()).isNull();
+    }
+
+    @Test
+    void manualCostDropsHalfCoordinate() {
+        CarpoolDetail detail =
+                CarpoolDetail.builder().post(post).costMode(CarpoolCostMode.AUTO).build();
+        Resort resort = mock(Resort.class);
+        when(resort.isServiceTarget()).thenReturn(true);
+        when(resortRepository.findById(1L)).thenReturn(Optional.of(resort));
+        when(carpoolDetailRepository.findByPostPublicId(post.getPublicId()))
+                .thenReturn(Optional.of(detail));
+
+        service.update(
+                post.getPublicId(),
+                manualRequest(BigDecimal.valueOf(37.5384), null),
+                OWNER_PUBLIC_ID,
+                false,
+                null);
+
+        assertThat(detail.getDepartureLatitude()).isNull();
+        assertThat(detail.getDepartureLongitude()).isNull();
+    }
+
+    @Test
     void autoCostStoresCalculatedTotalLikePreview() {
         CarpoolDetail detail =
                 CarpoolDetail.builder().post(post).costMode(CarpoolCostMode.MANUAL).build();
         Resort resort = mock(Resort.class);
-        when(resort.isActive()).thenReturn(true);
+        when(resort.isServiceTarget()).thenReturn(true);
         when(resortRepository.findById(1L)).thenReturn(Optional.of(resort));
         when(carpoolDetailRepository.findByPostPublicId(post.getPublicId()))
                 .thenReturn(Optional.of(detail));
@@ -192,13 +243,17 @@ class CarpoolWriterServiceTest {
     }
 
     private CarpoolCreateRequest createRequest() {
+        return manualRequest(null, null);
+    }
+
+    private CarpoolCreateRequest manualRequest(BigDecimal latitude, BigDecimal longitude) {
         return new CarpoolCreateRequest(
                 "title",
                 "content",
                 "서울 강동구",
                 "천호역 1번 출구",
-                null,
-                null,
+                latitude,
+                longitude,
                 1L,
                 CarpoolTripType.ONE_WAY,
                 LocalDateTime.now().plusDays(1),

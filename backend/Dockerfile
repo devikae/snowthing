@@ -10,6 +10,10 @@ COPY backend/gradle gradle
 COPY backend/build.gradle backend/settings.gradle ./
 RUN chmod +x ./gradlew
 
+# 빌드 파일만 있는 상태에서 Gradle 배포판과 의존성 jar를 먼저 받아 레이어로 남긴다(IKA-155).
+# 소스만 바뀐 빌드는 이 레이어를 캐시에서 가져오므로 Maven Central에 다시 요청하지 않는다.
+RUN ./gradlew resolveDependencies --no-daemon
+
 # 소스코드 복사 및 bootJar 빌드 (테스트 제외하여 빠른 배포 빌드)
 COPY backend/src src
 COPY shared /app/shared

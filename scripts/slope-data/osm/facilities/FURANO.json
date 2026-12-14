@@ -1,0 +1,397 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:20:49Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 3081662488,
+   "lat": 43.3425297,
+   "lon": 142.3591237,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3081689105,
+   "lat": 43.3422837,
+   "lon": 142.3465176,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4198862290,
+   "lat": 43.3382588,
+   "lon": 142.3607936,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Furano Delice Honten"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4691634678,
+   "lat": 43.3439024,
+   "lon": 142.3601123,
+   "tags": {
+    "aerialway": "station",
+    "name": "ゴンドラ乗り場",
+    "name:en": "Kitanomine gondola"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4691634679,
+   "lat": 43.3369819,
+   "lon": 142.3264971,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4691634680,
+   "lat": 43.3380527,
+   "lon": 142.3392596,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4691634681,
+   "lat": 43.33156,
+   "lon": 142.3337021,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4691765707,
+   "lat": 43.3254678,
+   "lon": 142.3534443,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4691765708,
+   "lat": 43.3277925,
+   "lon": 142.3252586,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4691765709,
+   "lat": 43.3268988,
+   "lon": 142.324808,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4691765710,
+   "lat": 43.3243154,
+   "lon": 142.3192504,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4693199672,
+   "lat": 43.3437966,
+   "lon": 142.3601504,
+   "tags": {
+    "amenity": "cafe",
+    "name": "rojo coffee"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4693491558,
+   "lat": 43.342258,
+   "lon": 142.3454539,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4693491559,
+   "lat": 43.3412709,
+   "lon": 142.3372786,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4968096126,
+   "lat": 43.3263269,
+   "lon": 142.3318398,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4968096127,
+   "lat": 43.324286,
+   "lon": 142.354652,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12196945106,
+   "lat": 43.3233195,
+   "lon": 142.3582636,
+   "tags": {
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12198468555,
+   "lat": 43.3240719,
+   "lon": 142.3572561,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "french"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13539950101,
+   "lat": 43.3436391,
+   "lon": 142.3602994,
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 70079520,
+   "bounds": {
+    "minlat": 43.3259074,
+    "minlon": 142.3528898,
+    "maxlat": 43.3272225,
+    "maxlon": 142.3543194
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 70080197,
+   "bounds": {
+    "minlat": 43.3236024,
+    "minlon": 142.3548391,
+    "maxlat": 43.3242723,
+    "maxlon": 142.3553279
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 530026506,
+   "bounds": {
+    "minlat": 43.3431157,
+    "minlon": 142.3624068,
+    "maxlat": 43.3433246,
+    "maxlon": 142.3627484
+   },
+   "tags": {
+    "addr:postcode": "076-0034",
+    "beds": "32",
+    "building": "yes",
+    "email": "alpine@m6.dion.ne.jp",
+    "name": "Alpine Backpackers",
+    "phone": "+81 167 22 1311",
+    "tourism": "hostel",
+    "website": "https://www.alpn.co.jp/furano/accomodation/backpakers.txt.html"
+   }
+  },
+  {
+   "type": "way",
+   "id": 530027487,
+   "bounds": {
+    "minlat": 43.3438751,
+    "minlon": 142.3633001,
+    "maxlat": 43.3440355,
+    "maxlon": 142.3634389
+   },
+   "tags": {
+    "addr:block_number": "21",
+    "addr:city": "Kitanomine Furano HOkkaido Japan",
+    "addr:housenumber": "18",
+    "addr:neighbourhood": "北の峰町",
+    "addr:postcode": "076-0034",
+    "addr:province": "hokkaido",
+    "building": "hotel",
+    "building:levels": "2",
+    "name": "雪玉SNOWBALL HOSTEL",
+    "smoking": "no"
+   }
+  },
+  {
+   "type": "way",
+   "id": 667041762,
+   "bounds": {
+    "minlat": 43.3440877,
+    "minlon": 142.3595804,
+    "maxlat": 43.3449064,
+    "maxlon": 142.3603259
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 667041765,
+   "bounds": {
+    "minlat": 43.3421514,
+    "minlon": 142.3595402,
+    "maxlat": 43.3431938,
+    "maxlon": 142.3602885
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 971634062,
+   "bounds": {
+    "minlat": 43.3223783,
+    "minlon": 142.3550617,
+    "maxlat": 43.3232267,
+    "maxlon": 142.3561411
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 971634063,
+   "bounds": {
+    "minlat": 43.3231162,
+    "minlon": 142.354373,
+    "maxlat": 43.3234976,
+    "maxlon": 142.3554141
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Shin Furano Prince hotel bakery",
+    "shop": "bakery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1024702416,
+   "bounds": {
+    "minlat": 43.3399656,
+    "minlon": 142.3591764,
+    "maxlat": 43.3409162,
+    "maxlon": 142.3601115
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1465801948,
+   "bounds": {
+    "minlat": 43.336888,
+    "minlon": 142.3261953,
+    "maxlat": 43.3370564,
+    "maxlon": 142.3266575
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1465801949,
+   "bounds": {
+    "minlat": 43.3422317,
+    "minlon": 142.3461297,
+    "maxlat": 43.3423484,
+    "maxlon": 142.3466582
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1465801950,
+   "bounds": {
+    "minlat": 43.3421816,
+    "minlon": 142.3609718,
+    "maxlat": 43.342485,
+    "maxlon": 142.3612035
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1465801951,
+   "bounds": {
+    "minlat": 43.3276847,
+    "minlon": 142.3250439,
+    "maxlat": 43.3278713,
+    "maxlon": 142.3253833
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1465801953,
+   "bounds": {
+    "minlat": 43.3250645,
+    "minlon": 142.3540927,
+    "maxlat": 43.3255102,
+    "maxlon": 142.3545701
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  }
+ ]
+}

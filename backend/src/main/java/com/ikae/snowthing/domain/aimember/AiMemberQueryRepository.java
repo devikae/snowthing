@@ -22,6 +22,8 @@ public class AiMemberQueryRepository {
 
     static final List<String> BOARDS = List.of("FREE", "ANONYMOUS", "QNA");
 
+    static final int MAX_RECENT_POSTS = 200;
+
     private final NamedParameterJdbcTemplate jdbc;
 
     public Map<Long, Integer> countPostsSince(Collection<Long> memberIds, LocalDateTime since) {
@@ -32,15 +34,22 @@ public class AiMemberQueryRepository {
         return countSince("comment", memberIds, since);
     }
 
-    /** 세 게시판의 정상 글. 오래된 글부터. */
+    /**
+     * 세 게시판의 정상 글. 오래된 글부터.
+     *
+     * <p>1분마다 불리므로 글이 몰려도 최근 {@value #MAX_RECENT_POSTS}개만 읽는다. 본문은 정치 글 거르기에 전부 쓰이므로 자르지 않는다.
+     */
     public List<PostView> findRecentPosts(LocalDateTime since) {
         return jdbc.query(
-                "SELECT p.post_id, p.public_id, p.member_id, c.code, p.title, p.content,"
-                        + " p.created_at FROM post p JOIN post_category c ON c.category_id ="
-                        + " p.category_id WHERE c.code IN (:boards) AND p.status = 'NORMAL'"
-                        + " AND p.is_deleted = false AND p.created_at >= :since"
-                        + " ORDER BY p.created_at, p.post_id",
-                new MapSqlParameterSource("boards", BOARDS).addValue("since", since),
+                "SELECT * FROM (SELECT p.post_id, p.public_id, p.member_id, c.code, p.title,"
+                        + " p.content, p.created_at FROM post p JOIN post_category c ON"
+                        + " c.category_id = p.category_id WHERE c.code IN (:boards) AND p.status ="
+                        + " 'NORMAL' AND p.is_deleted = false AND p.created_at >= :since"
+                        + " ORDER BY p.created_at DESC, p.post_id DESC LIMIT :limit) recent"
+                        + " ORDER BY created_at, post_id",
+                new MapSqlParameterSource("boards", BOARDS)
+                        .addValue("since", since)
+                        .addValue("limit", MAX_RECENT_POSTS),
                 (rs, row) ->
                         new PostView(
                                 rs.getLong("post_id"),
@@ -84,6 +93,22 @@ public class AiMemberQueryRepository {
                 String.class);
     }
 
+    /** AI 멤버가 최근에 쓴 글과 댓글 본문. 유사도 검사에 쓴다. */
+    public List<String> findRecentContents(Collection<Long> memberIds, LocalDateTime since) {
+        if (memberIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.queryForList(
+                "(SELECT content FROM post WHERE member_id IN (:ids) AND created_at >= :since"
+                        + " ORDER BY created_at DESC, post_id DESC LIMIT 100)"
+                        + " UNION ALL"
+                        + " (SELECT content FROM comment WHERE member_id IN (:ids)"
+                        + " AND created_at >= :since"
+                        + " ORDER BY created_at DESC, comment_id DESC LIMIT 200)",
+                new MapSqlParameterSource("ids", memberIds).addValue("since", since),
+                String.class);
+    }
+
     /** 최근 설질 제보 "리조트: 내용" */
     public List<String> findRecentSnowReports(LocalDateTime since) {
         return jdbc.queryForList(
@@ -97,7 +122,7 @@ public class AiMemberQueryRepository {
 
     public List<String> findResortNames() {
         return jdbc.queryForList(
-                "SELECT name FROM resort ORDER BY resort_id LIMIT 30",
+                "SELECT name FROM resort WHERE is_active = TRUE AND country = 'KR' ORDER BY resort_id LIMIT 30",
                 new MapSqlParameterSource(),
                 String.class);
     }

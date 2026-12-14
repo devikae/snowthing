@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { PageHeading } from "../../../components/PageHeading";
 import { API_ENDPOINTS } from "../../../lib/api";
-import { csrfFetch } from "../../../lib/csrfFetch";
+import { apiFetch, csrfFetch } from "../../../lib/csrfFetch";
+import { confirm } from "../../../lib/feedback";
 import {
   ANSWER_DRAFT_STATUS_LABEL,
   type AnswerDraftDetail,
@@ -29,7 +30,7 @@ export default function AnswerDraftDetailPage() {
   const [rejectReason, setRejectReason] = useState("");
 
   const fetchDetail = useCallback(async () => {
-    const response = await fetch(API_ENDPOINTS.admin.answerDraft(draftId), { credentials: "include" });
+    const response = await apiFetch(API_ENDPOINTS.admin.answerDraft(draftId), { credentials: "include" });
     if (!response.ok) throw new Error(await readErrorMessage(response, "초안을 불러오지 못했습니다."));
     return (await response.json()) as AnswerDraftDetail;
   }, [draftId]);
@@ -103,7 +104,7 @@ export default function AnswerDraftDetailPage() {
         <h2>대상 게시글</h2>
         {draft.target.visible && draft.target.url ? (
           <p>
-            <Link className="admin-link" href={draft.target.url} target="_blank">
+            <Link className="admin-link" href={draft.target.url} target="_blank" rel="noopener noreferrer">
               {draft.target.title}
             </Link>{" "}
             <span className="admin-meta">현재 내용 버전 {draft.target.contentVersion}</span>
@@ -140,7 +141,7 @@ export default function AnswerDraftDetailPage() {
                 {EVIDENCE_STATE_LABEL[item.currentStatus]}
               </span>
               {item.url && (
-                <Link href={item.url} target="_blank">
+                <Link href={item.url} target="_blank" rel="noopener noreferrer">
                   {item.title ?? "원문 보기"}
                 </Link>
               )}
@@ -169,8 +170,8 @@ export default function AnswerDraftDetailPage() {
             type="button"
             disabled={!canPublish || busy}
             title={draft.publishEnabled ? undefined : "게시 기능이 꺼져 있습니다"}
-            onClick={() => {
-              if (window.confirm("승인자 이름으로 댓글을 게시합니다. 계속할까요?")) {
+            onClick={async () => {
+              if (await confirm({ title: "댓글로 게시할까요?", description: "승인자 이름으로 댓글이 올라갑니다.", confirmLabel: "게시" })) {
                 void runAction("publish", "댓글로 게시했습니다.");
               }
             }}

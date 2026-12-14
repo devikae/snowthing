@@ -1,0 +1,1055 @@
+/* IKA-98 슬로프 제원과 코스 맵. 난이도 색은 SVG와 목록이 같은 값을 쓴다. */
+:global(:root) {
+  --slope-beginner: #16a34a;
+  --slope-intermediate: #2563eb;
+  --slope-advanced: #111827;
+  --slope-expert: #dc2626;
+  --slope-none: #9ca3af;
+  --slope-context: #d3d7de;
+  --slope-lift: #9ca3af;
+  --slope-lift-strong: #1e293b;
+  /* IKA-143 지형과 시설 */
+  --slope-contour: #e7dccd;
+  --slope-contour-major: #c9b49a;
+  --slope-contour-label: #a08465;
+  --slope-facility: #475569;
+  --slope-terrain-low: #e9edf1;
+  --slope-terrain-high: #ffffff;
+  --slope-terrain-sky: #eef3f8;
+}
+
+:global(html[data-theme="dark"]) {
+  --slope-beginner: #22c55e;
+  --slope-intermediate: #60a5fa;
+  --slope-advanced: #e5e7eb;
+  --slope-expert: #f87171;
+  --slope-context: #3f4652;
+  --slope-lift: #6b7280;
+  --slope-lift-strong: #e5e7eb;
+  --slope-contour: #2f3540;
+  --slope-contour-major: #4a5260;
+  --slope-contour-label: #8b95a5;
+  --slope-facility: #cbd5e1;
+  --slope-terrain-low: #3a414c;
+  --slope-terrain-high: #8b95a3;
+  --slope-terrain-sky: #12161c;
+}
+
+.section {
+  margin-top: 20px;
+}
+
+.breadcrumb {
+  margin: 4px 0 0;
+  color: var(--snow-muted, #64748b);
+  font-size: 13px;
+}
+
+.breadcrumb a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  color: var(--snow-ink, #1e293b);
+}
+
+.sectionTitle {
+  margin: 0 0 6px;
+  color: var(--snow-ink, #1e293b);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.notice {
+  margin: 20px 0;
+  color: var(--snow-muted, #64748b);
+  font-size: 14px;
+}
+
+.muted {
+  margin: 0 0 12px;
+  color: var(--snow-muted, #64748b);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.footnote {
+  margin: 24px 0 0;
+  color: var(--snow-muted, #64748b);
+  font-size: 12px;
+}
+
+/* ---------- 전체 맵 ---------- */
+
+.mapFrame {
+  margin: 0;
+  border: 1px solid var(--snow-border, #e2e8f0);
+  border-radius: 12px;
+  background: var(--snow-canvas, #fff);
+  overflow: hidden;
+}
+
+.mapSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 640px;
+}
+
+.mapSvg a path:first-child {
+  transition: stroke-width 0.15s;
+}
+
+.mapSvg a:hover path:first-child,
+.mapSvg a:focus-visible path:first-child {
+  filter: drop-shadow(0 0 2px var(--snow-canvas, #fff));
+  opacity: 0.85;
+}
+
+/* 전체 맵 이름표. 글자를 선과 같은 난이도 색으로 쓰고, 바깥을 배경색으로 둘러 선 위에서도 읽히게 한다. */
+.mapLabel {
+  font-weight: 800;
+  paint-order: stroke;
+  stroke: var(--snow-canvas, #fff);
+  stroke-linejoin: round;
+  cursor: pointer;
+}
+
+.liftLabel,
+.liftLabelStrong {
+  paint-order: stroke;
+  stroke: var(--snow-canvas, #fff);
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.liftLabel {
+  fill: var(--snow-muted, #64748b);
+  font-weight: 600;
+}
+
+.liftLabelStrong {
+  fill: var(--snow-ink, #1e293b);
+  font-weight: 800;
+}
+
+.liftBoard {
+  pointer-events: none;
+}
+
+.mapSlope {
+  cursor: pointer;
+  outline: none;
+}
+
+.mapSlope:focus-visible path:first-child {
+  filter: drop-shadow(0 0 3px var(--snow-ink, #1e293b));
+}
+
+.mapChips {
+  margin: 4px 0 10px;
+}
+
+.mapStage {
+  position: relative;
+}
+
+.mapButtons {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+.expandButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  border: 1px solid var(--snow-border, #e2e8f0);
+  border-radius: 8px;
+  background: var(--snow-canvas, #fff);
+  padding: 0 10px;
+  color: var(--snow-ink, #1e293b);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+}
+
+.expandButton span {
+  font-size: 16px;
+}
+
+/* IKA-143 등고선, 고도 숫자, 시설 */
+.contourMinor,
+.contourMajor {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.contourMinor {
+  stroke: var(--slope-contour);
+  stroke-width: 0.7px;
+}
+
+.contourMajor {
+  stroke: var(--slope-contour-major);
+  stroke-width: 1px;
+}
+
+.contourLabel {
+  fill: var(--slope-contour-label);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--snow-canvas, #fff);
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.facilityDot {
+  fill: var(--slope-facility);
+  stroke: var(--snow-canvas, #fff);
+}
+
+.facilityLabel {
+  fill: var(--slope-facility);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--snow-canvas, #fff);
+  stroke-linejoin: round;
+}
+
+.terrainLoading {
+  display: grid;
+  height: clamp(340px, 75vw, 640px);
+  place-items: center;
+  background: var(--slope-terrain-sky);
+  color: var(--snow-muted, #64748b);
+  font-size: 14px;
+}
+
+/* IKA-143 3D 지형 보기 */
+.terrainStage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  background: var(--slope-terrain-sky);
+  cursor: grab;
+}
+
+/* 맵 칸 안 3D. 2D 맵 높이(최대 640px)와 비슷하게 둔다. */
+.terrainInline {
+  position: relative;
+  height: clamp(340px, 75vw, 640px);
+  overflow: hidden;
+  background: var(--slope-terrain-sky);
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.terrainReset {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--snow-border, #e2e8f0);
+  border-radius: 10px;
+  background: var(--snow-canvas, #fff);
+  color: var(--snow-ink, #1e293b);
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 12%);
+}
+
+.terrainHintInline {
+  position: absolute;
+  left: 10px;
+  bottom: 12px;
+  margin: 0;
+  color: var(--snow-muted, #64748b);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.terrainCanvasHost,
+.terrainLabels {
+  position: absolute;
+  inset: 0;
+}
+
+.terrainCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.terrainLabels {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.terrainLabels span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  white-space: nowrap;
+  color: var(--snow-ink, #1e293b);
+  font-size: 12px;
+  font-weight: 800;
+  text-shadow:
+    0 0 3px var(--snow-canvas, #fff),
+    0 0 3px var(--snow-canvas, #fff),
+    0 0 2px var(--snow-canvas, #fff);
+}
+
+.terrainLabels span[data-kind="lift"] {
+  color: var(--snow-muted, #64748b);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.terrainLabels span[data-kind="facility"] {
+  color: var(--slope-facility);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.terrainStatus,
+.terrainHint {
+  position: absolute;
+  left: 12px;
+  margin: 0;
+  color: var(--snow-muted, #64748b);
+  pointer-events: none;
+}
+
+.terrainStatus {
+  top: 50%;
+  right: 12px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.terrainHint {
+  top: max(14px, env(safe-area-inset-top));
+  font-size: 12px;
+}
+
+.focusBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  border-top: 1px solid var(--snow-border, #e2e8f0);
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.focusBar > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.focusBar strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--snow-ink, #1e293b);
+}
+
+.focusBar small {
+  color: var(--snow-muted, #64748b);
+  font-size: 12px;
+}
+
+.focusBar a {
+  flex: 0 0 auto;
+  color: var(--community-accent, #0369a1);
+  font-weight: 700;
+}
+
+/* 크게 보기: 화면 가득 맵을 띄우고 확대, 이동한다. */
+.zoomOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background: var(--snow-canvas, #fff);
+}
+
+.zoomStage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+
+.zoomSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.zoomClose,
+.zoomButtons button {
+  display: inline-grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--snow-border, #e2e8f0);
+  border-radius: 12px;
+  background: var(--snow-canvas, #fff);
+  color: var(--snow-ink, #1e293b);
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgb(15 23 42 / 15%);
+}
+
+.zoomClose {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+}
+
+.zoomButtons {
+  position: absolute;
+  right: 12px;
+  bottom: 84px;
+  display: grid;
+  gap: 8px;
+}
+
+.zoomBottom {
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--snow-canvas, #fff);
+}
+
+.attribution {
+  padding: 6px 10px;
+  color: var(--snow-muted, #64748b);
+  font-size: 11px;
+}
+
+.mapEmpty {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  border: 1px dashed var(--snow-border, #e2e8f0);
+  border-radius: 12px;
+  color: var(--snow-muted, #64748b);
+  font-size: 13px;
+}
+
+/* ---------- 코스 카드 ---------- */
+
+.courseSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--snow-canvas, #fff);
+}
+
+.courseEmpty,
+.courseEmptyBig {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 0.85;
+  background: var(--snow-surface-low, #f8fafc);
+  color: var(--snow-faint, #94a3b8);
+  font-size: 12px;
+}
+
+.courseEmptyBig {
+  aspect-ratio: 1;
+  border-radius: 12px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  border: 1px solid var(--snow-border, #e2e8f0);
+  border-radius: 999px;
+  background: var(--snow-canvas, #fff);
+  padding: 0 12px;
+  color: var(--snow-ink-soft, #475569);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chips button[aria-pressed="true"] {
+  border-color: var(--snow-ink, #1e293b);
+  background: var(--snow-ink, #1e293b);
+  color: var(--snow-canvas, #fff);
+}
+
+.chips button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--snow-muted, #64748b);
+  font-size: 13px;
+}
+
+.sort select {
+  min-height: 34px;
+  border: 1px solid var(--snow-border, #e2e8f0);
+  border-radius: 8px;
+  background: var(--snow-canvas, #fff);
+  padding: 0 8px;
+  color: var(--snow-ink, #1e293b);
+  font-size: 13px;
+}
+
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--slope-none);
+}
+
+.dot[data-difficulty="BEGINNER"],
+.bar[data-difficulty="BEGINNER"],
+.badge[data-difficulty="BEGINNER"] {
+  background: var(--slope-beginner);
+}
+
+.dot[data-difficulty="INTERMEDIATE"],
+.bar[data-difficulty="INTERMEDIATE"],
+.badge[data-difficulty="INTERMEDIATE"] {
+  background: var(--slope-intermediate);
+}
+
+.dot[data-difficulty="ADVANCED"],
+.bar[data-difficulty="ADVANCED"],
+.badge[data-difficulty="ADVANCED"] {
+  background: var(--slope-advanced);
+}
+
+.dot[data-difficulty="EXPERT"],
+.bar[data-difficulty="EXPERT"],
+.badge[data-difficulty="EXPERT"] {
+  background: var(--slope-expert);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--snow-border, #e2e8f0);
+  border-radius: 12px;
+  background: var(--snow-canvas, #fff);
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+}
+
+.card:hover,
+.card:focus-visible {
+  border-color: var(--snow-ink-soft, #475569);
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px 10px;
+}
+
+.cardBody strong {
+  color: var(--snow-ink, #1e293b);
+  font-size: 14px;
+}
+
+.cardBody small {
+  color: var(--snow-muted, #64748b);
+  font-size: 12px;
+}
+
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  color: var(--snow-muted, #64748b);
+  font-size: 12px;
+}
+
+.cardMeta b {
+  color: var(--snow-ink, #1e293b);
+}
+
+/* ---------- 슬로프 상세 ---------- */
+
+.detailGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 16px;
+  align-items: start;
+}
+
+.detailGrid > * {
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .detailGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.detailMap {
+  border: 1px solid var(--snow-border, #e2e8f0);
+  border-radius: 12px;
+  background: var(--snow-canvas, #fff);
+  overflow: hidden;
+}
+
+.detailMap .courseSvg {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.panel {
+  border: 1px solid var(--snow-border, #e2e8f0);
+  border-radius: 12px;
+  background: var(--snow-canvas, #fff);
+  padding: 16px;
+}
+
+.badge {
+  display: inline-block;
+  border-radius: 999px;
+  background: var(--slope-none);
+  padding: 3px 10px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.badge[data-difficulty="ADVANCED"] {
+  color: var(--snow-canvas, #fff);
+}
+
+.specs {
+  margin: 12px 0 0;
+}
+
+.specs div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--snow-border, #e2e8f0);
+  padding: 8px 0;
+  font-size: 14px;
+}
+
+.specs dt {
+  color: var(--snow-muted, #64748b);
+}
+
+.specs dd {
+  margin: 0;
+  color: var(--snow-ink, #1e293b);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.source {
+  margin: 10px 0 0;
+  color: var(--snow-muted, #64748b);
+  font-size: 12px;
+}
+
+.source a {
+  color: var(--snow-ink-soft, #475569);
+  font-weight: 700;
+}
+
+.panelTitle {
+  margin: 18px 0 6px;
+  color: var(--snow-ink, #1e293b);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.neighbors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.neighbors li {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  column-gap: 8px;
+  padding: 5px 0;
+  font-size: 13px;
+}
+
+.neighbors a {
+  color: var(--snow-ink, #1e293b);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.neighbors a:hover {
+  text-decoration: underline;
+}
+
+.neighbors span {
+  grid-column: 2;
+  color: var(--snow-muted, #64748b);
+  font-size: 12px;
+}
+
+.bar {
+  width: 12px;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: var(--slope-none);
+}
+
+/* ---------- 비교 ---------- */
+
+
+.pickLabel {
+  min-width: 36px;
+  color: var(--snow-muted, #64748b);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.tableWrap {
+  margin-top: 20px;
+  overflow-x: auto;
+}
+
+.compareTable {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.compareTable th,
+.compareTable td {
+  border-bottom: 1px solid var(--snow-border, #e2e8f0);
+  padding: 10px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.compareTable thead th {
+  color: var(--snow-ink, #1e293b);
+  font-size: 15px;
+}
+
+.compareTable thead a {
+  color: inherit;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.compareTable thead small {
+  display: block;
+  color: var(--snow-muted, #64748b);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.compareTable tbody th {
+  color: var(--snow-muted, #64748b);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.compareTable td {
+  color: var(--snow-ink, #1e293b);
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* ---------- 현황판 진입점 ---------- */
+
+.specEntry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 4px 0 20px;
+  border: 1px solid var(--snow-border, #e2e8f0);
+  border-radius: 12px;
+  background: var(--snow-canvas, #fff);
+  padding: 14px 16px;
+}
+
+.specEntry strong {
+  color: var(--snow-ink, #1e293b);
+  font-size: 15px;
+}
+
+.specEntry p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--snow-muted, #64748b);
+  font-size: 13px;
+}
+
+/* 슬로프맵 입구(/slopes): 나라별 리조트 줄을 위아래로 쌓는다. */
+.specIndex {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* 나라 이름은 왼쪽 칸에 두고 칩 첫 줄 가운데에 맞춘다. 칩은 오른쪽 칸 안에서만 줄을 바꾼다. */
+.specLinks {
+  /* 라이더 도구의 /slopes#jp 바로가기가 고정 상단바 밑에 가리지 않게 한다. */
+  scroll-margin-top: 96px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.specLinks > .pickLabel {
+  flex: 0 0 36px;
+  line-height: 32px;
+}
+
+.specChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.specLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  border: 1px solid var(--snow-border, #e2e8f0);
+  border-radius: 999px;
+  padding: 0 12px;
+  color: var(--snow-ink-soft, #475569);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.specLinks a:hover {
+  border-color: var(--snow-ink-soft, #475569);
+}
+
+/* ---------- 슬로프 비교, 비슷한 슬로프 (IKA-103) ---------- */
+
+.compareLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  border: 1px solid var(--snow-border-strong, #cbd5e1);
+  border-radius: 8px;
+  padding: 7px 12px;
+  color: var(--snow-ink, #1e293b);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.compareLink:hover {
+  background: var(--snow-surface-mid, #f1f5f9);
+}
+
+.compareLink span {
+  font-size: 18px;
+}
+
+.similarGroup + .similarGroup {
+  margin-top: 22px;
+}
+
+.groupTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 14px 0 10px;
+  color: var(--snow-ink, #1e293b);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.groupTitle small {
+  color: var(--snow-muted, #64748b);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cardStack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+}
+
+.cardStack .card {
+  flex: 1;
+}
+
+.cardAction {
+  border: 1px solid var(--snow-border, #e2e8f0);
+  border-radius: 8px;
+  padding: 6px 0;
+  color: var(--snow-ink-soft, #475569);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.cardAction:hover {
+  border-color: var(--snow-ink-soft, #475569);
+  color: var(--snow-ink, #1e293b);
+}
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.picker label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--snow-muted, #64748b);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.picker select {
+  min-width: 180px;
+  min-height: 38px;
+  border: 1px solid var(--snow-border, #e2e8f0);
+  border-radius: 8px;
+  background: var(--snow-canvas, #fff);
+  padding: 0 10px;
+  color: var(--snow-ink, #1e293b);
+  font-size: 14px;
+}
+
+.picker button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--snow-ink, #1e293b);
+  padding: 0 16px;
+  color: var(--snow-canvas, #fff);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.picker button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.compareHead {
+  min-width: 200px;
+}
+
+.compareHead > small {
+  display: block;
+}
+
+.compareHead a {
+  display: block;
+  margin: 2px 0 8px;
+}
+
+.compareCourse {
+  max-width: 200px;
+  border: 1px solid var(--snow-border, #e2e8f0);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.removeButton {
+  margin-top: 8px;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--snow-muted, #64748b);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.diff {
+  display: block;
+  margin-top: 2px;
+  color: var(--snow-muted, #64748b);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.compareTable td a {
+  color: var(--snow-ink-soft, #475569);
+  font-weight: 700;
+}
+
+.compareTable td a small {
+  display: block;
+  color: var(--snow-muted, #64748b);
+  font-weight: 500;
+}

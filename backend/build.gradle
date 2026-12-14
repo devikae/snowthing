@@ -1,6 +1,6 @@
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '4.1.0'
+    id 'org.springframework.boot' version '4.1.3'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'com.diffplug.spotless' version '6.25.0'
 }
@@ -33,16 +33,24 @@ dependencies {
     implementation 'com.fasterxml.jackson.core:jackson-databind'
     implementation 'com.github.ben-manes.caffeine:caffeine'
     implementation 'org.jsoup:jsoup:1.21.1'
+    // 글 본문(Markdown)의 코드 범위와 링크 주소를 읽어 저장 전 정화에 쓴다
+    implementation 'org.commonmark:commonmark:0.24.0'
+    implementation 'org.commonmark:commonmark-ext-gfm-tables:0.24.0'
     // JPA & DB
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-    runtimeOnly 'com.mysql:mysql-connector-j'
+    // Spring Boot 4.1.3이 관리하는 드라이버는 버전 체계가 바뀐 새 계열이다. 운영은 AWS JDBC wrapper 위에서 이 드라이버를 쓰므로,
+    // wrapper와 함께 확인하기 전까지는 지금 운영에서 쓰는 9.7.0에 고정한다(IKA-120).
+    runtimeOnly 'com.mysql:mysql-connector-j:9.7.0'
 
     // AWS Advanced JDBC Wrapper & RDS/S3 SDK
     implementation 'software.amazon.jdbc:aws-advanced-jdbc-wrapper:2.3.7'
-    implementation 'software.amazon.awssdk:rds:2.25.70'
-    implementation 'software.amazon.awssdk:s3:2.25.70'
-    implementation 'software.amazon.awssdk:cloudfront:2.25.70'
-    implementation 'software.amazon.awssdk:sesv2:2.25.70'
+    implementation platform('software.amazon.awssdk:bom:2.46.7')
+    implementation 'software.amazon.awssdk:rds'
+    implementation 'software.amazon.awssdk:s3'
+    implementation 'software.amazon.awssdk:cloudfront'
+    implementation 'software.amazon.awssdk:sesv2'
+    // 포인트 적립 이벤트 릴레이(IKA-131). point_outbox 행을 SQS로 보낸다.
+    implementation 'software.amazon.awssdk:sqs'
 
     // Image thumbnail generation (WebP decoding + resize/JPEG encoding)
     implementation 'net.coobird:thumbnailator:0.4.21'
@@ -52,6 +60,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-data-redis'
     implementation 'org.springframework.session:spring-session-data-redis'
+    // IKA-134 사용자 액세스 토큰(JWT ES256) 서명과 검증. 버전은 Spring Boot가 관리한다.
+    implementation 'org.springframework.security:spring-security-oauth2-jose'
 
     // Querydsl Jakarta (Spring Boot 3.x)
     implementation 'com.querydsl:querydsl-jpa:5.1.0:jakarta'
@@ -77,11 +87,39 @@ tasks.named('test') {
         if (!project.hasProperty('includeBenchmark')) {
             excludeTags 'benchmark'
         }
+        // 마이그레이션 스키마 대조는 create-drop 테스트와 같은 스키마를 쓰면 안 되므로 schemaValidate로 따로 돌린다.
+        excludeTags 'schema-validate'
     }
     systemProperty 'spring.profiles.active', 'test'
+    // Spring 테스트 컨텍스트 캐시가 늘어 기본 512MB 힙을 넘어 OutOfMemoryError가 나므로 힙과 캐시 수에 상한을 둔다.
+    maxHeapSize = '1g'
+    systemProperty 'spring.test.context.cache.maxSize', '16'
     systemProperty 'chat.load.stage', project.findProperty('chatLoadStage') ?: 'target'
     // 대규모 MySQL Seed 테스트는 일반 단위·통합 테스트와 별도 실행한다.
     // 필요할 때만 ./gradlew test -PincludeBenchmark 로 명시적으로 포함한다.
+}
+
+// database/production 마이그레이션을 먼저 적용한 스키마에서 ddl-auto=validate로 컨텍스트를 띄워 엔티티와 대조한다.
+// CI는 마이그레이션 검증 단계 뒤, 일반 test 전에 실행한다. 로컬은 SNOWTHING_TEST_DB_URL을 마이그레이션 적용한 스키마로 둔다.
+tasks.register('schemaValidate', Test) {
+    description = 'database/production 마이그레이션 스키마와 JPA 엔티티를 validate로 대조한다.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'schema-validate'
+    }
+    systemProperty 'spring.profiles.active', 'test'
+    outputs.upToDateWhen { false }
+}
+
+// 배포 이미지 빌드에서 소스 없이 의존성 jar만 먼저 받아 도커 레이어로 캐시한다(IKA-155, backend/Dockerfile).
+tasks.register('resolveDependencies') {
+    description = 'bootJar에 필요한 컴파일·런타임·어노테이션 프로세서 의존성 jar를 미리 받는다.'
+    def classpaths = files(configurations.compileClasspath, configurations.runtimeClasspath, configurations.annotationProcessor)
+    doLast {
+        logger.lifecycle("resolved ${classpaths.files.size()} dependency files")
+    }
 }
 
 tasks.named('processResources') {

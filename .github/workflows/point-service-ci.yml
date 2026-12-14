@@ -1,0 +1,114 @@
+name: Point Service CI
+
+# PR 검사 전용이다. main push 때는 deploy-point-service.yml의 ci-point-service가 같은 검사를 돌린다.
+on:
+  pull_request:
+    branches: [ "main", "msa-integration" ]
+    paths: [ 'point-service/**', 'scripts/run-production-migrations.sh', '.github/workflows/point-service-ci.yml' ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Spotless and Test
+    runs-on: ubuntu-latest
+
+    # 운영 RDS와 같은 8.4 계열로 띄운다. 적립 SQL의 INSERT ... AS new 문법과 영향 행 수 판정을 같은 계열에서 확인한다.
+    # 계정과 비밀번호는 이 작업 안에서만 쓰는 시험 값이다.
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: snowthing_point_test
+          MYSQL_USER: snowpoint
+          MYSQL_PASSWORD: point_test_pass_2026
+          MYSQL_ROOT_PASSWORD: point_test_root_2026
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
+      # 소비자 통합 테스트용 SQS 호환 서버(IKA-131, 결정 D-5). 로컬 docker-compose.yml msa 프로필과 같은 이미지다.
+      # 큐는 테스트가 가시성 제한과 DLQ를 정해 직접 만든다.
+      elasticmq:
+        image: softwaremill/elasticmq-native:1.7.1@sha256:e4580ab9ad1bd5cd37b4ba04911bc5ccc8cd2d9ab4de56ece65acee71c24e05c
+        ports:
+          - 9324:9324
+
+    env:
+      SNOWTHING_POINT_TEST_SQS_ENDPOINT: http://localhost:9324
+      SNOWTHING_POINT_TEST_DB_URL: jdbc:mysql://localhost:3306/snowthing_point_test?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul
+      SNOWTHING_POINT_TEST_DB_USERNAME: snowpoint
+      SNOWTHING_POINT_TEST_DB_PASSWORD: point_test_pass_2026
+
+    defaults:
+      run:
+        working-directory: ./point-service
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Spotless ratchetFrom 'origin/main'이 main 이력을 읽어야 한다.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      # 운영과 같은 러너로 포인트 마이그레이션을 적용하고(결정 D-4), 같은 파일을 직접 한 번 더 실행해 다시 실행해도 안전한지 본다.
+      # 마지막 러너 실행은 이미 적용한 파일의 체크섬이 그대로인지 확인한다.
+      - name: Verify point migrations with the production runner
+        working-directory: ${{ github.workspace }}
+        env:
+          MYSQL_ROOT_PASSWORD: point_test_root_2026
+          SNOWTHING_MIGRATION_DB_HOST: 127.0.0.1
+          SNOWTHING_MIGRATION_DB_NAME: snowthing_point
+          SNOWTHING_MIGRATION_DB_USERNAME: root
+          SNOWTHING_MIGRATION_DB_PASSWORD: point_test_root_2026
+          SNOWTHING_MIGRATION_DB_AUTH_MODE: password
+          SNOWTHING_MIGRATION_DB_SSL_MODE: REQUIRED
+          SNOWTHING_MIGRATION_LOG_DIR: ${{ runner.temp }}/migration-logs
+          SNOWTHING_MIGRATION_PRINT_FULL_ERROR: 'true'
+        run: |
+          set -euo pipefail
+          chmod +x scripts/run-production-migrations.sh
+          MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -P 3306 -uroot --ssl-mode=REQUIRED \
+            -e "CREATE DATABASE IF NOT EXISTS snowthing_point CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+          scripts/run-production-migrations.sh point-service/database
+          for migration_file in point-service/database/[0-9][0-9][0-9]_migration_*.sql; do
+            MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -P 3306 -uroot --ssl-mode=REQUIRED \
+              --database=snowthing_point < "$migration_file"
+            echo "Rerun passed: ${migration_file}"
+          done
+          scripts/run-production-migrations.sh point-service/database
+
+      # PointDbPrivilegeTest가 "포인트 계정은 메인 스키마를 못 읽는다"를 실제 표로 확인하도록 메인 스키마 자리에 빈 표를 하나 둔다.
+      - name: Create a stand-in main schema
+        env:
+          MYSQL_ROOT_PASSWORD: point_test_root_2026
+        run: |
+          MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --protocol=TCP -h 127.0.0.1 -P 3306 -uroot --ssl-mode=REQUIRED \
+            -e "CREATE DATABASE IF NOT EXISTS snowthing; CREATE TABLE IF NOT EXISTS snowthing.member (member_id BIGINT PRIMARY KEY)"
+
+      # 이미지에 헬스체크 도구가 없어 큐 API가 답할 때까지 여기서 기다린다.
+      - name: Wait for ElasticMQ
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl -fsS -o /dev/null "http://localhost:9324/?Action=ListQueues"; then exit 0; fi
+            sleep 1
+          done
+          echo "ElasticMQ did not start" >&2
+          exit 1
+
+      # 테스트는 시험 스키마(snowthing_point_test)에 같은 마이그레이션 파일을 적용하고 돈다(application-test.yml).
+      - name: Spotless check and test
+        run: ./gradlew spotlessCheck test

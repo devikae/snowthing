@@ -1,0 +1,751 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:31:04Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 306361268,
+   "lat": 35.8658016,
+   "lon": 127.7434116,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 306361271,
+   "lat": 35.8885863,
+   "lon": 127.7449685,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 856531249,
+   "lat": 35.8908872,
+   "lon": 127.7367132,
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2594989344,
+   "lat": 35.8656788,
+   "lon": 127.7432402,
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972123366,
+   "lat": 35.8643366,
+   "lon": 127.7446042,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972123372,
+   "lat": 35.8654043,
+   "lon": 127.7440147,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972123682,
+   "lat": 35.8718493,
+   "lon": 127.7509892,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972123730,
+   "lat": 35.8754346,
+   "lon": 127.7532626,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972123732,
+   "lat": 35.8758388,
+   "lon": 127.7529097,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972123738,
+   "lat": 35.8768551,
+   "lon": 127.7352769,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972123801,
+   "lat": 35.8808052,
+   "lon": 127.7358527,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972123823,
+   "lat": 35.8821156,
+   "lon": 127.7450615,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972123832,
+   "lat": 35.8826007,
+   "lon": 127.7310052,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972123936,
+   "lat": 35.882692,
+   "lon": 127.7306374,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972123970,
+   "lat": 35.8842026,
+   "lon": 127.7364445,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972123985,
+   "lat": 35.8849137,
+   "lon": 127.7371077,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972124031,
+   "lat": 35.8870224,
+   "lon": 127.7385348,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972124049,
+   "lat": 35.8876528,
+   "lon": 127.7291018,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972124074,
+   "lat": 35.888377,
+   "lon": 127.7451571,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972124075,
+   "lat": 35.8884026,
+   "lon": 127.7422605,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972124085,
+   "lat": 35.8887047,
+   "lon": 127.7462794,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972124093,
+   "lat": 35.8891713,
+   "lon": 127.7438227,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972124103,
+   "lat": 35.8901948,
+   "lon": 127.7385318,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972124104,
+   "lat": 35.8902441,
+   "lon": 127.7363423,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972124105,
+   "lat": 35.890253,
+   "lon": 127.7372972,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972124106,
+   "lat": 35.8902593,
+   "lon": 127.7371848,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972124107,
+   "lat": 35.8905251,
+   "lon": 127.7357194,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2972124108,
+   "lat": 35.8906639,
+   "lon": 127.7422837,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13601942723,
+   "lat": 35.8910149,
+   "lon": 127.7366756,
+   "tags": {
+    "amenity": "restaurant",
+    "check_date": "2026-02-26",
+    "cuisine": "korean",
+    "name": "만선 한식당"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13606972158,
+   "lat": 35.8914243,
+   "lon": 127.7379405,
+   "tags": {
+    "addr:floor": "1",
+    "amenity": "restaurant",
+    "check_date": "2026-02-26",
+    "cuisine": "korean",
+    "level": "0",
+    "name": "매일만나는족발매일만족",
+    "name:ko": "매일만나는족발매일만족",
+    "opening_hours": "15:00-24:00",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "payment:debit_cards": "yes",
+    "phone": "+82 63-320-6916"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13606972159,
+   "lat": 35.8914859,
+   "lon": 127.7374065,
+   "tags": {
+    "addr:floor": "1",
+    "amenity": "cafe",
+    "brand": "Tom N Toms",
+    "brand:en": "Tom N Toms",
+    "brand:ko": "탐앤탐스",
+    "brand:wikidata": "Q18142418",
+    "check_date": "2026-02-26",
+    "cuisine": "coffee_shop;pretzel;smoothie;tea;bread",
+    "level": "0",
+    "name": "Tom N Toms",
+    "name:en": "Tom N Toms",
+    "name:ko": "탐앤탐스",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14134674703,
+   "lat": 35.8940442,
+   "lon": 127.743563,
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 157504248,
+   "bounds": {
+    "minlat": 35.8920956,
+    "minlon": 127.7322409,
+    "maxlat": 35.8928237,
+    "maxlon": 127.7329092
+   },
+   "tags": {
+    "building": "yes",
+    "name": "개나리동",
+    "name:en": "Gaenari Dong",
+    "name:ko": "개나리동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 157504249,
+   "bounds": {
+    "minlat": 35.8922321,
+    "minlon": 127.7332403,
+    "maxlat": 35.8927187,
+    "maxlon": 127.734292
+   },
+   "tags": {
+    "building": "yes",
+    "name": "진달래동",
+    "name:en": "Jindalre Dong",
+    "name:ko": "진달래동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 157504250,
+   "bounds": {
+    "minlat": 35.8928594,
+    "minlon": 127.7343212,
+    "maxlat": 35.8933423,
+    "maxlon": 127.7353739
+   },
+   "tags": {
+    "building": "yes",
+    "name": "크스모스동",
+    "name:en": "Cosmos Dong",
+    "name:ko": "크스모스동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 157504251,
+   "bounds": {
+    "minlat": 35.8923122,
+    "minlon": 127.7344032,
+    "maxlat": 35.8927921,
+    "maxlon": 127.7354353
+   },
+   "tags": {
+    "building": "yes",
+    "name": "백합동",
+    "name:en": "Baekhap Dong",
+    "name:ko": "백합동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 157504252,
+   "bounds": {
+    "minlat": 35.8929462,
+    "minlon": 127.7331334,
+    "maxlat": 35.8934355,
+    "maxlon": 127.7341992
+   },
+   "tags": {
+    "building": "yes",
+    "name": "해바라기종",
+    "name:en": "Haebaraki Dong",
+    "name:ko": "해바라기종"
+   }
+  },
+  {
+   "type": "way",
+   "id": 157504253,
+   "bounds": {
+    "minlat": 35.8910596,
+    "minlon": 127.7317657,
+    "maxlat": 35.8917945,
+    "maxlon": 127.7324217
+   },
+   "tags": {
+    "building": "yes",
+    "name": "민들레동",
+    "name:en": "Mindeulre Dong",
+    "name:ko": "민들레동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 157504259,
+   "bounds": {
+    "minlat": 35.8880553,
+    "minlon": 127.7298304,
+    "maxlat": 35.888696,
+    "maxlon": 127.7306591
+   },
+   "tags": {
+    "building": "yes",
+    "name": "한솔동",
+    "name:en": "Hansol Dong",
+    "name:ko": "한솔동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 157504260,
+   "bounds": {
+    "minlat": 35.8898948,
+    "minlon": 127.7328979,
+    "maxlat": 35.8904308,
+    "maxlon": 127.7337969
+   },
+   "tags": {
+    "building": "yes",
+    "name": "네솔동",
+    "name:en": "Nesol Dong",
+    "name:ko": "네솔동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 157504264,
+   "bounds": {
+    "minlat": 35.8931486,
+    "minlon": 127.7393079,
+    "maxlat": 35.8941377,
+    "maxlon": 127.7402486
+   },
+   "tags": {
+    "building": "yes",
+    "name": "햇님동",
+    "name:en": "Haenim Dong",
+    "name:ko": "햇님동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 157504265,
+   "bounds": {
+    "minlat": 35.8924273,
+    "minlon": 127.7377391,
+    "maxlat": 35.8928715,
+    "maxlon": 127.7386055
+   },
+   "tags": {
+    "building": "yes",
+    "name": "은님동",
+    "name:en": "Eunnim Dong",
+    "name:ko": "은님동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 157504267,
+   "bounds": {
+    "minlat": 35.8893272,
+    "minlon": 127.7315217,
+    "maxlat": 35.8897685,
+    "maxlon": 127.7324244
+   },
+   "tags": {
+    "building": "yes",
+    "name": "세솔동",
+    "name:en": "Sesol Dong",
+    "name:ko": "세솔동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 157504268,
+   "bounds": {
+    "minlat": 35.8887818,
+    "minlon": 127.7305917,
+    "maxlat": 35.8892368,
+    "maxlon": 127.7315107
+   },
+   "tags": {
+    "building": "yes",
+    "name": "두솔동",
+    "name:en": "Dusol Dong",
+    "name:ko": "두솔동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 157504269,
+   "bounds": {
+    "minlat": 35.8924454,
+    "minlon": 127.7361211,
+    "maxlat": 35.8926942,
+    "maxlon": 127.7370256
+   },
+   "tags": {
+    "building": "yes",
+    "name": "금님동",
+    "name:en": "Geumnim Dong",
+    "name:ko": "금님동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 157504271,
+   "bounds": {
+    "minlat": 35.8906191,
+    "minlon": 127.7380049,
+    "maxlat": 35.8909371,
+    "maxlon": 127.7390788
+   },
+   "tags": {
+    "building": "yes",
+    "name": "호텔티롤",
+    "name:en": "Hotel Tirol",
+    "name:ko": "호텔티롤",
+    "tourism": "hotel",
+    "website": "https://www.mdysresort.com/english/acco/hotel_tirol.asp"
+   }
+  },
+  {
+   "type": "way",
+   "id": 157504273,
+   "bounds": {
+    "minlat": 35.8936782,
+    "minlon": 127.7334844,
+    "maxlat": 35.8943806,
+    "maxlon": 127.7346022
+   },
+   "tags": {
+    "building": "yes",
+    "name": "들국화동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 253791060,
+   "bounds": {
+    "minlat": 35.8818819,
+    "minlon": 127.7303795,
+    "maxlat": 35.8822563,
+    "maxlon": 127.7308548
+   },
+   "tags": {
+    "building": "commercial",
+    "name": "하이디하우스"
+   }
+  },
+  {
+   "type": "way",
+   "id": 975335068,
+   "bounds": {
+    "minlat": 35.8860867,
+    "minlon": 127.7263942,
+    "maxlat": 35.8863643,
+    "maxlon": 127.7267447
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 975335069,
+   "bounds": {
+    "minlat": 35.8863046,
+    "minlon": 127.7268688,
+    "maxlat": 35.8866077,
+    "maxlon": 127.727551
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 975335070,
+   "bounds": {
+    "minlat": 35.8855612,
+    "minlon": 127.7256672,
+    "maxlat": 35.8864697,
+    "maxlon": 127.7276401
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 975335072,
+   "bounds": {
+    "minlat": 35.8856459,
+    "minlon": 127.7255948,
+    "maxlat": 35.8858742,
+    "maxlon": 127.7259512
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 975335073,
+   "bounds": {
+    "minlat": 35.8865198,
+    "minlon": 127.7275242,
+    "maxlat": 35.8866441,
+    "maxlon": 127.7276141
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 975335074,
+   "bounds": {
+    "minlat": 35.8859304,
+    "minlon": 127.725844,
+    "maxlat": 35.8866721,
+    "maxlon": 127.7265771
+   },
+   "tags": {
+    "building": "yes",
+    "golf": "clubhouse",
+    "name": "무주덕유산CC"
+   }
+  },
+  {
+   "type": "way",
+   "id": 975335082,
+   "bounds": {
+    "minlat": 35.8751624,
+    "minlon": 127.7532189,
+    "maxlat": 35.875361,
+    "maxlon": 127.7534608
+   },
+   "tags": {
+    "amenity": "cafe",
+    "building": "yes",
+    "name": "돌체하우스"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1126877493,
+   "bounds": {
+    "minlat": 35.8929485,
+    "minlon": 127.7427046,
+    "maxlat": 35.8973351,
+    "maxlon": 127.7475816
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1126877494,
+   "bounds": {
+    "minlat": 35.8893836,
+    "minlon": 127.7440787,
+    "maxlat": 35.8900948,
+    "maxlon": 127.7451714
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1126877495,
+   "bounds": {
+    "minlat": 35.8894403,
+    "minlon": 127.7451528,
+    "maxlat": 35.8898413,
+    "maxlon": 127.7459653
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1126877496,
+   "bounds": {
+    "minlat": 35.8913885,
+    "minlon": 127.7394883,
+    "maxlat": 35.8921123,
+    "maxlon": 127.7402339
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1126877497,
+   "bounds": {
+    "minlat": 35.8913436,
+    "minlon": 127.7362778,
+    "maxlat": 35.8918827,
+    "maxlon": 127.7372453
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1126877498,
+   "bounds": {
+    "minlat": 35.8906796,
+    "minlon": 127.737387,
+    "maxlat": 35.8912337,
+    "maxlon": 127.7386025
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  }
+ ]
+}

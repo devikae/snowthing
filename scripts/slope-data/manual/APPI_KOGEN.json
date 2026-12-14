@@ -1,0 +1,9 @@
+{
+  "_source": "https://www.appi.co.jp/snow-mountain-resort/assets/img/course/course_2026-27_all.jpg",
+  "_note": "OSM names match the official Japanese course names except 白樺 (OSM: 白樺ゲレンデ, base area beside セントラルクワッド on the official map).",
+  "白樺": [1057255955],
+  "_lifts": {
+    "261598043": null
+  },
+  "_lifts_note": "261598043(OSM セントラル第3リフト)은 공식 리프트 운행표(https://www.appi.co.jp/snow-mountain-resort/course/)와 공식 코스맵(course_2026-27_all.jpg) 어디에도 없어 맵에서 뺀다(2026-12-11, 무주 멜로디와 카누처럼 공식 자료에 없는 리프트는 빼는 원칙)."
+}

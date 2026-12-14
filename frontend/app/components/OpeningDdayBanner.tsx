@@ -1,35 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { formatDday, nextConfirmedOpenings } from "../lib/seasonOpening";
+import { bannerOpenings, bannerTitle, formatDday } from "../lib/seasonOpening";
 import { useKstToday } from "../lib/useKstToday";
+import { useSeasonOpenings } from "../lib/useSeasonOpenings";
 
 function formatMonthDay(date: string): string {
   const [, month, day] = date.split("-");
   return `${Number(month)}.${Number(day)}`;
 }
 
-/** 메인 개장 D-DAY 배너. 확정된 개장일만 걸고, 확정된 리조트가 모두 개장하면 그리지 않는다. */
+/**
+ * 메인 개장 D-DAY 배너. 관리자가 배너에 넣기로 한 리조트를 정한 순서대로 나열한다.
+ * 개장한 리조트는 관리자가 "D+N 표시"를 켰을 때만 남는다.
+ * 스위치가 꺼졌거나, 보일 리조트가 없거나, 개장일을 받지 못하면 그리지 않는다.
+ */
 export function OpeningDdayBanner() {
   const today = useKstToday();
-  const next = today ? nextConfirmedOpenings(today) : null;
+  const data = useSeasonOpenings();
+  const openings = today && data ? bannerOpenings(data, today) : [];
 
-  if (!next) return null;
-  const [first] = next.openings;
-  const names = next.openings.map((opening) => opening.name).join(", ");
+  if (openings.length === 0) return null;
 
   return (
-    <Link href="/resort-cam" className="opening-dday-banner">
-      <span className="material-symbols-outlined" aria-hidden="true">ac_unit</span>
-      <strong>
-        개장까지 <em>{formatDday(next.days)}</em>
-      </strong>
-      <span className="opening-dday-detail">
-        {names} {formatMonthDay(first.date)}
-      </span>
+    <Link href="/resorts" className="opening-dday-banner">
+      <strong>{data ? bannerTitle(data, openings) : ""}</strong>
+      <ul className="opening-dday-list">
+        {openings.map(({ opening, date, days }) => (
+          <li key={opening.resortCode}>
+            <span>{opening.name}</span>
+            <em>{formatDday(days)}</em>
+            <small>{formatMonthDay(date)}</small>
+          </li>
+        ))}
+      </ul>
       <span className="opening-dday-more">
         리조트별 보기
-        <span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+        <span data-nosnippet className="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
       </span>
     </Link>
   );

@@ -1,9 +1,8 @@
 spring:
   autoconfigure:
     exclude:
-      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
-      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
-      - org.springframework.boot.autoconfigure.session.SessionAutoConfiguration
+      - org.springframework.boot.session.autoconfigure.SessionAutoConfiguration
+      - org.springframework.boot.session.data.redis.autoconfigure.SessionDataRedisAutoConfiguration
 
   datasource:
     url: ${SNOWTHING_TEST_DB_URL:jdbc:mysql://localhost:3306/snowthing_test?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&serverTimezone=Asia/Seoul&useAffectedRows=true}
@@ -13,6 +12,18 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     username: ${SNOWTHING_TEST_DB_USERNAME:${SNOWTHING_DB_USERNAME:snowuser}}
     password: ${SNOWTHING_TEST_DB_PASSWORD:${SNOWTHING_DB_PASSWORD:snowthing_pass_2026!}}
+
+  # IKA-133 Redis 저장소 테스트. 로컬은 docker compose --profile redis up -d, CI는 워크플로가 같은 비밀번호로 띄운다.
+  # 시간 제한은 운영(200ms)보다 넉넉히 둔다. 테스트 PC가 바쁠 때 MySQL로 넘어가 Redis 검증이 흐려지지 않게 한다.
+  data:
+    redis:
+      host: ${SNOWTHING_TEST_REDIS_HOST:localhost}
+      port: ${SNOWTHING_TEST_REDIS_PORT:6379}
+      password: ${SNOWTHING_TEST_REDIS_PASSWORD:snowthing_redis_local}
+      timeout: 2s
+      connect-timeout: 2s
+      repositories:
+        enabled: false
 
   jpa:
     hibernate:

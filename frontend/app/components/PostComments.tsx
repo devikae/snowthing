@@ -1,13 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { API_ENDPOINTS } from "../lib/api";
+import { fetchViewer } from "../lib/viewer";
 import { csrfFetch } from "../lib/csrfFetch";
 import { IDEMPOTENCY_HEADER, useIdempotencyKey } from "../lib/idempotencyKey";
 import { CommentProfileAvatar } from "./CommentProfileAvatar";
 import { AvatarCardTrigger } from "./AvatarCardPopup";
 import { AuthorMenu } from "./AuthorMenu";
+import { ReportButton } from "./ReportButton";
+import { errorText } from "../lib/errorText";
+import { formatShortDateTime } from "../lib/koreanDate";
+import { mergeReplies, replyCursor } from "../lib/commentReplies";
+import { useReplyTarget } from "./useReplyTarget";
+import { ReplyComposer } from "./ReplyComposer";
+import { getJson, readErrorMessage } from "../lib/http";
+import { confirm } from "../lib/feedback";
+import { track } from "../lib/analytics";
 
 interface WriterInfo {
   publicId: string | null;
@@ -22,6 +32,8 @@ interface CommentItem {
   isAnonymous: boolean;
   content: string;
   isDeleted: boolean;
+  /** 내가 차단한 회원의 댓글이면 true. 내용은 서버가 가려서 보낸다 (IKA-151). */
+  blockedWriter?: boolean;
   replyCount: number;
   previewReplies: CommentItem[];
   hasMoreReplies: boolean;
@@ -65,8 +77,10 @@ export default function PostComments({ postPublicId }: { postPublicId: string })
   const [hasNext, setHasNext] = useState(false);
   const [currentUserPublicId, setCurrentUserPublicId] = useState<string | null>(null);
   const [content, setContent] = useState("");
-  const [replyParentId, setReplyParentId] = useState<string | null>(null);
   const [replyContent, setReplyContent] = useState("");
+  const reply = useReplyTarget(setReplyContent);
+  // 방금 단 답글 id. 더보기 커서로 쓰면 사이 답글을 건너뛰므로 구분해 둔다.
+  const localReplyIdsRef = useRef<Set<string>>(new Set());
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingContent, setEditingContent] = useState("");
   const [working, setWorking] = useState(false);
@@ -80,17 +94,13 @@ export default function PostComments({ postPublicId }: { postPublicId: string })
     setError("");
     if (!append) setLoading(true);
     try {
-      const response = await fetch(API_ENDPOINTS.posts.comments(postPublicId, cursor, COMMENT_PAGE_SIZE), {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("댓글을 불러오지 못했습니다.");
-      const data: CommentListResponse = await response.json();
+      const data = await getJson<CommentListResponse>(API_ENDPOINTS.posts.comments(postPublicId, cursor, COMMENT_PAGE_SIZE), "댓글을 불러오지 못했습니다.");
       setComments((current) => (append ? mergeUnique(current, data.comments || []) : data.comments || []));
       setTotalCount(data.totalCommentCount || 0);
       setNextCursor(data.nextCursor ?? null);
       setHasNext(Boolean(data.hasNext));
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "댓글을 불러오지 못했습니다.");
+      setError(errorText(loadError, "댓글을 불러오지 못했습니다."));
     } finally {
       setLoading(false);
     }
@@ -99,10 +109,7 @@ export default function PostComments({ postPublicId }: { postPublicId: string })
   useEffect(() => {
     const timer = window.setTimeout(() => {
       void loadComments();
-      void fetch(API_ENDPOINTS.members.me, { credentials: "include" })
-        .then((response) => (response.ok ? response.json() : null))
-        .then((member) => setCurrentUserPublicId(member?.publicId ?? null))
-        .catch(() => setCurrentUserPublicId(null));
+      void fetchViewer().then((viewer) => setCurrentUserPublicId(viewer?.publicId ?? null));
     }, 0);
     return () => window.clearTimeout(timer);
   }, [loadComments]);
@@ -121,16 +128,17 @@ export default function PostComments({ postPublicId }: { postPublicId: string })
         body,
       });
       if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.message || "댓글을 등록하지 못했습니다.");
+        throw new Error(await readErrorMessage(response, "댓글을 등록하지 못했습니다."));
       }
       idempotencyKey.reset();
+      track("comment_create", { reply: Boolean(parentId) });
       const created: CommentItem = await response.json();
       if (parentId) {
         setComments((current) => current.map((root) => root.commentId === parentId
-          ? { ...root, replyCount: root.replyCount + 1, previewReplies: mergeUnique(root.previewReplies, [created]).slice(0, 5), hasMoreReplies: root.hasMoreReplies || root.replyCount + 1 > 5 }
+          ? { ...root, replyCount: root.replyCount + 1, previewReplies: mergeReplies(root.previewReplies, [created]) }
           : root));
-        setReplyParentId(null);
+        localReplyIdsRef.current.add(String(created.commentId));
+        reply.close();
         setReplyContent("");
       } else {
         setComments((current) => [...current, created]);
@@ -138,7 +146,7 @@ export default function PostComments({ postPublicId }: { postPublicId: string })
       }
       setTotalCount((current) => current + 1);
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "댓글을 등록하지 못했습니다.");
+      setError(errorText(submitError, "댓글을 등록하지 못했습니다."));
     } finally {
       isCreatingRef.current = false;
       setWorking(false);
@@ -146,20 +154,16 @@ export default function PostComments({ postPublicId }: { postPublicId: string })
   };
 
   const loadMoreReplies = async (root: CommentItem) => {
-    const cursor = root.previewReplies.at(-1)?.commentId ?? null;
+    const cursor = replyCursor(root.previewReplies, localReplyIdsRef.current);
     setWorking(true);
     setError("");
     try {
-      const response = await fetch(API_ENDPOINTS.comments.replies(root.commentId, cursor, COMMENT_PAGE_SIZE), {
-        credentials: "include",
-      });
-      if (!response.ok) throw new Error("답글을 불러오지 못했습니다.");
-      const data: ReplyListResponse = await response.json();
+      const data = await getJson<ReplyListResponse>(API_ENDPOINTS.comments.replies(root.commentId, cursor, COMMENT_PAGE_SIZE), "답글을 불러오지 못했습니다.");
       setComments((current) => current.map((item) => item.commentId === root.commentId
-        ? { ...item, replyCount: data.totalReplyCount, previewReplies: mergeUnique(item.previewReplies, data.replies || []), hasMoreReplies: data.hasNext }
+        ? { ...item, replyCount: data.totalReplyCount, previewReplies: mergeReplies(item.previewReplies, data.replies || []), hasMoreReplies: data.hasNext }
         : item));
     } catch (replyError) {
-      setError(replyError instanceof Error ? replyError.message : "답글을 불러오지 못했습니다.");
+      setError(errorText(replyError, "답글을 불러오지 못했습니다."));
     } finally {
       setWorking(false);
     }
@@ -183,14 +187,14 @@ export default function PostComments({ postPublicId }: { postPublicId: string })
       setEditingId(null);
       setEditingContent("");
     } catch (updateError) {
-      setError(updateError instanceof Error ? updateError.message : "댓글을 수정하지 못했습니다.");
+      setError(errorText(updateError, "댓글을 수정하지 못했습니다."));
     } finally {
       setWorking(false);
     }
   };
 
   const deleteComment = async (commentId: string) => {
-    if (working || !window.confirm("댓글을 삭제하시겠습니까?")) return;
+    if (working || !(await confirm({ title: "댓글을 삭제할까요?", description: "삭제하면 되돌릴 수 없습니다.", confirmLabel: "삭제", danger: true }))) return;
     setWorking(true);
     try {
       const response = await csrfFetch(API_ENDPOINTS.comments.delete(commentId), {
@@ -198,49 +202,59 @@ export default function PostComments({ postPublicId }: { postPublicId: string })
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ anonymousPassword: null }),
       });
-      if (!response.ok) throw new Error("댓글을 삭제하지 못했습니다.");
+      if (!response.ok) throw new Error(await readErrorMessage(response, "댓글을 삭제하지 못했습니다."));
       await loadComments();
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "댓글을 삭제하지 못했습니다.");
+      setError(errorText(deleteError, "댓글을 삭제하지 못했습니다."));
     } finally {
       setWorking(false);
     }
   };
 
-  const renderComment = (item: CommentItem, reply = false) => (
-    <article className={reply ? "post-comment-reply" : "post-comment-item"} key={item.commentId}>
+  // 답글 입력창은 답글 버튼을 누른 댓글 바로 아래에 연다. 답글 아래면 답글 카드 밖에 같은 들여쓰기로 둔다.
+  const renderReplyComposer = (item: CommentItem, root: CommentItem | null = null) => reply.isReplyingTo(item.commentId) && <ReplyComposer
+    inputRef={reply.inputRef}
+    value={replyContent}
+    onChange={setReplyContent}
+    onCancel={reply.close}
+    onSubmit={() => void createComment(root?.commentId ?? item.commentId)}
+    submitting={working}
+    loginRequired={!currentUserPublicId}
+    nested={Boolean(root)}
+  />;
+
+  const renderComment = (item: CommentItem, root: CommentItem | null = null) => (
+    <article className={root ? "post-comment-reply" : "post-comment-item"} key={item.commentId}>
       <div className="comment-youtube-row">
-        {reply && <span className="material-symbols-outlined comment-reply-arrow">subdirectory_arrow_right</span>}
+        {root && <span data-nosnippet className="material-symbols-outlined comment-reply-arrow" aria-hidden="true">subdirectory_arrow_right</span>}
         <ProfileAvatar writer={item.writer} />
         <div className="comment-youtube-body">
-          <header><AuthorMenu publicId={item.isAnonymous || item.isDeleted ? null : item.writer?.publicId} nickname={item.writer?.nickname || "탈퇴한 회원"} /><time>{new Date(item.createdAt).toLocaleString("ko-KR")}</time></header>
+          <header><AuthorMenu publicId={item.isAnonymous || item.isDeleted ? null : item.writer?.publicId} nickname={item.writer?.nickname || "탈퇴한 회원"} /><time>{formatShortDateTime(item.createdAt)}</time></header>
           {editingId === item.commentId ? (
             <div className="comment-inline-editor">
               <textarea maxLength={1000} value={editingContent} onChange={(event) => setEditingContent(event.target.value)} />
               <button type="button" onClick={() => void updateComment(item.commentId)}>저장</button>
               <button type="button" onClick={() => setEditingId(null)}>취소</button>
             </div>
-          ) : <p className={item.isDeleted ? "deleted" : ""}>{item.content}</p>}
+          ) : <p className={item.isDeleted || item.blockedWriter ? "deleted" : ""}>{item.content}</p>}
           {!item.isDeleted && editingId !== item.commentId && <div className="comment-youtube-actions">
-            {!reply && <button type="button" onClick={() => setReplyParentId(replyParentId === item.commentId ? null : item.commentId)}>답글</button>}
+            <button type="button" onClick={() => reply.toggle(root?.commentId ?? item.commentId, item.commentId, item.writer?.nickname || "탈퇴한 회원")}>{reply.isReplyingTo(item.commentId) ? "답글 취소" : "답글"}</button>
             {item.canEdit && <button type="button" onClick={() => { setEditingId(item.commentId); setEditingContent(item.content); }}>수정</button>}
             {item.canDelete && <button type="button" onClick={() => void deleteComment(item.commentId)}>삭제</button>}
+            <ReportButton targetType="COMMENT" targetId={String(item.commentId)} />
           </div>}
         </div>
       </div>
-      {!reply && item.previewReplies.map((child) => renderComment(child, true))}
-      {!reply && item.hasMoreReplies && <button className="post-comments-more-button reply-more" type="button" disabled={working} onClick={() => void loadMoreReplies(item)}>답글 더보기</button>}
-      {!reply && replyParentId === item.commentId && <div className="post-reply-compose">
-        <textarea className="post-comment-textarea" maxLength={1000} value={replyContent} onChange={(event) => setReplyContent(event.target.value)} placeholder="답글을 입력하세요." />
-        <div className="post-comment-compose-footer"><button className="post-comment-submit-button" type="button" disabled={working || !replyContent.trim()} onClick={() => void createComment(item.commentId)}>답글 등록</button></div>
-      </div>}
+      {!root && renderReplyComposer(item)}
+      {!root && item.previewReplies.map((child) => <Fragment key={child.commentId}>{renderComment(child, item)}{renderReplyComposer(child, item)}</Fragment>)}
+      {!root && item.hasMoreReplies && <button className="post-comments-more-button reply-more" type="button" disabled={working} onClick={() => void loadMoreReplies(item)}>답글 더보기</button>}
     </article>
   );
 
-  return <section className="post-comments-card carpool-comments-card">
+  return <section id="comments" className="post-comments-card carpool-comments-card">
     <header><h2>댓글 <span>{totalCount}</span></h2></header>
     {currentUserPublicId ? <div className="post-comment-compose">
-      <textarea className="post-comment-textarea" maxLength={1000} value={content} onChange={(event) => setContent(event.target.value)} placeholder="댓글을 입력하세요." />
+      <textarea className="post-comment-textarea" aria-label="댓글 입력" maxLength={1000} value={content} onChange={(event) => setContent(event.target.value)} placeholder="댓글을 입력하세요." />
       <div className="post-comment-compose-footer"><button className="post-comment-submit-button" type="button" disabled={working || !content.trim()} onClick={() => void createComment(null)}>댓글 등록</button></div>
     </div> : <div className="comment-login-guide"><p>댓글을 작성하려면 로그인이 필요합니다.</p><Link href={`/login?returnUrl=${encodeURIComponent(`/carpool/${postPublicId}`)}`}>로그인</Link><Link href="/signup">회원가입</Link></div>}
     {error && <p className="carpool-form-error" role="alert">{error}</p>}
@@ -250,3 +264,4 @@ export default function PostComments({ postPublicId }: { postPublicId: string })
     {hasNext && nextCursor && <div className="post-comments-more"><button className="post-comments-more-button" type="button" disabled={working} onClick={() => void loadComments(nextCursor, true)}>댓글 더보기</button></div>}
   </section>;
 }
+

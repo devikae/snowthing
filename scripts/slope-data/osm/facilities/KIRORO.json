@@ -1,0 +1,285 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:18:50Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "way",
+   "id": 264452715,
+   "bounds": {
+    "minlat": 43.0670847,
+    "minlon": 140.9878329,
+    "maxlat": 43.0681774,
+    "maxlon": 140.9899152
+   },
+   "tags": {
+    "building": "yes",
+    "name": "マウンテンセンター (Mountain Center)",
+    "name:en": "Mountain Center",
+    "name:ja": "マウンテンセンター",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 264453836,
+   "bounds": {
+    "minlat": 43.0732413,
+    "minlon": 141.0077837,
+    "maxlat": 43.0734237,
+    "maxlon": 141.0081177
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "source": "GSImaps/seamless"
+   }
+  },
+  {
+   "type": "way",
+   "id": 264453845,
+   "bounds": {
+    "minlat": 43.051296,
+    "minlon": 141.0063772,
+    "maxlat": 43.0513451,
+    "maxlon": 141.0064363
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "source": "GSImaps/seamless"
+   }
+  },
+  {
+   "type": "way",
+   "id": 278755607,
+   "bounds": {
+    "minlat": 43.0746101,
+    "minlon": 140.9815532,
+    "maxlat": 43.0762676,
+    "maxlon": 140.9845358
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "キロロ トリビュートポートフォリオホテル 北海道",
+    "name:en": "The Kiroro, a Tribute Portfolio Hotel, Hokkaido",
+    "name:ja": "キロロ トリビュートポートフォリオホテル 北海道",
+    "wikidata": "Q111406890"
+   }
+  },
+  {
+   "type": "way",
+   "id": 327028787,
+   "bounds": {
+    "minlat": 43.0563683,
+    "minlon": 141.0266211,
+    "maxlat": 43.056785,
+    "maxlon": 141.0272395
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "restaurant:name": "Asari View"
+   }
+  },
+  {
+   "type": "way",
+   "id": 327058122,
+   "bounds": {
+    "minlat": 43.0560283,
+    "minlon": 141.0261842,
+    "maxlat": 43.0561978,
+    "maxlon": 141.0265006
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "source": "GSImaps/seamless"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1304011248,
+   "bounds": {
+    "minlat": 43.077441,
+    "minlon": 140.9786978,
+    "maxlat": 43.0781944,
+    "maxlon": 140.9801272
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "GSImaps/seamless",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1304011262,
+   "bounds": {
+    "minlat": 43.0773637,
+    "minlon": 140.9812081,
+    "maxlat": 43.0779162,
+    "maxlon": 140.9819564
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "GSImaps/seamless",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1304011265,
+   "bounds": {
+    "minlat": 43.0763743,
+    "minlon": 140.9820798,
+    "maxlat": 43.07735,
+    "maxlon": 140.9837642
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "GSImaps/seamless",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1304011266,
+   "bounds": {
+    "minlat": 43.0752654,
+    "minlon": 140.9846695,
+    "maxlat": 43.0763695,
+    "maxlon": 140.9858148
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "GSImaps/seamless",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1304011271,
+   "bounds": {
+    "minlat": 43.0753928,
+    "minlon": 140.9833445,
+    "maxlat": 43.0760442,
+    "maxlon": 140.9844133
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "GSImaps/seamless",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1304011283,
+   "bounds": {
+    "minlat": 43.0683881,
+    "minlon": 140.9873959,
+    "maxlat": 43.0697852,
+    "maxlon": 140.9889972
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "GSImaps/seamless",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1304011290,
+   "bounds": {
+    "minlat": 43.0685831,
+    "minlon": 140.9890576,
+    "maxlat": 43.0696118,
+    "maxlon": 140.9900004
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "GSImaps/seamless",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1304011294,
+   "bounds": {
+    "minlat": 43.0675534,
+    "minlon": 140.9874161,
+    "maxlat": 43.0682039,
+    "maxlon": 140.9884407
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "GSImaps/seamless",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1304011298,
+   "bounds": {
+    "minlat": 43.0677673,
+    "minlon": 140.9908319,
+    "maxlat": 43.067864,
+    "maxlon": 140.9910001
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "source": "GSImaps/seamless"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1304011319,
+   "bounds": {
+    "minlat": 43.0519122,
+    "minlon": 141.0076607,
+    "maxlat": 43.0519627,
+    "maxlon": 141.0077308
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "source": "GSImaps/seamless"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1304011323,
+   "bounds": {
+    "minlat": 43.0527524,
+    "minlon": 141.0154874,
+    "maxlat": 43.0530009,
+    "maxlon": 141.0158618
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "source": "GSImaps/seamless"
+   }
+  }
+ ]
+}

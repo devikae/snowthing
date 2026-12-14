@@ -5,10 +5,14 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Footer, TopNav } from "../../components/SiteChrome";
 import { PageHeading } from "../../components/PageHeading";
-import { csrfFetch } from "../../lib/csrfFetch";
+import { LoginExpiredNotice } from "../../components/LoginExpiredNotice";
+import { apiFetch, csrfFetch } from "../../lib/csrfFetch";
+import { useLeaveWarning } from "../../lib/useLeaveWarning";
 import { IDEMPOTENCY_HEADER, useIdempotencyKey } from "../../lib/idempotencyKey";
 import { API_ENDPOINTS } from "../../lib/api";
+import { readApiError } from "../../lib/http";
 import KakaoMapPicker, { MapPlace } from "../KakaoMapPicker";
+import { track } from "../../lib/analytics";
 
 type TripType = "ONE_WAY" | "ROUND_TRIP";
 type FuelType = "GASOLINE" | "DIESEL" | "LPG" | "HYBRID_GASOLINE";
@@ -59,17 +63,11 @@ type CarpoolEditDetail = {
   routeSource: RouteSource | null;
 };
 
-type ApiErrorResponse = { code?: string; message?: string };
 
-async function readApiError(response: Response, fallback: string) {
-  try {
-    const body = (await response.json()) as ApiErrorResponse;
-    return { code: body.code, message: body.message?.trim() || fallback };
-  } catch {
-    return { code: undefined, message: fallback };
-  }
+// 실연비는 소수점 한 자리까지만 받는다. 예전에 두 자리로 저장된 글을 고칠 때도 한 자리로 맞춘다.
+function roundFuelEfficiency(value: number | string) {
+  return String(Math.round(Number(value) * 10) / 10);
 }
-
 const initial = {
   title: "",
   content: "",
@@ -146,6 +144,7 @@ const splitLocalDateTime = (value: string | null) => {
 
 export default function NewCarpoolPage() {
   const router = useRouter();
+  useLeaveWarning();
   const [form, setForm] = useState(initial);
   const [tripType, setTripType] = useState<TripType>("ONE_WAY");
   const [fuelType, setFuelType] = useState<FuelType>("GASOLINE");
@@ -159,6 +158,7 @@ export default function NewCarpoolPage() {
   const [selectedPlace, setSelectedPlace] = useState<MapPlace | null>(null);
   const [calculation, setCalculation] = useState<Calculation | null>(null);
   const [error, setError] = useState("");
+  const [loginExpired, setLoginExpired] = useState(false);
   const [working, setWorking] = useState(false);
   const isSubmittingRef = useRef(false);
   const idempotencyKey = useIdempotencyKey();
@@ -182,7 +182,7 @@ export default function NewCarpoolPage() {
   }, []);
 
   useEffect(() => {
-    void fetch(API_ENDPOINTS.members.me, { credentials: "include" })
+    void apiFetch(API_ENDPOINTS.members.me, { credentials: "include" })
       .then((response) => setAuthenticated(response.ok))
       .catch(() => setAuthenticated(false))
       .finally(() => setAuthChecked(true));
@@ -190,7 +190,7 @@ export default function NewCarpoolPage() {
 
   useEffect(() => {
     if (!editPublicId) return;
-    void fetch(API_ENDPOINTS.carpool.detail(editPublicId), {
+    void apiFetch(API_ENDPOINTS.carpool.detail(editPublicId), {
       credentials: "include",
     })
       .then(async (response) => {
@@ -234,7 +234,7 @@ export default function NewCarpoolPage() {
           returnHour: returning.hour,
           returnMinute: returning.minute,
           passengerCapacity: String(detail.passengerCapacity),
-          fuelEfficiency: String(detail.fuelEfficiency ?? initial.fuelEfficiency),
+          fuelEfficiency: roundFuelEfficiency(detail.fuelEfficiency ?? initial.fuelEfficiency),
           manualCostPerPerson: auto ? "" : String(detail.estimatedCostPerPerson),
           manualDistanceKm:
             detail.routeSource === "MANUAL"
@@ -284,7 +284,7 @@ export default function NewCarpoolPage() {
   }, [editPublicId]);
 
   useEffect(() => {
-    void fetch(API_ENDPOINTS.master.resorts)
+    void apiFetch(API_ENDPOINTS.master.resorts)
       .then((response) => (response.ok ? response.json() : Promise.reject()))
       .then((data: Resort[]) => setResorts(data))
       .catch(() => setError("리조트 목록을 불러오지 못했습니다."));
@@ -308,9 +308,7 @@ export default function NewCarpoolPage() {
   const changeCostMode = (nextMode: CostMode) => {
     if (nextMode === costMode) return;
     previewAbortController.current?.abort();
-    // 직접 입력에서는 지도가 사라지므로, 돌아올 때 고른 장소를 다시 보여 준다.
     if (nextMode === "AUTO") {
-      setInitialMapPlace(selectedPlace);
       // 경로는 지도 좌표로 계산하므로 직접 입력에서 고친 글자가 좌표와 어긋나지 않게 되돌린다.
       if (selectedPlace) {
         setForm((current) => ({
@@ -331,6 +329,12 @@ export default function NewCarpoolPage() {
       setRouteSource("MANUAL");
       setCalculation(null);
     }
+  }, []);
+  // 현재 위치는 동 단위 지역만 채운다. 이미 적었거나 장소를 고른 뒤라면 덮어쓰지 않는다.
+  const handleLocate = useCallback((region: string) => {
+    setForm((current) =>
+      current.departureRegion.trim() ? current : { ...current, departureRegion: region },
+    );
   }, []);
   const handlePlaceSelect = useCallback((place: MapPlace) => {
     setSelectedPlace(place);
@@ -423,7 +427,7 @@ export default function NewCarpoolPage() {
         setError(
           previewError instanceof Error
             ? previewError.message
-            : "자동 계산에 실패했습니다.",
+            : "비용을 자동으로 계산하지 못했습니다. 금액을 직접 입력하거나 잠시 후 다시 시도해 주세요.",
         );
       }
     } finally {
@@ -507,6 +511,7 @@ export default function NewCarpoolPage() {
     isSubmittingRef.current = true;
     setWorking(true);
     setError("");
+    setLoginExpired(false);
     try {
       const body = JSON.stringify({
           ...form,
@@ -525,10 +530,11 @@ export default function NewCarpoolPage() {
           manualFuelPrice:
             auto && manualFuelRequired ? Number(form.manualFuelPrice) : null,
           tripType,
+          // 직접 입력도 지도에서 고른 장소가 있으면 좌표를 함께 저장한다.
           departureLatitude:
-            auto && routeSource === "KAKAO" ? selectedPlace?.latitude : null,
+            !auto || routeSource === "KAKAO" ? selectedPlace?.latitude ?? null : null,
           departureLongitude:
-            auto && routeSource === "KAKAO" ? selectedPlace?.longitude : null,
+            !auto || routeSource === "KAKAO" ? selectedPlace?.longitude ?? null : null,
           departureAt: toIsoDateTime(
             form.departureDate,
             form.departurePeriod,
@@ -554,12 +560,15 @@ export default function NewCarpoolPage() {
           : API_ENDPOINTS.carpool.create,
         { method: editPublicId ? "PUT" : "POST", headers, body },
       );
+      // 판매글 등록과 같은 원칙이다. 로그인이 풀려도 입력은 그대로 두고 새 창 로그인을 안내한다.
+      if (response.status === 401) {
+        setLoginExpired(true);
+        return;
+      }
       if (!response.ok) {
         const apiError = await readApiError(
           response,
-          response.status === 401
-            ? "로그인이 필요합니다."
-            : "모집글 등록에 실패했습니다.",
+          "모집글을 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.",
         );
         if (["CARPOOL_004", "CARPOOL_006"].includes(apiError.code ?? "")) {
           setRouteSource("MANUAL");
@@ -572,13 +581,14 @@ export default function NewCarpoolPage() {
         throw new Error(apiError.message);
       }
       idempotencyKey.reset();
+      if (!editPublicId) track("carpool_create");
       const data = await response.json();
       router.push(`/carpool/${data.publicId}`);
     } catch (submitError) {
       setError(
         submitError instanceof Error
           ? submitError.message
-          : "등록에 실패했습니다.",
+          : "모집글을 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.",
       );
     } finally {
       isSubmittingRef.current = false;
@@ -588,17 +598,17 @@ export default function NewCarpoolPage() {
 
   return (
     <>
-      <div className="community-page"><TopNav active="carpool" />
+      <div className="community-page"><TopNav />
       <main className="community-container carpool-compose-page content-compose-page">
         <PageHeading title={`카풀 모집글 ${editPublicId ? "수정" : "등록"}`}
-          breadcrumb={<Link href="/carpool">카풀·동행</Link>}
+          breadcrumb={<Link href="/carpool">카풀과 동행</Link>}
           description="일정과 출발 장소를 정하고 함께할 라이더를 모집해 보세요." />
         {!authChecked ? <div className="carpool-auth-gate">로그인 상태를 확인하는 중입니다.</div> : !authenticated ? (
           <section className="carpool-auth-gate">
-            <span className="material-symbols-outlined">lock</span>
+            <span data-nosnippet className="material-symbols-outlined" aria-hidden="true">lock</span>
             <h2>카풀 모집글은 회원만 작성할 수 있습니다.</h2>
-            <p>회원가입 후 출발지와 예상 비용을 계산해 모집글을 등록해보세요.</p>
-            <div><Link className="carpool-primary-button" href="/signup">회원가입</Link><Link href="/login?returnUrl=/carpool/new">이미 회원이라면 로그인</Link></div>
+            <p>회원가입 후 출발지와 예상 비용을 계산해 모집글을 등록해 보세요.</p>
+            <div><Link className="carpool-primary-button" href="/signup?returnUrl=%2Fcarpool%2Fnew">회원가입</Link><Link href="/login?returnUrl=/carpool/new">이미 회원이라면 로그인</Link></div>
           </section>
         ) : <form className="carpool-form" onSubmit={submit}>
           <section>
@@ -606,6 +616,7 @@ export default function NewCarpoolPage() {
             <label>
               <input
                 required
+                maxLength={200}
                 value={form.title}
                 onChange={(event) => update("title", event.target.value)}
                 placeholder="카풀 모집글 제목"
@@ -626,7 +637,14 @@ export default function NewCarpoolPage() {
           </section>
           <section>
             <h2>출발 장소</h2>
-            {costMode === "MANUAL" ? (
+            <KakaoMapPicker
+              onSelect={handlePlaceSelect}
+              onError={handleMapError}
+              initialPlace={initialMapPlace}
+              autoLocate={!editPublicId}
+              onLocate={handleLocate}
+            />
+            {costMode === "MANUAL" && (
               <div className="carpool-form-grid">
                 <label>
                   출발 지역
@@ -649,12 +667,6 @@ export default function NewCarpoolPage() {
                   />
                 </label>
               </div>
-            ) : (
-              <KakaoMapPicker
-                onSelect={handlePlaceSelect}
-                onError={handleMapError}
-                initialPlace={initialMapPlace}
-              />
             )}
             {costMode === "AUTO" && routeSource === "MANUAL" && (
               <div className="carpool-manual-fallback" role="status">
@@ -736,7 +748,7 @@ export default function NewCarpoolPage() {
                   <option value="">리조트 선택</option>
                   {resorts.map((resort) => (
                     <option key={resort.id} value={resort.id}>
-                      {resort.name} · {resort.regionName}
+                      {resort.name}, {resort.regionName}
                     </option>
                   ))}
                 </select>
@@ -770,7 +782,7 @@ export default function NewCarpoolPage() {
                     placeholder="날짜 선택"
                     value={form.departureDate ? `${form.departureDate}${getDayOfWeek(form.departureDate)}` : ""}
                   />
-                  <span className="material-symbols-outlined carpool-date-icon">calendar_month</span>
+                  <span data-nosnippet className="material-symbols-outlined carpool-date-icon" aria-hidden="true">calendar_month</span>
                   <input
                     required
                     type="date"
@@ -844,7 +856,7 @@ export default function NewCarpoolPage() {
                         placeholder="날짜 선택"
                         value={form.returnDate ? `${form.returnDate}${getDayOfWeek(form.returnDate)}` : ""}
                       />
-                      <span className="material-symbols-outlined carpool-date-icon">calendar_month</span>
+                      <span data-nosnippet className="material-symbols-outlined carpool-date-icon" aria-hidden="true">calendar_month</span>
                       <input
                         required
                         type="date"
@@ -969,13 +981,17 @@ export default function NewCarpoolPage() {
                 실연비(km/L)
                 <input
                   required
-                  min="0.01"
+                  min="0.1"
                   max={MAX_FUEL_EFFICIENCY}
-                  step="0.01"
+                  step="0.1"
                   type="number"
                   value={form.fuelEfficiency}
                   onChange={(event) =>
                     update("fuelEfficiency", event.target.value)
+                  }
+                  onBlur={(event) =>
+                    event.target.value &&
+                    update("fuelEfficiency", roundFuelEfficiency(event.target.value))
                   }
                 />
               </label>
@@ -1005,7 +1021,7 @@ export default function NewCarpoolPage() {
                 disabled={working}
               >
                 {working
-                  ? "계산 중..."
+                  ? "계산 중"
                   : routeSource === "MANUAL" || manualFuelRequired
                     ? "입력값으로 예상 비용 계산"
                     : "다시 계산"}
@@ -1054,7 +1070,7 @@ export default function NewCarpoolPage() {
             <textarea
               required
               maxLength={MAX_CONTENT_LENGTH}
-              placeholder="카풀 일정과 장비 적재 가능 여부를 적어주세요."
+              placeholder="카풀 일정과 장비 적재 가능 여부를 적어 주세요."
               value={form.content}
               onChange={(event) => update("content", event.target.value)}
             />
@@ -1085,9 +1101,14 @@ export default function NewCarpoolPage() {
               관리자만 볼 수 있습니다. 전화번호처럼 민감한 정보는 주의해 주세요.
             </small>
           </section>
-          {error && (
+          {(error || loginExpired) && (
             <p className="carpool-form-error" role="alert">
-              {error}
+              {error || (
+                <LoginExpiredNotice
+                  returnUrl={editPublicId ? `/carpool/new?edit=${encodeURIComponent(editPublicId)}` : "/carpool/new"}
+                  action={editPublicId ? "수정" : "등록"}
+                />
+              )}
             </p>
           )}
           <footer>
@@ -1097,7 +1118,7 @@ export default function NewCarpoolPage() {
               type="submit"
               disabled={working}
             >
-              {working ? "등록 처리 중..." : `모집글 ${editPublicId ? "수정" : "등록"}`}
+              {working ? "등록 중" : `모집글 ${editPublicId ? "수정" : "등록"}`}
             </button>
           </footer>
         </form>}

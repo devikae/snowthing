@@ -5,6 +5,7 @@ import { Suspense, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Footer, TopNav } from "../../components/SiteChrome";
 import { MessageComposeForm } from "../../components/MessageComposeForm";
+import { MessageRecipientSearch } from "../../components/MessageRecipientSearch";
 import { notifyMessagesUpdated } from "../../lib/messageApi";
 import styles from "../../components/messages.module.css";
 
@@ -26,7 +27,7 @@ function ComposeMessage() {
   }, [router, searchParams]);
 
   if (!receiverPublicId) {
-    return <div className={styles.state}>받는 회원 정보가 없습니다. 게시글이나 댓글 작성자의 닉네임을 눌러 쪽지를 보내 주세요.</div>;
+    return <MessageRecipientSearch onUnauthorized={redirectToLogin} />;
   }
 
   return (
@@ -36,7 +37,6 @@ function ComposeMessage() {
         listing={listingPublicId ? { publicId: listingPublicId, title: listingTitle || "판매글" } : null}
         // 주소로 바로 들어와 이전 화면이 없으면 사이트 밖으로 나가지 않게 쪽지함으로 보낸다.
         onCancel={() => (window.history.length > 1 ? router.back() : router.push("/messages"))}
-        onUnauthorized={redirectToLogin}
         onSent={() => {
           notifyMessagesUpdated();
           router.replace("/messages?box=sent");
@@ -49,7 +49,7 @@ function ComposeMessage() {
 export default function NewMessagePage() {
   return (
     <div className="community-page">
-      <TopNav active="profile" />
+      <TopNav />
       <main className={`community-container ${styles.page}`}>
         <header className={styles.heading}>
           <div>

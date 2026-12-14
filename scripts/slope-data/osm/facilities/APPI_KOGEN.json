@@ -1,0 +1,669 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T13:02:51Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 2671296268,
+   "lat": 40.0043168,
+   "lon": 140.9767838,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "french",
+    "name": "Chez Johnny"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13506248633,
+   "lat": 40.0016542,
+   "lon": 140.9715184,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "安比プラザ",
+    "name:en": "APPI Food Court",
+    "name:zh": "安比美食廣場",
+    "opening_hours": "Mo-Fr 10:30-16:00, Sa-Su 10:30-20:00",
+    "website": "https://www.appi.co.jp/snow-mountain-resort/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 259942648,
+   "bounds": {
+    "minlat": 40.0035464,
+    "minlon": 140.9805977,
+    "maxlat": 40.0037504,
+    "maxlon": 140.9808749
+   },
+   "tags": {
+    "addr:city": "Appi Kogen",
+    "addr:housename": "Pension Mutti",
+    "building": "yes",
+    "name": "Pension Mutti",
+    "phone": "0195-73-5323",
+    "tourism": "hotel",
+    "website": "http://mutti.appi-resort.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261303572,
+   "bounds": {
+    "minlat": 40.0018089,
+    "minlon": 140.9692171,
+    "maxlat": 40.004362,
+    "maxlon": 140.973294
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261303573,
+   "bounds": {
+    "minlat": 40.0023321,
+    "minlon": 140.9746547,
+    "maxlat": 40.0026555,
+    "maxlon": 140.9749162
+   },
+   "tags": {
+    "amenity": "fuel",
+    "building": "yes",
+    "name": "出光",
+    "name:en": "Idemitsu"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261303581,
+   "bounds": {
+    "minlat": 40.0022434,
+    "minlon": 140.9692032,
+    "maxlat": 40.0025503,
+    "maxlon": 140.9697509
+   },
+   "tags": {
+    "addr:block_number": "117",
+    "addr:city": "八幡平市",
+    "addr:housenumber": "17",
+    "addr:neighbourhood": "安比高原",
+    "addr:postcode": "028-7306",
+    "addr:province": "岩手県",
+    "brand": "Crowne Plaza",
+    "brand:wikidata": "Q2746220",
+    "building": "yes",
+    "building:levels": "19",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "ANA Crowne Plaza Appi Kogen – Tower Building",
+    "name:ja": "ANAクラウンプラザリゾート安比高原 タワー館",
+    "phone": "+81 195-73-5011",
+    "tourism": "hotel",
+    "website": "https://www.appi.co.jp/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261303582,
+   "bounds": {
+    "minlat": 40.0021383,
+    "minlon": 140.9686608,
+    "maxlat": 40.0026325,
+    "maxlon": 140.9694692
+   },
+   "tags": {
+    "amenity": "public_bath",
+    "building": "bath",
+    "name": "ANA Crowne Plaza Appi Kogen Onsen",
+    "name:en": "ANA Crowne Plaza Appi Kogen Onsen",
+    "name:ja": "ANAクラウンプラザリゾート安比高原 温泉",
+    "spa": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261303585,
+   "bounds": {
+    "minlat": 40.002107,
+    "minlon": 140.9690391,
+    "maxlat": 40.002308,
+    "maxlon": 140.9693606
+   },
+   "tags": {
+    "building": "yes",
+    "leisure": "fitness_centre",
+    "name": "Sports Club Olympia"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261303587,
+   "bounds": {
+    "minlat": 40.0019005,
+    "minlon": 140.9675653,
+    "maxlat": 40.0025491,
+    "maxlon": 140.9689445
+   },
+   "tags": {
+    "brand": "Crowne Plaza",
+    "brand:wikidata": "Q2746220",
+    "building": "hotel",
+    "building:levels": "7",
+    "name": "ANA Crowne Plaza Appi Kogen – Main Building",
+    "name:ja": "ANAクラウンプラザリゾート安比高原 本館",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261303588,
+   "bounds": {
+    "minlat": 40.0025251,
+    "minlon": 140.9686225,
+    "maxlat": 40.0033814,
+    "maxlon": 140.9699499
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261303590,
+   "bounds": {
+    "minlat": 40.0018961,
+    "minlon": 140.9699813,
+    "maxlat": 40.0026539,
+    "maxlon": 140.9712286
+   },
+   "tags": {
+    "building": "retail",
+    "name": "APPI Resort Center",
+    "name:en": "APPI Resort Center",
+    "name:ja": "安比高原リゾートセンター"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261303597,
+   "bounds": {
+    "minlat": 40.0012761,
+    "minlon": 140.9711602,
+    "maxlat": 40.0019062,
+    "maxlon": 140.9720285
+   },
+   "tags": {
+    "building": "retail",
+    "name": "APPI Plaza",
+    "name:en": "APPI Plaza",
+    "name:ja": "APPIプラザ"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261303599,
+   "bounds": {
+    "minlat": 40.0005391,
+    "minlon": 140.9713183,
+    "maxlat": 40.0011347,
+    "maxlon": 140.9718883
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "transportation",
+    "name": "APPI Gondola Base Station",
+    "name:en": "APPI Gondola Base Station",
+    "name:ja": "安比ゴンドラ山麓駅",
+    "public_transport": "station",
+    "station": "valley"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261303607,
+   "bounds": {
+    "minlat": 40.004849,
+    "minlon": 140.9650601,
+    "maxlat": 40.0050477,
+    "maxlon": 140.9653761
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261441620,
+   "bounds": {
+    "minlat": 40.0045119,
+    "minlon": 140.9642714,
+    "maxlat": 40.0048432,
+    "maxlon": 140.9648454
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261441621,
+   "bounds": {
+    "minlat": 40.0048513,
+    "minlon": 140.9648178,
+    "maxlat": 40.0049854,
+    "maxlon": 140.9649616
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261442794,
+   "bounds": {
+    "minlat": 40.0042691,
+    "minlon": 140.9661092,
+    "maxlat": 40.0047917,
+    "maxlon": 140.9669579
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261442805,
+   "bounds": {
+    "minlat": 40.0037592,
+    "minlon": 140.9665624,
+    "maxlat": 40.0042646,
+    "maxlon": 140.9672088
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261442806,
+   "bounds": {
+    "minlat": 40.0034872,
+    "minlon": 140.967285,
+    "maxlat": 40.0036944,
+    "maxlon": 140.9676304
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261442807,
+   "bounds": {
+    "minlat": 40.003377,
+    "minlon": 140.9678338,
+    "maxlat": 40.0041331,
+    "maxlon": 140.9686929
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261470895,
+   "bounds": {
+    "minlat": 39.9980264,
+    "minlon": 140.9728678,
+    "maxlat": 39.9983651,
+    "maxlon": 140.9733684
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261470896,
+   "bounds": {
+    "minlat": 39.9978032,
+    "minlon": 140.9734127,
+    "maxlat": 39.9981055,
+    "maxlon": 140.9737248
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261470897,
+   "bounds": {
+    "minlat": 39.9970888,
+    "minlon": 140.9739963,
+    "maxlat": 39.9975894,
+    "maxlon": 140.9747972
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261470899,
+   "bounds": {
+    "minlat": 39.9987134,
+    "minlon": 140.9717885,
+    "maxlat": 39.9992357,
+    "maxlon": 140.9726288
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261525399,
+   "bounds": {
+    "minlat": 39.9996245,
+    "minlon": 140.9735773,
+    "maxlat": 40.0005122,
+    "maxlon": 140.9746792
+   },
+   "tags": {
+    "addr:block_number": "605",
+    "addr:city": "八幡平市",
+    "addr:housenumber": "365",
+    "addr:neighbourhood": "安比高原",
+    "addr:postcode": "028-7306",
+    "addr:province": "岩手県",
+    "amenity": "public_bath",
+    "bath:open_air": "yes",
+    "bath:type": "onsen",
+    "building": "yes",
+    "name": "安比温泉白樺の湯",
+    "name:en": "Shirakaba Onsen",
+    "name:zh": "安比溫泉白樺之湯",
+    "phone": "+81 195-73-6060",
+    "website": "https://www.appi.co.jp/heal/shirakaba_spa"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261525406,
+   "bounds": {
+    "minlat": 40.0050673,
+    "minlon": 140.9791282,
+    "maxlat": 40.0052625,
+    "maxlon": 140.9793801
+   },
+   "tags": {
+    "building": "yes",
+    "internet_access": "yes",
+    "name": "Life is Beautiful",
+    "name:en": "Life is Beautiful",
+    "phone": "+81-19-568-7458",
+    "tourism": "guest_house",
+    "website": "http://appi-life-is-beautiful.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261525425,
+   "bounds": {
+    "minlat": 40.0035183,
+    "minlon": 140.9787228,
+    "maxlat": 40.0040764,
+    "maxlon": 140.9792903
+   },
+   "tags": {
+    "building": "hostel",
+    "building:levels": "3",
+    "name": "LA VISTA 安比高原"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261525437,
+   "bounds": {
+    "minlat": 40.0000907,
+    "minlon": 140.9732442,
+    "maxlat": 40.0005433,
+    "maxlon": 140.9738335
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261525438,
+   "bounds": {
+    "minlat": 40.0003255,
+    "minlon": 140.9737305,
+    "maxlat": 40.0007039,
+    "maxlon": 140.9742221
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261525439,
+   "bounds": {
+    "minlat": 39.9999093,
+    "minlon": 140.9730512,
+    "maxlat": 40.0002125,
+    "maxlon": 140.973473
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261525440,
+   "bounds": {
+    "minlat": 40.0009498,
+    "minlon": 140.9742869,
+    "maxlat": 40.0016411,
+    "maxlon": 140.9752388
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261538897,
+   "bounds": {
+    "minlat": 39.977726,
+    "minlon": 140.9597277,
+    "maxlat": 39.9781916,
+    "maxlon": 140.9603956
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "transportation",
+    "name": "APPI Gondola Upper Station",
+    "name:en": "APPI Gondola Upper Station",
+    "name:ja": "安比ゴンドラ山頂駅",
+    "public_transport": "station",
+    "station": "mountain"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261538927,
+   "bounds": {
+    "minlat": 39.9899941,
+    "minlon": 140.9630437,
+    "maxlat": 39.990312,
+    "maxlon": 140.9634509
+   },
+   "tags": {
+    "addr:block_number": "117",
+    "addr:city": "八幡平市",
+    "addr:housenumber": "1",
+    "addr:neighbourhood": "安比高原",
+    "addr:postcode": "028-7306",
+    "addr:province": "岩手県",
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "japanese",
+    "description": "セントラルゲレンデ中腹",
+    "name": "レッドハウス",
+    "name:en": "Red House",
+    "opening_hours": "Mo-Su 09:30-15:00",
+    "phone": "+81 195-73-5111",
+    "website": "https://www.appi.co.jp/ski_contents/gelande-restaurant"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261538931,
+   "bounds": {
+    "minlat": 39.9952863,
+    "minlon": 140.9394907,
+    "maxlat": 39.9957049,
+    "maxlon": 140.9400268
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261539287,
+   "bounds": {
+    "minlat": 39.9911802,
+    "minlon": 140.9932538,
+    "maxlat": 39.9941692,
+    "maxlon": 140.9956974
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261592996,
+   "bounds": {
+    "minlat": 39.9923867,
+    "minlon": 140.995453,
+    "maxlat": 39.9942259,
+    "maxlon": 140.9966918
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261688867,
+   "bounds": {
+    "minlat": 39.9983255,
+    "minlon": 140.9628581,
+    "maxlat": 39.999096,
+    "maxlon": 140.9635666
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261728674,
+   "bounds": {
+    "minlat": 40.0033645,
+    "minlon": 140.9788949,
+    "maxlat": 40.0036515,
+    "maxlon": 140.9793801
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261728675,
+   "bounds": {
+    "minlat": 40.0031901,
+    "minlon": 140.9789915,
+    "maxlat": 40.0033798,
+    "maxlon": 140.9794553
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261728676,
+   "bounds": {
+    "minlat": 40.0036025,
+    "minlon": 140.9798828,
+    "maxlat": 40.0037231,
+    "maxlon": 140.9801129
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261728677,
+   "bounds": {
+    "minlat": 40.0039482,
+    "minlon": 140.9805391,
+    "maxlat": 40.0041381,
+    "maxlon": 140.9806187
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 261728678,
+   "bounds": {
+    "minlat": 40.0045365,
+    "minlon": 140.9802322,
+    "maxlat": 40.0046493,
+    "maxlon": 140.9804159
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1469799709,
+   "bounds": {
+    "minlat": 40.0012217,
+    "minlon": 140.9675193,
+    "maxlat": 40.0016339,
+    "maxlon": 140.9690421
+   },
+   "tags": {
+    "brand": "InterContinental",
+    "brand:wikidata": "Q1825730",
+    "building": "yes",
+    "name": "InterContinental",
+    "name:en": "ANA InterContinental Appi Kogen Resort",
+    "name:ja": "ANAインターコンチネンタル安比高原リゾート",
+    "tourism": "hotel",
+    "wikidata": "Q123411302"
+   }
+  }
+ ]
+}

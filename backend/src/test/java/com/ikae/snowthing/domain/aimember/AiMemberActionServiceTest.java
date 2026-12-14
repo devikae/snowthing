@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -22,6 +23,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 
+import com.ikae.snowthing.domain.admin.service.SystemConfigService;
 import com.ikae.snowthing.domain.aimember.AiMemberRoster.AiMember;
 import com.ikae.snowthing.domain.aimember.AiReactionPolicy.PostView;
 import com.ikae.snowthing.domain.aimember.AiReactionPolicy.Reaction;
@@ -33,6 +35,7 @@ import com.ikae.snowthing.domain.chat.service.ChatService;
 import com.ikae.snowthing.domain.comment.dto.CommentCreateRequest;
 import com.ikae.snowthing.domain.comment.service.CommentService;
 import com.ikae.snowthing.domain.member.entity.Member;
+import com.ikae.snowthing.domain.member.entity.MemberStatus;
 import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.domain.post.dto.PostCreateRequest;
 import com.ikae.snowthing.domain.post.service.PostService;
@@ -59,6 +62,7 @@ class AiMemberActionServiceTest {
     @Mock private SimpMessagingTemplate messagingTemplate;
     @Mock private SharedRequestLimiter sharedLimiter;
     @Mock private ScheduledExecutorService executor;
+    @Mock private SystemConfigService systemConfig;
 
     private AiMemberActionService service;
 
@@ -68,7 +72,7 @@ class AiMemberActionServiceTest {
         roster.replace(List.of(MEMBER));
         service =
                 new AiMemberActionService(
-                        new AiMemberProperties(true, "personas.yml", 100, List.of()),
+                        new AiMemberProperties(true, "personas.yml", 100, List.of(), null),
                         gateway,
                         queryRepository,
                         roster,
@@ -78,7 +82,51 @@ class AiMemberActionServiceTest {
                         chatService,
                         messagingTemplate,
                         sharedLimiter,
-                        executor);
+                        executor,
+                        systemConfig);
+        lenient().when(systemConfig.isAiMemberPostEnabled()).thenReturn(true);
+        lenient().when(systemConfig.isAiMemberCommentEnabled()).thenReturn(true);
+        lenient().when(systemConfig.isAiMemberChatEnabled()).thenReturn(true);
+        lenient()
+                .when(memberRepository.findStatusById(1L))
+                .thenReturn(Optional.of(MemberStatus.ACTIVE));
+    }
+
+    @Test
+    @DisplayName("관리자가 끈 행동은 봇 서버를 부르지 않고 건너뛰고, 켜진 행동은 그대로 한다")
+    void switchedOffActionsSkipCompose() {
+        given(systemConfig.isAiMemberPostEnabled()).willReturn(false);
+        given(systemConfig.isAiMemberCommentEnabled()).willReturn(false);
+        given(systemConfig.isAiMemberChatEnabled()).willReturn(false);
+        PostView post = new PostView(10L, "post-10", 100L, "FREE", "제목", "본문", NOW);
+
+        service.writePost(MEMBER, NOW);
+        boolean commented = service.writeComment(new Reaction(1L, post, null), List.of(), NOW);
+        service.chat(List.of(MEMBER), 2, NOW);
+
+        assertThat(commented).isFalse();
+        assertThat(service.commentsEnabled()).isFalse();
+        verify(sharedLimiter, never()).acquire(anyList());
+        verify(gateway, never()).compose(any());
+        verify(postService, never()).createPost(any(), any(), any());
+        verify(commentService, never()).createComment(any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("정지된 AI 멤버는 봇 서버를 부르지 않고 글, 댓글, 채팅을 모두 건너뛴다")
+    void suspendedMemberDoesNothing() {
+        given(memberRepository.findStatusById(1L)).willReturn(Optional.of(MemberStatus.SUSPENDED));
+        PostView post = new PostView(10L, "post-10", 100L, "FREE", "제목", "본문", NOW);
+
+        service.writePost(MEMBER, NOW);
+        boolean commented = service.writeComment(new Reaction(1L, post, null), List.of(), NOW);
+        service.chat(List.of(MEMBER), 2, NOW);
+
+        assertThat(commented).isFalse();
+        verify(sharedLimiter, never()).acquire(anyList());
+        verify(gateway, never()).compose(any());
+        verify(postService, never()).createPost(any(), any(), any());
+        verify(commentService, never()).createComment(any(), any(), any(), any());
     }
 
     @Test

@@ -11,6 +11,7 @@ import {
   formatDateTime,
   readErrorMessage,
 } from "../adminTypes";
+import { apiFetch } from "../../lib/csrfFetch";
 
 const FILTERS: Array<{ value: "" | AnswerDraftStatus; label: string }> = [
   { value: "REVIEW_REQUIRED", label: "검토 대기" },
@@ -29,7 +30,7 @@ export default function AnswerDraftListPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(API_ENDPOINTS.admin.answerDrafts(status, page), { credentials: "include" })
+    apiFetch(API_ENDPOINTS.admin.answerDrafts(status, page), { credentials: "include" })
       .then(async (response) => {
         if (!response.ok) throw new Error(await readErrorMessage(response, "초안 목록을 불러오지 못했습니다."));
         return (await response.json()) as AnswerDraftListResponse;

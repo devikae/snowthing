@@ -10,18 +10,28 @@ import org.junit.jupiter.api.Test;
 
 import com.ikae.snowthing.global.config.websocket.ChatConnectionRegistry;
 import com.ikae.snowthing.global.config.websocket.ChatSessionRevocationRegistry;
+import com.ikae.snowthing.global.security.token.MemberAuthRevoker;
 
 class MemberSessionRegistryTest {
 
     private ChatConnectionRegistry chatConnectionRegistry;
     private ChatSessionRevocationRegistry revocationRegistry;
+    private RememberMeTokenRepository rememberMeTokenRepository;
+    private MemberAuthRevoker memberAuthRevoker;
     private MemberSessionRegistry registry;
 
     @BeforeEach
     void setUp() {
         chatConnectionRegistry = mock(ChatConnectionRegistry.class);
         revocationRegistry = mock(ChatSessionRevocationRegistry.class);
-        registry = new MemberSessionRegistry(chatConnectionRegistry, revocationRegistry);
+        rememberMeTokenRepository = mock(RememberMeTokenRepository.class);
+        memberAuthRevoker = mock(MemberAuthRevoker.class);
+        registry =
+                new MemberSessionRegistry(
+                        chatConnectionRegistry,
+                        revocationRegistry,
+                        rememberMeTokenRepository,
+                        memberAuthRevoker);
     }
 
     @Test
@@ -39,6 +49,15 @@ class MemberSessionRegistryTest {
         verify(chatConnectionRegistry).disconnectHttpSession("session-2");
         verify(revocationRegistry).revoke("session-1");
         verify(revocationRegistry).revoke("session-2");
+        verify(rememberMeTokenRepository).deleteByMember("member-1");
+        verify(memberAuthRevoker).revokeAll("member-1");
+    }
+
+    @Test
+    void invalidateAllDeletesRememberMeTokensEvenWithoutLiveSession() {
+        registry.invalidateAll("member-without-session");
+
+        verify(rememberMeTokenRepository).deleteByMember("member-without-session");
     }
 
     @Test

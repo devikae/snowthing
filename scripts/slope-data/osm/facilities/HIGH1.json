@@ -1,0 +1,1007 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:27:58Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 5191998235,
+   "lat": 37.1830356,
+   "lon": 128.8174412,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191998236,
+   "lat": 37.1901812,
+   "lon": 128.8272017,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191998237,
+   "lat": 37.1790031,
+   "lon": 128.8300341,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191998238,
+   "lat": 37.189459,
+   "lon": 128.8282853,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191998239,
+   "lat": 37.1937986,
+   "lon": 128.8202414,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191998240,
+   "lat": 37.1977086,
+   "lon": 128.8316837,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191998252,
+   "lat": 37.1898223,
+   "lon": 128.8271481,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191998253,
+   "lat": 37.2040559,
+   "lon": 128.8389793,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191998254,
+   "lat": 37.1967706,
+   "lon": 128.8326788,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191998255,
+   "lat": 37.20412,
+   "lon": 128.8388157,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191998256,
+   "lat": 37.1833925,
+   "lon": 128.8168243,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "both",
+    "aerialway:summer:access": "both"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191998257,
+   "lat": 37.1942879,
+   "lon": 128.8198525,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "both",
+    "aerialway:summer:access": "both"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191998258,
+   "lat": 37.2079931,
+   "lon": 128.8255629,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "both",
+    "aerialway:summer:access": "both"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191998259,
+   "lat": 37.1942495,
+   "lon": 128.8204747,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191998260,
+   "lat": 37.2074313,
+   "lon": 128.8256031,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191998261,
+   "lat": 37.1830634,
+   "lon": 128.8169691,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "both",
+    "aerialway:summer:access": "both"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5191998263,
+   "lat": 37.1742288,
+   "lon": 128.8423321,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5968216050,
+   "lat": 37.2079928,
+   "lon": 128.8263507,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "both",
+    "aerialway:summer:access": "both"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5968216052,
+   "lat": 37.2049043,
+   "lon": 128.8392388,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "both",
+    "aerialway:summer:access": "both"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9833055842,
+   "lat": 37.2118312,
+   "lon": 128.8213111,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "하이원리조트 인룸다이닝"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9833055843,
+   "lat": 37.2118961,
+   "lon": 128.8213552,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "그랜드테이블"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10651918632,
+   "lat": 37.2117758,
+   "lon": 128.8212894,
+   "tags": {
+    "amenity": "cafe",
+    "name": "하이원리조트 더 가든"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10651918633,
+   "lat": 37.2117315,
+   "lon": 128.8212686,
+   "tags": {
+    "amenity": "cafe",
+    "name": "푸디스트"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10651918634,
+   "lat": 37.2116953,
+   "lon": 128.8212511,
+   "tags": {
+    "amenity": "cafe",
+    "name": "하이원리조트 크리스탈라운지"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10651918636,
+   "lat": 37.2120383,
+   "lon": 128.8214474,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "chinese",
+    "name": "하이원리조트 오리엔"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10651918637,
+   "lat": 37.2118717,
+   "lon": 128.8213327,
+   "tags": {
+    "amenity": "cafe",
+    "cuisine": "coffee_shop",
+    "name": "하이원리조트 민트"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10651918638,
+   "lat": 37.2114067,
+   "lon": 128.8185127,
+   "tags": {
+    "amenity": "cafe",
+    "name": "하이원리조트 운암정"
+   }
+  },
+  {
+   "type": "way",
+   "id": 378063903,
+   "bounds": {
+    "minlat": 37.2112151,
+    "minlon": 128.8210527,
+    "maxlat": 37.2128696,
+    "maxlon": 128.8223712
+   },
+   "tags": {
+    "building": "hotel",
+    "building:levels": "2",
+    "internet_access": "yes",
+    "internet_access:fee": "no",
+    "layer": "1",
+    "name": "하이원 그랜드 호텔",
+    "name:en": "High1 Grand Hotel",
+    "name:ko": "하이원 그랜드 호텔",
+    "smoking": "no",
+    "stars": "5",
+    "website": "https://www.high1.com/hotelncondo/contents.do?key=642"
+   }
+  },
+  {
+   "type": "way",
+   "id": 378063905,
+   "bounds": {
+    "minlat": 37.2128241,
+    "minlon": 128.8207702,
+    "maxlat": 37.2137453,
+    "maxlon": 128.8224253
+   },
+   "tags": {
+    "amenity": "conference_centre",
+    "building": "yes",
+    "building:levels": "2",
+    "name": "하이원 그랜드호텔 컨벤션타워 컨벤션홀"
+   }
+  },
+  {
+   "type": "way",
+   "id": 378063906,
+   "bounds": {
+    "minlat": 37.2137378,
+    "minlon": 128.8193228,
+    "maxlat": 37.2145363,
+    "maxlon": 128.8203416
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 378403860,
+   "bounds": {
+    "minlat": 37.1729422,
+    "minlon": 128.8421912,
+    "maxlat": 37.1744468,
+    "maxlon": 128.8433499
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "하이원팰리스호텔",
+    "name:ko": "하이원팰리스호텔"
+   }
+  },
+  {
+   "type": "way",
+   "id": 468646612,
+   "bounds": {
+    "minlat": 37.1984816,
+    "minlon": 128.8587926,
+    "maxlat": 37.1987545,
+    "maxlon": 128.8591683
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "해피아리아파트"
+   }
+  },
+  {
+   "type": "way",
+   "id": 468646615,
+   "bounds": {
+    "minlat": 37.1987289,
+    "minlon": 128.8574494,
+    "maxlat": 37.1992358,
+    "maxlon": 128.8581405
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "고한아파트"
+   }
+  },
+  {
+   "type": "way",
+   "id": 468646616,
+   "bounds": {
+    "minlat": 37.1991249,
+    "minlon": 128.8570964,
+    "maxlat": 37.1994457,
+    "maxlon": 128.857529
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 468974505,
+   "bounds": {
+    "minlat": 37.2015991,
+    "minlon": 128.8517295,
+    "maxlat": 37.2020858,
+    "maxlon": 128.8526322
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 469957900,
+   "bounds": {
+    "minlat": 37.2107134,
+    "minlon": 128.8361059,
+    "maxlat": 37.2111544,
+    "maxlon": 128.8366088
+   },
+   "tags": {
+    "addr:city": "정선군",
+    "addr:housenumber": "10",
+    "addr:postcode": "26155",
+    "addr:province": "강원특별자치도",
+    "addr:street": "물한리길",
+    "addr:subdistrict": "고한리",
+    "addr:town": "고한읍",
+    "building": "yes",
+    "healthcare": "yes",
+    "name": "고한보건소"
+   }
+  },
+  {
+   "type": "way",
+   "id": 471377223,
+   "bounds": {
+    "minlat": 37.2048652,
+    "minlon": 128.8467868,
+    "maxlat": 37.2054992,
+    "maxlon": 128.8485597
+   },
+   "tags": {
+    "amenity": "parking",
+    "operator": "공영"
+   }
+  },
+  {
+   "type": "way",
+   "id": 476918150,
+   "bounds": {
+    "minlat": 37.2083534,
+    "minlon": 128.8274193,
+    "maxlat": 37.2089358,
+    "maxlon": 128.8281196
+   },
+   "tags": {
+    "building": "yes",
+    "building:levels": "5",
+    "name": "마운틴콘토 D동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 476918151,
+   "bounds": {
+    "minlat": 37.2078842,
+    "minlon": 128.8269568,
+    "maxlat": 37.2084696,
+    "maxlon": 128.8276173
+   },
+   "tags": {
+    "building": "yes",
+    "building:levels": "5",
+    "name": "마운틴콘도 E동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 476918153,
+   "bounds": {
+    "minlat": 37.2085559,
+    "minlon": 128.8260243,
+    "maxlat": 37.2091607,
+    "maxlon": 128.826742
+   },
+   "tags": {
+    "building": "yes",
+    "building:levels": "5",
+    "name": "마운틴콘도 A동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 476918171,
+   "bounds": {
+    "minlat": 37.2064729,
+    "minlon": 128.8362474,
+    "maxlat": 37.2067985,
+    "maxlon": 128.8373366
+   },
+   "tags": {
+    "building": "yes",
+    "name": "힐콘도 F동",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 476918172,
+   "bounds": {
+    "minlat": 37.2061827,
+    "minlon": 128.8362867,
+    "maxlat": 37.2064971,
+    "maxlon": 128.8370967
+   },
+   "tags": {
+    "building": "yes",
+    "name": "힐콘도 E동",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 632080129,
+   "bounds": {
+    "minlat": 37.2091373,
+    "minlon": 128.8265217,
+    "maxlat": 37.2099694,
+    "maxlon": 128.8272007
+   },
+   "tags": {
+    "building": "yes",
+    "building:levels": "5",
+    "name": "마운틴콘도 B동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 632080130,
+   "bounds": {
+    "minlat": 37.2089981,
+    "minlon": 128.8272982,
+    "maxlat": 37.2099727,
+    "maxlon": 128.8283187
+   },
+   "tags": {
+    "building": "yes",
+    "building:levels": "5",
+    "name": "마운틴콘도 C동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 632080131,
+   "bounds": {
+    "minlat": 37.2078519,
+    "minlon": 128.8254241,
+    "maxlat": 37.2084606,
+    "maxlon": 128.8264892
+   },
+   "tags": {
+    "building": "yes",
+    "building:levels": "3",
+    "name": "마운틴콘도 스키하우스"
+   }
+  },
+  {
+   "type": "way",
+   "id": 632080657,
+   "bounds": {
+    "minlat": 37.206521,
+    "minlon": 128.8268572,
+    "maxlat": 37.2068771,
+    "maxlon": 128.8275605
+   },
+   "tags": {
+    "building": "yes",
+    "building:levels": "5",
+    "name": "마운틴 플라자",
+    "name:en": "Mountain Plaza"
+   }
+  },
+  {
+   "type": "way",
+   "id": 632080658,
+   "bounds": {
+    "minlat": 37.2064609,
+    "minlon": 128.82779,
+    "maxlat": 37.2074226,
+    "maxlon": 128.8283632
+   },
+   "tags": {
+    "building": "yes",
+    "building:levels": "9",
+    "name": "마운틴콘도 F동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 632080659,
+   "bounds": {
+    "minlat": 37.2057381,
+    "minlon": 128.8277682,
+    "maxlat": 37.2064181,
+    "maxlon": 128.82813
+   },
+   "tags": {
+    "building": "yes",
+    "building:levels": "8",
+    "name": "마운틴콘도 G동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 632080660,
+   "bounds": {
+    "minlat": 37.2059478,
+    "minlon": 128.8282638,
+    "maxlat": 37.2070844,
+    "maxlon": 128.8289346
+   },
+   "tags": {
+    "building": "yes",
+    "building:levels": "7",
+    "name": "마운틴콘도 T동"
+   }
+  },
+  {
+   "type": "way",
+   "id": 632081067,
+   "bounds": {
+    "minlat": 37.1941416,
+    "minlon": 128.8196893,
+    "maxlat": 37.1945701,
+    "maxlon": 128.8200822
+   },
+   "tags": {
+    "building": "yes",
+    "building:levels": "2",
+    "name": "마운틴 허브"
+   }
+  },
+  {
+   "type": "way",
+   "id": 632081068,
+   "bounds": {
+    "minlat": 37.1826919,
+    "minlon": 128.8166051,
+    "maxlat": 37.1835723,
+    "maxlon": 128.8172837
+   },
+   "tags": {
+    "building": "yes",
+    "name": "마운틴 탑"
+   }
+  },
+  {
+   "type": "way",
+   "id": 669453971,
+   "bounds": {
+    "minlat": 37.2108961,
+    "minlon": 128.8343973,
+    "maxlat": 37.2121048,
+    "maxlon": 128.8360949
+   },
+   "tags": {
+    "building": "yes",
+    "name": "메이힐스리조트",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 669453986,
+   "bounds": {
+    "minlat": 37.2065038,
+    "minlon": 128.8436512,
+    "maxlat": 37.2072096,
+    "maxlon": 128.8446635
+   },
+   "tags": {
+    "amenity": "parking",
+    "operator": "공영"
+   }
+  },
+  {
+   "type": "way",
+   "id": 669453988,
+   "bounds": {
+    "minlat": 37.209154,
+    "minlon": 128.8167412,
+    "maxlat": 37.2099637,
+    "maxlon": 128.8175516
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 669453990,
+   "bounds": {
+    "minlat": 37.2070703,
+    "minlon": 128.8376734,
+    "maxlat": 37.2095797,
+    "maxlon": 128.8427349
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 669454000,
+   "bounds": {
+    "minlat": 37.2040477,
+    "minlon": 128.8513593,
+    "maxlat": 37.2044586,
+    "maxlon": 128.851949
+   },
+   "tags": {
+    "addr:city": "정선군",
+    "addr:housenumber": "1",
+    "addr:postcode": "26155",
+    "addr:province": "강원특별자치도",
+    "addr:street": "고한2길",
+    "addr:town": "고한읍",
+    "amenity": "townhall",
+    "building": "public",
+    "government": "administrative",
+    "name": "고한읍 행정복지센터",
+    "name:ko": "고한읍 행정복지센터",
+    "office": "government",
+    "website": "http://www.jeongseon.go.kr/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 671833945,
+   "bounds": {
+    "minlat": 37.2013086,
+    "minlon": 128.8529052,
+    "maxlat": 37.2019481,
+    "maxlon": 128.8543958
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 671833946,
+   "bounds": {
+    "minlat": 37.2036524,
+    "minlon": 128.8510248,
+    "maxlat": 37.2043555,
+    "maxlon": 128.8518338
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 679397948,
+   "bounds": {
+    "minlat": 37.1988773,
+    "minlon": 128.8535483,
+    "maxlat": 37.2003571,
+    "maxlon": 128.8553569
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 679397960,
+   "bounds": {
+    "minlat": 37.2045245,
+    "minlon": 128.8543091,
+    "maxlat": 37.2052204,
+    "maxlon": 128.8545995
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "가"
+   }
+  },
+  {
+   "type": "way",
+   "id": 679397961,
+   "bounds": {
+    "minlat": 37.2043491,
+    "minlon": 128.8539648,
+    "maxlat": 37.2050335,
+    "maxlon": 128.8542694
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "나"
+   }
+  },
+  {
+   "type": "way",
+   "id": 692391490,
+   "bounds": {
+    "minlat": 37.213559,
+    "minlon": 128.8149982,
+    "maxlat": 37.2152726,
+    "maxlon": 128.8161873
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 692391494,
+   "bounds": {
+    "minlat": 37.2094755,
+    "minlon": 128.8154991,
+    "maxlat": 37.2108469,
+    "maxlon": 128.8168885
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 692391500,
+   "bounds": {
+    "minlat": 37.2111815,
+    "minlon": 128.8190075,
+    "maxlat": 37.211642,
+    "maxlon": 128.8199219
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 693146584,
+   "bounds": {
+    "minlat": 37.21077,
+    "minlon": 128.8274286,
+    "maxlat": 37.2115,
+    "maxlon": 128.8279948
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 693146585,
+   "bounds": {
+    "minlat": 37.2108154,
+    "minlon": 128.8268446,
+    "maxlat": 37.2115985,
+    "maxlon": 128.8273042
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 841076430,
+   "bounds": {
+    "minlat": 37.2118167,
+    "minlon": 128.8216926,
+    "maxlat": 37.2126117,
+    "maxlon": 128.8221568
+   },
+   "tags": {
+    "building": "hotel",
+    "building:levels": "20",
+    "name": "하이원 그랜드 호텔 메인타워",
+    "name:en": "High1 Grand Hotel Main Tower",
+    "name:ko": "하이원 그랜드 호텔 메인타워"
+   }
+  },
+  {
+   "type": "way",
+   "id": 842142829,
+   "bounds": {
+    "minlat": 37.2129408,
+    "minlon": 128.8212313,
+    "maxlat": 37.2136719,
+    "maxlon": 128.8217526
+   },
+   "tags": {
+    "building": "hotel",
+    "building:levels": "23",
+    "name": "하이원 그랜드 호텔 컨벤션타워",
+    "name:en": "High1 Grand Hotel Convention Tower",
+    "name:ko": "하이원 그랜드 호텔 컨벤션타워"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1144379230,
+   "bounds": {
+    "minlat": 37.212877,
+    "minlon": 128.8223974,
+    "maxlat": 37.2132201,
+    "maxlon": 128.8226309
+   },
+   "tags": {
+    "amenity": "parking",
+    "operator": "발렛구역"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1185942943,
+   "bounds": {
+    "minlat": 37.2053551,
+    "minlon": 128.837164,
+    "maxlat": 37.2061547,
+    "maxlon": 128.8380693
+   },
+   "tags": {
+    "building": "yes",
+    "name": "힐콘도 C동",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1185942944,
+   "bounds": {
+    "minlat": 37.2057671,
+    "minlon": 128.837557,
+    "maxlat": 37.2060999,
+    "maxlon": 128.8382625
+   },
+   "tags": {
+    "building": "yes",
+    "name": "힐콘도 D동",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1185942945,
+   "bounds": {
+    "minlat": 37.2061766,
+    "minlon": 128.838185,
+    "maxlat": 37.2066953,
+    "maxlon": 128.8384742
+   },
+   "tags": {
+    "building": "yes",
+    "name": "힐콘도 B동",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1185942946,
+   "bounds": {
+    "minlat": 37.2059852,
+    "minlon": 128.8384362,
+    "maxlat": 37.2067525,
+    "maxlon": 128.8387877
+   },
+   "tags": {
+    "building": "yes",
+    "name": "힐콘도 A동",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1185942947,
+   "bounds": {
+    "minlat": 37.2066177,
+    "minlon": 128.836394,
+    "maxlat": 37.2073789,
+    "maxlon": 128.8379054
+   },
+   "tags": {
+    "building": "yes",
+    "name": "힐콘도 T동",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1196193006,
+   "bounds": {
+    "minlat": 37.2071728,
+    "minlon": 128.8229585,
+    "maxlat": 37.2078179,
+    "maxlon": 128.8235593
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1590786768,
+   "bounds": {
+    "minlat": 37.2077849,
+    "minlon": 128.8363855,
+    "maxlat": 37.2081767,
+    "maxlon": 128.8368022
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  }
+ ]
+}

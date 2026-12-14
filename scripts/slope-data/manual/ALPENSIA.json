@@ -1,0 +1,112 @@
+{
+  "_source": "https://www.alpensia.com/images/ski/place_slope.jpg (https://www.alpensia.com/ski/introduction-slope.do, slope number positions from page CSS)",
+  "_unresolved": {},
+  "ECHO(에코)": [
+    478695577
+  ],
+  "BRAVO(브라보)": {
+    "draw": [
+      [
+        37.6500732,
+        128.6726537
+      ],
+      [
+        37.6502091,
+        128.6724821
+      ],
+      [
+        37.6501752,
+        128.6721924
+      ],
+      [
+        37.6498014,
+        128.6715916
+      ],
+      [
+        37.6493597,
+        128.6712268
+      ],
+      [
+        37.6490879,
+        128.6706582
+      ],
+      [
+        37.6491218,
+        128.6699286
+      ],
+      [
+        37.6494276,
+        128.6697784
+      ],
+      [
+        37.6498354,
+        128.6699072
+      ],
+      [
+        37.6505065,
+        128.6696819
+      ],
+      [
+        37.6509991,
+        128.6698857
+      ],
+      [
+        37.6515173,
+        128.6704114
+      ],
+      [
+        37.6524432,
+        128.6708298
+      ],
+      [
+        37.6532502,
+        128.6713126
+      ],
+      [
+        37.6543034,
+        128.6727396
+      ],
+      [
+        37.6546177,
+        128.6733189
+      ],
+      [
+        37.6560447,
+        128.6739197
+      ]
+    ],
+    "_how": "OSM 478695573(Bravo) 전체 좌표에 CHARLIE(478695575) 합류점 아래 마지막 구간(37.6546177,128.6733189 -> 37.6560447,128.6739197)을 이어 베이스까지 그림. 공식 강조선 slope_line_02.png와 slope_line_03.png의 끝점이 같고, 설명문이 CHARLIE 중하단부가 BRAVO와 연결된다고 씀(https://www.alpensia.com/ski/introduction-slope.do)."
+  },
+  "_lifts": {
+    "477491141": "1호기",
+    "477491142": "2호기",
+    "477491143": "3호기"
+  },
+  "_lifts_source": "2026-11-24 공식 리프트 안내와 슬로프맵으로 확인: https://www.alpensia.com/ski/introduction-slope.do (ALPHA 설명: 'ALPHA 코스로 올라가는 1호기 리프트'), https://www.alpensia.com/ski/introduction.do ('초심자 전용 슬로프(Alpha)와 리프트(1호기)'), https://www.alpensia.com/images/ski/place_slope.jpg (official slope map)",
+  "_facilities": [
+    {
+      "kind": "base",
+      "name": "스키하우스",
+      "lift": "1호기",
+      "end": "bottom",
+      "source": "https://www.alpensia.com/guide/place-info.do (스키700 탭), https://www.alpensia.com/ski/use-info.do, https://www.alpensia.com/ski/ski-patrol.do",
+      "note": "공식 위치 안내에서 '홀리데이 인 스위트 203동(스키하우스, 상황실, 의무실, 수리실)'이 1호기 하단 바로 아래. 렌탈(203동 스키하우스 내부), 의무실(203동 1F)도 같은 건물. 건물(OSM w286474062)은 하단역에서 북쪽 약 50m라 맵 범위 밖이어서 1호기 하단에 둔다"
+    },
+    {
+      "kind": "restaurant",
+      "name": "힐라운지",
+      "lift": "3호기",
+      "end": "top",
+      "source": "https://www.alpensia.com/guide/place-info.do (스키700 탭), https://www.alpensia.com/images/ski/place_slope.jpg",
+      "note": "공식 위치 안내에서 힐라운지 핀이 3호기(가장 동쪽, FOXTROT/ECHO) 정상역 옆. 공식 슬로프맵의 정상 건물"
+    },
+    {
+      "kind": "patrol",
+      "name": "패트롤 브라보 초소",
+      "lift": "2호기",
+      "end": "top",
+      "source": "https://www.alpensia.com/guide/place-info.do (스키700 탭 패트롤1), https://www.alpensia.com/ski/ski-patrol.do",
+      "note": "공식 위치 안내의 패트롤1 핀이 2호기 정상역 옆, BRAVO 시작점. 패트롤 페이지 이름은 '패트롤 스테이션 브라보 초소'"
+    }
+  ]
+}

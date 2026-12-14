@@ -1,5 +1,6 @@
 package com.ikae.snowthing.domain.member.repository;
 
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.domain.Pageable;
@@ -31,6 +32,16 @@ public interface MemberBlockRepository extends JpaRepository<MemberBlock, Long> 
     @Query(
             "SELECT COUNT(mb) > 0 FROM MemberBlock mb WHERE mb.blocker.id = :blockerId AND mb.blocked.id = :blockedId")
     boolean existsByPair(@Param("blockerId") Long blockerId, @Param("blockedId") Long blockedId);
+
+    /** 이 회원이 차단한 회원의 publicId. 게시판 댓글을 가릴 때 쓴다 (IKA-151). */
+    @Query("SELECT mb.blocked.publicId FROM MemberBlock mb WHERE mb.blocker.id = :blockerId")
+    List<String> findBlockedPublicIds(@Param("blockerId") Long blockerId);
+
+    /** blockerIds 가운데 blockedId를 차단한 회원. 차단한 회원의 댓글 알림을 보내지 않을 때 쓴다 (IKA-151). */
+    @Query(
+            "SELECT mb.blocker.id FROM MemberBlock mb WHERE mb.blocker.id IN :blockerIds AND mb.blocked.id = :blockedId")
+    List<Long> findBlockerIdsAmong(
+            @Param("blockerIds") Collection<Long> blockerIds, @Param("blockedId") Long blockedId);
 
     @Query(
             "SELECT mb FROM MemberBlock mb JOIN FETCH mb.blocked WHERE mb.blocker.id = :blockerId ORDER BY mb.id DESC")

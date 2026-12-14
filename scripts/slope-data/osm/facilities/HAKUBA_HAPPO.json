@@ -1,0 +1,1197 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:25:58Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 357210470,
+   "lat": 36.6974473,
+   "lon": 137.8322149,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 357210481,
+   "lat": 36.6979233,
+   "lon": 137.814567,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2191925662,
+   "lat": 36.697218,
+   "lon": 137.838775,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "curry",
+    "name": "うさきち"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2193468929,
+   "lat": 36.7020108,
+   "lon": 137.8371302,
+   "tags": {
+    "name": "チケットセンター",
+    "shop": "ticket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2193472519,
+   "lat": 36.695062,
+   "lon": 137.836086,
+   "tags": {
+    "name": "リフト乗り場",
+    "shop": "ticket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2453993884,
+   "lat": 36.6981616,
+   "lon": 137.8145131,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2453993888,
+   "lat": 36.6984057,
+   "lon": 137.8090388,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2453993891,
+   "lat": 36.6989514,
+   "lon": 137.8092862,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2453993894,
+   "lat": 36.6991447,
+   "lon": 137.805486,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2453993897,
+   "lat": 36.7010738,
+   "lon": 137.808832,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2453993900,
+   "lat": 36.7010885,
+   "lon": 137.8105038,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413735,
+   "lat": 36.6993445,
+   "lon": 137.8387206,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413736,
+   "lat": 36.6991209,
+   "lon": 137.835848,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413737,
+   "lat": 36.696238,
+   "lon": 137.8325611,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413738,
+   "lat": 36.6965832,
+   "lon": 137.8150003,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413739,
+   "lat": 36.702295,
+   "lon": 137.8213018,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413740,
+   "lat": 36.6979553,
+   "lon": 137.8165275,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413741,
+   "lat": 36.7027208,
+   "lon": 137.8200922,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413743,
+   "lat": 36.7026939,
+   "lon": 137.8362448,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413744,
+   "lat": 36.7016122,
+   "lon": 137.8322537,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413745,
+   "lat": 36.7037438,
+   "lon": 137.834897,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413746,
+   "lat": 36.7025326,
+   "lon": 137.8320794,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413747,
+   "lat": 36.7022297,
+   "lon": 137.8317656,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413749,
+   "lat": 36.7065345,
+   "lon": 137.8342761,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413750,
+   "lat": 36.7020606,
+   "lon": 137.8215477,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413751,
+   "lat": 36.7086634,
+   "lon": 137.8329122,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413752,
+   "lat": 36.7085881,
+   "lon": 137.8268424,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413753,
+   "lat": 36.709917,
+   "lon": 137.8312036,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413754,
+   "lat": 36.7097729,
+   "lon": 137.8273761,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413755,
+   "lat": 36.7105685,
+   "lon": 137.831032,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413756,
+   "lat": 36.7100202,
+   "lon": 137.8195548,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413757,
+   "lat": 36.713353,
+   "lon": 137.8221163,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152413758,
+   "lat": 36.7100546,
+   "lon": 137.8190237,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5107762714,
+   "lat": 36.6982409,
+   "lon": 137.8388063,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5846783480,
+   "lat": 36.7071125,
+   "lon": 137.8374196,
+   "tags": {
+    "email": "hakuba@rhythmjapan.com",
+    "name": "Rhythm Hakuba",
+    "operator": "Rhythm",
+    "phone": "+81 261 72 3288",
+    "shop": "ski",
+    "website": "https://www.rhythmjapan.com"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5846809371,
+   "lat": 36.701704,
+   "lon": 137.8379006,
+   "tags": {
+    "name": "Central Snowsports",
+    "shop": "ski",
+    "website": "https://hakuba.centralsnowsports.com.au"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6204777685,
+   "lat": 36.7118667,
+   "lon": 137.8312098,
+   "tags": {
+    "amenity": "restaurant",
+    "name:en": "The Rabbit Hole"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6217933285,
+   "lat": 36.6913613,
+   "lon": 137.8375015,
+   "tags": {
+    "amenity": "cafe",
+    "name:en": "Satoru Coffee"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6239075587,
+   "lat": 36.7021596,
+   "lon": 137.8374298,
+   "tags": {
+    "amenity": "restaurant",
+    "name:en": "Unjaune"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6239077185,
+   "lat": 36.7070084,
+   "lon": 137.837376,
+   "tags": {
+    "amenity": "cafe",
+    "cuisine": "breakfast",
+    "name:en": "Duke's Bacon"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6312836085,
+   "lat": 36.6907355,
+   "lon": 137.8404016,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Molica",
+    "name:en": "Molica"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6438607215,
+   "lat": 36.7096774,
+   "lon": 137.8194849,
+   "tags": {
+    "amenity": "parking",
+    "name": "北尾根の湯"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6718442687,
+   "lat": 36.7122346,
+   "lon": 137.8311089,
+   "tags": {
+    "amenity": "cafe",
+    "name:en": "3301 Hakuba Galette Cafe"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6728997688,
+   "lat": 36.6911117,
+   "lon": 137.8417633,
+   "tags": {
+    "amenity": "cafe",
+    "cuisine": "coffee_shop",
+    "name": "Bear’s Café",
+    "opening_hours": "Mo-Su 08:00-17:30"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12037059690,
+   "lat": 36.7057647,
+   "lon": 137.8333461,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "mexican;asian;pasta",
+    "diet:vegan": "yes",
+    "name": "ルーツカフェ",
+    "name:en": "Roots Cafe Hakuba",
+    "phone": "0261850034"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12177534343,
+   "lat": 36.7068559,
+   "lon": 137.8337568,
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12308984002,
+   "lat": 36.6983959,
+   "lon": 137.8062743,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Pilar",
+    "opening_hours": "We-Mo 09:00-15:40"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12311205501,
+   "lat": 36.7008566,
+   "lon": 137.8395273,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "mexican",
+    "internet_access": "wlan",
+    "name": "Uncle Steven's",
+    "opening_hours": "Mo-Su 11:00-21:30"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12578317918,
+   "lat": 36.7018301,
+   "lon": 137.837024,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "both",
+    "aerialway:station": "bottom"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12578318401,
+   "lat": 36.6974342,
+   "lon": 137.8156267,
+   "tags": {
+    "amenity": "restaurant",
+    "level": "1",
+    "name": "Usagidaira kitchen",
+    "outdoor_seating": "no"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13242185681,
+   "lat": 36.6982934,
+   "lon": 137.8387784,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13242185692,
+   "lat": 36.6974998,
+   "lon": 137.832187,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13242254003,
+   "lat": 36.7022232,
+   "lon": 137.8214051,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13242254014,
+   "lat": 36.6978835,
+   "lon": 137.8166308,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14412595196,
+   "lat": 36.6974997,
+   "lon": 137.8158408,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "both",
+    "aerialway:station": "top"
+   }
+  },
+  {
+   "type": "way",
+   "id": 31895858,
+   "bounds": {
+    "minlat": 36.6968981,
+    "minlon": 137.7990256,
+    "maxlat": 36.697034,
+    "maxlon": 137.7992778
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "transportation",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 206496284,
+   "bounds": {
+    "minlat": 36.6937596,
+    "minlon": 137.8359814,
+    "maxlat": 36.6943258,
+    "maxlon": 137.8367787
+   },
+   "tags": {
+    "amenity": "parking",
+    "name": "第1駐車場",
+    "parking": "surface",
+    "source": "bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 268040485,
+   "bounds": {
+    "minlat": 36.6951361,
+    "minlon": 137.8332543,
+    "maxlat": 36.6952908,
+    "maxlon": 137.8334235
+   },
+   "tags": {
+    "building": "tower",
+    "building:levels": "4",
+    "name": "スタートタワー",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 312064753,
+   "bounds": {
+    "minlat": 36.696995,
+    "minlon": 137.7986928,
+    "maxlat": 36.6972398,
+    "maxlon": 137.7990059
+   },
+   "tags": {
+    "building": "yes",
+    "ele": "1850",
+    "name": "八方池山荘",
+    "name:en": "Happoike Sanso",
+    "operator": "白馬村振興公社",
+    "source": "GSImaps/airphoto",
+    "tourism": "alpine_hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 312064754,
+   "bounds": {
+    "minlat": 36.6982072,
+    "minlon": 137.806171,
+    "maxlat": 36.6984446,
+    "maxlon": 137.8064905
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station",
+    "source": "bing 2014"
+   }
+  },
+  {
+   "type": "way",
+   "id": 312064755,
+   "bounds": {
+    "minlat": 36.6971836,
+    "minlon": 137.8153065,
+    "maxlat": 36.6977253,
+    "maxlon": 137.8161072
+   },
+   "tags": {
+    "building": "pavilion",
+    "building:levels": "2",
+    "building:underground_levels": "1",
+    "name": "うさぎ平テラス"
+   }
+  },
+  {
+   "type": "way",
+   "id": 312064756,
+   "bounds": {
+    "minlat": 36.7027155,
+    "minlon": 137.8205265,
+    "maxlat": 36.7029692,
+    "maxlon": 137.8209502
+   },
+   "tags": {
+    "building": "yes",
+    "name": "サンテラスぱのらま",
+    "source": "bing 2014"
+   }
+  },
+  {
+   "type": "way",
+   "id": 312064757,
+   "bounds": {
+    "minlat": 36.7107405,
+    "minlon": 137.8303975,
+    "maxlat": 36.711083,
+    "maxlon": 137.8308641
+   },
+   "tags": {
+    "building": "yes",
+    "name": "スノープラザ咲花",
+    "source": "bing 2014"
+   }
+  },
+  {
+   "type": "way",
+   "id": 312064760,
+   "bounds": {
+    "minlat": 36.7054047,
+    "minlon": 137.8387394,
+    "maxlat": 36.7066744,
+    "maxlon": 137.8396594
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "白馬東急ホテル",
+    "source": "bing 2014"
+   }
+  },
+  {
+   "type": "way",
+   "id": 329615124,
+   "bounds": {
+    "minlat": 36.7054168,
+    "minlon": 137.8403683,
+    "maxlat": 36.7058085,
+    "maxlon": 137.8407363
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Pheonix Hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 329615218,
+   "bounds": {
+    "minlat": 36.7061375,
+    "minlon": 137.8409675,
+    "maxlat": 36.7063803,
+    "maxlon": 137.8412965
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Le Petit Hotel Hamac"
+   }
+  },
+  {
+   "type": "way",
+   "id": 329615314,
+   "bounds": {
+    "minlat": 36.7062419,
+    "minlon": 137.8415407,
+    "maxlat": 36.7064826,
+    "maxlon": 137.8419022
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Allure"
+   }
+  },
+  {
+   "type": "way",
+   "id": 686875421,
+   "bounds": {
+    "minlat": 36.7095851,
+    "minlon": 137.8192704,
+    "maxlat": 36.7096946,
+    "maxlon": 137.8193792
+   },
+   "tags": {
+    "amenity": "public_bath",
+    "building": "yes",
+    "name": "北尾根の湯"
+   }
+  },
+  {
+   "type": "way",
+   "id": 697290291,
+   "bounds": {
+    "minlat": 36.6973219,
+    "minlon": 137.805365,
+    "maxlat": 36.6975045,
+    "maxlon": 137.8056728
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "transportation",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 700438961,
+   "bounds": {
+    "minlat": 36.7095897,
+    "minlon": 137.8193723,
+    "maxlat": 36.7098309,
+    "maxlon": 137.8195476
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 715263785,
+   "bounds": {
+    "minlat": 36.7021601,
+    "minlon": 137.8363274,
+    "maxlat": 36.702619,
+    "maxlon": 137.8368112
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 771600671,
+   "bounds": {
+    "minlat": 36.6869983,
+    "minlon": 137.8324971,
+    "maxlat": 36.6872241,
+    "maxlon": 137.8326691
+   },
+   "tags": {
+    "addr:city": "白馬村",
+    "addr:county": "安曇郡",
+    "addr:housenumber": "８３１−１８",
+    "addr:postcode": "399-9301",
+    "addr:province": "長野県",
+    "addr:quarter": "北城",
+    "building": "yes",
+    "name": "Sakura 88 Chalet",
+    "phone": "09077295383",
+    "tourism": "chalet",
+    "website": "http://hakubaresorthomes.com/sakura-88"
+   }
+  },
+  {
+   "type": "way",
+   "id": 771616974,
+   "bounds": {
+    "minlat": 36.6939835,
+    "minlon": 137.8380263,
+    "maxlat": 36.6942457,
+    "maxlon": 137.8384103
+   },
+   "tags": {
+    "addr:city": "白馬村",
+    "addr:province": "長野県",
+    "building": "hotel",
+    "building:levels": "4",
+    "name": "山のホテル"
+   }
+  },
+  {
+   "type": "way",
+   "id": 771617200,
+   "bounds": {
+    "minlat": 36.6944761,
+    "minlon": 137.8354722,
+    "maxlat": 36.6946289,
+    "maxlon": 137.8356882
+   },
+   "tags": {
+    "building": "yes",
+    "name": "スコアボード棟"
+   }
+  },
+  {
+   "type": "way",
+   "id": 771617336,
+   "bounds": {
+    "minlat": 36.6876907,
+    "minlon": 137.8349352,
+    "maxlat": 36.68781,
+    "maxlon": 137.8350962
+   },
+   "tags": {
+    "addr:city": "白馬村",
+    "addr:county": "北安曇郡",
+    "addr:housenumber": "830−67",
+    "addr:postcode": "399-9301",
+    "addr:province": "長野県",
+    "addr:quarter": "大字北城みそら野",
+    "building": "yes",
+    "name": "フルハウス",
+    "phone": "0261727057",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 771617345,
+   "bounds": {
+    "minlat": 36.6874836,
+    "minlon": 137.8349812,
+    "maxlat": 36.6875783,
+    "maxlon": 137.8351072
+   },
+   "tags": {
+    "addr:city": "白馬村",
+    "addr:county": "北安曇郡",
+    "addr:housenumber": "８３０−１４",
+    "addr:postcode": "399-9301",
+    "addr:province": "長野県",
+    "addr:quarter": "北城",
+    "building": "yes",
+    "name": "Konayuki Cabin Hakuba",
+    "name:en": "Konayuki Cabin Hakuba",
+    "operator": "Hakuba Resort Homes",
+    "phone": "09077295383",
+    "tourism": "chalet",
+    "website": "http://hakubaresorthomes.com/konayuki-cabin-hakuba"
+   }
+  },
+  {
+   "type": "way",
+   "id": 771633598,
+   "bounds": {
+    "minlat": 36.7009853,
+    "minlon": 137.8415873,
+    "maxlat": 36.701221,
+    "maxlon": 137.8419423
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "japanese",
+    "name": "まえだ",
+    "name:en": "Maeda"
+   }
+  },
+  {
+   "type": "way",
+   "id": 771633744,
+   "bounds": {
+    "minlat": 36.6911391,
+    "minlon": 137.8404513,
+    "maxlat": 36.6912761,
+    "maxlon": 137.8406483
+   },
+   "tags": {
+    "building": "yes",
+    "name": "belnina",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 771633760,
+   "bounds": {
+    "minlat": 36.6906904,
+    "minlon": 137.8414693,
+    "maxlat": 36.6908008,
+    "maxlon": 137.8416483
+   },
+   "tags": {
+    "amenity": "cafe",
+    "building": "yes",
+    "internet_access": "wlan",
+    "name": "Sounds Like Cafe",
+    "opening_hours": "Mo-Su 08:00-17:30",
+    "website": "http://www.sounds-like-cafe.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 820272622,
+   "bounds": {
+    "minlat": 36.69391,
+    "minlon": 137.8352572,
+    "maxlat": 36.6943574,
+    "maxlon": 137.8357387
+   },
+   "tags": {
+    "amenity": "parking",
+    "name": "第2駐車場",
+    "parking": "surface",
+    "source": "bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 944242195,
+   "bounds": {
+    "minlat": 36.6844048,
+    "minlon": 137.8290065,
+    "maxlat": 36.6852034,
+    "maxlon": 137.8309188
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1031989730,
+   "bounds": {
+    "minlat": 36.697963,
+    "minlon": 137.8152341,
+    "maxlat": 36.698144,
+    "maxlon": 137.8154322
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1031989731,
+   "bounds": {
+    "minlat": 36.697808,
+    "minlon": 137.8164279,
+    "maxlat": 36.6979874,
+    "maxlon": 137.8166556
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1205099229,
+   "bounds": {
+    "minlat": 36.7073919,
+    "minlon": 137.8377079,
+    "maxlat": 36.7074288,
+    "maxlon": 137.8377536
+   },
+   "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "name": "神明諏訪神社",
+    "religion": "shinto",
+    "source": "GSImaps/std"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1358989914,
+   "bounds": {
+    "minlat": 36.6871926,
+    "minlon": 137.828208,
+    "maxlat": 36.68726,
+    "maxlon": 137.8283291
+   },
+   "tags": {
+    "addr:city": "白馬村",
+    "addr:housenumber": "８３１−２２５",
+    "addr:postcode": "399-9301",
+    "addr:province": "長野県",
+    "addr:quarter": "北城",
+    "building": "house",
+    "building:levels": "2",
+    "name": "The Shack",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1359015837,
+   "bounds": {
+    "minlat": 36.6867426,
+    "minlon": 137.825592,
+    "maxlat": 36.6869319,
+    "maxlon": 137.8257396
+   },
+   "tags": {
+    "addr:city": "白馬村",
+    "addr:county": "北安曇郡",
+    "addr:housenumber": "77−８３１",
+    "addr:postcode": "399-9301",
+    "addr:province": "長野県",
+    "addr:quarter": "北城",
+    "building": "yes",
+    "internet_access": "yes",
+    "internet_access:fee": "customers",
+    "name": "AGS Chalet",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1359019189,
+   "bounds": {
+    "minlat": 36.6869351,
+    "minlon": 137.8250757,
+    "maxlat": 36.6870878,
+    "maxlon": 137.8252688
+   },
+   "tags": {
+    "addr:city": "白馬村",
+    "addr:county": "北安曇郡",
+    "addr:housenumber": "８３１−８５",
+    "addr:postcode": "399-9301",
+    "addr:province": "長野県",
+    "addr:quarter": "北城",
+    "building": "yes",
+    "name": "Woodpecker Chalet",
+    "phone": "05011246005",
+    "tourism": "chalet",
+    "website": "https://www.shikiliving.com/static/woodpecker-chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1359022412,
+   "bounds": {
+    "minlat": 36.6876793,
+    "minlon": 137.8277516,
+    "maxlat": 36.6877731,
+    "maxlon": 137.8278457
+   },
+   "tags": {
+    "addr:city": "白馬村",
+    "addr:county": "北安曇郡",
+    "addr:housenumber": "831-63",
+    "addr:postcode": "399-9301",
+    "addr:province": "長野県",
+    "building": "yes",
+    "name": "サンダーバード コテージ",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1359036293,
+   "bounds": {
+    "minlat": 36.687654,
+    "minlon": 137.8355678,
+    "maxlat": 36.687796,
+    "maxlon": 137.8356859
+   },
+   "tags": {
+    "addr:city": "白馬村",
+    "addr:county": "北安曇郡",
+    "addr:housenumber": "８３０−４０",
+    "addr:postcode": "399-9301",
+    "addr:province": "長野県",
+    "addr:quarter": "北城",
+    "building": "yes",
+    "name": "鳥の巣",
+    "name:en": "Torinosu Chalet",
+    "phone": "07090685880",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1359440025,
+   "bounds": {
+    "minlat": 36.6872033,
+    "minlon": 137.8359976,
+    "maxlat": 36.6873732,
+    "maxlon": 137.8361934
+   },
+   "tags": {
+    "addr:city": "白馬村",
+    "addr:county": "北安曇郡",
+    "addr:housenumber": "830-57",
+    "addr:postcode": "399-9301",
+    "addr:province": "長野県",
+    "addr:quarter": "大字北城みそら野",
+    "building": "yes",
+    "name": "ハーモニー",
+    "phone": "0261726574",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1584031896,
+   "bounds": {
+    "minlat": 36.6942422,
+    "minlon": 137.8379342,
+    "maxlat": 36.6943824,
+    "maxlon": 137.8380744
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  }
+ ]
+}

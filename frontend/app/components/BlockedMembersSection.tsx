@@ -1,10 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BlockedMember, MESSAGE_ENDPOINTS, formatMessageDate, readErrorMessage, unblockMember } from "../lib/messageApi";
+import { BlockedMember, MESSAGE_ENDPOINTS, formatMessageDate, unblockMember } from "../lib/messageApi";
 import styles from "./messages.module.css";
+import { errorText } from "../lib/errorText";
+import { readErrorMessage } from "../lib/http";
+import { confirm } from "../lib/feedback";
+import { apiFetch } from "../lib/csrfFetch";
 
-/** 설정 화면의 차단 목록. 차단한 회원과는 서로 쪽지를 보낼 수 없다. */
+/** 설정 화면의 차단 목록. 차단한 회원의 실명 글과 댓글은 가려지고 서로 쪽지를 보낼 수 없다 (IKA-151). */
 export function BlockedMembersSection() {
   const [blocks, setBlocks] = useState<BlockedMember[] | null>(null);
   const [error, setError] = useState("");
@@ -12,12 +16,12 @@ export function BlockedMembersSection() {
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch(MESSAGE_ENDPOINTS.blocks, { credentials: "include", cache: "no-store" });
+      const response = await apiFetch(MESSAGE_ENDPOINTS.blocks, { credentials: "include", cache: "no-store" });
       if (!response.ok) throw new Error(await readErrorMessage(response, "차단 목록을 불러오지 못했습니다."));
       setBlocks(await response.json());
       setError("");
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "차단 목록을 불러오지 못했습니다.");
+      setError(errorText(loadError, "차단 목록을 불러오지 못했습니다."));
     }
   }, []);
 
@@ -28,14 +32,14 @@ export function BlockedMembersSection() {
 
   const unblock = async (member: BlockedMember) => {
     if (busyId) return;
-    if (!window.confirm(`${member.nickname}님의 차단을 해제할까요?`)) return;
+    if (!(await confirm({ title: `${member.nickname}님의 차단을 해제할까요?`, confirmLabel: "해제" }))) return;
     setBusyId(member.publicId);
     setError("");
     try {
       await unblockMember(member.publicId);
       setBlocks((current) => current?.filter((item) => item.publicId !== member.publicId) ?? null);
     } catch (unblockError) {
-      setError(unblockError instanceof Error ? unblockError.message : "차단을 해제하지 못했습니다.");
+      setError(errorText(unblockError, "차단을 해제하지 못했습니다."));
     } finally {
       setBusyId(null);
     }
@@ -45,7 +49,7 @@ export function BlockedMembersSection() {
     <section className="profile-section">
       <div>
         <h2>차단한 회원</h2>
-        <p>차단한 회원과는 서로 쪽지를 보낼 수 없습니다.</p>
+        <p>차단한 회원의 글, 댓글, 라이브톡 메시지는 보이지 않고 서로 쪽지를 보낼 수 없습니다.</p>
       </div>
       <div>
         {error && <p className={styles.error} role="alert">{error}</p>}

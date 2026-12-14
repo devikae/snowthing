@@ -1,0 +1,8410 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:16:51Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 242920052,
+   "lat": 42.8625309,
+   "lon": 140.6934419,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920053,
+   "lat": 42.8583452,
+   "lon": 140.7020096,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry",
+    "name": "Ace family pair",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920249,
+   "lat": 42.8640813,
+   "lon": 140.7006193,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920250,
+   "lat": 42.8676425,
+   "lon": 140.6941656,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit",
+    "ele": "433.1965332",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920378,
+   "lat": 42.8678225,
+   "lon": 140.6800781,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920379,
+   "lat": 42.8614515,
+   "lon": 140.6977672,
+   "tags": {
+    "aerialway": "station",
+    "ele": "314.4744873",
+    "name": "ACE-2B",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920489,
+   "lat": 42.8680762,
+   "lon": 140.6794431,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920490,
+   "lat": 42.8676483,
+   "lon": 140.6688771,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920539,
+   "lat": 42.8669929,
+   "lon": 140.6688889,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920540,
+   "lat": 42.8708178,
+   "lon": 140.6624025,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920659,
+   "lat": 42.8628874,
+   "lon": 140.6657951,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry",
+    "name": "Wonderland Chair"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920660,
+   "lat": 42.8692555,
+   "lon": 140.662288,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920762,
+   "lat": 42.8716679,
+   "lon": 140.6624561,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242920763,
+   "lat": 42.8722813,
+   "lon": 140.668505,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242921130,
+   "lat": 42.8793267,
+   "lon": 140.6770255,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry",
+    "name": "リフト乗り場",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242921196,
+   "lat": 42.8824528,
+   "lon": 140.6835304,
+   "tags": {
+    "aerialway": "station",
+    "name": "リフト乗り場",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242921753,
+   "lat": 42.8712816,
+   "lon": 140.6659013,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242921754,
+   "lat": 42.8697847,
+   "lon": 140.6819789,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242922168,
+   "lat": 42.87223,
+   "lon": 140.6737431,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242922169,
+   "lat": 42.8713391,
+   "lon": 140.6797666,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242922274,
+   "lat": 42.8469545,
+   "lon": 140.684204,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry"
+   }
+  },
+  {
+   "type": "node",
+   "id": 242922275,
+   "lat": 42.8656677,
+   "lon": 140.667263,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1712230789,
+   "lat": 42.857052,
+   "lon": 140.6533674,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1712230791,
+   "lat": 42.8644732,
+   "lon": 140.6611332,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1945969776,
+   "lat": 42.8581079,
+   "lon": 140.7030608,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "フレッシュ"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1945969867,
+   "lat": 42.8619059,
+   "lon": 140.7018331,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Kakasi",
+    "name:ja": "かかし"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1945969892,
+   "lat": 42.8642599,
+   "lon": 140.7013048,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "burger;japanese",
+    "name": "タンタ・アン",
+    "name:en": "Tanta-an",
+    "name:fr": "Tanta-an",
+    "phone": "+81 136 22 0648"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1945975163,
+   "lat": 42.8623073,
+   "lon": 140.708365,
+   "tags": {
+    "amenity": "restaurant",
+    "contact:phone": "+81-136-23-2220",
+    "contact:website": "https://nacadventures.jp/jojos-restaurant/",
+    "level": "1",
+    "name": "Jojo's",
+    "opening_hours": "Mo-Su 11:00-18:00"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1957047349,
+   "lat": 42.8449029,
+   "lon": 140.6679174,
+   "tags": {
+    "building": "yes",
+    "name": "チャペル"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1958420017,
+   "lat": 42.8514009,
+   "lon": 140.7031238,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "ハレ"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1958420025,
+   "lat": 42.8430621,
+   "lon": 140.7066761,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "サンタナ"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1958420035,
+   "lat": 42.8424454,
+   "lon": 140.7076981,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "ビーグル"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2039432607,
+   "lat": 42.8552386,
+   "lon": 140.7098263,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Yo",
+    "name:ja": "よ"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2039449408,
+   "lat": 42.8593897,
+   "lon": 140.7058392,
+   "tags": {
+    "amenity": "restaurant",
+    "internet_access": "wlan",
+    "name": "Montys Bar",
+    "name:ja": "モンティーズ"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2039449615,
+   "lat": 42.8591936,
+   "lon": 140.7058257,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "asian",
+    "name": "Yosaku"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2039449616,
+   "lat": 42.8592656,
+   "lon": 140.7057263,
+   "tags": {
+    "amenity": "bar",
+    "building": "yes",
+    "internet_access": "wlan",
+    "name": "Tomashii",
+    "operator": "Nisade",
+    "phone": "+81 080 0136-55-8507"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2039460430,
+   "lat": 42.8584251,
+   "lon": 140.7073986,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Nabe Nabe Hot Pot",
+    "phone": "+81 136 55 8309"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2039513537,
+   "lat": 42.8496258,
+   "lon": 140.7036236,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "La Villa Lapucia",
+    "phone": "+81 136 21 6818",
+    "url": "http://villa.lupicia.co.jp/en/index_en.html"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2039524666,
+   "lat": 42.8589521,
+   "lon": 140.7062199,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Bombay Sizzlers"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2039524670,
+   "lat": 42.8590519,
+   "lon": 140.7060734,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "asian",
+    "name": "Tuk Tuk"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2039614582,
+   "lat": 42.8584451,
+   "lon": 140.7030629,
+   "tags": {
+    "contact:email": "info@nisekobase.com",
+    "contact:phone": "+81 136 21 5050",
+    "contact:website": "https://www.nisekobase.com/",
+    "name": "Niseko Base Snowsports",
+    "shop": "ski",
+    "ski:clothes": "yes",
+    "ski:rental": "yes",
+    "ski:type": "alpine;snowboard"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2039614665,
+   "lat": 42.8590352,
+   "lon": 140.7045252,
+   "tags": {
+    "amenity": "cafe",
+    "name": "Glorious Coffee",
+    "name:ja": "グロリアスコーヒー"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2039614673,
+   "lat": 42.8591011,
+   "lon": 140.7059983,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "asian",
+    "name": "Kogetsu"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2039614678,
+   "lat": 42.8592474,
+   "lon": 140.7035252,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Abucha 2",
+    "name:ja": "阿武茶"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2039614717,
+   "lat": 42.8595547,
+   "lon": 140.7034114,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "japanese",
+    "name": "Senchou 2",
+    "opening_hours": "Mo-Su 17:00-22:00"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2039614929,
+   "lat": 42.8618956,
+   "lon": 140.6985444,
+   "tags": {
+    "name": "Grand Hirafu Ticket Office",
+    "shop": "ticket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2039651835,
+   "lat": 42.8567173,
+   "lon": 140.7082623,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Koharuya",
+    "source": "survey"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2039652667,
+   "lat": 42.8598875,
+   "lon": 140.702728,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "ramen",
+    "name": "Tozanken",
+    "name:ja": "登山軒",
+    "phone": "+81 080 0136-23-4549"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051053498,
+   "lat": 42.8465672,
+   "lon": 140.6838586,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051053513,
+   "lat": 42.8472571,
+   "lon": 140.6773239,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051053573,
+   "lat": 42.8497968,
+   "lon": 140.6772165,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051053580,
+   "lat": 42.853861,
+   "lon": 140.6680424,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051053583,
+   "lat": 42.8550188,
+   "lon": 140.6705978,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051053588,
+   "lat": 42.8553535,
+   "lon": 140.6536036,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051053634,
+   "lat": 42.8594851,
+   "lon": 140.6593718,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051053659,
+   "lat": 42.859905,
+   "lon": 140.7069846,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "asian",
+    "microbrewery": "no",
+    "name": "Crab Dining Kanon"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051053693,
+   "lat": 42.8604305,
+   "lon": 140.6591489,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051053701,
+   "lat": 42.8605881,
+   "lon": 140.7048671,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "pizza",
+    "delivery": "yes",
+    "name": "Lava Lounge Pizza",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051053826,
+   "lat": 42.8625525,
+   "lon": 140.6656987,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051053982,
+   "lat": 42.863754,
+   "lon": 140.6621684,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051054027,
+   "lat": 42.8640869,
+   "lon": 140.6616021,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051054113,
+   "lat": 42.8645324,
+   "lon": 140.7015287,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "both",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051054507,
+   "lat": 42.8688338,
+   "lon": 140.66156,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051054582,
+   "lat": 42.8715587,
+   "lon": 140.6817033,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "both",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2062789070,
+   "lat": 42.8606578,
+   "lon": 140.7047358,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "japanese"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3381011224,
+   "lat": 42.8569626,
+   "lon": 140.7083518,
+   "tags": {
+    "amenity": "restaurant",
+    "email": "izakayayui@hotmail.com",
+    "name": "Yui izakaya",
+    "phone": "+81-136-55-6071"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4220917992,
+   "lat": 42.8602582,
+   "lon": 140.7058995,
+   "tags": {
+    "amenity": "cafe",
+    "name": "Green Farm Deli Cafe Roaster"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4605279940,
+   "lat": 42.8590237,
+   "lon": 140.7063809,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "asian",
+    "name": "Fuyutsuki Tempura"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4605289856,
+   "lat": 42.8601018,
+   "lon": 140.7058047,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "international",
+    "name": "KAMIMURA",
+    "name:en": "KAMIMURA",
+    "name:ja": "カミムラ",
+    "name:ja-Hira": "かみむら"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4605289858,
+   "lat": 42.8604472,
+   "lon": 140.7056589,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Kitchen",
+    "takeaway": "no"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4607199899,
+   "lat": 42.8590521,
+   "lon": 140.7063391,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "asian",
+    "name": "Yuitei Niseko"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4702995540,
+   "lat": 42.8606417,
+   "lon": 140.701547,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "japanese",
+    "name": "比羅夫坂",
+    "name:en": "Hirafuzaka",
+    "name:ja": "比羅夫坂",
+    "website": "https://www.chaletivy.com/hirafu/dining/hirafuzaka/",
+    "website:ja": "https://www.chaletivy.com/ja/hirafu/dining/hirafuzaka/"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4717807340,
+   "lat": 42.8574071,
+   "lon": 140.7085605,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Grand Papa"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4961479573,
+   "lat": 42.8486867,
+   "lon": 140.669916,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4961479574,
+   "lat": 42.8455386,
+   "lon": 140.6720757,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5405131040,
+   "lat": 42.8588672,
+   "lon": 140.7047107,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Sushi Wakatake"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5405131041,
+   "lat": 42.8588375,
+   "lon": 140.7047655,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "The Alpinist Restaurant"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5439322219,
+   "lat": 42.8579358,
+   "lon": 140.7027626,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Ginger"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6203003289,
+   "lat": 42.8512791,
+   "lon": 140.7024877,
+   "tags": {
+    "amenity": "cafe",
+    "name": "Green Saso",
+    "opening_hours": "12:00-17:30,Tu-Sa",
+    "phone": "+81 0136-55-5934"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6222199108,
+   "lat": 42.8582472,
+   "lon": 140.70456,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "pizza",
+    "name": "Niseko Pizza",
+    "phone": "+81 (0)136-55-5553",
+    "url": "http://nisekopizza.jp/"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7194602874,
+   "lat": 42.8455134,
+   "lon": 140.6834328,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Yang Shu Ten"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8952576610,
+   "lat": 42.8441721,
+   "lon": 140.6844461,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8952576611,
+   "lat": 42.8486774,
+   "lon": 140.6764341,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8952576612,
+   "lat": 42.8464002,
+   "lon": 140.6749661,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8952576613,
+   "lat": 42.8484777,
+   "lon": 140.6760752,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10006406780,
+   "lat": 42.8599279,
+   "lon": 140.7016889,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Bang-Bang & Bang 2",
+    "name:en": "Bang-Bang & Bang 2",
+    "name:ja": "バンバン",
+    "website": "http://nisekobangbang.com/"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10006406809,
+   "lat": 42.8610021,
+   "lon": 140.7030622,
+   "tags": {
+    "amenity": "ski_rental",
+    "level": "0",
+    "name": "ヤマスポート",
+    "shop": "rental",
+    "website": "https://www.yamasportniseko.com/"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10148686675,
+   "lat": 42.8894231,
+   "lon": 140.6835043,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit",
+    "aerialway:station": "top",
+    "name": "ゴンドラ山頂駅",
+    "name:en": "Gondola Peak Station",
+    "name:ja": "ゴンドラ山頂駅",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10148686683,
+   "lat": 42.890386,
+   "lon": 140.6896627,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit",
+    "aerialway:station": "mid",
+    "name": "ゴンドラ中間駅",
+    "name:en": "Gondola Mid Station",
+    "name:ja": "ゴンドラ中間駅",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10158019071,
+   "lat": 42.8621879,
+   "lon": 140.7033764,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "steak_house",
+    "name": "HakuSteak"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10254846407,
+   "lat": 42.8589999,
+   "lon": 140.7055636,
+   "tags": {
+    "amenity": "cafe",
+    "name": "Cafe Cubanos"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10690292593,
+   "lat": 42.8628993,
+   "lon": 140.6982087,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "雲レストラン",
+    "name:en": "Kumo Restaurant",
+    "opening_hours": "Mo-Su 12:00-22:00",
+    "phone": "+81 136-55-6421",
+    "website": "https://www.kumoniseko.com"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11422704371,
+   "lat": 42.8454567,
+   "lon": 140.6821618,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "both"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12951092626,
+   "lat": 42.8719596,
+   "lon": 140.6699676,
+   "tags": {
+    "aerialway": "station",
+    "name": "高原第６A線跡",
+    "name:en": "Kogen #6 Lift ruins",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13657961273,
+   "lat": 42.8677617,
+   "lon": 140.6801486,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "NEST813"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13829979081,
+   "lat": 42.8694609,
+   "lon": 140.6621106,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425665,
+   "bounds": {
+    "minlat": 42.8550774,
+    "minlon": 140.7101456,
+    "maxlat": 42.8552416,
+    "maxlon": 140.7103739
+   },
+   "tags": {
+    "building": "yes",
+    "name": "North Point",
+    "source": "Bing",
+    "tourism": "guest_house",
+    "wikidata": "Q112009470"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425666,
+   "bounds": {
+    "minlat": 42.8551655,
+    "minlon": 140.711403,
+    "maxlat": 42.8552832,
+    "maxlon": 140.7118382
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Glass House",
+    "name:ja": "グラスハウス",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425667,
+   "bounds": {
+    "minlat": 42.8549358,
+    "minlon": 140.7106498,
+    "maxlat": 42.8550798,
+    "maxlon": 140.7108644
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Tokubetsu",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425668,
+   "bounds": {
+    "minlat": 42.8557929,
+    "minlon": 140.7088465,
+    "maxlat": 42.8559943,
+    "maxlon": 140.7091543
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Hangetsu",
+    "operator": "niseko central",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425669,
+   "bounds": {
+    "minlat": 42.8555885,
+    "minlon": 140.7121298,
+    "maxlat": 42.8557022,
+    "maxlon": 140.7122773
+   },
+   "tags": {
+    "building": "yes",
+    "name": "The Clearwater",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425670,
+   "bounds": {
+    "minlat": 42.8547468,
+    "minlon": 140.7113274,
+    "maxlat": 42.8548476,
+    "maxlon": 140.7115363
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Akegera",
+    "name:ja": "エスカープメントアカゲラ",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425671,
+   "bounds": {
+    "minlat": 42.8559882,
+    "minlon": 140.7093799,
+    "maxlat": 42.8560942,
+    "maxlon": 140.7095176
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Yukisawa house",
+    "name:ja": "ユキサワハウス",
+    "source": "Bing",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425673,
+   "bounds": {
+    "minlat": 42.8556412,
+    "minlon": 140.7120472,
+    "maxlat": 42.8557452,
+    "maxlon": 140.7121801
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Tsukinoki",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425674,
+   "bounds": {
+    "minlat": 42.8563509,
+    "minlon": 140.7108199,
+    "maxlat": 42.8564751,
+    "maxlon": 140.7109797
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Asobi Dokoro",
+    "name:ja": "遊び所",
+    "source": "survey",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425676,
+   "bounds": {
+    "minlat": 42.856149,
+    "minlon": 140.7095531,
+    "maxlat": 42.8562402,
+    "maxlon": 140.7096765
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Eliona",
+    "name:ja": "エリオナ",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425678,
+   "bounds": {
+    "minlat": 42.855778,
+    "minlon": 140.7096567,
+    "maxlat": 42.8559444,
+    "maxlon": 140.7098866
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Kado House",
+    "name:ja": "カド",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425683,
+   "bounds": {
+    "minlat": 42.855584,
+    "minlon": 140.7088518,
+    "maxlat": 42.8557838,
+    "maxlon": 140.7090983
+   },
+   "tags": {
+    "building": "yes",
+    "name": "J-ハウス",
+    "name:en": "J House",
+    "name:ja": "J-ハウス",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425684,
+   "bounds": {
+    "minlat": 42.8555287,
+    "minlon": 140.7085706,
+    "maxlat": 42.8556401,
+    "maxlon": 140.7087216
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "japanese",
+    "internet_access": "yes",
+    "name": "Ebisu tei",
+    "name:ja": "ゑびす亭",
+    "source": "survey"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425685,
+   "bounds": {
+    "minlat": 42.8544838,
+    "minlon": 140.7111616,
+    "maxlat": 42.8546353,
+    "maxlon": 140.7114514
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Misosazai",
+    "name:ja": "ミソサザイ",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425686,
+   "bounds": {
+    "minlat": 42.8563151,
+    "minlon": 140.7101481,
+    "maxlat": 42.8564546,
+    "maxlon": 140.7103281
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Yume Basho",
+    "name:ja": "夢場所",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425688,
+   "bounds": {
+    "minlat": 42.8557775,
+    "minlon": 140.7112937,
+    "maxlat": 42.8559044,
+    "maxlon": 140.7114574
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Hidamari",
+    "name:ja": "ひだまり",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425690,
+   "bounds": {
+    "minlat": 42.8553536,
+    "minlon": 140.7095215,
+    "maxlat": 42.8554756,
+    "maxlon": 140.7097
+   },
+   "tags": {
+    "building": "yes",
+    "name": "和楽山荘",
+    "name:en": "Waraku Sanso",
+    "name:ja": "和楽山荘",
+    "operator": "niseko central",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425691,
+   "bounds": {
+    "minlat": 42.8554745,
+    "minlon": 140.7091019,
+    "maxlat": 42.8556763,
+    "maxlon": 140.7093861
+   },
+   "tags": {
+    "building": "yes",
+    "name": "カセツ",
+    "name:en": "Kasetsu",
+    "name:ja": "カセツ",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425692,
+   "bounds": {
+    "minlat": 42.8547791,
+    "minlon": 140.7099508,
+    "maxlat": 42.8548937,
+    "maxlon": 140.710113
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Tokubetsu",
+    "name:ja": "トクベツ",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425693,
+   "bounds": {
+    "minlat": 42.8552148,
+    "minlon": 140.7094421,
+    "maxlat": 42.8553578,
+    "maxlon": 140.7096232
+   },
+   "tags": {
+    "building": "residential",
+    "name": "親善山荘",
+    "name:en": "Shinzen Sansou",
+    "name:ja": "親善山荘",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425694,
+   "bounds": {
+    "minlat": 42.8553733,
+    "minlon": 140.711201,
+    "maxlat": 42.8555675,
+    "maxlon": 140.7114962
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Arrow Wood",
+    "name:ja": "アローウッド",
+    "source": "Bing",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425697,
+   "bounds": {
+    "minlat": 42.8559771,
+    "minlon": 140.7086002,
+    "maxlat": 42.8561045,
+    "maxlon": 140.7087698
+   },
+   "tags": {
+    "amenity": "bar",
+    "building": "yes",
+    "name": "The Baddies Niseko",
+    "name:ja": "まんぷく亭",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425699,
+   "bounds": {
+    "minlat": 42.8557918,
+    "minlon": 140.7101858,
+    "maxlat": 42.8559263,
+    "maxlon": 140.7103651
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Jun",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425700,
+   "bounds": {
+    "minlat": 42.8548015,
+    "minlon": 140.7103145,
+    "maxlat": 42.8549327,
+    "maxlon": 140.7104957
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Sanraku",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425701,
+   "bounds": {
+    "minlat": 42.8550523,
+    "minlon": 140.7098253,
+    "maxlat": 42.8552511,
+    "maxlon": 140.710079
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Yuki no Oto 9",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425703,
+   "bounds": {
+    "minlat": 42.855738,
+    "minlon": 140.708638,
+    "maxlat": 42.8558919,
+    "maxlon": 140.7088583
+   },
+   "tags": {
+    "building": "hotel",
+    "email": "info@hirafuhostel.com",
+    "name": "hirafubackpackers",
+    "operator": "Chua&Williams",
+    "source": "survey",
+    "tourism": "hostel",
+    "website": "http://hirafuhostel.com"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425706,
+   "bounds": {
+    "minlat": 42.8560698,
+    "minlon": 140.7113082,
+    "maxlat": 42.8562178,
+    "maxlon": 140.7115001
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Haruka",
+    "name:ja": "ハルカ",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193425707,
+   "bounds": {
+    "minlat": 42.8549848,
+    "minlon": 140.7109529,
+    "maxlat": 42.8551271,
+    "maxlon": 140.7111566
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Zekkei",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193427271,
+   "bounds": {
+    "minlat": 42.8590875,
+    "minlon": 140.706098,
+    "maxlat": 42.8593255,
+    "maxlon": 140.7064422
+   },
+   "tags": {
+    "building": "yes",
+    "name": "M Hotel",
+    "source": "bing",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193428473,
+   "bounds": {
+    "minlat": 42.8588114,
+    "minlon": 140.7070957,
+    "maxlat": 42.8589327,
+    "maxlon": 140.707261
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Karamatsu",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193428474,
+   "bounds": {
+    "minlat": 42.8586374,
+    "minlon": 140.7067038,
+    "maxlat": 42.8589545,
+    "maxlon": 140.7071673
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "Akazora",
+    "name:ja": "ベースロッジ",
+    "phone": "+81(0)136 555 122",
+    "tourism": "hotel",
+    "url": "http://mnkniseko.com/akazora"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193428476,
+   "bounds": {
+    "minlat": 42.8590836,
+    "minlon": 140.7071198,
+    "maxlat": 42.859265,
+    "maxlon": 140.7073493
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Setsugetsu",
+    "name:ja": "セツゲツテラス",
+    "source": "bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193432924,
+   "bounds": {
+    "minlat": 42.8518134,
+    "minlon": 140.703728,
+    "maxlat": 42.8518935,
+    "maxlon": 140.7038373
+   },
+   "tags": {
+    "amenity": "cafe",
+    "building": "yes",
+    "name": "玄天カフェ",
+    "name:en": "Gemtem Cafe",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193432936,
+   "bounds": {
+    "minlat": 42.8516062,
+    "minlon": 140.7037453,
+    "maxlat": 42.8517076,
+    "maxlon": 140.7039154
+   },
+   "tags": {
+    "building": "commercial",
+    "name": "ゲンテンシティックショールーム",
+    "name:en": "Gemtem Stick",
+    "shop": "gift",
+    "source": "survey"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193432947,
+   "bounds": {
+    "minlat": 42.8459304,
+    "minlon": 140.7024574,
+    "maxlat": 42.8460608,
+    "maxlon": 140.7027087
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Pension Nohda",
+    "source": "Bing",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193432952,
+   "bounds": {
+    "minlat": 42.8526732,
+    "minlon": 140.7023414,
+    "maxlat": 42.8528787,
+    "maxlon": 140.7026219
+   },
+   "tags": {
+    "building": "yes",
+    "name": "ファミールイン・ライナー",
+    "name:en": "Famille Inn Ramina",
+    "phone": "0136-21-3660",
+    "source": "Bing",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193432968,
+   "bounds": {
+    "minlat": 42.8495781,
+    "minlon": 140.7041436,
+    "maxlat": 42.8497715,
+    "maxlon": 140.7043074
+   },
+   "tags": {
+    "addr:postcode": "044-0078",
+    "alt_name": "Niseko Backpacker Aspara Lodge",
+    "building": "yes",
+    "name": "Aspara Lodge",
+    "name:en": "Aspara Lodge",
+    "payment:credit_cards": "yes",
+    "phone": "+81 90 2070 0398",
+    "source": "Bing",
+    "tourism": "hostel",
+    "website": "http://www.asparalodge.com"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193432995,
+   "bounds": {
+    "minlat": 42.8518837,
+    "minlon": 140.702999,
+    "maxlat": 42.8519944,
+    "maxlon": 140.7031925
+   },
+   "tags": {
+    "building": "yes",
+    "name": "St Moritz Log House",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193433011,
+   "bounds": {
+    "minlat": 42.8499781,
+    "minlon": 140.7025998,
+    "maxlat": 42.8500695,
+    "maxlon": 140.7027345
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Trailside",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193433014,
+   "bounds": {
+    "minlat": 42.8522112,
+    "minlon": 140.702667,
+    "maxlat": 42.8527076,
+    "maxlon": 140.7032025
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "Always Niseko",
+    "phone": "0136-55-8496",
+    "source": "survey",
+    "tourism": "hotel",
+    "wikidata": "Q111866784"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193433031,
+   "bounds": {
+    "minlat": 42.8520116,
+    "minlon": 140.7040656,
+    "maxlat": 42.8521421,
+    "maxlon": 140.7041917
+   },
+   "tags": {
+    "building": "yes",
+    "name": "風",
+    "name:en": "Fuu",
+    "source": "Bing",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193434358,
+   "bounds": {
+    "minlat": 42.8589437,
+    "minlon": 140.7058636,
+    "maxlat": 42.8591011,
+    "maxlon": 140.7060734
+   },
+   "tags": {
+    "building": "commercial",
+    "name": "Captain Hirafu",
+    "source": "survey",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193434359,
+   "bounds": {
+    "minlat": 42.8587501,
+    "minlon": 140.706077,
+    "maxlat": 42.8588954,
+    "maxlon": 140.7062704
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "commercial",
+    "name": "Ezo Seafood",
+    "name:ja": "エゾ・シーフード",
+    "source": "bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193434361,
+   "bounds": {
+    "minlat": 42.859006,
+    "minlon": 140.7047536,
+    "maxlat": 42.859288,
+    "maxlon": 140.7051454
+   },
+   "tags": {
+    "air_conditioning": "yes",
+    "brand": "セイコーマート",
+    "brand:en": "Seicomart",
+    "brand:ja": "セイコーマート",
+    "brand:wikidata": "Q11314123",
+    "brand:wikipedia": "ja:セイコーマート",
+    "building": "retail",
+    "currency:JPY": "yes",
+    "name": "セイコーマート",
+    "name:en": "Seicomart",
+    "name:ja": "セイコーマート",
+    "name:ja_rm": "Seikōmāto",
+    "opening_hours": "Mo-Su 06:30-23:00",
+    "payment:cash": "yes",
+    "payment:debit_cards": "yes",
+    "shop": "convenience",
+    "source": "bing;local knowledge",
+    "toilets": "yes",
+    "website": "https://seicomart.co.jp/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193437238,
+   "bounds": {
+    "minlat": 42.8480197,
+    "minlon": 140.7040646,
+    "maxlat": 42.8483237,
+    "maxlon": 140.7044222
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442701,
+   "bounds": {
+    "minlat": 42.859027,
+    "minlon": 140.7009342,
+    "maxlat": 42.8599579,
+    "maxlon": 140.7017607
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "湯元ニセコプリンスホテルひらふ亭",
+    "name:en": "Niseko Prince Hotel Hirafutei",
+    "name:ja": "湯元ニセコプリンスホテルひらふ亭",
+    "source": "Bing",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442711,
+   "bounds": {
+    "minlat": 42.8591929,
+    "minlon": 140.7023654,
+    "maxlat": 42.8593361,
+    "maxlon": 140.7025588
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "The Den",
+    "note": "存続しているか不明（公式HP閉鎖済み）。/ It may already be out of business (official website closed).",
+    "source": "Bing",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442713,
+   "bounds": {
+    "minlat": 42.8618049,
+    "minlon": 140.6982304,
+    "maxlat": 42.8621735,
+    "maxlon": 140.6986375
+   },
+   "tags": {
+    "building": "commercial",
+    "building:levels": "2",
+    "name": "GRAND HIRAFU .Base",
+    "operator": "NISEKO TOKYU RESORT",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442714,
+   "bounds": {
+    "minlat": 42.8594398,
+    "minlon": 140.7025697,
+    "maxlat": 42.8596356,
+    "maxlon": 140.7028652
+   },
+   "tags": {
+    "building": "retail",
+    "name": "NBS Uptown",
+    "shop": "sports",
+    "ski:rental": "yes",
+    "source": "survey"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442715,
+   "bounds": {
+    "minlat": 42.8603441,
+    "minlon": 140.7026747,
+    "maxlat": 42.8607253,
+    "maxlon": 140.7031204
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "Koropokkuru",
+    "name:ja": "コロポックル",
+    "phone": "+81 (0) 0136-22-1736",
+    "source": "Bing",
+    "tourism": "guest_house",
+    "url": "http://www.pokkuru.net/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442716,
+   "bounds": {
+    "minlat": 42.8589726,
+    "minlon": 140.7020423,
+    "maxlat": 42.8591814,
+    "maxlon": 140.7023271
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Niseko Alpine Apartments 1",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442717,
+   "bounds": {
+    "minlat": 42.86078,
+    "minlon": 140.7030233,
+    "maxlat": 42.861065,
+    "maxlon": 140.7035029
+   },
+   "tags": {
+    "building": "yes",
+    "name": "WEST棟",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442721,
+   "bounds": {
+    "minlat": 42.8627739,
+    "minlon": 140.7025013,
+    "maxlat": 42.8630967,
+    "maxlon": 140.7029631
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Gondola Chalet",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442723,
+   "bounds": {
+    "minlat": 42.8591505,
+    "minlon": 140.7025143,
+    "maxlat": 42.8594036,
+    "maxlon": 140.7028646
+   },
+   "tags": {
+    "addr:postcode": "044-0081",
+    "alt_name": "Ace Niseko",
+    "building": "yes",
+    "email": "hello@absoluteniseko.com",
+    "name": "Absolute Niseko",
+    "name:en": "Absolute Niseko",
+    "name:ja": "アブソリュート ニセコ",
+    "phone": "+81 80 1598 4441",
+    "source": "Bing",
+    "tourism": "hostel",
+    "website": "https://www.absoluteniseko.com"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442734,
+   "bounds": {
+    "minlat": 42.8591052,
+    "minlon": 140.7031711,
+    "maxlat": 42.8593642,
+    "maxlon": 140.7035252
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Suiboku",
+    "name:ja": "水墨",
+    "phone": "+81 0136-21-6133",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442735,
+   "bounds": {
+    "minlat": 42.8679171,
+    "minlon": 140.6932415,
+    "maxlat": 42.8681561,
+    "maxlon": 140.6935312
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "contact:email": "info@bo-yo-so.com",
+    "contact:phone": "0136－22－1274",
+    "contact:website": "https://bo-yo-so.com/",
+    "cuisine": "japanese",
+    "name": "望羊荘",
+    "name:en": "Boyoso",
+    "name:ja": "望羊荘",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442750,
+   "bounds": {
+    "minlat": 42.8588549,
+    "minlon": 140.7022065,
+    "maxlat": 42.8590713,
+    "maxlon": 140.7025016
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Niseko Alpine Apartments 2",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442757,
+   "bounds": {
+    "minlat": 42.8592429,
+    "minlon": 140.7039502,
+    "maxlat": 42.859406,
+    "maxlon": 140.7041628
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Nozomi Views",
+    "name:ja": "望",
+    "source": "Bing",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442760,
+   "bounds": {
+    "minlat": 42.8587188,
+    "minlon": 140.7023384,
+    "maxlat": 42.8589021,
+    "maxlon": 140.7025816
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "Kiraku",
+    "name:en": "Kiraku",
+    "source": "Bing",
+    "tourism": "hostel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442764,
+   "bounds": {
+    "minlat": 42.8626261,
+    "minlon": 140.7024321,
+    "maxlat": 42.8627726,
+    "maxlon": 140.7026455
+   },
+   "tags": {
+    "building": "retail",
+    "contact:email": "niseko@toyru.com",
+    "contact:facebook": "toyru.niseko",
+    "contact:website": "http://www.toyru.com/proshop/proshop_top.html",
+    "name": "Toyru",
+    "name:ja": "トイル",
+    "phone": "+81 136-21-4055",
+    "shop": "sports",
+    "source": "Bing",
+    "website": "http://www.toyru.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442766,
+   "bounds": {
+    "minlat": 42.8586098,
+    "minlon": 140.7051614,
+    "maxlat": 42.8588203,
+    "maxlon": 140.7054633
+   },
+   "tags": {
+    "addr:street": "Shirakaba-Zaka Street",
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "japanese",
+    "name": "Fuji Sushi",
+    "opening_hours": "11:00-20:00",
+    "phone": "+81 080 0136-23-2661",
+    "source": "Bing",
+    "url": "http://www.fujizushi.co.jp/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442768,
+   "bounds": {
+    "minlat": 42.8624444,
+    "minlon": 140.6985787,
+    "maxlat": 42.8625245,
+    "maxlon": 140.6986815
+   },
+   "tags": {
+    "addr:street": "ヒラフ坂",
+    "amenity": "cafe",
+    "building": "commercial",
+    "name": "Mountain Kiosk Coffee",
+    "source": "survey"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442769,
+   "bounds": {
+    "minlat": 42.8586346,
+    "minlon": 140.7025191,
+    "maxlat": 42.8588087,
+    "maxlon": 140.7027652
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "First Tracks",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442772,
+   "bounds": {
+    "minlat": 42.8593442,
+    "minlon": 140.703649,
+    "maxlat": 42.859593,
+    "maxlon": 140.7039968
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "The Setsumon",
+    "name:ja": "ザ・セツモン",
+    "source": "Bing",
+    "tourism": "apartment",
+    "wikidata": "Q112009472"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442774,
+   "bounds": {
+    "minlat": 42.8594722,
+    "minlon": 140.7042148,
+    "maxlat": 42.8596191,
+    "maxlon": 140.7044104
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Powderhound Lodge",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442775,
+   "bounds": {
+    "minlat": 42.858505,
+    "minlon": 140.7052611,
+    "maxlat": 42.8586417,
+    "maxlon": 140.7054445
+   },
+   "tags": {
+    "building": "yes",
+    "name": "If",
+    "source": "Bing",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442776,
+   "bounds": {
+    "minlat": 42.8585129,
+    "minlon": 140.7026335,
+    "maxlat": 42.858714,
+    "maxlon": 140.702911
+   },
+   "tags": {
+    "building": "yes",
+    "name": "シャレームラサキ",
+    "name:en": "Chalet Murasaki",
+    "name:ja": "シャレームラサキ",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442777,
+   "bounds": {
+    "minlat": 42.8588114,
+    "minlon": 140.7045834,
+    "maxlat": 42.8590291,
+    "maxlon": 140.7049214
+   },
+   "tags": {
+    "building": "commercial",
+    "building:levels": "2",
+    "name": "Odin Place",
+    "shop": "mall",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442778,
+   "bounds": {
+    "minlat": 42.8596202,
+    "minlon": 140.7036331,
+    "maxlat": 42.8598288,
+    "maxlon": 140.7039185
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Powder Tracks",
+    "name:ja": "パウダートラックス",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442780,
+   "bounds": {
+    "minlat": 42.8582412,
+    "minlon": 140.7027533,
+    "maxlat": 42.8586224,
+    "maxlon": 140.7032722
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Alpen Ridge",
+    "name:en": "Alpen Ridge",
+    "name:ja": "アルペンリッジ",
+    "phone": "+81 136-21-7111",
+    "source": "Bing",
+    "tourism": "apartment",
+    "website": "https://alpenridge.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442781,
+   "bounds": {
+    "minlat": 42.8590352,
+    "minlon": 140.7042248,
+    "maxlat": 42.8593179,
+    "maxlon": 140.7046537
+   },
+   "tags": {
+    "building": "retail",
+    "name": "Rythym Sports",
+    "name:ja": "リズムスノースポーツ",
+    "shop": "sports",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442787,
+   "bounds": {
+    "minlat": 42.8582826,
+    "minlon": 140.7038073,
+    "maxlat": 42.8584917,
+    "maxlon": 140.7041425
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "スノークリスタル",
+    "name:en": "Snow Crystal",
+    "name:ja": "スノークリスタル",
+    "source": "Bing",
+    "tourism": "apartment",
+    "website": "https://nisade.com/accommodation/snow-crystal",
+    "wikidata": "Q112009471"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442791,
+   "bounds": {
+    "minlat": 42.8608951,
+    "minlon": 140.7016478,
+    "maxlat": 42.8611314,
+    "maxlon": 140.7021579
+   },
+   "tags": {
+    "building": "yes",
+    "email": "info@owashilodge.com",
+    "name": "Owashi Lodge",
+    "name:en": "Owashi Lodge",
+    "name:ja": "オオワシロッジ",
+    "phone": "+81 136 555111",
+    "source": "Bing",
+    "tourism": "hostel",
+    "website": "https://owashilodge.com"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442795,
+   "bounds": {
+    "minlat": 42.8624854,
+    "minlon": 140.7032658,
+    "maxlat": 42.8631042,
+    "maxlon": 140.7038413
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "ニセコランドマークビュー",
+    "name:en": "Niseko Landmark View",
+    "name:ja": "ニセコランドマークビュー",
+    "phone": "+81 136 21 2500",
+    "source": "Bing",
+    "tourism": "apartment",
+    "website": "https://www.nisekolandmarkview.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442797,
+   "bounds": {
+    "minlat": 42.8578398,
+    "minlon": 140.7031557,
+    "maxlat": 42.8582811,
+    "maxlon": 140.703796
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "The Vale",
+    "name:ja": "ザ・ヴェールニセコ",
+    "phone": "+81 0136-21-5811",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442798,
+   "bounds": {
+    "minlat": 42.8625073,
+    "minlon": 140.6985023,
+    "maxlat": 42.8626931,
+    "maxlon": 140.6987807
+   },
+   "tags": {
+    "building": "yes",
+    "information": "office",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "ひらふウェルカムセンター",
+    "name:en": "Hirafu Welcome Center",
+    "name:ja": "ひらふウェルカムセンター",
+    "source": "Bing",
+    "tourism": "information"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442799,
+   "bounds": {
+    "minlat": 42.8639778,
+    "minlon": 140.7011863,
+    "maxlat": 42.8643783,
+    "maxlon": 140.7016311
+   },
+   "tags": {
+    "building": "yes",
+    "building:levels": "2",
+    "name": "Mountain Centre",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442807,
+   "bounds": {
+    "minlat": 42.8612486,
+    "minlon": 140.699294,
+    "maxlat": 42.8618223,
+    "maxlon": 140.7002965
+   },
+   "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442808,
+   "bounds": {
+    "minlat": 42.8613104,
+    "minlon": 140.7017052,
+    "maxlat": 42.8615876,
+    "maxlon": 140.7019976
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442810,
+   "bounds": {
+    "minlat": 42.8617714,
+    "minlon": 140.6984099,
+    "maxlat": 42.8628251,
+    "maxlon": 140.6998274
+   },
+   "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "fee": "no",
+    "name": "ひらふ第1駐車場",
+    "opening_hours": "08:00-23:00",
+    "parking": "surface",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442811,
+   "bounds": {
+    "minlat": 42.8603567,
+    "minlon": 140.7017839,
+    "maxlat": 42.8609648,
+    "maxlon": 140.7026425
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193442812,
+   "bounds": {
+    "minlat": 42.8598821,
+    "minlon": 140.7010867,
+    "maxlat": 42.8603675,
+    "maxlon": 140.7018172
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446345,
+   "bounds": {
+    "minlat": 42.8555777,
+    "minlon": 140.7082259,
+    "maxlat": 42.8557738,
+    "maxlon": 140.7085947
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Big Valley",
+    "name:ja": "ビッグバレー1・2・3",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446346,
+   "bounds": {
+    "minlat": 42.8581937,
+    "minlon": 140.7069518,
+    "maxlat": 42.8583452,
+    "maxlon": 140.7071531
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "Woody Note",
+    "name:en": "Woody Note",
+    "name:ja": "ハーフノート",
+    "source": "Bing",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446347,
+   "bounds": {
+    "minlat": 42.8562087,
+    "minlon": 140.7083014,
+    "maxlat": 42.8563664,
+    "maxlon": 140.7084901
+   },
+   "tags": {
+    "building": "residential",
+    "name": "Hi-no Atarubasho",
+    "name:ja": "陽のあたる場所",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446348,
+   "bounds": {
+    "minlat": 42.8569772,
+    "minlon": 140.7097274,
+    "maxlat": 42.8572512,
+    "maxlon": 140.7101072
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Kisetsukan",
+    "name:ja": "季節館",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446350,
+   "bounds": {
+    "minlat": 42.859264,
+    "minlon": 140.7058392,
+    "maxlat": 42.8595987,
+    "maxlon": 140.7062365
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Montys",
+    "source": "bing",
+    "url": "http://mgroupniseko.com/niseko-restaurants/montys"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446351,
+   "bounds": {
+    "minlat": 42.8573474,
+    "minlon": 140.7107204,
+    "maxlat": 42.857478,
+    "maxlon": 140.7108963
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Yuzuki",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446352,
+   "bounds": {
+    "minlat": 42.8567944,
+    "minlon": 140.7088625,
+    "maxlat": 42.8569152,
+    "maxlon": 140.7090244
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Hirafu House #7",
+    "name:ja": "ヒラフハウス♯7",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446353,
+   "bounds": {
+    "minlat": 42.8583894,
+    "minlon": 140.7077122,
+    "maxlat": 42.8585134,
+    "maxlon": 140.7078814
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Orion",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446354,
+   "bounds": {
+    "minlat": 42.8588556,
+    "minlon": 140.7085736,
+    "maxlat": 42.8589797,
+    "maxlon": 140.7087399
+   },
+   "tags": {
+    "building": "residential",
+    "name": "The Brick",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446355,
+   "bounds": {
+    "minlat": 42.8575195,
+    "minlon": 140.7071889,
+    "maxlat": 42.857682,
+    "maxlon": 140.7074107
+   },
+   "tags": {
+    "building": "apartments",
+    "email": "info@skijapan.com",
+    "name": "Shirokuma",
+    "name:ja": "シロクマ",
+    "operator": "SkiJapan",
+    "phone": "+81-136-22-4611",
+    "source": "Bing;local knowledge",
+    "tourism": "apartment",
+    "website": "https://www.skijapan.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446357,
+   "bounds": {
+    "minlat": 42.8576948,
+    "minlon": 140.7108748,
+    "maxlat": 42.8577834,
+    "maxlon": 140.7109965
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Edelweiss",
+    "name:ja": "アンクル",
+    "source": "Bing",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446358,
+   "bounds": {
+    "minlat": 42.8570096,
+    "minlon": 140.7105522,
+    "maxlat": 42.8571337,
+    "maxlon": 140.7107157
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Tanoshi Tokoro",
+    "name:ja": "楽しい所",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446359,
+   "bounds": {
+    "minlat": 42.8580711,
+    "minlon": 140.7088934,
+    "maxlat": 42.8581977,
+    "maxlon": 140.7090666
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Loft Niseko",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446361,
+   "bounds": {
+    "minlat": 42.8586141,
+    "minlon": 140.7088913,
+    "maxlat": 42.8587337,
+    "maxlon": 140.7090543
+   },
+   "tags": {
+    "building": "yes",
+    "name": "The Red Ski House",
+    "name:ja": "ザ・レッドスキーハウス",
+    "source": "Bing",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446362,
+   "bounds": {
+    "minlat": 42.8573703,
+    "minlon": 140.7073929,
+    "maxlat": 42.8575215,
+    "maxlon": 140.707596
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Hatsuyuki",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446363,
+   "bounds": {
+    "minlat": 42.857178,
+    "minlon": 140.7105153,
+    "maxlat": 42.8573105,
+    "maxlon": 140.7106916
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Kaizoku Kon D",
+    "name:ja": "カイゾク",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446364,
+   "bounds": {
+    "minlat": 42.8579957,
+    "minlon": 140.7064729,
+    "maxlat": 42.8581419,
+    "maxlon": 140.7066732
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Shinsetsu",
+    "name:ja": "シンセツ",
+    "source": "Bing;local knowledge",
+    "tourism": "apartment",
+    "website": "https://holidayniseko.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446365,
+   "bounds": {
+    "minlat": 42.8579756,
+    "minlon": 140.709168,
+    "maxlat": 42.8580991,
+    "maxlon": 140.7093348
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Forest Estate 5",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446368,
+   "bounds": {
+    "minlat": 42.8570753,
+    "minlon": 140.7111026,
+    "maxlat": 42.8572547,
+    "maxlon": 140.7113593
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Miyabi",
+    "name:ja": "ツバキ",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446369,
+   "bounds": {
+    "minlat": 42.8568408,
+    "minlon": 140.7108254,
+    "maxlat": 42.8569743,
+    "maxlon": 140.7109916
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Cocoa",
+    "name:ja": "ココア",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446371,
+   "bounds": {
+    "minlat": 42.8591259,
+    "minlon": 140.7065023,
+    "maxlat": 42.8593117,
+    "maxlon": 140.7067503
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Miyuki",
+    "name:ja": "美雪",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446372,
+   "bounds": {
+    "minlat": 42.8583282,
+    "minlon": 140.7067294,
+    "maxlat": 42.858515,
+    "maxlon": 140.7069834
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "Kimamaya",
+    "source": "Bing",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446374,
+   "bounds": {
+    "minlat": 42.8586758,
+    "minlon": 140.7087197,
+    "maxlat": 42.8588224,
+    "maxlon": 140.7089163
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Jan Ken Pon",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446392,
+   "bounds": {
+    "minlat": 42.8575331,
+    "minlon": 140.7068529,
+    "maxlat": 42.8576901,
+    "maxlon": 140.7070676
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "Yubokumin",
+    "name:ja": "遊牧民",
+    "source": "Bing",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446396,
+   "bounds": {
+    "minlat": 42.8570789,
+    "minlon": 140.71043,
+    "maxlat": 42.8571885,
+    "maxlon": 140.7105754
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Mojos",
+    "name:ja": "モジョズ",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446397,
+   "bounds": {
+    "minlat": 42.8580575,
+    "minlon": 140.706344,
+    "maxlat": 42.858216,
+    "maxlon": 140.7065607
+   },
+   "tags": {
+    "building": "apartments",
+    "email": "res@holidayniseko.com",
+    "name": "Shinsetsu",
+    "name:ja": "シンセツ",
+    "operator": "holidayniseko",
+    "phone": "+81 136-21-6221",
+    "source": "Bing;local knowledge",
+    "tourism": "apartment",
+    "website": "https://holidayniseko.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446398,
+   "bounds": {
+    "minlat": 42.8581691,
+    "minlon": 140.709026,
+    "maxlat": 42.8582936,
+    "maxlon": 140.7092284
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Forest Estate 1",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446399,
+   "bounds": {
+    "minlat": 42.860929,
+    "minlon": 140.7036661,
+    "maxlat": 42.8610428,
+    "maxlon": 140.7039105
+   },
+   "tags": {
+    "addr:city": "倶知安町",
+    "addr:housenumber": "字山田185番地",
+    "addr:postcode": "044-0081",
+    "addr:street": "北海道虻田郡倶知安町",
+    "building": "apartments",
+    "name": "Tellus",
+    "source": "survey",
+    "tourism": "apartment",
+    "website": "http://www.tellusniseko.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446400,
+   "bounds": {
+    "minlat": 42.8568604,
+    "minlon": 140.7071956,
+    "maxlat": 42.8569751,
+    "maxlon": 140.7073506
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Yuuki Toride",
+    "name:ja": "ユウキトリデ",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446401,
+   "bounds": {
+    "minlat": 42.8578811,
+    "minlon": 140.7101416,
+    "maxlat": 42.8579919,
+    "maxlon": 140.7102882
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Alice",
+    "name:ja": "あいらんど",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446402,
+   "bounds": {
+    "minlat": 42.860261,
+    "minlon": 140.7043221,
+    "maxlat": 42.8604542,
+    "maxlon": 140.704609
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Silver Birch",
+    "name:ja": "シルバーバーチ",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446405,
+   "bounds": {
+    "minlat": 42.8574025,
+    "minlon": 140.7080295,
+    "maxlat": 42.8575176,
+    "maxlon": 140.7081889
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "commercial",
+    "name": "Yamanchu",
+    "name:ja": "山人",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446407,
+   "bounds": {
+    "minlat": 42.8592947,
+    "minlon": 140.7078399,
+    "maxlat": 42.8593961,
+    "maxlon": 140.7079789
+   },
+   "tags": {
+    "building": "residential",
+    "name": "Midori Cottage",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446408,
+   "bounds": {
+    "minlat": 42.8576672,
+    "minlon": 140.7069617,
+    "maxlat": 42.8578261,
+    "maxlon": 140.7071794
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Wajima",
+    "name:ja": "ワジマ",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446409,
+   "bounds": {
+    "minlat": 42.8580105,
+    "minlon": 140.7053787,
+    "maxlat": 42.8581459,
+    "maxlon": 140.7055869
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "commercial",
+    "name": "Senchou 1",
+    "name:ja": "居酒屋船長",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446410,
+   "bounds": {
+    "minlat": 42.8579522,
+    "minlon": 140.7080049,
+    "maxlat": 42.8580803,
+    "maxlon": 140.7081747
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Konayuki",
+    "name:ja": "粉雪",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446411,
+   "bounds": {
+    "minlat": 42.8576382,
+    "minlon": 140.7077809,
+    "maxlat": 42.857802,
+    "maxlon": 140.7079903
+   },
+   "tags": {
+    "building": "residential",
+    "name": "Log Log",
+    "name:ja": "ログログ",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446412,
+   "bounds": {
+    "minlat": 42.8569401,
+    "minlon": 140.7110944,
+    "maxlat": 42.8570113,
+    "maxlon": 140.7111965
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Yamabiko",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446413,
+   "bounds": {
+    "minlat": 42.8578225,
+    "minlon": 140.7085989,
+    "maxlat": 42.8580007,
+    "maxlon": 140.7088549
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Akatsuki",
+    "name:ja": "暁",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446414,
+   "bounds": {
+    "minlat": 42.8589772,
+    "minlon": 140.7064035,
+    "maxlat": 42.8591,
+    "maxlon": 140.7065684
+   },
+   "tags": {
+    "amenity": "bar",
+    "building": "commercial",
+    "cuisine": "tapas",
+    "internet_access": "wlan",
+    "name": "Splash Bar",
+    "name:ja": "スプラッシュバー",
+    "opening_hours": "Mo-Su 10:00-02:00",
+    "source": "Bing",
+    "website": "https://www.facebook.com/splashbarniseko/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446415,
+   "bounds": {
+    "minlat": 42.860701,
+    "minlon": 140.7037785,
+    "maxlat": 42.860867,
+    "maxlon": 140.7038974
+   },
+   "tags": {
+    "addr:postcode": "044-0081",
+    "alt_name": "Backpacker Log Kanon",
+    "building": "yes",
+    "email": "pkanon@niseko-kanon.com",
+    "name": "Log Kanon",
+    "name:en": "Log Kanon",
+    "name:ja": "ログカノン",
+    "payment:credit_cards": "yes",
+    "phone": "+81 90 2695 4945",
+    "source": "Bing",
+    "tourism": "hostel",
+    "website": "https://www.niseko-kanon-lodge.com"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446416,
+   "bounds": {
+    "minlat": 42.8572084,
+    "minlon": 140.7101856,
+    "maxlat": 42.8573306,
+    "maxlon": 140.7103447
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Fo-Sho Sansou",
+    "name:ja": "フォッショ山荘",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446418,
+   "bounds": {
+    "minlat": 42.8570514,
+    "minlon": 140.7071025,
+    "maxlat": 42.8571962,
+    "maxlon": 140.7073009
+   },
+   "tags": {
+    "building": "yes",
+    "name": "キタニシⅢ",
+    "name:en": "Kitanishi III",
+    "source": "survey",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446419,
+   "bounds": {
+    "minlat": 42.8610522,
+    "minlon": 140.7031731,
+    "maxlat": 42.8613668,
+    "maxlon": 140.7037121
+   },
+   "tags": {
+    "building": "yes",
+    "name": "EAST棟",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446421,
+   "bounds": {
+    "minlat": 42.8578223,
+    "minlon": 140.7071323,
+    "maxlat": 42.8579882,
+    "maxlon": 140.7073589
+   },
+   "tags": {
+    "building": "yes",
+    "email": "info@skijapan.com",
+    "name": "Itoku",
+    "name:ja": "セイザン1",
+    "operator": "SkiJapan",
+    "phone": "+81-136-22-4611",
+    "source": "Bing;local knowledge",
+    "tourism": "hotel",
+    "website": "https://www.skijapan.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446423,
+   "bounds": {
+    "minlat": 42.8578308,
+    "minlon": 140.710249,
+    "maxlat": 42.8579247,
+    "maxlon": 140.710372
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Aspenwood",
+    "name:ja": "アスペンウッド",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446424,
+   "bounds": {
+    "minlat": 42.8570619,
+    "minlon": 140.7077729,
+    "maxlat": 42.857279,
+    "maxlon": 140.7080675
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Eco 260°",
+    "name:ja": "エコ260°",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446427,
+   "bounds": {
+    "minlat": 42.8579538,
+    "minlon": 140.7049939,
+    "maxlat": 42.8581477,
+    "maxlon": 140.7052506
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Sekka Kan",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446429,
+   "bounds": {
+    "minlat": 42.8576601,
+    "minlon": 140.7073653,
+    "maxlat": 42.8578322,
+    "maxlon": 140.7076012
+   },
+   "tags": {
+    "building": "apartments",
+    "email": "info@skijapan.com",
+    "name": "Seizan",
+    "name:ja": "セイザン2",
+    "operator": "SkiJapan",
+    "phone": "+81-136-22-4611",
+    "source": "Bing;local knowledge",
+    "tourism": "apartment",
+    "website": "https://www.skijapan.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446430,
+   "bounds": {
+    "minlat": 42.857469,
+    "minlon": 140.7081931,
+    "maxlat": 42.8576496,
+    "maxlon": 140.7084582
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Maroudo",
+    "name:ja": "まろうど",
+    "source": "Bing",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446433,
+   "bounds": {
+    "minlat": 42.8579612,
+    "minlon": 140.7054787,
+    "maxlat": 42.8580768,
+    "maxlon": 140.7056393
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Baw Baw Sansou",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446435,
+   "bounds": {
+    "minlat": 42.8579278,
+    "minlon": 140.7063612,
+    "maxlat": 42.8580412,
+    "maxlon": 140.7065169
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Udelka",
+    "name:ja": "ウデルカ",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446436,
+   "bounds": {
+    "minlat": 42.8574082,
+    "minlon": 140.7101942,
+    "maxlat": 42.8575185,
+    "maxlon": 140.7103443
+   },
+   "tags": {
+    "building": "residential",
+    "name": "Poronupu",
+    "name:ja": "ポロヌブ",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446437,
+   "bounds": {
+    "minlat": 42.8570948,
+    "minlon": 140.7093933,
+    "maxlat": 42.8571873,
+    "maxlon": 140.7095187
+   },
+   "tags": {
+    "building": "residential",
+    "name": "Green House",
+    "name:ja": "グリーンハウス",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446439,
+   "bounds": {
+    "minlat": 42.8607007,
+    "minlon": 140.7042165,
+    "maxlat": 42.860809,
+    "maxlon": 140.7043966
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Kiseki",
+    "name:ja": "ハッピィベル",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446440,
+   "bounds": {
+    "minlat": 42.8576977,
+    "minlon": 140.710037,
+    "maxlat": 42.8578024,
+    "maxlon": 140.7101806
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Kinoko",
+    "name:ja": "きのこ",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446441,
+   "bounds": {
+    "minlat": 42.8568565,
+    "minlon": 140.7077571,
+    "maxlat": 42.8570061,
+    "maxlon": 140.7079694
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Sugarpot",
+    "name:ja": "シュガーポット",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446445,
+   "bounds": {
+    "minlat": 42.8579389,
+    "minlon": 140.7072926,
+    "maxlat": 42.8581422,
+    "maxlon": 140.7075615
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "Full Note",
+    "name:ja": "フルノート",
+    "source": "Bing",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446446,
+   "bounds": {
+    "minlat": 42.8570903,
+    "minlon": 140.7074948,
+    "maxlat": 42.8572194,
+    "maxlon": 140.7076694
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Asanagi",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446447,
+   "bounds": {
+    "minlat": 42.8586163,
+    "minlon": 140.7063969,
+    "maxlat": 42.8587312,
+    "maxlon": 140.7065483
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Niseko Kusen Genghis Khan",
+    "name:ja": "ニセコ草庵ジンギスカン",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446448,
+   "bounds": {
+    "minlat": 42.8578835,
+    "minlon": 140.7051108,
+    "maxlat": 42.8580288,
+    "maxlon": 140.7053122
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Sekka House",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446450,
+   "bounds": {
+    "minlat": 42.8574747,
+    "minlon": 140.7095285,
+    "maxlat": 42.8575818,
+    "maxlon": 140.7096773
+   },
+   "tags": {
+    "building": "residential",
+    "name": "Yu & Yuki",
+    "name:ja": "遊&雪",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446451,
+   "bounds": {
+    "minlat": 42.8567424,
+    "minlon": 140.7068132,
+    "maxlat": 42.8568664,
+    "maxlon": 140.7069814
+   },
+   "tags": {
+    "amenity": "bar",
+    "building": "commercial",
+    "email": "info@gyubar.com",
+    "name": "Gyu Bar",
+    "name:ja": "ギュウタス",
+    "phone": "+81 (0)136-23-1432",
+    "source": "Bing",
+    "website": "https://www.gyubar.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446452,
+   "bounds": {
+    "minlat": 42.860635,
+    "minlon": 140.7038949,
+    "maxlat": 42.860783,
+    "maxlon": 140.7040828
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Mountain Jam",
+    "name:ja": "マウンテンジャム",
+    "source": "Bing",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446454,
+   "bounds": {
+    "minlat": 42.8570214,
+    "minlon": 140.7093222,
+    "maxlat": 42.8571247,
+    "maxlon": 140.7094649
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Yotei House",
+    "name:ja": "ヨーテイコテージ",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446455,
+   "bounds": {
+    "minlat": 42.8571712,
+    "minlon": 140.7069113,
+    "maxlat": 42.8573547,
+    "maxlon": 140.7071606
+   },
+   "tags": {
+    "building": "yes",
+    "name": "エンジュ",
+    "name:en": "Enziyu",
+    "source": "survey",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446458,
+   "bounds": {
+    "minlat": 42.8566143,
+    "minlon": 140.7106021,
+    "maxlat": 42.8568175,
+    "maxlon": 140.7108931
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Yasuragi",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446459,
+   "bounds": {
+    "minlat": 42.8569947,
+    "minlon": 140.7076281,
+    "maxlat": 42.8571087,
+    "maxlon": 140.7077824
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Yukibana",
+    "name:ja": "ユキバナ",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446460,
+   "bounds": {
+    "minlat": 42.8587106,
+    "minlon": 140.7061886,
+    "maxlat": 42.8588292,
+    "maxlon": 140.7063461
+   },
+   "tags": {
+    "building": "commercial",
+    "name": "Noasc",
+    "office": "guide",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446462,
+   "bounds": {
+    "minlat": 42.8581251,
+    "minlon": 140.7077035,
+    "maxlat": 42.8582705,
+    "maxlon": 140.7079012
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Penguin",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446463,
+   "bounds": {
+    "minlat": 42.8577698,
+    "minlon": 140.7093485,
+    "maxlat": 42.8579164,
+    "maxlon": 140.7095485
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Horizon East",
+    "name:ja": "ホライゾン",
+    "source": "Bing",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446464,
+   "bounds": {
+    "minlat": 42.85731,
+    "minlon": 140.710006,
+    "maxlat": 42.8574098,
+    "maxlon": 140.7101415
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Nupuri Cottage",
+    "name:ja": "ヌプリコテージ",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446465,
+   "bounds": {
+    "minlat": 42.8567558,
+    "minlon": 140.7071622,
+    "maxlat": 42.856867,
+    "maxlon": 140.7073121
+   },
+   "tags": {
+    "amenity": "bar",
+    "building": "yes",
+    "name": "Hirafu Bar",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446467,
+   "bounds": {
+    "minlat": 42.8573985,
+    "minlon": 140.7067159,
+    "maxlat": 42.857519,
+    "maxlon": 140.7068806
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Steak Rosso Rosso",
+    "phone": "+81 0136-21-7100",
+    "source": "Bing",
+    "url": "http://rossorosso.la.coocan.jp/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446469,
+   "bounds": {
+    "minlat": 42.8562937,
+    "minlon": 140.7092834,
+    "maxlat": 42.8564473,
+    "maxlon": 140.7094961
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Gensei",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446471,
+   "bounds": {
+    "minlat": 42.8588079,
+    "minlon": 140.7055542,
+    "maxlat": 42.8590414,
+    "maxlon": 140.705902
+   },
+   "tags": {
+    "addr:block_number": "170",
+    "addr:city": "Kutchan-chō",
+    "addr:housenumber": "5",
+    "addr:neighbourhood": "Aza-Yamada",
+    "addr:postcode": "0440081",
+    "addr:province": "Hokkaido",
+    "building": "house",
+    "building:levels": "3",
+    "email": "info@nisekoaccommodation.com",
+    "guest_house": "guest_house",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Australia House",
+    "name:ja": "オーストラリアハウス",
+    "phone": "+81-136-21-2222",
+    "source": "Bing;local knowledge",
+    "tourism": "guest_house",
+    "website": "https://nisekoaccommodation.com",
+    "wheelchair": "no"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446472,
+   "bounds": {
+    "minlat": 42.8578336,
+    "minlon": 140.7060235,
+    "maxlat": 42.8579748,
+    "maxlon": 140.7062165
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Kashi Lodge",
+    "name:ja": "カシロッジ",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446473,
+   "bounds": {
+    "minlat": 42.8566413,
+    "minlon": 140.7104093,
+    "maxlat": 42.8567622,
+    "maxlon": 140.7105744
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Bungan",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446475,
+   "bounds": {
+    "minlat": 42.8573578,
+    "minlon": 140.7083867,
+    "maxlat": 42.8575639,
+    "maxlon": 140.708667
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "Grand Papa",
+    "name:ja": "グランパパ",
+    "source": "Bing",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446476,
+   "bounds": {
+    "minlat": 42.8581826,
+    "minlon": 140.706652,
+    "maxlat": 42.8583346,
+    "maxlon": 140.706856
+   },
+   "tags": {
+    "building": "apartments",
+    "email": "info@skijapan.com",
+    "name": "Full Circle",
+    "name:ja": "フルサークル",
+    "operator": "SkiJapan",
+    "phone": "+81 136-22-4611",
+    "source": "Bing;local knowledge",
+    "tourism": "apartment",
+    "website": "https://www.skijapan.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446477,
+   "bounds": {
+    "minlat": 42.8576636,
+    "minlon": 140.7092085,
+    "maxlat": 42.8578088,
+    "maxlon": 140.7094052
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Horizon West",
+    "name:ja": "ホライゾン",
+    "source": "Bing",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446478,
+   "bounds": {
+    "minlat": 42.8570944,
+    "minlon": 140.7063484,
+    "maxlat": 42.8572338,
+    "maxlon": 140.7065574
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Tamo",
+    "name:ja": "タモ",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446479,
+   "bounds": {
+    "minlat": 42.8548376,
+    "minlon": 140.7084621,
+    "maxlat": 42.8549704,
+    "maxlon": 140.7086486
+   },
+   "tags": {
+    "building": "residential",
+    "name": "Ekimne (Expedition)",
+    "name:ja": "エクスペディション",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446480,
+   "bounds": {
+    "minlat": 42.8567339,
+    "minlon": 140.7094152,
+    "maxlat": 42.8568846,
+    "maxlon": 140.7096258
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Cisco Moon",
+    "name:ja": "シスコムーン",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446481,
+   "bounds": {
+    "minlat": 42.8565258,
+    "minlon": 140.7073807,
+    "maxlat": 42.856708,
+    "maxlon": 140.7076287
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Seshu",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446482,
+   "bounds": {
+    "minlat": 42.8561587,
+    "minlon": 140.7090657,
+    "maxlat": 42.8563096,
+    "maxlon": 140.7092632
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Shibumi",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446483,
+   "bounds": {
+    "minlat": 42.8577087,
+    "minlon": 140.706185,
+    "maxlat": 42.8578658,
+    "maxlon": 140.7063993
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Shikaku",
+    "name:ja": "シカク",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446484,
+   "bounds": {
+    "minlat": 42.857645,
+    "minlon": 140.7094996,
+    "maxlat": 42.8578134,
+    "maxlon": 140.7097248
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Latitude 42",
+    "name:ja": "ラティチュード42",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446485,
+   "bounds": {
+    "minlat": 42.8550469,
+    "minlon": 140.7085005,
+    "maxlat": 42.8551582,
+    "maxlon": 140.7086534
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Nature",
+    "name:ja": "ネイチャー",
+    "source": "Bing",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446486,
+   "bounds": {
+    "minlat": 42.854948,
+    "minlon": 140.708666,
+    "maxlat": 42.8550372,
+    "maxlon": 140.7087903
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Adventure",
+    "name:ja": "アドベンチャー",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446487,
+   "bounds": {
+    "minlat": 42.8565689,
+    "minlon": 140.7097766,
+    "maxlat": 42.8566857,
+    "maxlon": 140.7099306
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Konoha",
+    "source": "survey",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446488,
+   "bounds": {
+    "minlat": 42.8590311,
+    "minlon": 140.706781,
+    "maxlat": 42.8591688,
+    "maxlon": 140.7069706
+   },
+   "tags": {
+    "building": "apartments",
+    "internet_access:fee": "yes",
+    "name": "Nichigo Apartment",
+    "name:ja": "日豪アパートメント",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446489,
+   "bounds": {
+    "minlat": 42.8589573,
+    "minlon": 140.706944,
+    "maxlat": 42.8590751,
+    "maxlon": 140.7071062
+   },
+   "tags": {
+    "building": "house",
+    "name": "Larch",
+    "name:ja": "カラマツ",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446490,
+   "bounds": {
+    "minlat": 42.8551422,
+    "minlon": 140.7083421,
+    "maxlat": 42.855287,
+    "maxlon": 140.7085333
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Cassi 67",
+    "name:ja": "カシ67",
+    "source": "Bing",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446491,
+   "bounds": {
+    "minlat": 42.8582789,
+    "minlon": 140.7068586,
+    "maxlat": 42.8584342,
+    "maxlon": 140.7070642
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "commercial",
+    "name": "The Barn",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446492,
+   "bounds": {
+    "minlat": 42.8601856,
+    "minlon": 140.7030553,
+    "maxlat": 42.8603002,
+    "maxlon": 140.7032152
+   },
+   "tags": {
+    "addr:housename": "Izakaya Raku",
+    "addr:housenumber": "1",
+    "addr:postcode": "0440081",
+    "addr:street": "sasayaki",
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "japanese",
+    "name": "Izakaya Raku",
+    "source": "Bing",
+    "website": "http://www.izakaya-raku.com"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446493,
+   "bounds": {
+    "minlat": 42.8552653,
+    "minlon": 140.7085351,
+    "maxlat": 42.8553412,
+    "maxlon": 140.7086376
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Shin Shin",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446494,
+   "bounds": {
+    "minlat": 42.8588788,
+    "minlon": 140.7077744,
+    "maxlat": 42.8590114,
+    "maxlon": 140.707956
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Carrot",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446495,
+   "bounds": {
+    "minlat": 42.8569171,
+    "minlon": 140.7086691,
+    "maxlat": 42.8570478,
+    "maxlon": 140.7088424
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Sekka Ni",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446498,
+   "bounds": {
+    "minlat": 42.8588812,
+    "minlon": 140.7065663,
+    "maxlat": 42.8590046,
+    "maxlon": 140.706738
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Powder Cottage",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446502,
+   "bounds": {
+    "minlat": 42.8601679,
+    "minlon": 140.7032603,
+    "maxlat": 42.8603761,
+    "maxlon": 140.7035556
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Pension Create",
+    "name:ja": "クリエイト",
+    "source": "Bing",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446503,
+   "bounds": {
+    "minlat": 42.8571218,
+    "minlon": 140.708734,
+    "maxlat": 42.8572254,
+    "maxlon": 140.7088739
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "commercial",
+    "name": "Rin",
+    "name:ja": "りん",
+    "operator": "Hayashi",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446504,
+   "bounds": {
+    "minlat": 42.8586848,
+    "minlon": 140.7072982,
+    "maxlat": 42.8587984,
+    "maxlon": 140.7074591
+   },
+   "tags": {
+    "building": "house",
+    "name": "Norden",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446505,
+   "bounds": {
+    "minlat": 42.8592015,
+    "minlon": 140.7068648,
+    "maxlat": 42.8594077,
+    "maxlon": 140.707147
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Yukiyama Apartments",
+    "name:ja": "雪山",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446506,
+   "bounds": {
+    "minlat": 42.8567667,
+    "minlon": 140.7102137,
+    "maxlat": 42.8568808,
+    "maxlon": 140.7103685
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Konishi House",
+    "name:ja": "コニシ・ハウス",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446507,
+   "bounds": {
+    "minlat": 42.8570049,
+    "minlon": 140.7089229,
+    "maxlat": 42.857132,
+    "maxlon": 140.7090921
+   },
+   "tags": {
+    "building": "residential",
+    "name": "Mulberry House",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446508,
+   "bounds": {
+    "minlat": 42.8589747,
+    "minlon": 140.7066971,
+    "maxlat": 42.8590779,
+    "maxlon": 140.7068414
+   },
+   "tags": {
+    "building": "apartments",
+    "internet_access:fee": "yes",
+    "name": "Yumi House",
+    "name:ja": "ゆめハウス",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446509,
+   "bounds": {
+    "minlat": 42.8599534,
+    "minlon": 140.7034039,
+    "maxlat": 42.8604159,
+    "maxlon": 140.7039967
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Yotei Tracks",
+    "name:ja": "ヨウテイトラックス",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446510,
+   "bounds": {
+    "minlat": 42.8553951,
+    "minlon": 140.707613,
+    "maxlat": 42.8555439,
+    "maxlon": 140.7077808
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Shin Shin",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446511,
+   "bounds": {
+    "minlat": 42.858209,
+    "minlon": 140.7085342,
+    "maxlat": 42.8583473,
+    "maxlon": 140.7087208
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Yummy's",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446513,
+   "bounds": {
+    "minlat": 42.857274,
+    "minlon": 140.7089282,
+    "maxlat": 42.8574122,
+    "maxlon": 140.7091114
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Sakura",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446515,
+   "bounds": {
+    "minlat": 42.8592881,
+    "minlon": 140.7073935,
+    "maxlat": 42.8593984,
+    "maxlon": 140.7075434
+   },
+   "tags": {
+    "building": "residential",
+    "name": "Hummingbird",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446517,
+   "bounds": {
+    "minlat": 42.8570025,
+    "minlon": 140.7085646,
+    "maxlat": 42.8571038,
+    "maxlon": 140.7087006
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Sensei",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446519,
+   "bounds": {
+    "minlat": 42.8569218,
+    "minlon": 140.7099643,
+    "maxlat": 42.8570217,
+    "maxlon": 140.7100984
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Fumoto",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446521,
+   "bounds": {
+    "minlat": 42.8562685,
+    "minlon": 140.70726,
+    "maxlat": 42.8564286,
+    "maxlon": 140.7074728
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Yukon Apartments",
+    "name:ja": "ユーコンアパートメント",
+    "source": "Bing",
+    "tourism": "apartment",
+    "website": "https://holidayniseko.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446522,
+   "bounds": {
+    "minlat": 42.8585388,
+    "minlon": 140.7084034,
+    "maxlat": 42.8586674,
+    "maxlon": 140.7085803
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Basement",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446523,
+   "bounds": {
+    "minlat": 42.8599047,
+    "minlon": 140.7028916,
+    "maxlat": 42.8601165,
+    "maxlon": 140.703176
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Berg",
+    "name:ja": "ベルグ",
+    "source": "Bing",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446524,
+   "bounds": {
+    "minlat": 42.8581335,
+    "minlon": 140.7094027,
+    "maxlat": 42.8582558,
+    "maxlon": 140.7095658
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Forest Estate 3",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446529,
+   "bounds": {
+    "minlat": 42.8582331,
+    "minlon": 140.7076408,
+    "maxlat": 42.8583565,
+    "maxlon": 140.7078038
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Momiji Lodge",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446530,
+   "bounds": {
+    "minlat": 42.8580002,
+    "minlon": 140.7058069,
+    "maxlat": 42.8582113,
+    "maxlon": 140.7060857
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Setsugen",
+    "name:ja": "雪原",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446531,
+   "bounds": {
+    "minlat": 42.8567914,
+    "minlon": 140.7116225,
+    "maxlat": 42.8569094,
+    "maxlon": 140.7117854
+   },
+   "tags": {
+    "building": "yes",
+    "email": "nbuildcommercial@gmail.com",
+    "name": "Koala Cottage",
+    "name:ja": "コアラステージ",
+    "phone": "+61-428-244-228",
+    "source": "Bing",
+    "tourism": "chalet",
+    "website": "https://www.koalacottageniseko.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446535,
+   "bounds": {
+    "minlat": 42.857256,
+    "minlon": 140.7073087,
+    "maxlat": 42.8573764,
+    "maxlon": 140.7074713
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Ginsetsu",
+    "name:ja": "銀雪",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446537,
+   "bounds": {
+    "minlat": 42.8578937,
+    "minlon": 140.7091008,
+    "maxlat": 42.8580122,
+    "maxlon": 140.7092624
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Powder Haven",
+    "name:ja": "パウダーヘイブン",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446538,
+   "bounds": {
+    "minlat": 42.8583464,
+    "minlon": 140.7087627,
+    "maxlat": 42.8585091,
+    "maxlon": 140.7089847
+   },
+   "tags": {
+    "building": "apartments",
+    "email": "info@skijapan.com",
+    "name": "Kamakura Apartments",
+    "name:ja": "カマクラ",
+    "operator": "SkiJapan",
+    "phone": "+81-136-22-4611",
+    "source": "Bing;local knowledge",
+    "tourism": "apartment",
+    "website": "https://www.skijapan.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446539,
+   "bounds": {
+    "minlat": 42.8582032,
+    "minlon": 140.7095559,
+    "maxlat": 42.8583361,
+    "maxlon": 140.7097322
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Ummei",
+    "name:ja": "ウンメイ",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446541,
+   "bounds": {
+    "minlat": 42.8583135,
+    "minlon": 140.7059194,
+    "maxlat": 42.8584843,
+    "maxlon": 140.7061937
+   },
+   "tags": {
+    "amenity": "construction",
+    "building": "yes",
+    "disused:amenity": "restaurant",
+    "name": "Kabuki 1",
+    "name:ja": "カブキ1",
+    "source": "Bing;local knowledge",
+    "website": "http://www.nisekokabuki.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446542,
+   "bounds": {
+    "minlat": 42.8572077,
+    "minlon": 140.7112372,
+    "maxlat": 42.8573607,
+    "maxlon": 140.7114737
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Tsubaki",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446545,
+   "bounds": {
+    "minlat": 42.8573618,
+    "minlon": 140.7071379,
+    "maxlat": 42.8574907,
+    "maxlon": 140.7073138
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Ise",
+    "name:ja": "イセ",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446547,
+   "bounds": {
+    "minlat": 42.8570903,
+    "minlon": 140.7107944,
+    "maxlat": 42.8572071,
+    "maxlon": 140.7109469
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Whiskey Woods",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446548,
+   "bounds": {
+    "minlat": 42.8582801,
+    "minlon": 140.7091506,
+    "maxlat": 42.8584149,
+    "maxlon": 140.7093464
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Forest Estate 2",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446549,
+   "bounds": {
+    "minlat": 42.8562939,
+    "minlon": 140.7077527,
+    "maxlat": 42.8566026,
+    "maxlon": 140.708144
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Asuka Apartments",
+    "name:ja": "アスカ",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446550,
+   "bounds": {
+    "minlat": 42.8584815,
+    "minlon": 140.7085322,
+    "maxlat": 42.8586262,
+    "maxlon": 140.7087286
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Bamboo",
+    "name:ja": "バンブー",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446551,
+   "bounds": {
+    "minlat": 42.858074,
+    "minlon": 140.7092832,
+    "maxlat": 42.8581886,
+    "maxlon": 140.7094362
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Forest Estate 4",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446552,
+   "bounds": {
+    "minlat": 42.8607007,
+    "minlon": 140.7035445,
+    "maxlat": 42.8608547,
+    "maxlon": 140.7037599
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Kira Kira",
+    "name:ja": "キラキラ",
+    "operator": "Hokkaido Tracks",
+    "phone": "0136 216 960",
+    "source": "Bing",
+    "tourism": "apartment",
+    "url": "http://kirakirasuites.com"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446553,
+   "bounds": {
+    "minlat": 42.8577834,
+    "minlon": 140.7066861,
+    "maxlat": 42.8580281,
+    "maxlon": 140.7069732
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Shinsetsu",
+    "name:ja": "シンセツ",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446554,
+   "bounds": {
+    "minlat": 42.8582146,
+    "minlon": 140.7050789,
+    "maxlat": 42.8583596,
+    "maxlon": 140.7052766
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "Downtown Lodge",
+    "name:ja": "ダウンタウンロッジ",
+    "source": "Bing",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446555,
+   "bounds": {
+    "minlat": 42.855659,
+    "minlon": 140.7074166,
+    "maxlat": 42.8558152,
+    "maxlon": 140.707692
+   },
+   "tags": {
+    "building": "residential",
+    "name": "Odin House",
+    "name:ja": "ODINハウス",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446556,
+   "bounds": {
+    "minlat": 42.8562625,
+    "minlon": 140.7079133,
+    "maxlat": 42.8563662,
+    "maxlon": 140.7080527
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Sakari Luxe",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446557,
+   "bounds": {
+    "minlat": 42.8561795,
+    "minlon": 140.7080173,
+    "maxlat": 42.8562832,
+    "maxlon": 140.7081567
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Kita Boshi",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446558,
+   "bounds": {
+    "minlat": 42.8576962,
+    "minlon": 140.708367,
+    "maxlat": 42.8578868,
+    "maxlon": 140.7086542
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Aspect",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446559,
+   "bounds": {
+    "minlat": 42.8571595,
+    "minlon": 140.7062353,
+    "maxlat": 42.8573124,
+    "maxlon": 140.7064997
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Toshokan",
+    "name:ja": "トショカン",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446561,
+   "bounds": {
+    "minlat": 42.8568073,
+    "minlon": 140.7090639,
+    "maxlat": 42.8569581,
+    "maxlon": 140.7092727
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Greystoke",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446562,
+   "bounds": {
+    "minlat": 42.856512,
+    "minlon": 140.7078434,
+    "maxlat": 42.8567205,
+    "maxlon": 140.708018
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Shirakaba Townhouses",
+    "name:ja": "シラカバタウンハウス",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446563,
+   "bounds": {
+    "minlat": 42.8561107,
+    "minlon": 140.7081451,
+    "maxlat": 42.856247,
+    "maxlon": 140.7082878
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Ezo Domus",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446564,
+   "bounds": {
+    "minlat": 42.856398,
+    "minlon": 140.7080643,
+    "maxlat": 42.8565041,
+    "maxlon": 140.7082102
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Sakari Sato",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446565,
+   "bounds": {
+    "minlat": 42.8562939,
+    "minlon": 140.7081846,
+    "maxlat": 42.8564273,
+    "maxlon": 140.7083306
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Ezo Yume",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446566,
+   "bounds": {
+    "minlat": 42.8569161,
+    "minlon": 140.7072616,
+    "maxlat": 42.857053,
+    "maxlon": 140.7074902
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Cecuko",
+    "name:ja": "セクコ",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446567,
+   "bounds": {
+    "minlat": 42.8560514,
+    "minlon": 140.7083066,
+    "maxlat": 42.8561788,
+    "maxlon": 140.708463
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Shinju Yama",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446568,
+   "bounds": {
+    "minlat": 42.8572404,
+    "minlon": 140.7061508,
+    "maxlat": 42.8573932,
+    "maxlon": 140.7064152
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Neyuki",
+    "name:ja": "ネユキ",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446569,
+   "bounds": {
+    "minlat": 42.855973,
+    "minlon": 140.7082227,
+    "maxlat": 42.8560855,
+    "maxlon": 140.7083753
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Shiro Kita",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193446574,
+   "bounds": {
+    "minlat": 42.8562389,
+    "minlon": 140.7030224,
+    "maxlat": 42.8566716,
+    "maxlon": 140.70373
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 193448059,
+   "bounds": {
+    "minlat": 42.8607346,
+    "minlon": 140.7003989,
+    "maxlat": 42.8613182,
+    "maxlon": 140.7012474
+   },
+   "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "parking": "surface",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602070,
+   "bounds": {
+    "minlat": 42.8641921,
+    "minlon": 140.7127045,
+    "maxlat": 42.8643022,
+    "maxlon": 140.7128806
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "curry",
+    "name": "つばらつばら",
+    "name:en": "Tsubara tsubara",
+    "opening_hours": "Mo-Su 11:30-22:00",
+    "phone": "+81 0136 231 116",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602072,
+   "bounds": {
+    "minlat": 42.8451872,
+    "minlon": 140.6739698,
+    "maxlat": 42.8453518,
+    "maxlon": 140.6743362
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Mandala Club Niseko",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602074,
+   "bounds": {
+    "minlat": 42.8623506,
+    "minlon": 140.7076006,
+    "maxlat": 42.8625166,
+    "maxlon": 140.7078013
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Ezo Yuki",
+    "source": "survey",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602078,
+   "bounds": {
+    "minlat": 42.8624786,
+    "minlon": 140.7072547,
+    "maxlat": 42.862608,
+    "maxlon": 140.7074819
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Shungyo",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602082,
+   "bounds": {
+    "minlat": 42.8622103,
+    "minlon": 140.7081645,
+    "maxlat": 42.8623986,
+    "maxlon": 140.7084588
+   },
+   "tags": {
+    "branch": "ニセコ店",
+    "branch:en": "Niseko",
+    "building": "yes",
+    "club": "sport",
+    "name": "ニセコアドベンチャーセンター",
+    "name:en": "Niseko Adventure Center",
+    "name:ja": "ニセコアドベンチャーセンター",
+    "official_name:en": "Niseko Adventure Centre",
+    "short_name": "NAC",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602084,
+   "bounds": {
+    "minlat": 42.8647736,
+    "minlon": 140.7139223,
+    "maxlat": 42.8649373,
+    "maxlon": 140.7141655
+   },
+   "tags": {
+    "building": "yes",
+    "name": "AAC Niseko Club Lodge",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "hostel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602085,
+   "bounds": {
+    "minlat": 42.863878,
+    "minlon": 140.7091755,
+    "maxlat": 42.8640362,
+    "maxlon": 140.7093379
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Tyrol 1",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602091,
+   "bounds": {
+    "minlat": 42.8639357,
+    "minlon": 140.7131101,
+    "maxlat": 42.864042,
+    "maxlon": 140.7133708
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Niseko Izumikyo Management Center",
+    "office": "estate_agent",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602096,
+   "bounds": {
+    "minlat": 42.8638154,
+    "minlon": 140.7089623,
+    "maxlat": 42.8639699,
+    "maxlon": 140.7091323
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Tyrol 2",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602103,
+   "bounds": {
+    "minlat": 42.8601118,
+    "minlon": 140.7050817,
+    "maxlat": 42.8602445,
+    "maxlon": 140.7052881
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "commercial",
+    "name": "Mina Mina",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602111,
+   "bounds": {
+    "minlat": 42.8617481,
+    "minlon": 140.666155,
+    "maxlat": 42.8620146,
+    "maxlon": 140.6664822
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "japanese",
+    "name": "The Lookout Cafe",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602114,
+   "bounds": {
+    "minlat": 42.8598206,
+    "minlon": 140.7062011,
+    "maxlat": 42.8599805,
+    "maxlon": 140.7064321
+   },
+   "tags": {
+    "building": "commercial",
+    "name": "Ski Japan Travel",
+    "office": "travel_agent",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602121,
+   "bounds": {
+    "minlat": 42.8643492,
+    "minlon": 140.7120417,
+    "maxlat": 42.8644805,
+    "maxlon": 140.7122468
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Terra",
+    "operator": "Niseko Izumikyo",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602127,
+   "bounds": {
+    "minlat": 42.8645241,
+    "minlon": 140.7121086,
+    "maxlat": 42.8646863,
+    "maxlon": 140.7123084
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Lapis",
+    "operator": "Niseko Izumikyo",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602128,
+   "bounds": {
+    "minlat": 42.862132,
+    "minlon": 140.7070486,
+    "maxlat": 42.8622704,
+    "maxlon": 140.7072828
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Locomotion",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602133,
+   "bounds": {
+    "minlat": 42.8682321,
+    "minlon": 140.6799139,
+    "maxlat": 42.8684817,
+    "maxlon": 140.6803535
+   },
+   "tags": {
+    "amenity": "toilets",
+    "building": "yes",
+    "name": "Rest House Ace Hill",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602138,
+   "bounds": {
+    "minlat": 42.8628331,
+    "minlon": 140.7078066,
+    "maxlat": 42.8630201,
+    "maxlon": 140.7079896
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Jindabyne",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602140,
+   "bounds": {
+    "minlat": 42.8647127,
+    "minlon": 140.7153911,
+    "maxlat": 42.8648797,
+    "maxlon": 140.7156007
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Shizenkan Ski Lodge",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "hostel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602143,
+   "bounds": {
+    "minlat": 42.8638227,
+    "minlon": 140.7093948,
+    "maxlat": 42.8639831,
+    "maxlon": 140.7095634
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Shinrin Lodge",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602144,
+   "bounds": {
+    "minlat": 42.8626277,
+    "minlon": 140.707709,
+    "maxlat": 42.8627393,
+    "maxlon": 140.7079233
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Hirafu Lodge",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "hostel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602160,
+   "bounds": {
+    "minlat": 42.8602892,
+    "minlon": 140.7049242,
+    "maxlat": 42.8604488,
+    "maxlon": 140.7051287
+   },
+   "tags": {
+    "amenity": "bar",
+    "building": "commercial",
+    "name": "The Slippery Slope",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602173,
+   "bounds": {
+    "minlat": 42.8647027,
+    "minlon": 140.7128388,
+    "maxlat": 42.8648272,
+    "maxlon": 140.7130555
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Chamonix",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602176,
+   "bounds": {
+    "minlat": 42.8646472,
+    "minlon": 140.7115146,
+    "maxlat": 42.8648152,
+    "maxlon": 140.7117387
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Bistro re Arbour",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602186,
+   "bounds": {
+    "minlat": 42.86267,
+    "minlon": 140.7085327,
+    "maxlat": 42.8628243,
+    "maxlon": 140.7087073
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Shirayuki Lodge",
+    "operator": "The Niseko Company",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602192,
+   "bounds": {
+    "minlat": 42.8634047,
+    "minlon": 140.709778,
+    "maxlat": 42.8635589,
+    "maxlon": 140.7100407
+   },
+   "tags": {
+    "building": "yes",
+    "name": "ニセコの宿 旅の交差点",
+    "name:en": "Tabi No Kosaten",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602200,
+   "bounds": {
+    "minlat": 42.8627937,
+    "minlon": 140.7082253,
+    "maxlat": 42.8629221,
+    "maxlon": 140.7084272
+   },
+   "tags": {
+    "building": "yes",
+    "name": "La Plagne",
+    "operator": "The Niseko Company",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602225,
+   "bounds": {
+    "minlat": 42.8589501,
+    "minlon": 140.708355,
+    "maxlat": 42.8590507,
+    "maxlon": 140.7084947
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Apricot House",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602229,
+   "bounds": {
+    "minlat": 42.8609051,
+    "minlon": 140.7040862,
+    "maxlat": 42.8610863,
+    "maxlon": 140.7043264
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Kizuna",
+    "name:ja": "絆",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602233,
+   "bounds": {
+    "minlat": 42.8593643,
+    "minlon": 140.7076398,
+    "maxlat": 42.8595013,
+    "maxlon": 140.707831
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Yutaka Town House",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602237,
+   "bounds": {
+    "minlat": 42.8626449,
+    "minlon": 140.7073316,
+    "maxlat": 42.8627702,
+    "maxlon": 140.7075256
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Niseko Ski Lodge",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602240,
+   "bounds": {
+    "minlat": 42.8625627,
+    "minlon": 140.7079987,
+    "maxlat": 42.8626985,
+    "maxlon": 140.7081553
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Jurin"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602245,
+   "bounds": {
+    "minlat": 42.8635623,
+    "minlon": 140.7080769,
+    "maxlat": 42.863819,
+    "maxlon": 140.7084476
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Ezorisu",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602247,
+   "bounds": {
+    "minlat": 42.8626341,
+    "minlon": 140.7069762,
+    "maxlat": 42.862786,
+    "maxlon": 140.7071319
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Niseko Reise House",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602250,
+   "bounds": {
+    "minlat": 42.8649917,
+    "minlon": 140.7153965,
+    "maxlat": 42.8651511,
+    "maxlon": 140.7156613
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Slowlife",
+    "source": "survey",
+    "tourism": "hostel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602252,
+   "bounds": {
+    "minlat": 42.8626275,
+    "minlon": 140.708891,
+    "maxlat": 42.8627893,
+    "maxlon": 140.7090696
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Kisetsu",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602270,
+   "bounds": {
+    "minlat": 42.8825802,
+    "minlon": 140.6842139,
+    "maxlat": 42.8828489,
+    "maxlon": 140.6846045
+   },
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit",
+    "aerialway:station": "top",
+    "building": "yes",
+    "public_transport": "station",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602282,
+   "bounds": {
+    "minlat": 42.8595294,
+    "minlon": 140.7060967,
+    "maxlat": 42.8597122,
+    "maxlon": 140.7063489
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "New White Bear",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602290,
+   "bounds": {
+    "minlat": 42.8628,
+    "minlon": 140.7079814,
+    "maxlat": 42.8629915,
+    "maxlon": 140.7082422
+   },
+   "tags": {
+    "building": "dormitory",
+    "name": "Mt Merry",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194602294,
+   "bounds": {
+    "minlat": 42.8613349,
+    "minlon": 140.703594,
+    "maxlat": 42.8618545,
+    "maxlon": 140.7043337
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "Hakuunso",
+    "name:ja": "白雲荘",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194708559,
+   "bounds": {
+    "minlat": 42.8495108,
+    "minlon": 140.7031321,
+    "maxlat": 42.8499204,
+    "maxlon": 140.7033986
+   },
+   "tags": {
+    "amenity": "parking",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 194714244,
+   "bounds": {
+    "minlat": 42.8461239,
+    "minlon": 140.6756173,
+    "maxlat": 42.8470747,
+    "maxlon": 140.6771491
+   },
+   "tags": {
+    "addr:city": "ニセコ町",
+    "addr:county": "虻田郡",
+    "addr:housenumber": "東山温泉",
+    "addr:postcode": "048-1592",
+    "addr:province": "北海道",
+    "bar": "yes",
+    "brand": "Tapestry Collection by Hilton",
+    "building": "hotel",
+    "contact:facebook": "https://www.facebook.com/profile.php?id=61582941841801",
+    "contact:instagram": "https://www.instagram.com/greenleafnisekovillage/",
+    "email": "CTSGL_Concierge@hilton.com",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "The Green Leaf Niseko Village, Tapestry Collection by Hilton",
+    "name:en": "The Green Leaf Niseko Village, Tapestry Collection by Hilton",
+    "name:ja": "ザ・グリーンリーフ・ニセコビレッジ タペストリー・コレクション byヒルトン",
+    "phone": "+81 136-44-3311",
+    "reservation": "required",
+    "rooms": "200",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "stars": "4",
+    "tourism": "hotel",
+    "website": "https://www.hilton.com/en/hotels/ctsglup-the-green-leaf-niseko-village/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 195869972,
+   "bounds": {
+    "minlat": 42.8610522,
+    "minlon": 140.6995122,
+    "maxlat": 42.8612574,
+    "maxlon": 140.6997697
+   },
+   "tags": {
+    "building": "hotel",
+    "email": "info@blowhardniseko.com",
+    "name": "Blohard Lodge",
+    "name:en": "Blowhard",
+    "name:ja": "ブローハード",
+    "phone": "+81 0136-22-1269",
+    "tourism": "guest_house",
+    "website": "http://www.blowhardniseko.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 195869973,
+   "bounds": {
+    "minlat": 42.8607769,
+    "minlon": 140.7039149,
+    "maxlat": 42.8608451,
+    "maxlon": 140.7040739
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "japanese",
+    "name": "Jam Cafe Bar"
+   }
+  },
+  {
+   "type": "way",
+   "id": 320361190,
+   "bounds": {
+    "minlat": 42.8599971,
+    "minlon": 140.7065952,
+    "maxlat": 42.8601819,
+    "maxlon": 140.7069297
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "The Freshwater",
+    "tourism": "apartment",
+    "wikidata": "Q112009474"
+   }
+  },
+  {
+   "type": "way",
+   "id": 320373003,
+   "bounds": {
+    "minlat": 42.8607658,
+    "minlon": 140.7074647,
+    "maxlat": 42.8609611,
+    "maxlon": 140.7077277
+   },
+   "tags": {
+    "brand": "ローソン",
+    "brand:en": "LAWSON",
+    "brand:ja": "ローソン",
+    "brand:wikidata": "Q1557223",
+    "brand:wikipedia": "en:Lawson (store)",
+    "building": "commercial",
+    "building:levels": "1",
+    "name": "ローソン",
+    "name:en": "Lawson",
+    "name:ja": "ローソン",
+    "opening_hours": "24/7",
+    "operator": "Lawson",
+    "shop": "convenience",
+    "website": "https://www.lawson.jp/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 320374788,
+   "bounds": {
+    "minlat": 42.8629266,
+    "minlon": 140.7029172,
+    "maxlat": 42.8630584,
+    "maxlon": 140.7030964
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Harros Ski Rental",
+    "shop": "sports"
+   }
+  },
+  {
+   "type": "way",
+   "id": 320374789,
+   "bounds": {
+    "minlat": 42.8630073,
+    "minlon": 140.7027182,
+    "maxlat": 42.8632289,
+    "maxlon": 140.703006
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Gondola Chalet",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 320374790,
+   "bounds": {
+    "minlat": 42.8630539,
+    "minlon": 140.7029799,
+    "maxlat": 42.8632898,
+    "maxlon": 140.7032682
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Gondola Chalet",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 331232932,
+   "bounds": {
+    "minlat": 42.8680254,
+    "minlon": 140.669127,
+    "maxlat": 42.868156,
+    "maxlon": 140.6692694
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "1000mヒュッテ",
+    "name:en": "1000m Hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 422343740,
+   "bounds": {
+    "minlat": 42.8627849,
+    "minlon": 140.6980339,
+    "maxlat": 42.8635239,
+    "maxlon": 140.6985383
+   },
+   "tags": {
+    "addr:postcode": "044-0081",
+    "building": "yes",
+    "name": "スカイニセコ",
+    "name:en": "Skye Niseko",
+    "name:ja": "スカイニセコ",
+    "phone": "+81 136 22 0221",
+    "tourism": "hotel",
+    "website": "https://www.skyeniseko.com/",
+    "wikidata": "Q111866790"
+   }
+  },
+  {
+   "type": "way",
+   "id": 422343874,
+   "bounds": {
+    "minlat": 42.859958,
+    "minlon": 140.702314,
+    "maxlat": 42.8603812,
+    "maxlon": 140.7028488
+   },
+   "tags": {
+    "addr:city": "Abuta-gun, Hokkaido",
+    "addr:housenumber": "188-9",
+    "addr:postcode": "044-0081",
+    "addr:street": "Yamada Kutchan cho",
+    "building": "commercial",
+    "name": "Hirafu 188"
+   }
+  },
+  {
+   "type": "way",
+   "id": 464842080,
+   "bounds": {
+    "minlat": 42.8598008,
+    "minlon": 140.7070476,
+    "maxlat": 42.8599657,
+    "maxlon": 140.7072713
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Kozue",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 465149365,
+   "bounds": {
+    "minlat": 42.8420632,
+    "minlon": 140.7144491,
+    "maxlat": 42.8421468,
+    "maxlon": 140.7145718
+   },
+   "tags": {
+    "building": "house",
+    "name": "216 Shakotan",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 465149366,
+   "bounds": {
+    "minlat": 42.8421914,
+    "minlon": 140.7144659,
+    "maxlat": 42.8422916,
+    "maxlon": 140.714576
+   },
+   "tags": {
+    "building": "house",
+    "name": "217 Kotobuki",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 465149367,
+   "bounds": {
+    "minlat": 42.8423428,
+    "minlon": 140.7144454,
+    "maxlat": 42.8424435,
+    "maxlon": 140.7145577
+   },
+   "tags": {
+    "building": "house",
+    "name": "218 Shirebetsu",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 465149368,
+   "bounds": {
+    "minlat": 42.8424913,
+    "minlon": 140.7144368,
+    "maxlat": 42.8425718,
+    "maxlon": 140.7145558
+   },
+   "tags": {
+    "building": "house",
+    "name": "219 Hangetsu",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 465149369,
+   "bounds": {
+    "minlat": 42.8432737,
+    "minlon": 140.7144668,
+    "maxlat": 42.8433654,
+    "maxlon": 140.7146436
+   },
+   "tags": {
+    "building": "house",
+    "name": "162 Atsuma",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 465149370,
+   "bounds": {
+    "minlat": 42.8434026,
+    "minlon": 140.7145176,
+    "maxlat": 42.8434945,
+    "maxlon": 140.7146518
+   },
+   "tags": {
+    "building": "house",
+    "name": "161 Kusharo",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 465149371,
+   "bounds": {
+    "minlat": 42.8435774,
+    "minlon": 140.7145657,
+    "maxlat": 42.8436765,
+    "maxlon": 140.7147012
+   },
+   "tags": {
+    "building": "house",
+    "name": "160 Kurodake",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 465150097,
+   "bounds": {
+    "minlat": 42.8424812,
+    "minlon": 140.7148279,
+    "maxlat": 42.8426127,
+    "maxlon": 140.7149259
+   },
+   "tags": {
+    "building": "house",
+    "name": "212 Tenryu",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 465150100,
+   "bounds": {
+    "minlat": 42.8424581,
+    "minlon": 140.7153837,
+    "maxlat": 42.8425892,
+    "maxlon": 140.7155144
+   },
+   "tags": {
+    "building": "house",
+    "name": "198 Shiretoko",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 465152773,
+   "bounds": {
+    "minlat": 42.842813,
+    "minlon": 140.7154256,
+    "maxlat": 42.8428929,
+    "maxlon": 140.7155919
+   },
+   "tags": {
+    "building": "house",
+    "name": "173 Ishikari",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 465155713,
+   "bounds": {
+    "minlat": 42.8440249,
+    "minlon": 140.7146144,
+    "maxlat": 42.8441483,
+    "maxlon": 140.7147523
+   },
+   "tags": {
+    "building": "house",
+    "name": "157 Tazawa",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 465155714,
+   "bounds": {
+    "minlat": 42.8440175,
+    "minlon": 140.7152735,
+    "maxlat": 42.8441092,
+    "maxlon": 140.7153704
+   },
+   "tags": {
+    "building": "house",
+    "name": "155 Akkeshi",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 465583244,
+   "bounds": {
+    "minlat": 42.8595827,
+    "minlon": 140.7066894,
+    "maxlat": 42.8597866,
+    "maxlon": 140.7069633
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Futagoyama Lodge",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 465583347,
+   "bounds": {
+    "minlat": 42.8600032,
+    "minlon": 140.7052552,
+    "maxlat": 42.8605188,
+    "maxlon": 140.7061298
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "四季ニセコ",
+    "name:en": "Shiki Niseko",
+    "name:ja": "四季ニセコ"
+   }
+  },
+  {
+   "type": "way",
+   "id": 465585226,
+   "bounds": {
+    "minlat": 42.8602257,
+    "minlon": 140.7050278,
+    "maxlat": 42.8603519,
+    "maxlon": 140.7051819
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "commercial",
+    "cuisine": "asian",
+    "name": "Ryu Seafood"
+   }
+  },
+  {
+   "type": "way",
+   "id": 469351826,
+   "bounds": {
+    "minlat": 42.8580062,
+    "minlon": 140.7087654,
+    "maxlat": 42.8581316,
+    "maxlon": 140.7089334
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Terrazze Niseko",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 473736324,
+   "bounds": {
+    "minlat": 42.857251,
+    "minlon": 140.7078944,
+    "maxlat": 42.857443,
+    "maxlon": 140.7081549
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Kazahana",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 474384548,
+   "bounds": {
+    "minlat": 42.8583429,
+    "minlon": 140.7074415,
+    "maxlat": 42.8584668,
+    "maxlon": 140.7076105
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Hand Log",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 474499936,
+   "bounds": {
+    "minlat": 42.8590168,
+    "minlon": 140.7057301,
+    "maxlat": 42.8592032,
+    "maxlon": 140.7059773
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "asian",
+    "name": "Niseko Sakura",
+    "phone": "+81 080 0136 23 1111"
+   }
+  },
+  {
+   "type": "way",
+   "id": 474514097,
+   "bounds": {
+    "minlat": 42.859518,
+    "minlon": 140.7039885,
+    "maxlat": 42.8598166,
+    "maxlon": 140.7043363
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Hunami Townhouses",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 474514683,
+   "bounds": {
+    "minlat": 42.8599896,
+    "minlon": 140.7047403,
+    "maxlat": 42.8602052,
+    "maxlon": 140.7050403
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Miharashi",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 474520016,
+   "bounds": {
+    "minlat": 42.8595528,
+    "minlon": 140.704683,
+    "maxlat": 42.8596733,
+    "maxlon": 140.7048474
+   },
+   "tags": {
+    "addr:city": "Abuta-gun, Hokkaido",
+    "addr:housenumber": "190-31",
+    "addr:postcode": "0440081",
+    "addr:street": "Yamada Kutchan cho",
+    "building": "yes",
+    "name": "Relaxation Massage Arigato",
+    "shop": "massage",
+    "website": "https://www.arigatomassageniseko.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 476867828,
+   "bounds": {
+    "minlat": 42.85931,
+    "minlon": 140.7028466,
+    "maxlat": 42.8594908,
+    "maxlon": 140.7030755
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "japanese",
+    "name": "Puku Puku Tei",
+    "opening_hours": "Mo-Su 18:00-22:00",
+    "phone": "+81 0136-21-3900"
+   }
+  },
+  {
+   "type": "way",
+   "id": 477282356,
+   "bounds": {
+    "minlat": 42.8629058,
+    "minlon": 140.7019194,
+    "maxlat": 42.8630472,
+    "maxlon": 140.7021127
+   },
+   "tags": {
+    "building": "yes",
+    "name": "NCS",
+    "name:ja": "エヌシーエス",
+    "office": "yes",
+    "operator": "NCS Co Ltd"
+   }
+  },
+  {
+   "type": "way",
+   "id": 478527757,
+   "bounds": {
+    "minlat": 42.8578015,
+    "minlon": 140.7055525,
+    "maxlat": 42.8580297,
+    "maxlon": 140.705861
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Kitsutsuki",
+    "name:ja": "仁里木舎",
+    "source": "Bing",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 478528233,
+   "bounds": {
+    "minlat": 42.8582416,
+    "minlon": 140.705688,
+    "maxlat": 42.8583743,
+    "maxlon": 140.705872
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Otsukisama"
+   }
+  },
+  {
+   "type": "way",
+   "id": 478537291,
+   "bounds": {
+    "minlat": 42.8581207,
+    "minlon": 140.7052173,
+    "maxlat": 42.85828,
+    "maxlon": 140.7054345
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Sekka Sekka",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 478540763,
+   "bounds": {
+    "minlat": 42.856367,
+    "minlon": 140.7075909,
+    "maxlat": 42.8565625,
+    "maxlon": 140.7078525
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Flow",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 478543183,
+   "bounds": {
+    "minlat": 42.8556649,
+    "minlon": 140.7087779,
+    "maxlat": 42.8557872,
+    "maxlon": 140.7089405
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Nagomi"
+   }
+  },
+  {
+   "type": "way",
+   "id": 478544018,
+   "bounds": {
+    "minlat": 42.8560869,
+    "minlon": 140.709174,
+    "maxlat": 42.8562378,
+    "maxlon": 140.7093715
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Ajisai",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 478544695,
+   "bounds": {
+    "minlat": 42.8558724,
+    "minlon": 140.709258,
+    "maxlat": 42.8559944,
+    "maxlon": 140.7094177
+   },
+   "tags": {
+    "building": "yes",
+    "name": "You B’youtei",
+    "operator": "niseko central",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 478548359,
+   "bounds": {
+    "minlat": 42.8574937,
+    "minlon": 140.709836,
+    "maxlat": 42.8576385,
+    "maxlon": 140.7100383
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Cloud 9",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 478548444,
+   "bounds": {
+    "minlat": 42.8571696,
+    "minlon": 140.709438,
+    "maxlat": 42.8573583,
+    "maxlon": 140.7097083
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Snow Monkeys",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479055776,
+   "bounds": {
+    "minlat": 42.8582469,
+    "minlon": 140.7099825,
+    "maxlat": 42.8583816,
+    "maxlon": 140.7101461
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Kita Kitsune",
+    "name:ja": "北狐",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479055874,
+   "bounds": {
+    "minlat": 42.8581466,
+    "minlon": 140.7101354,
+    "maxlat": 42.8582803,
+    "maxlon": 140.7103017
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Yuki Uchi",
+    "name:ja": "雪家",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479055974,
+   "bounds": {
+    "minlat": 42.8580433,
+    "minlon": 140.7103674,
+    "maxlat": 42.8582301,
+    "maxlon": 140.7106758
+   },
+   "tags": {
+    "building": "house",
+    "name": "Kazane"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479633632,
+   "bounds": {
+    "minlat": 42.8583854,
+    "minlon": 140.709802,
+    "maxlat": 42.8585065,
+    "maxlon": 140.7099546
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Fubuki 2",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479636101,
+   "bounds": {
+    "minlat": 42.857669,
+    "minlon": 140.7109942,
+    "maxlat": 42.8577761,
+    "maxlon": 140.7111189
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Birch Grove",
+    "name:ja": "エーデルワイス",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479636262,
+   "bounds": {
+    "minlat": 42.8573787,
+    "minlon": 140.7113818,
+    "maxlat": 42.8575381,
+    "maxlon": 140.7116229
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Niseko Lodge",
+    "name:ja": "ニセコロッジ",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479636716,
+   "bounds": {
+    "minlat": 42.8575335,
+    "minlon": 140.7115977,
+    "maxlat": 42.8576886,
+    "maxlon": 140.7117891
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Forest Star Lodge",
+    "name:ja": "フォレストスターロッジ",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479636789,
+   "bounds": {
+    "minlat": 42.8576555,
+    "minlon": 140.7113978,
+    "maxlat": 42.8577761,
+    "maxlon": 140.7115494
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Mori O - Tomo Tsune",
+    "name:ja": "友恒",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479637054,
+   "bounds": {
+    "minlat": 42.8569163,
+    "minlon": 140.7121624,
+    "maxlat": 42.8570368,
+    "maxlon": 140.7123192
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Sugi House",
+    "name:ja": "スギハウス",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479637055,
+   "bounds": {
+    "minlat": 42.8571643,
+    "minlon": 140.7116631,
+    "maxlat": 42.8572825,
+    "maxlon": 140.7118311
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Hannah no Hana",
+    "name:ja": "レオンの心",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479637181,
+   "bounds": {
+    "minlat": 42.8568256,
+    "minlon": 140.7122978,
+    "maxlat": 42.856965,
+    "maxlon": 140.7124873
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Icho House",
+    "name:ja": "イチョウハウス",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479664127,
+   "bounds": {
+    "minlat": 42.8579108,
+    "minlon": 140.7099795,
+    "maxlat": 42.8580455,
+    "maxlon": 140.7101659
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Pension Island",
+    "phone": "+81 136-23-4322",
+    "tourism": "guest_house",
+    "url": "www.niseko.ne.jp/island"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479665302,
+   "bounds": {
+    "minlat": 42.8575996,
+    "minlon": 140.7110819,
+    "maxlat": 42.8577004,
+    "maxlon": 140.711218
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Kuma Cabin",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479665971,
+   "bounds": {
+    "minlat": 42.8569002,
+    "minlon": 140.7117067,
+    "maxlat": 42.8570161,
+    "maxlon": 140.7118673
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Midori",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479665972,
+   "bounds": {
+    "minlat": 42.8572158,
+    "minlon": 140.7119246,
+    "maxlat": 42.8573298,
+    "maxlon": 140.7120882
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Gustavs Hideaway",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479665973,
+   "bounds": {
+    "minlat": 42.857296,
+    "minlon": 140.7117471,
+    "maxlat": 42.8574124,
+    "maxlon": 140.7119084
+   },
+   "tags": {
+    "building": "residential",
+    "name": "College Station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479822217,
+   "bounds": {
+    "minlat": 42.8559397,
+    "minlon": 140.7091209,
+    "maxlat": 42.8560507,
+    "maxlon": 140.7092749
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Snow Fox",
+    "name:ja": "スノーフォックス",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479830190,
+   "bounds": {
+    "minlat": 42.8567713,
+    "minlon": 140.709752,
+    "maxlat": 42.8568637,
+    "maxlon": 140.7098713
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Yuki No Sansou",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479831538,
+   "bounds": {
+    "minlat": 42.8565338,
+    "minlon": 140.7106319,
+    "maxlat": 42.8566363,
+    "maxlon": 140.7107665
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Barrenjoey",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479831539,
+   "bounds": {
+    "minlat": 42.8565724,
+    "minlon": 140.7105096,
+    "maxlat": 42.8567066,
+    "maxlon": 140.7106954
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Bangally",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479832256,
+   "bounds": {
+    "minlat": 42.8573071,
+    "minlon": 140.7103005,
+    "maxlat": 42.8574431,
+    "maxlon": 140.7104704
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Gouka Lodge Bondi",
+    "name:ja": "豪華ロッジ　ボンダイ",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479834405,
+   "bounds": {
+    "minlat": 42.8552428,
+    "minlon": 140.7081634,
+    "maxlat": 42.8553717,
+    "maxlon": 140.7083391
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Peak",
+    "name:ja": "ピーク",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479835856,
+   "bounds": {
+    "minlat": 42.8546644,
+    "minlon": 140.7108234,
+    "maxlat": 42.8547947,
+    "maxlon": 140.7110602
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Kitadori",
+    "source": "bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479836502,
+   "bounds": {
+    "minlat": 42.854533,
+    "minlon": 140.7103964,
+    "maxlat": 42.85467,
+    "maxlon": 140.7105978
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Ooruri",
+    "source": "bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479837095,
+   "bounds": {
+    "minlat": 42.8569329,
+    "minlon": 140.7124804,
+    "maxlat": 42.8570736,
+    "maxlon": 140.7126818
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Kaiteki-an"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479837382,
+   "bounds": {
+    "minlat": 42.8574551,
+    "minlon": 140.7118998,
+    "maxlat": 42.8575465,
+    "maxlon": 140.7120079
+   },
+   "tags": {
+    "building": "house",
+    "name": "Odayaka"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479837761,
+   "bounds": {
+    "minlat": 42.8570401,
+    "minlon": 140.7118638,
+    "maxlat": 42.8571678,
+    "maxlon": 140.7120375
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Chalet Billop",
+    "source": "bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479977489,
+   "bounds": {
+    "minlat": 42.8554385,
+    "minlon": 140.7078879,
+    "maxlat": 42.8555873,
+    "maxlon": 140.7080557
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Millesime",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479977501,
+   "bounds": {
+    "minlat": 42.8550353,
+    "minlon": 140.7077803,
+    "maxlat": 42.8551935,
+    "maxlon": 140.707986
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Owl House",
+    "source": "Bing",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479984508,
+   "bounds": {
+    "minlat": 42.8548816,
+    "minlon": 140.7104648,
+    "maxlat": 42.8549993,
+    "maxlon": 140.7106587
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Panorama House",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479986019,
+   "bounds": {
+    "minlat": 42.8542884,
+    "minlon": 140.710395,
+    "maxlat": 42.8544534,
+    "maxlon": 140.7107313
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Oak k",
+    "source": "survey",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479986175,
+   "bounds": {
+    "minlat": 42.8545393,
+    "minlon": 140.7122082,
+    "maxlat": 42.8547368,
+    "maxlon": 140.7125386
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Hibari",
+    "source": "survey",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479986176,
+   "bounds": {
+    "minlat": 42.854768,
+    "minlon": 140.7118971,
+    "maxlat": 42.8548451,
+    "maxlon": 140.7122189
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Shiro fukuro",
+    "source": "survey",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479986177,
+   "bounds": {
+    "minlat": 42.8545398,
+    "minlon": 140.7116852,
+    "maxlat": 42.8546522,
+    "maxlon": 140.7120023
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Kawasemi residence",
+    "source": "survey",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 506403429,
+   "bounds": {
+    "minlat": 42.8452467,
+    "minlon": 140.6759868,
+    "maxlat": 42.8460791,
+    "maxlon": 140.676966
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 506403443,
+   "bounds": {
+    "minlat": 42.8474485,
+    "minlon": 140.6837163,
+    "maxlat": 42.8487539,
+    "maxlon": 140.685604
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 550116565,
+   "bounds": {
+    "minlat": 42.8576044,
+    "minlon": 140.7087842,
+    "maxlat": 42.8577229,
+    "maxlon": 140.7089451
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Hakuchozan",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 616199591,
+   "bounds": {
+    "minlat": 42.8461378,
+    "minlon": 140.6842178,
+    "maxlat": 42.846891,
+    "maxlon": 140.685288
+   },
+   "tags": {
+    "addr:city": "Niseko",
+    "addr:postcode": "048-1592",
+    "addr:province": "Niseko",
+    "addr:street": "Higashiyama Onsen",
+    "air_conditioning": "yes",
+    "brand": "Hilton",
+    "brand:wikidata": "Q598884",
+    "brand:wikipedia": "en: Hilton Hotels & Resorts",
+    "building": "yes",
+    "contact:facebook": "http://www.facebook.com/hiltonniseko",
+    "contact:instagram": "https://www.instagram.com/magyar_posta_zrt",
+    "contact:twitter": "https://twitter.com/hiltonnisekocon",
+    "contact:vk": "https://vk.com/hilton_niseko_village",
+    "email": "reservation.niseko@hilton.com",
+    "internet_access": "yes",
+    "name": "Hilton Niseko Village",
+    "name:en": "Hilton Niseko Village",
+    "name:ja": "ヒルトンニセコビレッジ",
+    "operator": "Hilton",
+    "phone": "+81136441111",
+    "rooms": "506",
+    "smoking": "isolated",
+    "stars": "4",
+    "tourism": "hotel",
+    "website": "https://www.hilton.com/en/hotels/ctsnvhi-hilton-niseko-village/",
+    "wheelchair": "yes",
+    "wikidata": "Q53999203"
+   }
+  },
+  {
+   "type": "way",
+   "id": 616199592,
+   "bounds": {
+    "minlat": 42.8466602,
+    "minlon": 140.6845686,
+    "maxlat": 42.8471999,
+    "maxlon": 140.6852164
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "fee": "no",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 624244848,
+   "bounds": {
+    "minlat": 42.862994,
+    "minlon": 140.7011021,
+    "maxlat": 42.8634895,
+    "maxlon": 140.7013926
+   },
+   "tags": {
+    "building": "yes",
+    "name": "木ニセコ",
+    "name:en": "Ki Niseko",
+    "name:ja": "木ニセコ",
+    "tourism": "hotel",
+    "website": "https://www.kiniseko.com/",
+    "wikidata": "Q112009477"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662593724,
+   "bounds": {
+    "minlat": 42.8516006,
+    "minlon": 140.701573,
+    "maxlat": 42.8516483,
+    "maxlon": 140.7016361
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Silver Fox",
+    "phone": "+61 411 229 215",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662594799,
+   "bounds": {
+    "minlat": 42.8518842,
+    "minlon": 140.7004693,
+    "maxlat": 42.8519496,
+    "maxlon": 140.7005933
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Roku",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662606794,
+   "bounds": {
+    "minlat": 42.8526792,
+    "minlon": 140.7004639,
+    "maxlat": 42.8527735,
+    "maxlon": 140.7006007
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Vader",
+    "operator": "Holiday Niseko",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662608369,
+   "bounds": {
+    "minlat": 42.8532946,
+    "minlon": 140.7014564,
+    "maxlat": 42.853478,
+    "maxlon": 140.7017112
+   },
+   "tags": {
+    "building": "yes",
+    "name": "The W Niseko",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662609204,
+   "bounds": {
+    "minlat": 42.8523542,
+    "minlon": 140.7001562,
+    "maxlat": 42.8524924,
+    "maxlon": 140.700354
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Heiwa Lodge",
+    "operator": "Hokkaido Tracks",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662609543,
+   "bounds": {
+    "minlat": 42.8531524,
+    "minlon": 140.6991123,
+    "maxlat": 42.8533005,
+    "maxlon": 140.6992435
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Chalet Luma",
+    "operator": "Hokkaido Tracks",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662609767,
+   "bounds": {
+    "minlat": 42.8530226,
+    "minlon": 140.6989959,
+    "maxlat": 42.8531,
+    "maxlon": 140.699101
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Silver Dream",
+    "operator": "Hokkaido Tracks",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662610597,
+   "bounds": {
+    "minlat": 42.8529117,
+    "minlon": 140.6988629,
+    "maxlat": 42.852982,
+    "maxlon": 140.6989565
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Odile"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662610919,
+   "bounds": {
+    "minlat": 42.8527542,
+    "minlon": 140.6985034,
+    "maxlat": 42.8528561,
+    "maxlon": 140.69864
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Yorokobi Lodge",
+    "operator": "Hokkaido Tracks",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662631783,
+   "bounds": {
+    "minlat": 42.8642123,
+    "minlon": 140.7132018,
+    "maxlat": 42.8643424,
+    "maxlon": 140.7133543
+   },
+   "tags": {
+    "amenity": "cafe",
+    "building": "yes",
+    "name": "グラウビュンデン",
+    "name:en": "Graubunden"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662632290,
+   "bounds": {
+    "minlat": 42.8641478,
+    "minlon": 140.7134861,
+    "maxlat": 42.8642638,
+    "maxlon": 140.7136964
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "ハナ&ジョー",
+    "name:en": "Hanna & Joes",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662795457,
+   "bounds": {
+    "minlat": 42.8455674,
+    "minlon": 140.6768335,
+    "maxlat": 42.8458976,
+    "maxlon": 140.677268
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Kasara Townhouses",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662795458,
+   "bounds": {
+    "minlat": 42.8457974,
+    "minlon": 140.6766189,
+    "maxlat": 42.8461436,
+    "maxlon": 140.6770642
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Kasara Townhouses",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662800041,
+   "bounds": {
+    "minlat": 42.8654738,
+    "minlon": 140.7148559,
+    "maxlat": 42.865609,
+    "maxlon": 140.7150305
+   },
+   "tags": {
+    "amenity": "arts_centre",
+    "building": "yes",
+    "name": "e-kar-kar Gallery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662800418,
+   "bounds": {
+    "minlat": 42.864244,
+    "minlon": 140.714861,
+    "maxlat": 42.8643978,
+    "maxlon": 140.7152723
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Snowhorse"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662803725,
+   "bounds": {
+    "minlat": 42.8643373,
+    "minlon": 140.7127914,
+    "maxlat": 42.8644859,
+    "maxlon": 140.712996
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "japanese",
+    "name": "Izakaya Sakae"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662804382,
+   "bounds": {
+    "minlat": 42.863652,
+    "minlon": 140.7099549,
+    "maxlat": 42.8637762,
+    "maxlon": 140.7101112
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Sessa",
+    "phone": "0136-23-2799"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662804617,
+   "bounds": {
+    "minlat": 42.8634532,
+    "minlon": 140.7087723,
+    "maxlat": 42.8636348,
+    "maxlon": 140.7089554
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Asahi",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662804618,
+   "bounds": {
+    "minlat": 42.8634695,
+    "minlon": 140.7089943,
+    "maxlat": 42.8636608,
+    "maxlon": 140.709162
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Mangetsu",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662804753,
+   "bounds": {
+    "minlat": 42.862703,
+    "minlon": 140.7091355,
+    "maxlat": 42.8628542,
+    "maxlon": 140.7094688
+   },
+   "tags": {
+    "building": "commercial",
+    "name": "The Niseko Company",
+    "office": "estate_agent",
+    "phone": "+81 0136 217 272"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662804816,
+   "bounds": {
+    "minlat": 42.8626608,
+    "minlon": 140.7087216,
+    "maxlat": 42.8627991,
+    "maxlon": 140.7088431
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "commercial",
+    "cuisine": "japanese",
+    "name": "Niseko Ramen"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662805475,
+   "bounds": {
+    "minlat": 42.8627571,
+    "minlon": 140.7084114,
+    "maxlat": 42.8628856,
+    "maxlon": 140.7085488
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Blackcomb",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662805518,
+   "bounds": {
+    "minlat": 42.8629536,
+    "minlon": 140.7075018,
+    "maxlat": 42.8630979,
+    "maxlon": 140.7076979
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Creekside",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662806080,
+   "bounds": {
+    "minlat": 42.8633406,
+    "minlon": 140.7071882,
+    "maxlat": 42.8634715,
+    "maxlon": 140.7074421
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Yumi No Tsuzuki",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662806390,
+   "bounds": {
+    "minlat": 42.8638824,
+    "minlon": 140.7069039,
+    "maxlat": 42.8640436,
+    "maxlon": 140.7072741
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Yuki Kage",
+    "operator": "Hokkaido Tracks",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662807225,
+   "bounds": {
+    "minlat": 42.8637906,
+    "minlon": 140.7052111,
+    "maxlat": 42.8640249,
+    "maxlon": 140.7055183
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Tsudoi",
+    "operator": "The Niseko Company",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662807621,
+   "bounds": {
+    "minlat": 42.8627216,
+    "minlon": 140.7067568,
+    "maxlat": 42.8628109,
+    "maxlon": 140.7068986
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Genji",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662807622,
+   "bounds": {
+    "minlat": 42.862821,
+    "minlon": 140.7067971,
+    "maxlat": 42.8629485,
+    "maxlon": 140.7069147
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Musashi",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662854943,
+   "bounds": {
+    "minlat": 42.8628865,
+    "minlon": 140.7058418,
+    "maxlat": 42.8630055,
+    "maxlon": 140.706078
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Byakko",
+    "operator": "The Niseko Company",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662855141,
+   "bounds": {
+    "minlat": 42.8627063,
+    "minlon": 140.7057452,
+    "maxlat": 42.8628699,
+    "maxlon": 140.7060161
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Old Man Creek",
+    "operator": "The Niseko Company",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662855266,
+   "bounds": {
+    "minlat": 42.8625101,
+    "minlon": 140.7054207,
+    "maxlat": 42.8627419,
+    "maxlon": 140.7056866
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Tsuru",
+    "operator": "The Niseko Company",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 662855996,
+   "bounds": {
+    "minlat": 42.8624682,
+    "minlon": 140.7056635,
+    "maxlat": 42.8626686,
+    "maxlon": 140.705905
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Yukimi",
+    "operator": "The Niseko Company",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 663164437,
+   "bounds": {
+    "minlat": 42.8622061,
+    "minlon": 140.7066914,
+    "maxlat": 42.8623602,
+    "maxlon": 140.7068924
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Ishi Couloir",
+    "operator": "Niseko Boutiques",
+    "source": "GSI/KIBAN 25000",
+    "source_ref": "http://wiki.osm.org/wiki/GSI_KIBAN",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 663165163,
+   "bounds": {
+    "minlat": 42.8619729,
+    "minlon": 140.7078946,
+    "maxlat": 42.8620883,
+    "maxlon": 140.7080382
+   },
+   "tags": {
+    "building": "house",
+    "name": "Rocky"
+   }
+  },
+  {
+   "type": "way",
+   "id": 664400805,
+   "bounds": {
+    "minlat": 42.8618406,
+    "minlon": 140.7081193,
+    "maxlat": 42.8620698,
+    "maxlon": 140.7084378
+   },
+   "tags": {
+    "building": "commercial",
+    "building:levels": "3",
+    "building:use": "commercial",
+    "name": "Tancho Centre"
+   }
+  },
+  {
+   "type": "way",
+   "id": 664749742,
+   "bounds": {
+    "minlat": 42.862268,
+    "minlon": 140.7079209,
+    "maxlat": 42.8624314,
+    "maxlon": 140.7081048
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Kumajiro",
+    "operator": "Holiday Niseko",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 664769703,
+   "bounds": {
+    "minlat": 42.8621787,
+    "minlon": 140.7029511,
+    "maxlat": 42.8623912,
+    "maxlon": 140.7032299
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Fresh Powder",
+    "phone": "+81 (0) 50 5309 6905",
+    "tourism": "apartment",
+    "url": "http://freshpowderniseko.com"
+   }
+  },
+  {
+   "type": "way",
+   "id": 665293269,
+   "bounds": {
+    "minlat": 42.8637011,
+    "minlon": 140.71474,
+    "maxlat": 42.8639068,
+    "maxlon": 140.7150896
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Muggi Townhouse"
+   }
+  },
+  {
+   "type": "way",
+   "id": 665293418,
+   "bounds": {
+    "minlat": 42.864097,
+    "minlon": 140.710613,
+    "maxlat": 42.8642717,
+    "maxlon": 140.7110246
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Izumikyo Apartments",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 666019102,
+   "bounds": {
+    "minlat": 42.8623323,
+    "minlon": 140.7077928,
+    "maxlat": 42.8624708,
+    "maxlon": 140.7079205
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "japanese",
+    "name": "Kitchen Ren"
+   }
+  },
+  {
+   "type": "way",
+   "id": 666019247,
+   "bounds": {
+    "minlat": 42.8625478,
+    "minlon": 140.706694,
+    "maxlat": 42.8626978,
+    "maxlon": 140.7068489
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Shika",
+    "operator": "Holiday Niseko",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 666029803,
+   "bounds": {
+    "minlat": 42.8631785,
+    "minlon": 140.7065466,
+    "maxlat": 42.8633063,
+    "maxlon": 140.7066806
+   },
+   "tags": {
+    "building": "residential",
+    "name": "Mountain Tracks"
+   }
+  },
+  {
+   "type": "way",
+   "id": 666031118,
+   "bounds": {
+    "minlat": 42.8573293,
+    "minlon": 140.7087869,
+    "maxlat": 42.8574527,
+    "maxlon": 140.7089513
+   },
+   "tags": {
+    "building": "house",
+    "name": "Haiku"
+   }
+  },
+  {
+   "type": "way",
+   "id": 666390712,
+   "bounds": {
+    "minlat": 42.8422524,
+    "minlon": 140.7154067,
+    "maxlat": 42.8423801,
+    "maxlon": 140.7155574
+   },
+   "tags": {
+    "building": "yes",
+    "name": "249",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 667604415,
+   "bounds": {
+    "minlat": 42.8630658,
+    "minlon": 140.7017884,
+    "maxlat": 42.8635217,
+    "maxlon": 140.7024674
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 667614978,
+   "bounds": {
+    "minlat": 42.8504883,
+    "minlon": 140.7027355,
+    "maxlat": 42.8507159,
+    "maxlon": 140.7031969
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Tsumugi Lodge",
+    "operator": "Niseko Wow",
+    "tourism": "hostel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 667856432,
+   "bounds": {
+    "minlat": 42.849805,
+    "minlon": 140.7022819,
+    "maxlat": 42.8498511,
+    "maxlon": 140.7023829
+   },
+   "tags": {
+    "addr:city": "北海道虻田郡倶知安町字樺山58-32",
+    "addr:postcode": "0440078",
+    "building": "yes",
+    "name": "ニセコ カシノヤ",
+    "name:en": "Niseko Kashinoya",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 668016306,
+   "bounds": {
+    "minlat": 42.8493342,
+    "minlon": 140.7028912,
+    "maxlat": 42.8494048,
+    "maxlon": 140.7030616
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "Lupicia Ateller",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 670643658,
+   "bounds": {
+    "minlat": 42.8583313,
+    "minlon": 140.7098999,
+    "maxlat": 42.8584475,
+    "maxlon": 140.7100392
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Fubuki 1",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 670643659,
+   "bounds": {
+    "minlat": 42.8584317,
+    "minlon": 140.7097149,
+    "maxlat": 42.8585625,
+    "maxlon": 140.7098677
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Fubuki 3",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 672881880,
+   "bounds": {
+    "minlat": 42.8597547,
+    "minlon": 140.7005581,
+    "maxlat": 42.8605116,
+    "maxlon": 140.7013888
+   },
+   "tags": {
+    "building": "yes",
+    "name": "ザ・メイプルズ・ニセコ",
+    "name:en": "The Maples Niseko",
+    "name:ja": "ザ・メイプルズ・ニセコ",
+    "operator": "株式会社 Niseko Alpine Developments",
+    "tourism": "hotel",
+    "website": "https://nisade.com/accommodation/the-maples-niseko",
+    "wikidata": "Q111866787"
+   }
+  },
+  {
+   "type": "way",
+   "id": 675110348,
+   "bounds": {
+    "minlat": 42.8574548,
+    "minlon": 140.7105862,
+    "maxlat": 42.8575277,
+    "maxlon": 140.710737
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Yukiten",
+    "tourism": "chalet"
+   }
+  },
+  {
+   "type": "way",
+   "id": 690319493,
+   "bounds": {
+    "minlat": 42.8562057,
+    "minlon": 140.6523262,
+    "maxlat": 42.8563215,
+    "maxlon": 140.652476
+   },
+   "tags": {
+    "amenity": "cafe",
+    "building": "yes",
+    "cuisine": "japanese",
+    "name": "ぱらだいすヒュッテ",
+    "name:en": "Paradise Hut",
+    "old_name": "Bear Cafe",
+    "outdoor_seating": "no"
+   }
+  },
+  {
+   "type": "way",
+   "id": 736679476,
+   "bounds": {
+    "minlat": 42.8554328,
+    "minlon": 140.7096578,
+    "maxlat": 42.8554938,
+    "maxlon": 140.709765
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Octagon"
+   }
+  },
+  {
+   "type": "way",
+   "id": 757101778,
+   "bounds": {
+    "minlat": 42.8619335,
+    "minlon": 140.7021224,
+    "maxlat": 42.8623673,
+    "maxlon": 140.702574
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Rhythm Base Niseko",
+    "phone": "+81 136 23 0164",
+    "rental": "ski",
+    "shop": "rental",
+    "url": "https://www.rhythmjapan.com"
+   }
+  },
+  {
+   "type": "way",
+   "id": 757759236,
+   "bounds": {
+    "minlat": 42.8636378,
+    "minlon": 140.7009363,
+    "maxlat": 42.8640411,
+    "maxlon": 140.7014503
+   },
+   "tags": {
+    "building": "yes",
+    "contact:website": "https://www.grand-hirafu.jp/mountain-center-annex/en/",
+    "name": "Mountain Center Annex"
+   }
+  },
+  {
+   "type": "way",
+   "id": 961737874,
+   "bounds": {
+    "minlat": 42.8468817,
+    "minlon": 140.7062784,
+    "maxlat": 42.8472002,
+    "maxlon": 140.7066403
+   },
+   "tags": {
+    "addr:city": "倶知安町",
+    "addr:county": "虻田郡",
+    "addr:housenumber": "４８−５２",
+    "addr:postcode": "044-0078",
+    "addr:province": "北海道",
+    "addr:quarter": "字樺山",
+    "building": "yes",
+    "building:levels": "1",
+    "height": "6",
+    "image": "https://www.google.com/maps/place/The+Orchards+Niseko/@42.8469,140.7061657,2a,72.8y/data=!3m8!1e2!3m6!1sAF1QipMLoyyG2eeaALoxJoKT7330LHKa0H6oTD3s0yBS!2e10!3e12!6shttps:%2F%2Flh5.googleusercontent.com%2Fp%2FAF1QipMLoyyG2eeaALoxJoKT7330LHKa0H6oTD3s0yBS%3Dw20",
+    "name": "The Orchards Niseko",
+    "operator": "Midori no Ki KK."
+   }
+  },
+  {
+   "type": "way",
+   "id": 1092609217,
+   "bounds": {
+    "minlat": 42.8573632,
+    "minlon": 140.7024238,
+    "maxlat": 42.857918,
+    "maxlon": 140.7032437
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "AYA Niseko",
+    "name:en": "AYA Niseko",
+    "name:ja": "綾ニセコ",
+    "tourism": "hotel",
+    "website": "https://www.ayaniseko.com/",
+    "website:ja": "https://www.ayaniseko.com/ja/",
+    "wikidata": "Q111866785"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1092609218,
+   "bounds": {
+    "minlat": 42.8604685,
+    "minlon": 140.6996803,
+    "maxlat": 42.8611753,
+    "maxlon": 140.7005441
+   },
+   "tags": {
+    "building": "construction",
+    "construction": "hotel",
+    "description": "2022年11月23日開業予定 / Scheduled to open on November 23, 2022",
+    "name": "山翠ニセコ",
+    "name:en": "Sansui Niseko",
+    "name:ja": "山翠ニセコ",
+    "tourism": "hotel",
+    "website": "https://sansuiniseko.com/",
+    "website:ja": "https://sansuiniseko.com/ja/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1106776580,
+   "bounds": {
+    "minlat": 42.8442758,
+    "minlon": 140.6754636,
+    "maxlat": 42.8447745,
+    "maxlon": 140.6758857
+   },
+   "tags": {
+    "addr:city": "ニセコ町",
+    "addr:housenumber": "Higashiyama Onsen",
+    "addr:postcode": "048-1592",
+    "addr:province": "北海道",
+    "building": "yes",
+    "contact:facebook": "https://www.facebook.com/profile.php?id=61583399981827",
+    "contact:instagram": "https://www.instagram.com/hinodehillsnisekovillage/",
+    "email": "CTSHN_Concierge@hilton.com",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Hinode Hills Niseko Village, Curio Collection by Hilton",
+    "payment:credit_cards": "yes",
+    "payment:debit_cards": "yes",
+    "phone": "+81 136-43-2078",
+    "rooms": "87",
+    "stars": "4",
+    "tourism": "hotel",
+    "website": "https://www.hilton.com/en/hotels/ctshnqq-hinode-hills-niseko-village/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1106776581,
+   "bounds": {
+    "minlat": 42.844668,
+    "minlon": 140.6728264,
+    "maxlat": 42.8454063,
+    "maxlon": 140.674639
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1106776584,
+   "bounds": {
+    "minlat": 42.8431909,
+    "minlon": 140.6824339,
+    "maxlat": 42.8439732,
+    "maxlon": 140.6832546
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Higashiyama Niseko Village, a Ritz-Carlton Reserve",
+    "name:en": "Higashiyama Niseko Village, a Ritz-Carlton Reserve",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1106776585,
+   "bounds": {
+    "minlat": 42.8426535,
+    "minlon": 140.6812509,
+    "maxlat": 42.8432035,
+    "maxlon": 140.6822693
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1109634203,
+   "bounds": {
+    "minlat": 42.8623666,
+    "minlon": 140.7081968,
+    "maxlat": 42.8626389,
+    "maxlon": 140.7086205
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1109634204,
+   "bounds": {
+    "minlat": 42.8620982,
+    "minlon": 140.708461,
+    "maxlat": 42.8625022,
+    "maxlon": 140.7091342
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1109634222,
+   "bounds": {
+    "minlat": 42.8639148,
+    "minlon": 140.7122388,
+    "maxlat": 42.864192,
+    "maxlon": 140.7129107
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1109634223,
+   "bounds": {
+    "minlat": 42.8620505,
+    "minlon": 140.703236,
+    "maxlat": 42.8622363,
+    "maxlon": 140.7034453
+   },
+   "tags": {
+    "building": "yes",
+    "name": "HakuVillas",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1109634224,
+   "bounds": {
+    "minlat": 42.8615919,
+    "minlon": 140.7032897,
+    "maxlat": 42.8620599,
+    "maxlon": 140.7038596
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1109634236,
+   "bounds": {
+    "minlat": 42.8618927,
+    "minlon": 140.7016374,
+    "maxlat": 42.8620097,
+    "maxlon": 140.7018587
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1109634237,
+   "bounds": {
+    "minlat": 42.8617846,
+    "minlon": 140.7023207,
+    "maxlat": 42.8623085,
+    "maxlon": 140.7027807
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1109634238,
+   "bounds": {
+    "minlat": 42.8657245,
+    "minlon": 140.6999557,
+    "maxlat": 42.8666538,
+    "maxlon": 140.7009909
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1109634239,
+   "bounds": {
+    "minlat": 42.8637364,
+    "minlon": 140.7016642,
+    "maxlat": 42.864482,
+    "maxlon": 140.7025561
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1109634241,
+   "bounds": {
+    "minlat": 42.862978,
+    "minlon": 140.7014711,
+    "maxlat": 42.8633909,
+    "maxlon": 140.7019687
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1110396666,
+   "bounds": {
+    "minlat": 42.8632134,
+    "minlon": 140.7029665,
+    "maxlat": 42.8635506,
+    "maxlon": 140.7034693
+   },
+   "tags": {
+    "building": "apartments",
+    "name": "Gondola Chalet",
+    "tourism": "apartment"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1110832807,
+   "bounds": {
+    "minlat": 42.8584834,
+    "minlon": 140.7021277,
+    "maxlat": 42.8586231,
+    "maxlon": 140.7023219
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Lift ticket",
+    "shop": "ticket"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1114785634,
+   "bounds": {
+    "minlat": 42.8615757,
+    "minlon": 140.7087032,
+    "maxlat": 42.8620454,
+    "maxlon": 140.7093672
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1124196885,
+   "bounds": {
+    "minlat": 42.8589108,
+    "minlon": 140.7048762,
+    "maxlat": 42.8591944,
+    "maxlon": 140.7052711
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1193476202,
+   "bounds": {
+    "minlat": 42.8646721,
+    "minlon": 140.7107459,
+    "maxlat": 42.8648238,
+    "maxlon": 140.7109711
+   },
+   "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "name": "Yamada Jinja",
+    "religion": "shinto"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1262545519,
+   "bounds": {
+    "minlat": 42.8630442,
+    "minlon": 140.699284,
+    "maxlat": 42.8637381,
+    "maxlon": 140.7001278
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "Muwa Niseko",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 14899382,
+   "bounds": {
+    "minlat": 42.8615757,
+    "minlon": 140.7087032,
+    "maxlat": 42.8620454,
+    "maxlon": 140.7093672
+   },
+   "tags": {
+    "amenity": "parking",
+    "type": "multipolygon"
+   }
+  }
+ ]
+}

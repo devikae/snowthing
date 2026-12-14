@@ -18,6 +18,12 @@ application-credentials*.yml
 *.pem
 *.key
 *.p12
+*.jks
+*.keystore
+.env.production
+.env.*.local
+!.env.example
+!.env.local.example
 
 # Local Project & Study Notes
 __pycache__/
@@ -62,3 +68,6 @@ frontend/public/avatar/
 # 데크 상품 사진 크롭(저작권). 생성기 입력으로만 로컬에 둔다
 tools/avatar/deck_refs/
 tools/avatar/**/__pycache__/
+
+# IKA-143 고도 자료 캐시
+scripts/slope-data/dem/

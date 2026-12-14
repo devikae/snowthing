@@ -8,26 +8,31 @@
     "prebuild": "node scripts/copy-avatar-assets.mjs",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:api-fetch": "node scripts/api-fetch.test.mjs"
   },
   "dependencies": {
     "@stomp/stompjs": "^7.3.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@toast-ui/editor": "^3.2.2",
-    "@toast-ui/react-editor": "^3.2.3",
+    "dompurify": "^3.4.17",
     "hls.js": "^1.6.15",
-    "next": "16.2.12",
+    "jsdom": "^26.1.0",
+    "next": "16.4.6",
     "postcss": "^8.5.26",
     "react": "19.2.8",
     "react-dom": "19.2.8",
-    "tailwindcss": "^4.3.3"
+    "tailwindcss": "^4.3.3",
+    "three": "0.187.0"
   },
   "devDependencies": {
+    "@types/jsdom": "^21.1.7",
     "@types/node": "26.1.2",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",
+    "@types/three": "0.187.0",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.2.12",
+    "eslint-config-next": "16.4.6",
     "typescript": "6.0.3"
   }
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { errorText } from "../lib/errorText";
 
 interface DeleteConfirmModalProps {
   isOpen: boolean;
@@ -18,23 +19,34 @@ export function DeleteConfirmModal({
   onClose,
   onConfirm,
   title = "게시글 삭제 확인",
-  description = "이 게시글을 삭제하시겠습니까?",
+  description = "이 게시글을 삭제할까요?",
   requirePassword = true,
   confirmLabel = "삭제",
-  submittingLabel = "삭제 중...",
+  submittingLabel = "삭제 중",
 }: DeleteConfirmModalProps) {
   const titleId = useId();
   const passwordId = useId();
   const [password, setPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // 창이 열리면 창 안으로 초점을 옮기고, 닫히면 창을 연 버튼으로 되돌린다.
+  // 그러지 않으면 키보드와 화면 읽기 프로그램 사용자는 뒤의 글 화면에 머문 채 창이 열린 줄 모른다.
+  useEffect(() => {
+    if (!isOpen) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    // 비밀번호 칸이 있으면 그 칸, 없으면 취소 버튼. 실수로 Enter를 눌러도 바로 지워지지 않게 삭제 버튼은 고르지 않는다.
+    dialogRef.current?.querySelector<HTMLElement>("input, .delete-modal-actions button")?.focus();
+    return () => opener?.focus();
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (requirePassword && !password.trim()) {
-      setErrorMsg("비밀번호를 입력해주세요.");
+      setErrorMsg("비밀번호를 입력해 주세요.");
       return;
     }
 
@@ -44,11 +56,7 @@ export function DeleteConfirmModal({
       await onConfirm(password.trim());
       setPassword("");
     } catch (err: unknown) {
-      if (err instanceof Error) {
-        setErrorMsg(err.message);
-      } else {
-        setErrorMsg("비밀번호가 일치하지 않거나 삭제 처리에 실패했습니다.");
-      }
+      setErrorMsg(errorText(err, "삭제하지 못했습니다. 비밀번호를 확인한 뒤 다시 시도해 주세요."));
     } finally {
       setSubmitting(false);
     }
@@ -62,65 +70,63 @@ export function DeleteConfirmModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
+    <div
+      className="delete-modal-backdrop"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") handleClose();
+      }}
+    >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full max-w-md rounded-lg border-2 border-black bg-white p-6 shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]"
+        className="delete-modal"
       >
-        <div className="flex items-center justify-between border-b-2 border-black pb-3">
-          <h3 id={titleId} className="text-xl font-extrabold italic text-black">{title}</h3>
+        <div className="delete-modal-head">
+          <h3 id={titleId}>{title}</h3>
           <button
             type="button"
             onClick={handleClose}
             disabled={submitting}
             aria-label="삭제 확인 모달 닫기"
-            className="text-gray-400 hover:text-black font-bold text-lg"
           >
-            ✕
+            <span data-nosnippet className="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         </div>
 
-        <p className="mt-4 text-sm font-medium text-[var(--snow-ink-soft)]">{description}</p>
+        <p className="delete-modal-description">{description}</p>
 
-        <form onSubmit={handleSubmit} className="mt-5 grid gap-4">
+        <form onSubmit={handleSubmit} className="delete-modal-form">
           {requirePassword && (
-            <label htmlFor={passwordId} className="grid gap-2">
-              <span className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--snow-muted)]">
-                익명 비밀번호 (Password)
-              </span>
+            <label htmlFor={passwordId}>
+              <span>비밀번호</span>
               <input
                 id={passwordId}
                 type="password"
-                placeholder="●●●●"
+                placeholder="작성할 때 입력한 비밀번호"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                autoFocus
-                className="snow-input text-sm"
               />
             </label>
           )}
 
           {errorMsg && (
-            <div className="rounded border border-[#fecaca] bg-[#fef2f2] p-3 text-xs font-bold text-[#dc2626]">
-              ⚠️ {errorMsg}
-            </div>
+            <p className="delete-modal-error" role="alert">{errorMsg}</p>
           )}
 
-          <div className="mt-3 flex items-center justify-end gap-3 font-bold">
+          <div className="delete-modal-actions">
             <button
               type="button"
               onClick={handleClose}
               disabled={submitting}
-              className="px-4 py-2 text-xs font-mono uppercase tracking-wider text-gray-500 hover:text-black"
             >
-              Cancel
+              취소
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="bg-[#dc2626] text-white px-5 py-2 text-xs font-mono uppercase tracking-wider hover:bg-black transition border-2 border-black disabled:opacity-50"
+              className="delete-modal-confirm"
             >
               {submitting ? submittingLabel : confirmLabel}
             </button>

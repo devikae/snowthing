@@ -1,0 +1,1340 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:17:49Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 2173364009,
+   "lat": 42.7060106,
+   "lon": 140.9327238,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2173364010,
+   "lat": 42.7101538,
+   "lon": 140.9233637,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2173364011,
+   "lat": 42.710679,
+   "lon": 140.9233948,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2173364012,
+   "lat": 42.7112467,
+   "lon": 140.9234894,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2173364014,
+   "lat": 42.7128486,
+   "lon": 140.9421864,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2173364015,
+   "lat": 42.7130797,
+   "lon": 140.9416905,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2173364016,
+   "lat": 42.7161685,
+   "lon": 140.9237215,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2173364021,
+   "lat": 42.7360725,
+   "lon": 140.9285749,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2177181299,
+   "lat": 42.7492291,
+   "lon": 140.8995687,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2177181302,
+   "lat": 42.7512537,
+   "lon": 140.9005146,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2177181304,
+   "lat": 42.7516435,
+   "lon": 140.8874152,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2177181307,
+   "lat": 42.7521389,
+   "lon": 140.8899594,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2177181309,
+   "lat": 42.7520601,
+   "lon": 140.9010269,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2177181311,
+   "lat": 42.7559414,
+   "lon": 140.8958549,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2867871129,
+   "lat": 42.7552051,
+   "lon": 140.8946743,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2867871130,
+   "lat": 42.7579252,
+   "lon": 140.890183,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2867871637,
+   "lat": 42.7368332,
+   "lon": 140.9112324,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2867871638,
+   "lat": 42.730469,
+   "lon": 140.9119089,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2867872175,
+   "lat": 42.7465281,
+   "lon": 140.903075,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2867872176,
+   "lat": 42.7377781,
+   "lon": 140.9112352,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2867872184,
+   "lat": 42.7243121,
+   "lon": 140.9175575,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2867872185,
+   "lat": 42.7185488,
+   "lon": 140.912725,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2867873943,
+   "lat": 42.729314,
+   "lon": 140.9208896,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2867873944,
+   "lat": 42.7288132,
+   "lon": 140.9150161,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2867873955,
+   "lat": 42.7294243,
+   "lon": 140.9209881,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "entry",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2867873956,
+   "lat": 42.7295384,
+   "lon": 140.9194458,
+   "tags": {
+    "aerialway": "station",
+    "aerialway:access": "exit",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2867880210,
+   "lat": 42.7125824,
+   "lon": 140.9294153,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2867880211,
+   "lat": 42.7108941,
+   "lon": 140.9239542,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3079574062,
+   "lat": 42.7377404,
+   "lon": 140.876246,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "local",
+    "name": "はるみ食堂",
+    "name:ja-Hira": "はるみしょくどう",
+    "name:ja_rm": "harumishokudō"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3104884111,
+   "lat": 42.7291966,
+   "lon": 140.8674109,
+   "tags": {
+    "amenity": "parking",
+    "name": "ルスツ温泉",
+    "name:en": "Rusutsu onsen",
+    "name:ja-Hira": "るすつおんせん"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3377396493,
+   "lat": 42.7350606,
+   "lon": 140.8743747,
+   "tags": {
+    "amenity": "fast_food",
+    "name": "みそまんじゅう",
+    "wheelchair": "limited"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4696688428,
+   "lat": 42.7525705,
+   "lon": 140.9045878,
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4696688429,
+   "lat": 42.7525832,
+   "lon": 140.904746,
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4952664122,
+   "lat": 42.7400437,
+   "lon": 140.8845676,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "pizza",
+    "name": "天然酵母熟成 ルスツ ピザドゥ",
+    "name:en": "Natural Yeast Ripe Rusutsu Pizza",
+    "name:ja": "天然酵母熟成 ルスツ ピザドゥ",
+    "name:zh": "天然酵母熟成留壽都比薩",
+    "opening_hours": "Mo-Su 10:00-18:00",
+    "phone": "0136-47-2068"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4952671221,
+   "lat": 42.7389988,
+   "lon": 140.8791647,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "japanese;noodles;curry",
+    "name": "ドライブインみゆき",
+    "name:en": "Doraibuim miyuki",
+    "name:ja": "ドライブインみゆき",
+    "opening_hours": "Mo-Su 10:00-21:00"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10303833956,
+   "lat": 42.7203793,
+   "lon": 140.9389213,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10303853740,
+   "lat": 42.7251405,
+   "lon": 140.9152709,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10581024144,
+   "lat": 42.7376714,
+   "lon": 140.9096615,
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12600056491,
+   "lat": 42.7477929,
+   "lon": 140.904241,
+   "tags": {
+    "amenity": "restaurant",
+    "contact:phone": "+81 136-46-2111",
+    "contact:website": "https://rusutsu.com/dining/all-day-dining-atrium/",
+    "name": "オールデイダイニング アトリウム",
+    "website:menu": "https://rusutsu.com/dining/all-day-dining-atrium/menu/"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12600056492,
+   "lat": 42.7478321,
+   "lon": 140.8981823,
+   "tags": {
+    "amenity": "restaurant",
+    "contact:website": "https://rusutsu.com/dining/country-house/",
+    "cuisine": "curry;japanese",
+    "name": "カントリーハウス",
+    "opening_hours": "Mo-Su 11:00-15:00",
+    "website:menu": "https://rusutsu.com/dining/country-house/menu/"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12600066109,
+   "lat": 42.747814,
+   "lon": 140.9044114,
+   "tags": {
+    "addr:city": "留寿都村",
+    "addr:county": "虻田郡",
+    "addr:housenumber": "133",
+    "addr:province": "北海道",
+    "addr:street": "泉川",
+    "amenity": "restaurant",
+    "contact:phone": "+81 136-46-2111",
+    "contact:website": "https://rusutsu.com/dining/kazahana/",
+    "cuisine": "japanese;sushi",
+    "name": "日本料理 風花",
+    "opening_hours": "Mo-Su 17:30-23:00"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12600128265,
+   "lat": 42.7501073,
+   "lon": 140.9036062,
+   "tags": {
+    "amenity": "restaurant",
+    "bar": "yes",
+    "contact:facebook": "facebook.com/theredhouse",
+    "contact:phone": "+81 136-46-3676",
+    "contact:website": "https://theredhouse.jp",
+    "cuisine": "coffee_shop",
+    "name": "Red House",
+    "opening_hours": "Mo-Su 17:00-21:00",
+    "reservation": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12609143677,
+   "lat": 42.7502377,
+   "lon": 140.9007875,
+   "tags": {
+    "amenity": "food_court",
+    "indoor_seating": "yes",
+    "toilets": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 266209820,
+   "bounds": {
+    "minlat": 42.7364966,
+    "minlon": 140.9102526,
+    "maxlat": 42.7371127,
+    "maxlon": 140.9107962
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 266209821,
+   "bounds": {
+    "minlat": 42.7369241,
+    "minlon": 140.9113185,
+    "maxlat": 42.7371255,
+    "maxlon": 140.9114638
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 266209823,
+   "bounds": {
+    "minlat": 42.7184776,
+    "minlon": 140.9120605,
+    "maxlat": 42.7187825,
+    "maxlon": 140.9122344
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 266220006,
+   "bounds": {
+    "minlat": 42.7481848,
+    "minlon": 140.8972961,
+    "maxlat": 42.7484086,
+    "maxlon": 140.8975945
+   },
+   "tags": {
+    "attraction": "amusement_ride",
+    "building": "roof",
+    "name": "ミュージックエキスプレス",
+    "name:en": "Music Express",
+    "name:ja": "ミュージックエキスプレス",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 266220014,
+   "bounds": {
+    "minlat": 42.7493414,
+    "minlon": 140.8998139,
+    "maxlat": 42.7496938,
+    "maxlon": 140.9002264
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 266220021,
+   "bounds": {
+    "minlat": 42.7528691,
+    "minlon": 140.9055747,
+    "maxlat": 42.7532024,
+    "maxlon": 140.9060664
+   },
+   "tags": {
+    "building": "yes",
+    "name": "わかさいも本舗 ルスツ店",
+    "name:en": "wakasaimo",
+    "name:ja": "わかさいも本舗 ルスツ店",
+    "shop": "confectionery",
+    "source": "Bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 458357383,
+   "bounds": {
+    "minlat": 42.7529284,
+    "minlon": 140.9066099,
+    "maxlat": 42.7530703,
+    "maxlon": 140.9068703
+   },
+   "tags": {
+    "building": "commercial",
+    "name": "Pension Sky-Be"
+   }
+  },
+  {
+   "type": "way",
+   "id": 458357390,
+   "bounds": {
+    "minlat": 42.7484559,
+    "minlon": 140.9037986,
+    "maxlat": 42.7493219,
+    "maxlon": 140.9051056
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 458357397,
+   "bounds": {
+    "minlat": 42.7517179,
+    "minlon": 140.9015462,
+    "maxlat": 42.7532809,
+    "maxlon": 140.9032768
+   },
+   "tags": {
+    "addr:city": "留寿都村",
+    "addr:country": "JP",
+    "addr:county": "虻田郡",
+    "addr:housenumber": "13番地",
+    "addr:postcode": "048-1711",
+    "addr:province": "北海道",
+    "addr:street": "字泉川",
+    "bar": "yes",
+    "building": "yes",
+    "contact:fax": "+81 136-46-3229",
+    "contact:phone": "+81 136-46-3111",
+    "contact:website": "https://rusutsu.co.jp/",
+    "internet_access": "yes",
+    "internet_access:fee": "no",
+    "name": "ルスツリゾートホテル",
+    "name:en": "Rusutsu Hotel",
+    "name:ja": "ルスツリゾートホテル",
+    "source": "survey",
+    "stars": "5",
+    "swimming_pool": "yes",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 475998558,
+   "bounds": {
+    "minlat": 42.7279134,
+    "minlon": 140.9202806,
+    "maxlat": 42.7282745,
+    "maxlon": 140.9206167
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "commercial",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 562731419,
+   "bounds": {
+    "minlat": 42.740075,
+    "minlon": 140.8836327,
+    "maxlat": 42.7409393,
+    "maxlon": 140.8851572
+   },
+   "tags": {
+    "amenity": "parking",
+    "name": "道の駅230ルスツ"
+   }
+  },
+  {
+   "type": "way",
+   "id": 666392027,
+   "bounds": {
+    "minlat": 42.7498878,
+    "minlon": 140.9032948,
+    "maxlat": 42.7500255,
+    "maxlon": 140.9034817
+   },
+   "tags": {
+    "addr:city": "留寿都村",
+    "addr:country": "JP",
+    "addr:county": "虻田郡",
+    "addr:housenumber": "144",
+    "addr:postcode": "048-1711",
+    "addr:province": "北海道",
+    "addr:street": "泉川",
+    "building": "yes",
+    "name": "Pension Lilla Huset",
+    "phone": "+81 136-46-3676",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 697541758,
+   "bounds": {
+    "minlat": 42.7291844,
+    "minlon": 140.8673219,
+    "maxlat": 42.7293388,
+    "maxlon": 140.8676068
+   },
+   "tags": {
+    "addr:block_number": "156番地",
+    "addr:city": "留寿都村",
+    "addr:county": "虻田郡",
+    "addr:housenumber": "54",
+    "addr:neighbourhood": "留寿都",
+    "addr:province": "北海道",
+    "amenity": "public_bath",
+    "bath:type": "onsen",
+    "building": "yes",
+    "description": "定休日:毎週水曜日及び1月1日～3日 ※機械の保守・点検及び荒天時に臨時休業する場合があります。営業時間:午前11時00分から午後9時00分まで ※12月31日は午後5時まで 利用料金:(平成30年11月1日改定） 乳幼児(小学校就学前）：無料 小学生・中学生（15歳未満）：100円 中学生（15歳）：200円 一般（65歳未満）：300円※ 一般（65歳以上）：200円 ※印の料金には入湯税100円が含まれます。",
+    "fax": "+81 136 46 2626",
+    "fee": "yes",
+    "name": "ルスツ温泉",
+    "name:en": "Rusutsu onsen",
+    "name:ja": "ルスツ温泉",
+    "name:ja-Hira": "るすつ おんせん",
+    "opening_hours": "Mo-Su 11:00-21:00; Dec 31 11:00-17:00; We off; Jan 01-Jan 03 off",
+    "phone": "+81 136 46 2626",
+    "website": "https://r.goope.jp/rusutsu-onsen"
+   }
+  },
+  {
+   "type": "way",
+   "id": 697541759,
+   "bounds": {
+    "minlat": 42.7290472,
+    "minlon": 140.8672666,
+    "maxlat": 42.7293964,
+    "maxlon": 140.8677375
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 717014261,
+   "bounds": {
+    "minlat": 42.7388165,
+    "minlon": 140.8788071,
+    "maxlat": 42.7391572,
+    "maxlon": 140.8790935
+   },
+   "tags": {
+    "addr:block_number": "81",
+    "addr:city": "留寿都村",
+    "addr:county": "虻田郡",
+    "addr:postcode": "048-1731",
+    "addr:province": "北海道",
+    "addr:quarter": "留寿都",
+    "amenity": "post_office",
+    "atm": "yes",
+    "building": "yes",
+    "name": "留寿都郵便局",
+    "name:en": "Rusutsu Post office",
+    "name:ja": "留寿都郵便局",
+    "name:ja-Hira": "るすつゆうびんきょく",
+    "name:ja_rm": "rusutsuyūbinkyoku",
+    "opening_hours": "Mo-Fr 09:00-17:00",
+    "operator": "日本郵便",
+    "operator:en": "Japan Post",
+    "operator:ja": "日本郵便",
+    "operator:short": "郵便局",
+    "operator:short:en": "JP",
+    "operator:short:ja": "郵便局",
+    "operator:wikidata": "Q11509260",
+    "operator:wikipedia": "ja:日本郵便",
+    "short_name:en": "JP",
+    "url": "https://map.japanpost.jp/p/search/dtl/300190055000/?&cond200=1&&his=dm",
+    "website": "https://www.post.japanpost.jp/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 719105383,
+   "bounds": {
+    "minlat": 42.7387749,
+    "minlon": 140.8797986,
+    "maxlat": 42.7389226,
+    "maxlon": 140.8799681
+   },
+   "tags": {
+    "addr:block_number": "38",
+    "addr:city": "留寿都村",
+    "addr:county": "虻田郡",
+    "addr:neighbourhood": "留寿都",
+    "addr:postcode": "048-1731",
+    "addr:province": "北海道",
+    "building": "yes",
+    "building:levels": "1",
+    "name": "留寿都森林事務所",
+    "name:en": "Rusutsu Forest Branch Office",
+    "name:ja": "留寿都森林事務所",
+    "name:ja-Hira": "るすつしんりんじむしょ",
+    "name:ja-Latn": "Rusutsu Shinrin Jimusho",
+    "office": "forestry",
+    "operator": "後志森林管理署",
+    "phone": "+81-136-46-3528",
+    "roof:colour": "#7a7476",
+    "roof:shape": "gabled",
+    "website": "https://www.rinya.maff.go.jp/hokkaido/introduction/gaiyou_syo/siribesi/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 719105415,
+   "bounds": {
+    "minlat": 42.7376688,
+    "minlon": 140.8778928,
+    "maxlat": 42.7379923,
+    "maxlon": 140.878635
+   },
+   "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "building:levels": "2",
+    "name": "富貴寺",
+    "religion": "buddhist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 719105418,
+   "bounds": {
+    "minlat": 42.7376482,
+    "minlon": 140.8773281,
+    "maxlat": 42.7378214,
+    "maxlon": 140.8775832
+   },
+   "tags": {
+    "addr:block_number": "26",
+    "addr:city": "留寿都村",
+    "addr:county": "虻田郡",
+    "addr:neighbourhood": "留寿都",
+    "addr:postcode": "048-1731",
+    "addr:province": "北海道",
+    "building": "yes",
+    "building:levels": "1",
+    "name": "留寿都商工会館",
+    "name:ja": "留寿都商工会館",
+    "name:ja-Hira": "るすつしょうこうかいかん",
+    "name:ja-Latn": "Rusutsu Shōkō Kaikan",
+    "roof:shape": "gabled"
+   }
+  },
+  {
+   "type": "way",
+   "id": 719105423,
+   "bounds": {
+    "minlat": 42.7371967,
+    "minlon": 140.8781776,
+    "maxlat": 42.7374512,
+    "maxlon": 140.8785243
+   },
+   "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "name": "全宗寺",
+    "religion": "buddhist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 719109715,
+   "bounds": {
+    "minlat": 42.7351264,
+    "minlon": 140.8750539,
+    "maxlat": 42.7352992,
+    "maxlon": 140.8753009
+   },
+   "tags": {
+    "building": "yes",
+    "building:levels": "3",
+    "name": "清水豆腐店",
+    "shop": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 719109774,
+   "bounds": {
+    "minlat": 42.7370941,
+    "minlon": 140.8752713,
+    "maxlat": 42.7375121,
+    "maxlon": 140.8758621
+   },
+   "tags": {
+    "addr:block_number": "175",
+    "addr:city": "留寿都村",
+    "addr:county": "虻田郡",
+    "addr:neighbourhood": "留寿都",
+    "addr:postcode": "048-1731",
+    "addr:province": "北海道",
+    "amenity": "townhall",
+    "building": "public",
+    "contact:fax": "+81-136-46-3545",
+    "contact:phone": "+81-136-46-3131",
+    "name": "留寿都村役場",
+    "name:en": "Rusutsu Village Hall",
+    "name:ja": "留寿都村役場",
+    "name:ja-Hira": "るすつむらやくば",
+    "name:ja-Latn": "Rusutsu-mura Yakuba",
+    "opening_hours": "Mo-Fr 08:45-17:30; Sa,Su,PH off",
+    "operator": "留寿都村",
+    "townhall:type": "village",
+    "website": "https://www.vill.rusutsu.lg.jp/",
+    "wikidata": "Q1354413",
+    "wikipedia": "ja:留寿都村"
+   }
+  },
+  {
+   "type": "way",
+   "id": 719114709,
+   "bounds": {
+    "minlat": 42.7372206,
+    "minlon": 140.873246,
+    "maxlat": 42.7375916,
+    "maxlon": 140.8737768
+   },
+   "tags": {
+    "building": "yes",
+    "leisure": "sports_centre",
+    "name": "留寿都村民水泳プール",
+    "sport": "swimming"
+   }
+  },
+  {
+   "type": "way",
+   "id": 719114774,
+   "bounds": {
+    "minlat": 42.7365663,
+    "minlon": 140.8706134,
+    "maxlat": 42.7370294,
+    "maxlon": 140.871293
+   },
+   "tags": {
+    "addr:block_number": "185",
+    "addr:city": "留寿都村",
+    "addr:county": "虻田郡",
+    "addr:housenumber": "29",
+    "addr:neighbourhood": "留寿都",
+    "addr:postcode": "048-1731",
+    "addr:province": "北海道",
+    "building": "public",
+    "name": "るすつ子どもセンターぽっけ",
+    "name:ja": "るすつ子どもセンターぽっけ",
+    "smoking": "no"
+   }
+  },
+  {
+   "type": "way",
+   "id": 719123157,
+   "bounds": {
+    "minlat": 42.7329144,
+    "minlon": 140.873299,
+    "maxlat": 42.733194,
+    "maxlon": 140.8738317
+   },
+   "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "building:levels": "2",
+    "name": "本國寺",
+    "religion": "buddhist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 846298741,
+   "bounds": {
+    "minlat": 42.7389142,
+    "minlon": 140.8843441,
+    "maxlat": 42.7396734,
+    "maxlon": 140.8854098
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 846298744,
+   "bounds": {
+    "minlat": 42.739111,
+    "minlon": 140.8865425,
+    "maxlat": 42.7393803,
+    "maxlon": 140.8867407
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 918576502,
+   "bounds": {
+    "minlat": 42.7398873,
+    "minlon": 140.8830125,
+    "maxlat": 42.7402798,
+    "maxlon": 140.883604
+   },
+   "tags": {
+    "addr:block_number": "45",
+    "addr:city": "留寿都村留寿都45番3号",
+    "addr:county": "虻田郡",
+    "addr:housenumber": "3",
+    "addr:postcode": "048-1731",
+    "addr:province": "北海道",
+    "addr:quarter": "留寿都45番3号",
+    "alt_name": "サッポロドラッグストアー",
+    "alt_name:en": "Sapporo Drug Store",
+    "alt_name:ja": "サッポロドラッグストアー",
+    "amenity": "pharmacy",
+    "branch": "ルスツ店",
+    "brand": "サツドラ",
+    "brand:en": "SATSUDORA",
+    "brand:ja": "サツドラ",
+    "brand:wikidata": "Q11304804",
+    "building": "yes",
+    "building:levels": "4",
+    "dispensing": "yes;no",
+    "drive_through": "no",
+    "fax": "+81 136 47 2011",
+    "healthcare": "pharmacy",
+    "name": "サツドラ",
+    "name:en": "Satsudora",
+    "name:ja": "サツドラ",
+    "opening_hours": "Mo-Su 09:00-21:00",
+    "operator": "サツドラホールディングス株式会社",
+    "phone": "+81 136 47 2011",
+    "shop": "chemist"
+   }
+  },
+  {
+   "type": "way",
+   "id": 918578557,
+   "bounds": {
+    "minlat": 42.7501786,
+    "minlon": 140.9032483,
+    "maxlat": 42.7503649,
+    "maxlon": 140.9034742
+   },
+   "tags": {
+    "brand": "Seicomart",
+    "brand:en": "Seicomart",
+    "brand:ja": "セイコーマート",
+    "brand:wikidata": "Q11314123",
+    "brand:wikipedia": "ja:セイコーマート",
+    "building": "yes",
+    "name": "セイコーマート",
+    "name:en": "Seicomart",
+    "name:ja": "セイコーマート",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 918578805,
+   "bounds": {
+    "minlat": 42.7493133,
+    "minlon": 140.9027231,
+    "maxlat": 42.7495323,
+    "maxlon": 140.9030101
+   },
+   "tags": {
+    "brand": "7-ELEVEN",
+    "brand:en": "7-ELEVEN",
+    "brand:ja": "セブン-イレブン",
+    "brand:wikidata": "Q259340",
+    "brand:wikipedia": "en:7-Eleven",
+    "building": "yes",
+    "name": "セブン-イレブン",
+    "name:en": "7-Eleven",
+    "name:ja": "セブン-イレブン",
+    "name:ja_rm": "Sebun Irebun",
+    "name:ko": "세븐일레븐",
+    "official_name:en": "Seven-Eleven",
+    "opening_hours": "Mo-Su,PH 00:00+",
+    "operator": "セブンイレブン・ジャパン",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 936145342,
+   "bounds": {
+    "minlat": 42.7384032,
+    "minlon": 140.8897933,
+    "maxlat": 42.7386948,
+    "maxlon": 140.8902547
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 936148295,
+   "bounds": {
+    "minlat": 42.7414357,
+    "minlon": 140.8865489,
+    "maxlat": 42.7417203,
+    "maxlon": 140.8870462
+   },
+   "tags": {
+    "building": "yes",
+    "building:levels": "2",
+    "name": "どんどん市",
+    "shop": "butcher"
+   }
+  },
+  {
+   "type": "way",
+   "id": 936153472,
+   "bounds": {
+    "minlat": 42.7406552,
+    "minlon": 140.8854429,
+    "maxlat": 42.7420012,
+    "maxlon": 140.8874919
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 936153479,
+   "bounds": {
+    "minlat": 42.7397768,
+    "minlon": 140.8843114,
+    "maxlat": 42.7400678,
+    "maxlon": 140.8846044
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1126841615,
+   "bounds": {
+    "minlat": 42.7206868,
+    "minlon": 140.938819,
+    "maxlat": 42.7209538,
+    "maxlon": 140.9393539
+   },
+   "tags": {
+    "amenity": "cafe",
+    "building": "yes",
+    "cuisine": "japanese;burger",
+    "name": "Caferteria Steamboat",
+    "toilets": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1305497335,
+   "bounds": {
+    "minlat": 42.7508258,
+    "minlon": 140.9036091,
+    "maxlat": 42.7509638,
+    "maxlon": 140.9038316
+   },
+   "tags": {
+    "addr:city": "留寿都村",
+    "addr:county": "虻田郡",
+    "addr:housenumber": "188",
+    "addr:postcode": "048-1711",
+    "addr:province": "北海道",
+    "addr:street": "泉川",
+    "amenity": "bar",
+    "building": "yes",
+    "building:levels": "2",
+    "contact:facebook": "https://www.facebook.com/pages/category/Beer-Bar/Rusutsu-Sakaba-%E3%83%AB%E3%82%B9%E3%83%84-%E9%85%92%E5%A0%B4-2164265867121527/",
+    "contact:phone": "+81 136-55-6776",
+    "cuisine": "japanese",
+    "indoor_seating": "yes",
+    "name": "ルスツ酒場",
+    "opening_hours": "Mo-Su 11:00-13:30,18:00-21:30"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1305497336,
+   "bounds": {
+    "minlat": 42.7505974,
+    "minlon": 140.9036327,
+    "maxlat": 42.7508217,
+    "maxlon": 140.9039574
+   },
+   "tags": {
+    "addr:city": "留寿都村",
+    "addr:county": "虻田郡",
+    "addr:housenumber": "144-4",
+    "addr:postcode": "048-1711",
+    "addr:province": "北海道",
+    "addr:street": "泉川",
+    "amenity": "bar",
+    "building": "yes",
+    "building:levels": "2",
+    "contact:instagram": "https://www.instagram.com/rusutsu_amuse?igshid=OGQ5ZDc2ODk2ZA%3D%3D&utm_source=qr",
+    "contact:phone": "+81 136-46-3030",
+    "name": "居酒屋AMUSE"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1305497339,
+   "bounds": {
+    "minlat": 42.7502947,
+    "minlon": 140.9029526,
+    "maxlat": 42.7508018,
+    "maxlon": 140.9035374
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "parking": "surface",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1305497341,
+   "bounds": {
+    "minlat": 42.7493379,
+    "minlon": 140.9022746,
+    "maxlat": 42.750064,
+    "maxlon": 140.9034314
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "fee": "no",
+    "parking": "surface",
+    "surface": "asphalt"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1305497351,
+   "bounds": {
+    "minlat": 42.7465339,
+    "minlon": 140.8980367,
+    "maxlat": 42.7466732,
+    "maxlon": 140.8982343
+   },
+   "tags": {
+    "addr:city": "留寿都村",
+    "addr:county": "虻田郡",
+    "addr:housenumber": "115",
+    "addr:postcode": "048-1711",
+    "addr:province": "北海道",
+    "addr:street": "泉川",
+    "building": "house",
+    "building:levels": "2",
+    "contact:phone": "+81 136-46-3055",
+    "name": "ドライブイン池田",
+    "roof:colour": "#5c5254",
+    "roof:shape": "gabled",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1361082143,
+   "bounds": {
+    "minlat": 42.7500298,
+    "minlon": 140.9035147,
+    "maxlat": 42.7501654,
+    "maxlon": 140.9037
+   },
+   "tags": {
+    "building": "yes",
+    "check_in": "14:00",
+    "check_out": "11:00",
+    "contact:phone": "+81 136-46-3676",
+    "contact:website": "http://rusutsulodges.com/",
+    "name": "Rusutsu Lodges",
+    "stars": "2",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1361082145,
+   "bounds": {
+    "minlat": 42.7523939,
+    "minlon": 140.9020551,
+    "maxlat": 42.7549621,
+    "maxlon": 140.9047157
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "fee": "no",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1433947375,
+   "bounds": {
+    "minlat": 42.7352803,
+    "minlon": 140.9609879,
+    "maxlat": 42.7353852,
+    "maxlon": 140.961277
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1497816164,
+   "bounds": {
+    "minlat": 42.7355525,
+    "minlon": 140.8714616,
+    "maxlat": 42.7357447,
+    "maxlon": 140.8720415
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1545901403,
+   "bounds": {
+    "minlat": 42.7365357,
+    "minlon": 140.8709278,
+    "maxlat": 42.736881,
+    "maxlon": 140.8715177
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  }
+ ]
+}

@@ -9,6 +9,34 @@ html .content-compose-page .toast-editor-wrapper :is(.toastui-editor-toolbar,.to
 html .content-compose-page .toast-editor-wrapper .tab-item { border-color: var(--snow-border); background: var(--snow-surface-low); color: var(--snow-muted); }
 html .content-compose-page .toast-editor-wrapper .tab-item.active { border-color: var(--snow-border); background: var(--snow-canvas); color: var(--snow-ink); }
 html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-defaultUI-toolbar button { filter: invert(1); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper :is(.toastui-editor-md-splitter,.toastui-editor-toolbar-divider) { background-color: var(--snow-border); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-md-tab-container { border-bottom-color: var(--snow-border); background-color: var(--snow-surface-low); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-defaultUI-toolbar .scroll-sync::before { color: var(--snow-muted); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-defaultUI-toolbar .scroll-sync.active::before { color: var(--alpine-sky); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-dropdown-toolbar { border-color: var(--snow-border-strong); background-color: var(--snow-surface-mid); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-md-table .toastui-editor-md-table-cell { color: var(--snow-ink); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-md-code-block-line-background { background-color: var(--snow-surface-mid); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-md-code { background-color: #35262a; }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-md-code.toastui-editor-md-marked-text { color: #f4a4b8; }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper :is(.toastui-editor-md-block-quote .toastui-editor-md-marked-text,.toastui-editor-md-list-item .toastui-editor-md-meta,.toastui-editor-md-meta,.toastui-editor-md-html,.toastui-editor-md-link.toastui-editor-md-link-url.toastui-editor-md-marked-text) { color: var(--snow-muted); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper :is(.toastui-editor-md-delimiter,.toastui-editor-md-code.toastui-editor-md-delimiter,.toastui-editor-md-thematic-break,.toastui-editor-md-link,.toastui-editor-md-table,.toastui-editor-md-block-quote) { color: var(--snow-faint); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper :is(.toastui-editor-md-list-item-style.toastui-editor-md-list-item-odd,.toastui-editor-md-link.toastui-editor-md-link-desc.toastui-editor-md-marked-text) { color: var(--alpine-sky); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-md-list-item-style.toastui-editor-md-list-item-even { color: #f87171; }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper :is(.toastui-editor-popup,.toastui-editor-context-menu) { border-color: var(--snow-border-strong); background-color: var(--snow-canvas); color: var(--snow-ink); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper :is(.toastui-editor-popup-add-heading ul li:hover,.toastui-editor-context-menu li:not(.disabled):hover) { background-color: var(--snow-surface-mid); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-popup-body label { color: var(--snow-ink-soft); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-popup-add-image .toastui-editor-tabs .tab-item { border-bottom-color: var(--snow-border); color: var(--snow-muted); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-popup-add-image .toastui-editor-tabs .tab-item.active { border-bottom-color: var(--alpine-sky); color: var(--alpine-sky); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-popup-add-image .toastui-editor-file-name { border-color: var(--snow-border-strong); color: var(--snow-ink-soft); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper :is(.toastui-editor-popup-add-image .toastui-editor-file-select-button,.toastui-editor-defaultUI .toastui-editor-close-button) { border-color: var(--snow-border-strong); background-color: var(--snow-surface-mid); color: var(--snow-ink); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-defaultUI .toastui-editor-ok-button { background-color: var(--alpine-sky); color: #09090b; }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-popup-add-table .toastui-editor-table-cell { border-color: var(--snow-border); background-color: var(--snow-canvas); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-popup-add-table .toastui-editor-table-cell.header { background-color: var(--snow-surface-mid); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-popup-add-table .toastui-editor-table-description { color: var(--snow-ink-soft); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-context-menu .menu-group { border-bottom-color: var(--snow-border); color: var(--snow-ink); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-context-menu li.disabled { color: var(--snow-muted); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-ww-code-block-language { border-color: var(--snow-border-strong); background-color: var(--snow-canvas); }
+html[data-theme="dark"] .content-compose-page .toast-editor-wrapper .toastui-editor-ww-code-block-language input { color: var(--snow-ink); }
 html .content-compose-page {
   width: min(100% - 48px, 960px);
   max-width: 960px;
@@ -77,7 +105,7 @@ html .content-compose-page :is(input:not([type="checkbox"]):not([type="radio"]):
   letter-spacing: -.018em;
   outline: none;
   box-shadow: none;
-  transition: border-color 300ms cubic-bezier(.22,1,.36,1);
+  transition: border-color var(--motion-fast) ease;
 }
 html .content-compose-page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select):not(:where(.compose-anon-pw-pill input,.compose-title-bar input)) { min-height: 44px; }
 html .content-compose-page :is(input,select,textarea):not(:where(.compose-anon-pw-pill input,.compose-title-bar input)):focus-visible {
@@ -134,7 +162,7 @@ html .content-compose-page:is(.compose-page,.market-compose-page,.carpool-compos
   font: 500 14px/20px var(--font-hanken);
   letter-spacing: -.018em;
   box-shadow: none;
-  transition: background 300ms cubic-bezier(.22,1,.36,1),border-color 300ms cubic-bezier(.22,1,.36,1);
+  transition: background-color var(--motion-fast) ease, border-color var(--motion-fast) ease, var(--press);
 }
 html .content-compose-page :is(.compose-submit-pill,.market-compose-actions > button,.carpool-primary-button) {
   border-color: var(--snow-ink);
@@ -170,12 +198,6 @@ html :is(.post-detail-author-avatar,.comment-profile-avatar) {
   color: var(--snow-muted);
 }
 
-html .content-detail-page .detail-carpool-actions { display: flex; align-items: center; gap: 8px; }
-html .content-detail-page .detail-carpool-refresh { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 4px; padding: 4px; background: transparent; color: var(--snow-muted); cursor: pointer; }
-html .content-detail-page .detail-carpool-refresh .material-symbols-outlined { font-size: 16px; }
-html .content-detail-page .detail-carpool-refresh:hover { background: var(--snow-surface-mid); color: var(--snow-ink); }
-html .content-detail-page .detail-carpool-refresh:disabled { opacity: .5; cursor: wait; }
-html .content-detail-page .detail-carpool-refresh:focus-visible { outline: 2px solid var(--snow-ink-soft); outline-offset: 2px; }
 
 html .m-anonymous-badge { flex: none; border-radius: 4px; background: var(--snow-surface-mid); padding: 2px 4px; color: var(--snow-ink-soft); font-size: 12px; font-weight: 500; line-height: 16px; }
 html .m-author-anonymous b { flex: none; font-variant-numeric: tabular-nums; }
@@ -196,32 +218,85 @@ html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-deta
 html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .post-detail-reactions button.active { border-color: var(--snow-ink); background: var(--snow-ink); color: var(--snow-canvas); }
 html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .post-comments-card { border-top: 1px solid var(--snow-border); padding-top: 24px; }
 html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) :is(.post-comments-card > header h2,.market-description > h2) { color: var(--snow-ink); font: 600 16px/24px var(--font-hanken); }
-html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) :is(.post-comment-compose,.post-reply-compose) { border: 1px solid var(--snow-border-strong); border-radius: 8px; background: var(--snow-canvas); box-shadow: none; }
+html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .post-comment-compose { border: 1px solid var(--snow-border-strong); border-radius: 8px; background: var(--snow-canvas); box-shadow: none; }
 html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .post-comment-textarea { background: transparent; color: var(--snow-ink); font: 400 14px/24px var(--font-hanken); }
 html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .post-comment-compose-footer { border-color: var(--snow-border); background: var(--snow-surface-low); }
 html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .post-comment-submit-button { min-height: 36px; border: 1px solid var(--snow-ink); border-radius: 8px; background: var(--snow-ink); padding: 8px 12px; color: var(--snow-canvas); font: 600 14px/20px var(--font-hanken); letter-spacing: -.018em; }
 html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .comment-youtube-body header strong { color: var(--snow-ink); font-size: 14px; }
 html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .comment-youtube-body p { color: var(--snow-ink-soft); font-size: 14px; line-height: 24px; }
 html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) :is(.comment-youtube-body time,.comment-youtube-actions button) { color: var(--snow-muted); font-size: 12px; }
-html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .detail-carpool-card { border: 1px solid var(--snow-border); border-radius: 8px; background: var(--snow-surface-low); padding: 16px; box-shadow: none; }
-html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .detail-carpool-card > header { padding: 0 0 12px; border-color: var(--snow-border); }
-html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .detail-carpool-card h2 { color: var(--snow-ink); font: 600 14px/20px var(--font-hanken); }
-html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .detail-carpool-card article { padding: 12px 0; border-color: var(--snow-border); }
-html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .detail-carpool-card article > div { flex-wrap: wrap; gap: 8px; }
-html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .detail-carpool-card article:last-child { padding-bottom: 0; }
-html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .detail-carpool-card article p { color: var(--snow-ink-soft); }
-html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .detail-carpool-card :is(time,small) { color: var(--snow-muted); }
 html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .market-detail-card { border: 1px solid var(--snow-border); border-radius: 8px; background: var(--snow-canvas); box-shadow: none; }
 html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .market-detail-price { color: var(--snow-ink); font-size: 24px; }
 html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .market-contact { border: 1px solid var(--snow-border); border-radius: 8px; background: var(--snow-surface-low); color: var(--snow-ink); }
 html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .market-description { padding: 24px 0; }
 html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) :is(a,button,textarea):focus-visible { outline: 2px solid var(--snow-ink-soft); outline-offset: 3px; }
-html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents { color: var(--snow-ink-soft); font: 400 16px/1.8 var(--font-hanken); }
-html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents :is(p,li) { color: inherit; font-size: 16px; line-height: 1.8; }
+/* 댓글 입력창은 바깥 상자가 :focus-within으로 포커스를 보여 준다. 안쪽 outline은 아래 글자 수와 겹치므로 끈다. */
+/* globals.css의 .post-comment-textarea:focus 파란 그림자(box-shadow)도 끈다. 상자가 overflow:hidden이라 좌우가 잘리고 위아래 파란 줄만 남는다. */
+html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .post-comment-compose .post-comment-textarea:is(:focus,:focus-visible) { outline: none; box-shadow: none; }
+html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .post-comment-compose:focus-within { border-color: var(--snow-ink-soft); }
 
+/* 답글 입력창: 유튜브처럼 작은 내 아바타 + 밑줄만 있는 입력칸 + 오른쪽 아래 취소/답글 버튼. 답글 버튼을 누른 댓글 바로 아래에 열린다. */
+/* 최상위 댓글 아래면 본문 시작선(아바타 38px + 간격 11px)에, 답글 아래면 답글 카드 안쪽 여백에 맞춘다. */
+html .reply-composer { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0 4px 49px; }
+html .reply-composer.nested { margin: 2px 0 4px 64px; }
+html .comment-profile-avatar.reply-composer-avatar { width: 24px; height: 24px; flex: 0 0 24px; margin-top: 4px; }
+html .reply-composer-body { min-width: 0; flex: 1; }
+/* 아래 테두리는 1px로 두고 포커스 때 그림자 1px을 더해 2px 밑줄을 만든다. 테두리 두께를 바꾸면 높이가 흔들린다. */
+html .reply-composer-input { display: block; width: 100%; box-sizing: border-box; overflow: hidden; resize: none; border: 0; border-bottom: 1px solid var(--snow-border-strong); border-radius: 0; outline: 0; background: transparent; padding: 4px 0 5px; color: var(--snow-ink); font: 400 14px/22px var(--font-hanken); }
+html .reply-composer-input::placeholder { color: var(--snow-muted); }
+html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .reply-composer-input:is(:focus,:focus-visible) { outline: none; border-bottom-color: var(--snow-ink); box-shadow: 0 1px 0 var(--snow-ink); }
+html .reply-composer-note { margin: 0; border-bottom: 1px solid var(--snow-border-strong); padding: 5px 0 6px; color: var(--snow-muted); font-size: 13px; }
+html .reply-composer-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+html .reply-composer-password { width: 150px; height: 30px; margin-right: auto; border: 0; border-bottom: 1px solid var(--snow-border-strong); border-radius: 0; outline: 0; background: transparent; padding: 0 2px; color: var(--snow-ink); font-size: 12px; }
+html .reply-composer-password:focus { border-bottom-color: var(--snow-ink); }
+html :is(.reply-composer-cancel,.reply-composer-submit) { min-height: 32px; border-radius: 16px; padding: 0 14px; font: 600 13px/20px var(--font-hanken); cursor: pointer; }
+html .reply-composer-cancel { border: 0; background: transparent; color: var(--snow-ink); }
+html .reply-composer-cancel:hover { background: var(--snow-surface-low); }
+html .reply-composer-submit { border: 1px solid var(--snow-ink); background: var(--snow-ink); color: var(--snow-canvas); }
+html .reply-composer-submit:disabled { border-color: var(--snow-border-strong); background: var(--snow-border-strong); color: var(--snow-muted); cursor: default; }
+@media (max-width: 640px) {
+  html .reply-composer { margin-left: 45px; }
+  html .reply-composer.nested { margin-left: 34px; }
+}
+/* Toast UI 기본 CSS는 #222 등 라이트 전용 색상을 요소마다 직접 지정한다. 에디터(WYSIWYG·미리보기)와 상세 뷰어 모두 사이트 토큰으로 맞춘다. */
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents { color: var(--snow-ink-soft); font: 400 16px/1.8 var(--font-hanken); }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents :is(p,ul,ol,menu,dir,li,div) { color: var(--snow-ink-soft); }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents :is(p,li) { font-size: 16px; line-height: 1.8; }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents :is(h1,h2,h3,h4,h5,h6) { color: var(--snow-ink); }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents h1 { border-bottom-color: var(--snow-border-strong); }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents h2 { border-bottom-color: var(--snow-border); }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents ul > li:not(.task-list-item)::before { background-color: var(--snow-muted); }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents ol > li::before { color: var(--snow-muted); }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents blockquote { border-left-color: var(--snow-border-strong); color: var(--snow-muted); }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents blockquote :is(p,ul,ol,li,div) { color: var(--snow-muted); }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents del { color: var(--snow-muted); }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents hr { border-top-color: var(--snow-border); }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents a { color: var(--alpine-sky); }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents pre { background-color: var(--snow-surface-mid); color: var(--snow-ink); }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents pre code { background-color: transparent; color: var(--snow-ink); }
+html[data-theme="dark"] :is(.content-compose-page,.content-detail-page) .toastui-editor-contents :not(pre) > code { background-color: #35262a; color: #f4a4b8; }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents table { border-color: var(--snow-border-strong); color: var(--snow-ink-soft); }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents :is(th,td) { border-color: var(--snow-border-strong); }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents th { background-color: var(--snow-surface-mid); color: var(--snow-ink); font-weight: 600; }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents th p { color: var(--snow-ink); }
+html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents td p { color: var(--snow-ink-soft); }
+html[data-theme="dark"] :is(.content-compose-page,.content-detail-page) .toastui-editor-contents td.toastui-editor-cell-selected { background-color: rgba(96, 165, 250, 0.25); }
+html[data-theme="dark"] :is(.content-compose-page,.content-detail-page) .toastui-editor-contents th.toastui-editor-cell-selected { background-color: rgba(96, 165, 250, 0.35); }
+html[data-theme="dark"] :is(.content-compose-page,.content-detail-page) .toastui-editor-contents .toastui-editor-md-preview-highlight::after,
+html[data-theme="dark"] :is(.content-compose-page,.content-detail-page) .toastui-editor-contents :is(th,td).toastui-editor-md-preview-highlight { background-color: rgba(250, 204, 21, 0.14); }
+html[data-theme="dark"] :is(.content-compose-page,.content-detail-page) .toastui-editor-contents th.toastui-editor-md-preview-highlight { color: var(--snow-ink); }
+html[data-theme="dark"] :is(.content-compose-page,.content-detail-page) .toastui-editor-contents .task-list-item:not(.checked)::before { background-color: transparent; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 18 18'%3E%3Crect x='0.5' y='0.5' width='17' height='17' rx='2' fill='none' stroke='%23a1a1aa'/%3E%3C/svg%3E"); }
+html[data-theme="dark"] :is(.content-compose-page,.content-detail-page) .toastui-editor-contents .toastui-editor-ww-code-block:after { border: 1px solid var(--snow-border-strong); background-color: var(--snow-surface-low); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23fafafa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; background-size: 14px 14px; color: var(--snow-ink); }
+html[data-theme="dark"] :is(.content-compose-page,.content-detail-page) .toastui-editor-contents .toastui-editor-custom-block-editor { border-color: var(--snow-border-strong); background: var(--snow-surface-mid); color: var(--snow-ink); }
+html[data-theme="dark"] :is(.content-compose-page,.content-detail-page) .toastui-editor-contents .toastui-editor-custom-block-view .info { color: var(--alpine-sky); }
+
+/* 게시글 상세는 오른쪽 사이드바가 없으므로 빈 256px 칸을 두지 않고 본문을 가운데에 둔다. */
+@media(min-width:901px) {
+  html .content-detail-page.post-detail-page:not(:has(.post-detail-sidebar)) { width: min(100% - 48px, 896px); }
+  html .content-detail-page.post-detail-page:not(:has(.post-detail-sidebar)) .post-detail-layout { grid-template-columns: minmax(0,1fr); }
+}
 @media(max-width:900px) {
   html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .post-detail-layout { grid-template-columns: minmax(0,1fr); }
-  html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .post-detail-sidebar { display: block; }
 }
 @media(max-width:640px) {
   html :is(.content-compose-page,.content-detail-page) { width: calc(100% - 32px); margin-block: 24px 40px; }
@@ -232,9 +307,66 @@ html :is(.content-compose-page,.content-detail-page) .toastui-editor-contents :i
   html .content-compose-page .market-price-row > label:first-child { flex-basis: 100%; }
   html .content-compose-page .kakao-map { height: 220px; }
   html .content-compose-page .compose-attach-row { align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+  html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .market-detail-card { padding: 0; }
   html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) :is(.post-detail-card > h1,.market-detail-summary > h1) { font-size: 20px; line-height: 28px; }
-  html .content-detail-page:is(.post-detail-page,.carpool-detail-page,.market-detail-page) .market-detail-card { padding: 16px; }
 }
 @media(prefers-reduced-motion:reduce) {
   html .content-compose-page :is(input,select,textarea,button,a) { transition: none; }
 }
+
+/* 글 상세 반응: 추천, 비추천은 가운데에 크게, 스크랩, 공유, 신고는 오른쪽 아래 작은 줄 */
+html .content-detail-page.post-detail-page .post-detail-reactions { display: grid; justify-content: stretch; justify-items: center; gap: 16px; }
+html .content-detail-page.post-detail-page .post-detail-reactions .post-vote { display: flex; justify-content: center; gap: 10px; margin: 0; }
+/* 추천, 비추천: 아이콘, 이름, 숫자를 한 줄에 둔 알약 모양 버튼 */
+html .content-detail-page.post-detail-page .post-detail-reactions .post-vote button {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 116px; height: 46px; justify-content: center; border: 1px solid var(--snow-border); border-radius: 999px; background: var(--snow-surface-low); padding: 0 18px 0 16px; color: var(--snow-ink-soft); font: 600 14px/1 var(--font-hanken); box-shadow: 0 1px 2px rgba(15, 23, 42, .04); transition: background-color var(--motion-fast, .16s) ease, border-color var(--motion-fast, .16s) ease, var(--press);
+}
+html .content-detail-page.post-detail-page .post-detail-reactions .post-vote button .material-symbols-outlined { font-size: 20px; }
+html .content-detail-page.post-detail-page .post-detail-reactions .post-vote button strong { min-width: 1ch; border-left: 1px solid var(--snow-border-strong); padding-left: 10px; color: var(--snow-ink); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+html .content-detail-page.post-detail-page .post-detail-reactions .post-vote button:hover { border-color: var(--snow-border-strong); background: var(--snow-canvas); }
+html .content-detail-page.post-detail-page .post-detail-reactions .post-vote button.active { border-color: #0369a1; background: #0369a1; color: #fff; }
+html .content-detail-page.post-detail-page .post-detail-reactions .post-vote button.active strong { border-color: rgba(255, 255, 255, .45); color: #fff; }
+/* 비추천을 누른 상태는 강조색 대신 차분한 회색 */
+html .content-detail-page.post-detail-page .post-detail-reactions .post-vote button:last-child.active { border-color: #475569; background: #475569; }
+html[data-theme="dark"] .content-detail-page.post-detail-page .post-detail-reactions .post-vote button.active { border-color: #38bdf8; background: #0c4a6e; color: #e0f2fe; }
+html[data-theme="dark"] .content-detail-page.post-detail-page .post-detail-reactions .post-vote button.active strong { color: #e0f2fe; }
+html[data-theme="dark"] .content-detail-page.post-detail-page .post-detail-reactions .post-vote button:last-child.active { border-color: #64748b; background: #334155; color: #e2e8f0; }
+/* 카카오 공유는 브랜드 노란색을 지키되 작은 줄에 맞게 크기만 줄인다 */
+
+
+/* 글 상세 도구: 작성자 줄 오른쪽의 스크랩, 공유, 카톡 공유 아이콘과 신고 */
+html .content-detail-page.post-detail-page .post-detail-author > .post-detail-tools { display: flex; flex-direction: row; align-items: center; gap: 2px; margin-left: auto; }
+html .content-detail-page.post-detail-page .post-detail-tools > button:not([class*="kakaoShare"]) {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; min-height: 34px; border: 0; border-radius: 999px; background: transparent; padding: 0; color: var(--snow-muted); cursor: pointer;
+}
+html .content-detail-page.post-detail-page .post-detail-tools > button .material-symbols-outlined { font-size: 19px; }
+html .content-detail-page.post-detail-page .post-detail-tools > button:not([class*="kakaoShare"]):hover { background: var(--snow-surface-mid); color: var(--snow-ink); }
+html .content-detail-page.post-detail-page .post-detail-tools > button.active { color: #0369a1; }
+html .content-detail-page.post-detail-page .post-detail-tools > button.active .material-symbols-outlined { font-variation-settings: "FILL" 1; }
+html .content-detail-page.post-detail-page .post-detail-tools button[class*="kakaoShare"] { margin: 0 4px; }
+html .content-detail-page.post-detail-page .post-detail-tools .post-report-button { width: auto; border-radius: 8px; padding: 0 8px; color: var(--snow-faint); font-size: 12px; }
+html .content-detail-page.post-detail-page .post-detail-tools + .post-detail-owner-actions { margin-left: 8px; }
+/* 본문 아래는 추천, 비추천만 남아 위아래 여백을 줄인다 */
+html .content-detail-page.post-detail-page .post-detail-reactions { padding-bottom: 4px; }
+@media (max-width: 640px) {
+  html .content-detail-page.post-detail-page .post-detail-author { flex-wrap: wrap; }
+}
+/* 글 카드 아래 32px 여백과 묶음 간격 18px이 겹쳐 댓글 위가 멀었다. 카드 여백을 없애 간격만 남긴다. */
+html .content-detail-page.post-detail-page .post-detail-card { margin-bottom: 0; }
+
+.market-sold-note {
+  margin: 8px 0 0;
+  color: var(--snow-muted);
+  font-size: 13px;
+}
+
+/* 게시글 상세 이전글, 다음글. 양쪽 버튼 한 줄 */
+.post-adjacent { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0 24px; }
+.post-adjacent-button { display: grid; gap: 4px; min-width: 0; border: 1px solid var(--snow-border); border-radius: 8px; background: var(--snow-canvas); padding: 12px 14px; color: var(--snow-ink); text-decoration: none; transition: border-color .16s ease, background-color .16s ease, var(--press); }
+.post-adjacent-button:hover { border-color: var(--snow-border-strong); background: var(--snow-surface-low); }
+.post-adjacent-button.next { text-align: right; }
+.post-adjacent-button.empty { visibility: hidden; }
+.post-adjacent-label { display: inline-flex; align-items: center; gap: 4px; color: var(--snow-muted); font-size: 12px; font-weight: 600; }
+.post-adjacent-button.next .post-adjacent-label { justify-content: flex-end; }
+.post-adjacent-label .material-symbols-outlined { font-size: 16px; }
+.post-adjacent-button strong { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }

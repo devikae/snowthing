@@ -1,0 +1,202 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:17:49Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 4100244891,
+   "lat": 36.9483644,
+   "lon": 138.7825857,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4100244905,
+   "lat": 36.9508406,
+   "lon": 138.7833804,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4100244906,
+   "lat": 36.951122,
+   "lon": 138.7992846,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4100244909,
+   "lat": 36.9512125,
+   "lon": 138.7825409,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4100244910,
+   "lat": 36.9513717,
+   "lon": 138.782491,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4100244911,
+   "lat": 36.9518115,
+   "lon": 138.7836008,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8778241889,
+   "lat": 36.9516121,
+   "lon": 138.7835035,
+   "tags": {
+    "amenity": "food_court",
+    "level": "0",
+    "name": "PALPAL",
+    "name:en": "PALPAL",
+    "payment:cash": "yes",
+    "payment:icsf": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8778241890,
+   "lat": 36.9515432,
+   "lon": 138.783598,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "SERAMBI",
+    "name:en": "SERAMBI"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8778241891,
+   "lat": 36.9516295,
+   "lon": 138.7832589,
+   "tags": {
+    "amenity": "restaurant",
+    "check_date": "2026-01-03",
+    "cuisine": "ice_cream;burger;tapioca;tacos",
+    "indoor_seating": "yes",
+    "level": "1",
+    "name": "BLUE SEAL",
+    "name:en": "BLUE SEAL"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11813683880,
+   "lat": 36.9506739,
+   "lon": 138.7996928,
+   "tags": {
+    "amenity": "fast_food",
+    "level": "1",
+    "name": "IRORIカフェ 鈴木農場"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11813683881,
+   "lat": 36.9507792,
+   "lon": 138.7995272,
+   "tags": {
+    "amenity": "fast_food",
+    "cuisine": "japanese",
+    "level": "1",
+    "name": "おむすび処 ゆた"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11813683882,
+   "lat": 36.9506955,
+   "lon": 138.7995576,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "japanese",
+    "level": "1",
+    "name": "和食レストラン ゆた"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11813695574,
+   "lat": 36.9515333,
+   "lon": 138.7834401,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "regional",
+    "level": "1",
+    "name": "新潟食道",
+    "name:en": "Nigata Shokudo"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13429781906,
+   "lat": 36.9514106,
+   "lon": 138.7834396,
+   "tags": {
+    "name": "Sled Rental",
+    "shop": "rental"
+   }
+  },
+  {
+   "type": "way",
+   "id": 396217022,
+   "bounds": {
+    "minlat": 36.9499301,
+    "minlon": 138.7991138,
+    "maxlat": 36.9511941,
+    "maxlon": 138.8001273
+   },
+   "tags": {
+    "building": "yes",
+    "name": "GALA YUZAWA SKI RESORT",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 948330697,
+   "bounds": {
+    "minlat": 36.9510974,
+    "minlon": 138.7831041,
+    "maxlat": 36.9518776,
+    "maxlon": 138.7838314
+   },
+   "tags": {
+    "building": "yes",
+    "information": "yes",
+    "name": "チアーズ",
+    "name:en": "Rest House \"Cheers\"",
+    "name:ja": "チアーズ",
+    "toilets": "yes",
+    "vending_machine": "yes"
+   }
+  }
+ ]
+}

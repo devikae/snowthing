@@ -1,0 +1,57 @@
+name: Deploy Config CI
+
+# PR 검사 전용이다(IKA-128). 운영 compose와 배포 스크립트만 바뀐 PR에는 백엔드, 프론트, 포인트 CI가 돌지 않아
+# 서비스 분기 누락이나 환경변수 누락을 머지 전에 잡을 곳이 없었다. 배포는 하지 않는다.
+on:
+  pull_request:
+    branches: [ "main", "msa-integration" ]
+    paths:
+      - 'compose.prod.yml'
+      - 'docker-compose.yml'
+      - 'scripts/deploy-ecr-service.sh'
+      - 'scripts/compose-prod.sh'
+      - 'scripts/lib/prod-secrets.sh'
+      - 'scripts/compose-prod-env.test.cjs'
+      - 'backend/src/main/resources/application*.yml'
+      - 'point-service/src/main/resources/application*.yml'
+      - '.github/workflows/deploy-config-ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Compose and Deploy Script Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+
+      - name: Compose environment and service list test
+        run: node --test scripts/compose-prod-env.test.cjs
+
+      - name: Shell syntax and shellcheck (warning 이상)
+        run: |
+          set -euo pipefail
+          for script in scripts/deploy-ecr-service.sh scripts/compose-prod.sh scripts/lib/prod-secrets.sh; do
+            bash -n "$script"
+          done
+          docker run --rm -v "$PWD:/mnt" -w /mnt \
+            koalaman/shellcheck@sha256:2097951f02e735b613f4a34de20c40f937a6c8f18ecb170612c88c34517221fb \
+            -x -S warning scripts/deploy-ecr-service.sh scripts/compose-prod.sh scripts/lib/prod-secrets.sh
+
+      # 운영 필수값만 가짜로 채워 compose 파일이 해석되는지 본다. 이미지 주소가 없어도 해석은 된다.
+      - name: Compose config with dummy required values
+        env:
+          SNOWTHING_PROD_DB_URL: jdbc:aws-wrapper:mysql://ci.invalid:3306/snowthing
+          SNOWTHING_KAKAO_REST_API_KEY: ci-dummy
+          SNOWTHING_OPINET_API_KEY: ci-dummy
+          SNOWTHING_EMAIL_VERIFICATION_SECRET: ci-dummy
+        run: |
+          set -euo pipefail
+          docker compose -f compose.prod.yml config --quiet
+          docker compose -f compose.prod.yml config --services

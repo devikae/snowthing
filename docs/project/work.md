@@ -37,6 +37,2634 @@
 - 80x100 초안 에셋(2026-11-20): `tools/avatar/draft-layers.html`에 부위별 SVG를 5배 크기로 그리고 5x5칸 다수결로 도트화한다. `export_layers.mjs`(헤드리스 Chrome)가 기준 레이어 15장을 `tools/avatar/layers`에 뽑고, `build_base_set.py`가 팔레트 치환으로 41종과 `items.json`(version 2, 캐릭터 80x100, 배경 120x120, 확대 4배)을 만든다. 저장 이미지는 아이콘 192px, 전신 480px. 옷장 썸네일 크롭을 캔버스 비율로 바꿨다. 아바타 테스트 15건 통과.
 - 화풍 변경(2026-11-20): 48x64 도트 시안은 사용자 검토에서 탈락했다. 사용자가 만든 예시(고해상도 도트 치비, 3/4 각도)를 기준으로 캐릭터 80x100, 배경 120x120으로 간다. 코드는 캔버스 크기와 피부 기준색 목록을 `items.json`에서 읽게 바꿨다(피부톤은 기준색 여러 개를 톤별 색 목록으로 치환). 도트 규칙(반투명 없음)은 유지한다. 아바타 테스트 14건, tsc, lint 통과.
 
+## 앱 푸시 기기 토큰과 알림 발송 (IKA-149, 2026-12-12)
+
+- 상태: 구현, 로컬 `spotlessCheck test` 통과. PR까지(머지는 사용자 확인). DB는 마이그레이션 077(`app_push_device` 새 테이블, 076은 IKA-150).
+- 계획: 설계 `docs/conception/044_app_push/01_design.md`. 코디네이터 결정으로 Expo 푸시 서비스(exp.host)를 쓴다. 서버는 FCM, APNs 키를 갖지 않는다.
+- 완료
+  - `app_push_device`(회원, 토큰 유니크, 플랫폼, 앱 버전, 마지막 사용). 같은 토큰을 다른 계정이 등록하면 회원이 바뀐다. 회원당 최근 10개.
+  - `POST /api/v1/push/devices`, `DELETE /api/v1/push/devices/{token}`. 로그인 세션 회원만, 내 기기만 지운다.
+  - `AppPushListener`: 기존 알림 이벤트(댓글, 답글, 문의 답변, 운영 안내)와 새 쪽지 이벤트를 커밋 뒤 앱 푸시 전용 풀에서 받아 Expo로 보낸다. 100건 묶음, 연결 실패, 429, 5xx만 3번까지 재시도. ticket과 15분 뒤 receipt에서 DeviceNotRegistered면 토큰 삭제.
+  - 회원 탈퇴 때 기기 삭제. `SNOWTHING_APP_PUSH_ENABLED`(기본 false), `EXPO_ACCESS_TOKEN`(선택)을 `compose.prod.yml`과 비밀값 목록에 추가.
+- 결정
+  - 쪽지도 앱 푸시로 보낸다(`DirectMessageSentEvent` 추가). 웹 푸시는 그대로 쪽지를 보내지 않는다.
+  - 기존 알림 설정은 쪽지 메일 하나라 앱 푸시에 쓰지 않는다. 수신 거부는 OS 알림 권한으로 한다.
+  - 발송 플래그가 꺼져 있어도 기기 등록은 받는다. 켜는 순간 이미 앱을 연 회원에게 바로 보낼 수 있다.
+  - 카풀 요청은 지금 알림을 만들지 않아 대상이 아니다. 카풀 글 댓글은 댓글 알림으로 온다.
+- 남은 항목: 앱 쪽 토큰 발급과 브리지 전달, 실기기 도착 확인(EAS 자격증명 등록 뒤), 운영 `prod.env`에 플래그 켜기.
+
+## 1:1 문의 디스코드 알림 (IKA-154, 2026-12-12)
+
+- 상태: 구현, 테스트 통과, PR #258. 운영 prod.env에는 같은 웹훅 값이 이미 들어 있어 서버 변경 없음(해시로 확인).
+- 원인: 디스코드 알림은 가입, 서버 오류, 일일 요약, 자동 검토, 칼럼 재게시뿐이고 1:1 문의 알림은 처음부터 없었다. 문의 글은 비공개라 자동 검토 대상에서도 빠져 검토 알림으로도 오지 않았다.
+- 완료
+  - `PostService.createPost`: 문의 글이면 `InquiryCreatedEvent(publicId, 닉네임, 제목)` 발행
+  - `InquiryNotificationListener`: AFTER_COMMIT에서 문의 채널로 "📮 1:1 문의 HH:mm / 닉네임 / 제목 / 글 링크"
+  - `DiscordProperties`에 `inquiryWebhook`(`DISCORD_WEBHOOK_INQUIRY`), `linkBaseUrl`(`SNOWTHING_FRONTEND_BASE_URL`). compose.prod.yml에 변수 추가
+- 결정
+  - 본문은 넣지 않는다. 비공개 글이라 채널을 보는 사람이 늘어도 내용이 퍼지지 않게 한다
+  - 사용자가 준 문의 전용 웹훅을 쓴다. 웹훅 주소는 비밀값이라 저장소에 두지 않는다
+  - 일일 요약의 답변 대기 수는 이번 범위 밖
+- 검증: `InquiryNotificationListenerTest`, `DiscordNotifierTest`, `InquiryBoardTest`(문의만 이벤트 발행, 다른 게시판은 발행 안 함), 기존 가입 알림, 디스코드 통합 테스트 통과
+- 발견된 이슈: 워크트리에서는 `spotlessApply`가 git 저장소를 못 찾아 돌지 않는다(ratchetFrom). google-java-format 1.22.0 aosp로 직접 맞췄고 CI의 spotlessCheck로 확인한다
+
+## Apple 로그인 추가 (IKA-150, 2026-12-12)
+
+- 상태: 구현, 테스트 통과, PR(IKA-148 PR #253 위에서 땀, 148 먼저 머지). 운영 키 등록과 Apple Developer 설정은 사용자 몫.
+- 계획: 웹과 앱(시스템 브라우저)은 기존 소셜 로그인 흐름에 APPLE을 더하고, iOS는 네이티브 identity token을 검증하는 API를 둔다. 탈퇴 때 Apple 토큰을 철회한다.
+- 완료
+  - `AppleClient`: form_post 인가, .p8 키로 서명한 ES256 client_secret, id_token(JWKS, iss, aud) 검증, 철회. 키(`SNOWTHING_APPLE_*`)가 없으면 Apple만 꺼진다.
+  - 웹 콜백: Apple은 POST 폼으로 오는데 SameSite=Lax state 쿠키가 실리지 않아, POST는 처음 로그인 때만 오는 이름을 Redis(`auth:apple-name:{state}`, 10분)에 맡기고 같은 주소 GET으로 303.
+  - iOS 네이티브 `POST /api/v1/auth/apple/native`: aud=번들 ID, nonce는 토큰 값이 SHA-256(원본)의 hex일 때만. 기존 회원은 앱 토큰, 처음 온 사용자는 `signupPath`(시스템 브라우저로 동의 화면, 가입 뒤 PKCE 교환).
+  - `GET /api/v1/auth/providers`: 켜진 로그인 수단과 `nativeApple`. 웹 로그인 화면과 로그인 연결 칸이 Apple 버튼을 이걸로 숨긴다.
+  - 철회: Apple 리프레시 토큰을 `member_social_account.provider_refresh_token`에 AES-GCM으로 암호화해 두고(받은 client_id와 함께), 탈퇴, 연결 해제가 커밋된 뒤 비동기로 철회한다.
+  - DB: `076_migration_social_login_apple.sql`(provider APPLE 허용, 토큰 칸 추가).
+- 결정
+  - Apple 이메일(릴레이 포함)은 Apple이 확인한 주소라 `emailAuthoritative`로 본다. 같은 이메일의 기존 회원이 있으면 기존처럼 연결 안내(`OAUTH_ACCOUNT_LINK_REQUIRED`)이고 자동으로 합치지 않는다.
+  - 이름: 한글은 성+이름 붙여 쓰기, 그 밖은 "이름 성". 닉네임 후보로만 쓴다.
+  - 철회용 토큰이 없는 Apple 계정(네이티브에서 authorizationCode가 null이었거나 교환 실패)은 탈퇴 때 철회하지 못하고 WARN만 남긴다. 탈퇴는 그대로 된다.
+- 사용자 할 일: Apple Developer에서 Services ID, 키(.p8), 반환 주소 `https://snowthing.org/api/v1/auth/oauth2/callback/apple` 등록, prod.env에 `SNOWTHING_APPLE_*`, 운영 DB에 076 적용.
+- 검증: 단위(AppleClient, 암호화, 이름), 통합(네이티브 로그인, 가입 경로, providers, 탈퇴 철회), 기존 소셜 테스트.
+
+## 앱 소셜 로그인을 시스템 브라우저로 처리 (IKA-148, 2026-12-12)
+
+- 상태: 구현, 테스트 통과, PR. 머지는 사용자 확인 뒤.
+- 계획: 앱은 구글, 네이버, 카카오 로그인을 시스템 인증 창으로 열고, 로그인을 마치면 앱 딥링크로 1회용 코드를 받아 토큰으로 바꾼다. 앱 웹뷰는 그 토큰으로 웹 로그인 쿠키를 만든다.
+- 완료
+  - 시작: `GET /api/v1/auth/oauth2/authorize/{provider}?app=1[&redirectUri=]`. 앱 주소는 `snowthing.auth.app.allowed-redirect-uris`(기본 `snowthing://auth/callback`)와 글자 그대로 같아야 한다. 고른 주소는 state 쿠키에 함께 서명한다.
+  - 콜백: 앱 흐름이면 웹 세션을 만들지 않고 `snowthing://auth/callback?code=`로 보낸다. 실패는 `?error=코드`로 앱에 보낸다. 처음 온 사용자는 웹과 같은 동의 화면을 거치고 가입 응답의 `appRedirectUrl`로 앱에 돌아간다.
+  - 1회용 코드: Redis `auth:app-code:{코드}`, 60초, GETDEL.
+  - 앱 API: `POST /api/v1/auth/app/exchange {code}`, `refresh {refreshToken}`, `logout {accessToken}`는 몸통으로 토큰을 주고받는다. `web-session`은 Bearer 앱 액세스 토큰으로 웹 로그인과 같은 쿠키를 내린다(PR #251 브리지). `code`는 웹뷰 이메일 로그인 회원이 웹 쿠키와 CSRF로 교환 코드를 받는다.
+- 결정
+  - 앱 토큰 형식, 저장, 회전, 재사용 감지는 웹(IKA-134, 136)을 그대로 쓴다. 재발급 로직을 쿠키와 분리해 앱도 쓴다.
+  - 웹뷰는 앱과 다른 로그인 묶음(family)을 갖고 auth_time은 앱 로그인을 잇는다. 웹 로그아웃이 앱 토큰을 끊지 않는다.
+  - 앱 API는 CSRF를 건너뛴다(쿠키 인증이 아니고 쿠키를 만들지 않음, web-session은 Authorization 헤더라 CORS 사전 요청에 막힘). `/code`만 CSRF를 검사한다.
+  - 봇 위임 필터가 모든 Bearer 요청을 가로채므로 `/api/v1/auth/app/` 경로는 넘긴다.
+  - state 쿠키는 앱 흐름일 때만 6번째 칸을 붙여 웹 로그인 쿠키 형식은 그대로다.
+- 보안 검수 반영(PR #253 리뷰): 웹뷰 로그인을 앱 family의 자식 family(토큰 쿠키만, 세션과 로그인 유지 없음)로 바꿔 앱 로그아웃 때 함께 끊기게 했다. `/web-session`은 앱 family 토큰만 받는다. `/code`는 앱 웹뷰 UA만, app/*에 IP와 회원 기준 요청 한도. 앱 재발급 응답 유실 재시도는 새 리프레시를 준다(유예는 처음 회전 기준).
+- 후속: 반환 주소를 Universal Links, App Links로 옮기기(Apple 팀 ID 필요).
+- 사용자 결정이 필요한 항목: 없음. 앱 주소를 바꾸려면 prod.env에 `SNOWTHING_APP_REDIRECT_URIS`(compose.prod.yml에 기본값과 함께 넣어 둠).
+- 검증: `./gradlew spotlessCheck test` (결과는 PR 본문).
+
+## 홈 장터 미리보기에 제목 공개 (IKA-153, 2026-12-12)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)는 사용자 확인 후.
+- 계획: 홈 중고장터 카드는 그대로 두고 카드 아래에 제목 한 줄을 더한다. 공개 미리보기 API가 제목을 준다.
+- 완료
+  - 백엔드: `MarketPreviewResponse.Item`에 `title`. 미리보기 쿼리는 이미 게시글을 fetch join해 추가 쿼리 없음
+  - 프론트: `.lookbook-title` 한 줄(넘치면 말줄임), 링크 이름을 제목으로. 제목이 없는 응답(백엔드 배포 전)이면 예전처럼 순서 이름
+  - 설계 문서: `002_used_market` 요구사항, 도메인, API 명세, 접근 정책, 테스트 계획, 화면 명세, ADR-201, 결정요구 1.4를 제목 공개로 바꾸고 이유와 날짜를 남겼다. 08 구현 계획은 당시 계획 기록이라 두었다
+- 결정
+  - 처음 설계(썸네일만)를 바꿨다. 사진 없는 매물이 빈 상자와 "매물 보기"만 보여 자리 채우기처럼 보였고, 공유 미리보기가 이미 제목과 가격을 공개하고 있었다
+  - 가격은 넣지 않는다, 관리자 설정은 만들지 않는다, 카드 모양은 바꾸지 않는다(사용자 결정)
+  - 비회원 기능 개방은 검토 후 하지 않기로 했다
+- 영향: 공개 응답 필드 하나 추가(기존 필드 그대로). 프론트와 백엔드 배포 순서와 무관
+- 검증
+  - 백엔드 market 테스트와 `MarketThumbnailIntegrationTest` 62건 통과. 공개 미리보기 테스트를 "제목은 있고 가격, 상태, 판매자, 연락처는 없음"으로 바꿈. spotless(워크트리라 ratchet 끈 init script로 market 패키지) 통과
+  - 프론트 lint 오류 0(기존 경고 6), build 통과
+  - 운영 API를 넘겨 주고 미리보기에만 제목을 붙이는 로컬 프록시로 확인. 운영 실제 매물 2건(사진 없음)과 사진 있는 가짜 2건. WebKit 아이폰 390, 440, PC와 크롬 폴드 344, 갤럭시 360, S25 384, 폴드 673, PC를 라이트, 다크로: 카드 4개 모두 제목 한 줄, 긴 제목 말줄임, 가로 넘침 0, 비로그인 링크는 로그인 화면(returnUrl 유지)
+- 남은 항목: 머지 후 운영 확인
+
+## 슬로프맵 등고선, 3D 지형, 시설 위치 (IKA-143, 2026-12-11)
+
+- 상태: 구현, 로컬 화면 확인 완료. PR과 머지(사용자 확인: 문제 없으면 PR 올리고 머지). 백엔드 코드 변경 없음, DB는 마이그레이션 075(일본 리조트 6곳 행 추가).
+- 계획: 설계 `docs/conception/043_slope_terrain/01_design.md`. Slopes 앱 벤치마킹 뒤 지도, 등고선, 2D/3D, 시설 위치에만 집중(사용자 결정). 국내와 일본 원정 라이더 대상.
+- 완료
+  - `scripts/slope-data/terrain.py`: 일본 국토지리원 표고 타일(dem5a, dem5b 5m, 빈칸은 dem_png 10m), 국내 Copernicus GLO-30(공개 S3 COG에서 창만 읽음). 맵과 같은 변환(`Frame`)으로 격자를 뽑아 등고선(10m, 50m 굵게), 3D 높이 격자(`slope-maps/terrain/*.bin`, 긴 변 200칸, 0.1m 단위 Uint16)를 만든다. 원본 캐시 `scripts/slope-data/dem/`은 커밋하지 않는다.
+  - `build_slope_data.py`: `build_map`의 원점 이동량을 모아 `Frame`을 만들고 지형, 시설을 더한다. `--maps-only`(SQL을 쓰지 않음), `--no-terrain`, `--only=CODE`(확인용 맵만 씀) 추가. 선마다 양 끝 지형 고도(`ele`).
+  - `scripts/slope-data/facilities.py`: 일본은 OSM 시설 중 슬로프, 리프트 120m 안만. 국내는 `manual/{CODE}.json`의 `_facilities`(공식 자료)만. 위치는 리프트 위, 아래 끝, OSM 요소, 위도와 경도 중 하나.
+  - 프론트: 2D 맵과 코스 카드에 등고선 층, 50m 등고선 고도 숫자(선 방향으로 눕힘, 이름표 우선), 시설 점과 이름. 슬로프를 누르면 "지형 고도 Am에서 Bm까지". "3D 지형" 버튼으로 화면 가득 3D(`Terrain3D.tsx`, three.js 0.187.0 지연 로드).
+- 결정
+  - 리프트 방향을 고도로 정한다. 키로로 余市第2, 테이네 白樺第3 리프트가 정상에서 아래로 그려져 타는 곳(▲)이 반대 끝에 있었다. 주변 슬로프로 추정하던 기존 방식보다 확실하다. 슬로프는 `slope_connection`이 선 방향으로 계산돼 있어 뒤집지 않고 경고만 낸다.
+  - 3D는 같은 맵 칸 안에서 2D와 바꿔 본다(사용자 결정, 처음에는 화면 가득 열었다). 휴대폰에서는 한 손가락 세로 끌기가 페이지 스크롤(touch-action pan-y), 두 손가락이 돌리기와 확대다(Google 지도 삽입과 같은 방식). 3D에서 크게 보기를 누르면 화면 가득 3D이고 거기서는 한 손가락으로 돌린다.
+  - 3D 화면 정리(사용자 지적: 지저분함): 지형 가장자리를 투명하게 녹임(높이를 낮추는 방식은 경사면 그늘로 회색 띠가 생겨 버림), 음영을 부드럽게(하늘빛 2.4, 해 1.1, MeshStandardMaterial 거칠기 1), 등고선은 50m만 옅게(투명도 0.35), 슬로프에 흰 테두리(테두리는 깊이를 쓰지 않음, 쓰면 같은 깊이의 색 선이 가려짐), 리프트는 점선 대신 가는 실선, 리프트 이름은 누른 슬로프의 리프트만(2D와 같음), 시설은 둥근 점, 식당 이름은 가까이 볼 때만. 
+  - 국내외 리조트 목록(`/slopes`)의 국내, 일본 글자가 칩 줄과 안 맞던 것: 글자를 왼쪽 칸에 두고 칩 첫 줄 높이(32px)에 맞췄다. 칩은 오른쪽 칸 안에서만 줄을 바꾼다.
+  - 3D 높이는 1.25배. 국내 슬로프는 표고차가 작아 실제 비율이면 평평해 보인다.
+  - 슬로프 누르기를 "누른 곳에서 가장 가까운 선"으로 바꿨다(2D, 3D 같음). 사용자 지적(클릭이 잘 안 됨)을 재 보니 하이원 선 위 60번 중 32번 실패였다. 원인: 선 위 이름표 점이 클릭을 막음(점은 눌리지 않음), 나중에 그린 옆 슬로프의 18px 누름 영역이 가까운 선을 덮음. 두 코스 선이 겹친 곳은 같은 자리를 다시 누르면 다음 코스로 넘어간다(겹침은 흐림 가산 없는 실제 거리 3px 안). 뒤: 하이원 1440px 58번 중 한 번에 41, 두 번째에 13, 남은 4는 헤라와 제우스 3개 코스가 한 선에 겹친 곳(세 번째에 잡힘). 용평, 니세코, 무주는 한 번에 거의 모두. 반응 시간은 처음부터 30ms 안팎이라 문제가 아니었다.
+  - 10m 등고선은 화면 1px이 3m보다 작을 때만 그린다(작은 화면에서는 50m만). 선 굵기는 `non-scaling-stroke`로 화면 px 고정.
+  - 등고선 점은 1m 단위 정수, 단순화 오차 3m. 처음 판은 나에바 1.1MB였고 지금 585KB(gzip 203KB). 운영은 Cloudflare가 br로 압축해 보낸다.
+  - 일본 시설: 리프트 역은 리프트 선, 타는 곳 표시와 겹쳐 뺐다. 이름이 종류뿐인 점(リフト乗り場 등)은 뺐다. 이름 있는 건물 중 センター, ハウス, テラス, 山荘 등은 베이스로 넣고 숙소 이름은 뺐다. 이름 없는 주차장은 "주차장", 3,000m² 미만은 뺐다.
+  - 작은 맵에서 자리가 없는 시설 이름은 그리지 않는다(점도 같이 뺌). 크게 보기에서 모두 보인다.
+  - 국내 시설: 하위 에이전트 3개가 11곳의 공식 사이트, 공식 슬로프맵으로 조사해 `manual/{CODE}.json`의 `_facilities`에 넣었다(리조트당 2~6개, 항목마다 출처 URL과 위치 근거). 정상 식당과 베이스는 리프트 끝, 건물은 OSM 건물 가운데 좌표. 공식 위치를 확정할 수 없는 것(번호 주차장, 같은 건물 안의 매표소와 의무실 등)은 뺐다.
+  - Overpass `out tags center bb`가 면(way)에 bounds만 준다. 면 가운데를 bounds로 구하게 고쳤다(처음 판에서는 면 시설이 모두 빠졌다).
+- 일본 리조트 6곳 추가(사용자 결정: 이 티켓에서 함께, 한국인이 많이 가는 곳)
+  - 대상: 니세코 빌리지(슬로프 27, 선 연결 27), 니세코 안누푸리(13, 13), 니세코 하나조노(9, 9), 삿포로 국제(7, 7), 자오 온천(26, 25), 앗피 고원(21, 21). 하위 에이전트 3개가 공식 사이트, 공식 코스맵으로 제원(`specs/jp_specs_c, d, e.json`)과 짝짓기(`manual/`)를 만들었다.
+  - 고른 근거: 한국인 방문 순위를 공개한 자료가 없어 한국어 스키 가이드(Trip.com, 일본정부관광국, 웨이커, 트립스토어)와 여행사 상품에 반복해서 나오는 곳. 상품, 여행사를 화면에 소개하지는 않는다(사용자 확인).
+  - DB: `075_migration_slope_new_jp_resorts.sql`(리조트 6행 비활성 JP, 슬로프 103행, 관계 326행). 빌드 스크립트가 specs `resorts`에 `displayOrder`가 있는 리조트를 055에서 빼고 075로만 쓴다(`--maps-only`에서도 075는 다시 쓴다). 새 슬로프 확인 날짜 2026-12-11.
+  - 결정: 공식 난이도가 범위로 적힌 코스(初級〜上級 등)는 어려운 쪽으로 묶는다(기존 스크립트 그대로, 쉬운 쪽으로 보이는 편이 더 위험하다). 공식 자료에 없는 OSM 리프트는 `_lifts`에서 null로 뺀다(앗피 セントラル第3, 자오 唐松 등 5기). 하나조노와 히라후가 같이 쓰는 3코스(羊蹄サンセット, 連絡, パラレル)는 히라후에만 둔다(한 코스가 두 리조트 목록에 겹치지 않게). 빌리지 표에만 있고 공식 맵에 없는 2코스는 난이도를 알 수 없어 뺐다.
+  - 자오 온천은 공식 경사가 없어 모두 미공개. 길이는 6코스만 공개.
+  - 스크립트: `verify_map.py`가 075 이름도 읽고, `--only`도 선 연결 수를 출력한다.
+- 리뷰(사용자 결정: CodeRabbit 없이 AI 직접 리뷰): WebGL 지원 확인이 렌더마다 새 컨텍스트를 만들던 것을 한 번만 확인하게(브라우저 컨텍스트 상한에 걸려 3D가 검게 될 수 있음), 3D를 닫을 때 `forceContextLoss`로 GPU 컨텍스트를 바로 놓게, 높이 격자 받기 실패 시 "불러오는 중"에 멈추지 않고 "3D 지형이 없습니다"로. 2D, 3D 6번 오가도 7번째 3D가 그려지고 오류 없음.
+- 발견된 이슈
+  - 자오 竜山ゲレンデ 선 2개도 아래에서 위로 그려져 있다(무주 야마가와 같은 문제). 코스 카드 출발, 도착은 맵 위치로 정해 영향이 없다.
+  - 무주 야마가 선은 아래(802m)에서 위(1,008m)로 그려져 있다. 코스 카드의 출발, 도착 표시가 반대일 수 있다. 관계 데이터가 선 방향 기준이라 이번에 고치지 않았다.
+  - 일본 OSM 시설이 적다(루스츠 1, 키로로 2, 나에바 4). 원정 대상이라 공식 자료 조사로 채울지 사용자 결정이 필요하다.
+  - 국내 Copernicus는 표면 모델(DSM)이라 숲 높이가 섞인다. 흐림(30m)으로 줄였지만 국토지리정보원 DEM으로 바꾸는 것이 낫다.
+  - 국내 시설 중 위치가 근사인 것: 지산, 엘리시안, 오크밸리, 알펜시아 베이스는 OSM에 건물이 없거나 맵 범위 밖이라 가장 가까운 리프트 하단에 둠(25~50m 차이 가능). 용평 스낵 3곳도 리프트 하단.
+  - 오투 으뜸마루(PEAK1 정상휴게소)는 공식 페이지에 "18/19시즌 정상휴게소 휴장" 문구가 남아 있어 뺐다(사용자 결정: 휴장 문구가 있으면 넣지 않는다). 버금마루(PEAK2)는 휴장 문구가 없어 둔다. 근거는 `manual/O2_RESORT.json`의 `_facilities_removed_note`.
+- 남은 항목: 사용자 화면 확인, `npm run build`와 첫 화면 번들 확인, PR.
+- 검증
+  - 데이터: 21곳 모두 리프트 오름, 슬로프 내림 검사. 리프트 방향 의심 0(고도로 바로잡은 뒤), 슬로프 방향 의심 4(이름 없는 일본 선 3, 무주 야마가).
+  - 확인 그림(`verify_map.py`): 니세코, 용평 등고선과 선이 맞음(코스가 등고선을 수직으로 지나고 능선, 계곡 위치가 맞음).
+  - 075 로컬 DB 두 번 적용 오류 없음, 055 변화 없음. 로컬 API에 일본 16곳.
+  - 새 6곳 390px, 1440px 이름표 누락 0, 겹침 0. 자오 3D, 니세코 빌리지 2D, 리조트 목록 화면 확인.
+  - 21곳 390px, 1440px 이름표 누락 0. 국내 겹침 0. 일본 겹침은 390px 루스츠 2, 나에바 6(이전부터 있던 문제).
+  - 로컬 화면(헤드리스 Edge): 니세코, 하이원 1440px 2D와 3D, 용평 390px 2D와 3D(라이트, 다크), 슬로프 누르기와 지형 고도 줄, 하쿠바 슬로프 상세 코스 카드 등고선.
+  - 프론트 `npm run lint`(이번 파일 경고, 오류 0), 타입 검사 통과.
+
+## 홈과 게시글 사용성 핫픽스 (티켓 없음, 2026-12-11)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)는 사용자 확인 후.
+- 계획: 지인 제보와 S25 스크린샷으로 확인한 홈, 게시글 화면 불편 네 가지를 고친다.
+- 완료
+  - 모바일 다크 모드에서 홈 더보기, 글쓰기가 화면 오른쪽 밖으로 밀려 잘리던 문제: 모바일 줄바꿈 규칙에 다크 모드 선택자를 함께 적었다. 다크 모드 선택자의 nowrap이 구체성이 더 높아 모바일 규칙을 덮고 있었다
+  - 홈 탭 기억: 탭을 고르면 주소를 `/?tab=게시판코드`로 바꾸고(`history.replaceState`), 다시 들어오면 그 탭을 연다. 글을 보고 뒤로가기하면 고른 탭으로 돌아온다
+  - 홈 글 목록 끝에 흐린 글자 한 줄 "OO 글 더 보기 →"를 두고 해당 게시판 목록으로 보낸다(비교안 A)
+  - 게시글 공유: 주소 복사 결과를 본문 아래 문구 대신 토스트로 띄운다
+  - PC 라이브톡: 채팅 칸 최소 높이 480px. 글이 하나뿐인 공지 탭에서 칸이 39px로 줄어 잘리고 글자가 겹치던 문제
+- 결정
+  - 아래 더 보기 줄은 글이 15개로 꽉 찼을 때만 보인다. 그보다 적으면 더 볼 글이 없다
+  - 탭 상태는 sessionStorage 대신 주소에 둔다. 링크 공유로도 같은 탭이 열린다. 대가: 서버는 전체글로 그리므로 다른 탭으로 돌아올 때 잠깐 불러오는 중이 보인다
+  - 모바일(700px 이하)은 탭 아래 더보기, 글쓰기 줄을 없애고 "게시판" 제목 줄 오른쪽에 "글쓰기"와 "전체 보기 →"를 둔다. 카풀과 동행 섹션과 같은 모양이다. 글쓰기는 카풀의 "+ 모집 등록"과 같은 `btn-outline-pill`을 쓴다(검정 꽉 찬 버튼은 홈 톤과 안 맞아 뺐다). 주인이 비교안 세 가지씩 두 번 보고 골랐다. PC는 그대로
+- 검증: `npm run lint`(오류 0, 기존 경고 6), `npm run build` 통과. 공개 API를 보는 로컬 빌드와 운영을 Playwright(크롬, 모바일 흉내)로 비교했다. 아이폰 390~440, 갤럭시 360~412, 플립, 폴드 커버 344, 안쪽 673과 884, 다크와 라이트 20가지 모두 글쓰기가 화면 안에 보이고 가로 넘침이 없다(운영은 다크 9가지에서 잘림). 맛집 탭, 글, 뒤로가기 뒤 맛집 탭 유지(운영은 전체글). PC 공지 탭 라이브톡 칸 480px(운영 39px)
+- 검증 2차 (12-12, 재빌드 후): 아이폰 390, 393, 402, 428, 440과 PC를 Playwright WebKit(사파리 엔진)으로, 갤럭시 360, 384, 412, 플립, 폴드 344, 673, 884와 PC를 크롬으로 다크와 라이트 모두 돌렸다. 페이지 14곳 가로 넘침 0, 홈 글쓰기와 전체 보기 모두 보임, 뒤로가기 뒤 맛집 탭 유지, PC 공지 탭 라이브톡 480px, 공유창 없는 환경의 복사 성공, 실패 토스트 모두 정상. 문제 0건
+- 확인 못 한 것: 실제 기기(Windows용 WebKit은 글꼴이 iOS와 다르다), 카톡 인앱 브라우저 실물
+- 남은 항목: 머지 후 운영 화면 확인
+- 따로 다룰 것: 홈 중고장터 미리보기에 제목이 없다(공개 미리보기 API가 썸네일만 준다). 관리자 설정으로 공개 범위를 정하는 설계를 별도로 한다. 비회원 기능 개방은 검토 후 하지 않기로 했다
+
+## 메인 날씨 중간 자리 (IKA-144 후속, 2026-12-11)
+
+- 상태: PR 생성, 사용자 확인 후 머지와 반영.
+- 계획: 어드민 날씨 자리에 "중간(게시판 아래, 오늘의 설질 위)"을 더한다.
+- 완료: `WeatherPlacement.MIDDLE`, 조치 기록 "날씨 자리 중간", 어드민 선택지(선택 칸은 글자 길이에 맞춤), `HomeSlotWeather`(중간과 하단을 한 컴포넌트로), 중간 자리 위아래 간격 32px
+- 결정: 설질 줄 반반 안은 예시 제보로 찍어 보고 뺐다(제보 글이 약 25자에서 잘리고 날씨 카드 아래가 빔)
+- 검증: `SeasonOpening*` 23건 통과(중간 저장 테스트 추가, Docker가 꺼져 한 번 실패 후 재실행 통과). 프론트 lint 오류 0(기존 경고 6), build 통과. 로컬에서 중간, 하단, 숨김을 찍어 카드 위치가 게시판 아래(1020px), 맨 끝(1542px), 없음인 것과, 어드민 선택지 네 가지를 확인(관리자 상태는 캡처 때만 넣음)
+
+## 카탈로그에 프리스타일 스키 추가 (티켓 없음, 2026-12-11)
+
+- 상태: 로컬 확인 완료, 사용자 확인 후 PR. CDN 업로드는 머지 뒤 사용자 확인 후.
+- 배경: 12-09 사이트 요청 글 "프리스타일 스키 카탈로그도 추가해 주실 수 있나요"(ARV, 립텍, K2, 아토믹, 살로몬, 팩션, 라인).
+- 계획: 탭을 따로 두지 않고 품목 필터에 "스키"를 더한다(사용자 결정). 같은 브랜드의 보드 카탈로그와 겹치는 코드는 `k2-ski`, `salomon-ski`, `libtech-ski`, 이름은 `K2 SKI`처럼 붙인다(사용자 결정).
+- 완료
+  - 프론트: `CatalogCategory`와 품목 필터에 "스키", 목록 제목과 설명 문구를 스노보드와 스키로
+  - 데이터: 7개 브랜드 PDF를 페이지 이미지로 변환(ARMADA 28쪽, LIB TECH SKI 2쪽, K2 SKI 99쪽, ATOMIC 136쪽, SALOMON SKI 52쪽, FACTION 42쪽, LINE 34쪽, 합 약 81MB). index.json 41개 → 48개, 기존 코드 빠짐 없음
+  - 생성 스크립트를 `scripts/catalog/build_catalog.py`, 브랜드 목록을 `scripts/catalog/ski-2627.json`으로 저장소에 넣었다(예전 스크립트는 임시 폴더에서 지워져 다시 썼다)
+- 결정
+  - 출처: K2만 영문 공식 PDF, 나머지는 STEEP(일본 수입사 배포본), SALOMON은 타나베 스포츠(일본 판매점 배포본). LINE은 파일 이름이 F26이지만 26-27 신모델 Poisson이 있어 26-27판으로 봤다
+  - ATOMIC은 스키, 바인딩, 부츠, 용품 합본이라 섹션(소개, 스키, Bent 프리스타일, 바인딩, 부츠, 폴 헬멧 고글 의류)을 나눴다. SALOMON은 스키만 있는 파일이라 나누지 않았다
+  - 스키 브랜드의 품목은 "스키"만 단다. 바인딩, 부츠를 달면 보드 바인딩 필터에 스키 브랜드가 섞인다
+  - 원문 위치 정보(layout.json)는 만들지 않았다(hasLayout false, 원문은 페이지 텍스트로 보임)
+- 영향: 운영 프론트가 바뀌기 전에 index.json을 올려도 "전체"에 섞여 보일 뿐 깨지지 않는다. 운영 Next가 목록을 최대 1시간 캐시해서 새 브랜드 상세가 그동안 404일 수 있다
+- 검증
+  - 프론트 lint, tsc 통과
+  - 로컬 앱(로컬 정적 서버, 없는 파일은 CDN으로 넘김): 스키 필터에 7개, ATOMIC Bent 섹션 37쪽부터, LIB TECH 이미지 전용 안내와 펼침면 글자 읽힘 확인
+- 남은 것: PR과 머지, S3 업로드(webp 7일, json 1시간 캐시), CloudFront `/public/catalogs/index.json` 무효화, 요청 글 답글(사용자 확인)
+
+## 메인 주간 날씨 자리를 어드민에서 고르기 (IKA-144, 2026-12-11)
+
+- 상태: PR #246. 사용자 확인 후 머지.
+- 계획: 관리자 개장일 화면에서 메인 주간 날씨를 상단, 하단(맨 끝), 숨김으로 고르고 배포 없이 반영. 설계 `docs/conception/042_main_weekly_weather/01_design.md` 자리 나눔.
+- 완료
+  - 백엔드: `WeatherPlacement`(TOP, BOTTOM, HIDDEN), `SeasonOpeningService`가 `MAIN_WEEKLY_WEATHER_PLACEMENT`를 읽고 저장(없거나 모르는 값이면 TOP), 응답과 저장 요청에 `weatherPlacement`, 조치 기록에 "날씨 자리 하단"
+  - 프론트: 어드민 개장일 화면 선택 칸, `HomeTopBanner`가 자리를 보고 상단을 비우고, 메인 맨 끝에 `HomeBottomWeather`
+- 결정
+  - 마이그레이션 없이 줄이 없으면 기본값. 배너 문구, 개장 후 표시가 같은 방식이라 맞췄다. 대안은 INSERT 마이그레이션(운영 적용 순서가 생김)
+  - 새 API를 만들지 않고 개장일 응답에 붙였다. 메인이 이미 이 응답으로 상단 자리를 정하고, 관리 화면도 같은 곳이다. 영향: 공개 응답 필드가 하나 늘어난다(기존 필드는 그대로)
+  - 숨김은 메인만. 슬로프캠 카드는 고른 리조트의 날씨라 그대로 둔다(사용자 결정)
+- 추가(같은 PR): 메인은 오늘만 한 줄(작은 카드, "주간 예보 보기"는 슬로프캠으로), 시간대 하늘(낮, 해질녘, 밤. 베이스 일출, 일몰과 한국 시간), 지금 습도. 백엔드는 Open-Meteo에 `sunrise,sunset`과 `current=relative_humidity_2m`을 더하고 응답에 `sunrise`, `sunset`, `humidity`
+  - 결정: 시간 경계는 고정 시각 대신 리조트별 일출, 일몰(계절에 맞음). 기준 시각은 브라우저의 한국 시간(서버 시각은 응답 캐시만큼 밀림). 습도는 지금 값, 오늘 카드에만. 해와 달은 아이콘 하나(하늘 원반을 뺌). 아침은 낮과 합치고 분홍빛은 해질녘에 씀
+  - 화면은 HTML 비교 페이지로 여러 번 고쳐 확정(날씨 8가지 × 시간대 × 라이트, 다크 캡처)
+- 사용자 결정: 하단 자리는 맨 끝, 숨김은 메인만, 위 시간대와 습도 결정
+- 검증
+  - 백엔드 `SeasonOpening*` 22건 통과(서비스 16, 컨트롤러 2, 통합 4). 새 테스트: 줄 없음과 모르는 값이면 TOP, 하단 저장 시 줄 생성과 조치 기록, 값을 보내지 않으면 유지, 모르는 값 400. spotless는 워크트리라 ratchet을 끈 init script로 `domain/admin`만 검사
+  - 프론트 eslint, tsc 통과
+  - 로컬 앱: 설정 값을 TOP, BOTTOM, HIDDEN으로 바꿔 메인 전체를 찍어 날씨 카드가 위(79px), 맨 끝(1542px), 없음인 것 확인
+  - 추가분: `resortweather`와 `SeasonOpening*` 74건 통과(픽스처는 기존 값을 두고 같은 좌표의 실제 응답에서 일출, 일몰, 습도만 합침). 프론트 lint 오류 0(기존 경고 6), build 통과. 로컬에서 날씨 8가지의 낮, 해질녘, 밤을 라이트와 다크로 캡처하고, 08:00과 12:00의 하늘색이 같은 것(아침이 낮으로 합쳐짐)을 확인
+  - 미실행: 어드민 화면 캡처(로컬 관리자 로그인 없음), 실제 휴대폰
+
+## 슬로프캠 재생 속도 개선과 누락 카메라 추가 (IKA-141, 2026-12-11)
+
+- 상태: PR #240 생성, 수면작업도우미 검수 반영, CI 통과(머지 가능). 머지(운영 배포와 073 적용)는 사용자 확인 후. 오크밸리 채널 이름은 머지 전 낮 프레임으로 확인 필요.
+- 계획: ski.atik.kr(hletrd/slopes, Apache-2.0)과 비교해 비발디가 느리고 "영상에 연결하지 못했습니다"가 뜨는 원인을 고치고(B안: 클라이언트만), 하이원 속도를 보고, 그쪽에만 있는 국내 카메라를 넣는다. 크게 보기에서 오른쪽 위 축소 아이콘으로 돌아가게 한다.
+- 완료
+  - 비발디 플레이어(`public/vivaldi.js`, `vivaldi.html`): 원래 SDK의 시험 연결(로그인부터 끝까지 한 뒤 바로 끊음)을 없애 시청자당 WESP 연결을 2개에서 1개로. 자동재생 전 1~4초 랜덤 대기 제거. 끊김, 장비 오류, 20초 무영상이면 실패로 끝내지 않고 1초부터 두 배씩(최대 30초) 다시 연결하며 "카메라 신호 없음"을 띄운다. H.265 미지원은 바로 실패, 영상 없이 6번(약 1~2분) 다시 연결해도 안 되면 실패 안내(no-signal)로 넘긴다(검수 반영). "신호 없음"에 role=status
+  - `CameraPlayer.tsx`: 비발디 `reconnecting` 신호를 받으면 30초 실패 타이머를 멈춘다. hls.js 앞 버퍼를 30초에서 12초로. 하이원은 hls.js `progressive`로 조각을 받는 대로 재생(10초 1080p 조각 약 5MB를 다 받을 때까지 기다리지 않음)
+  - `ResortCamView.tsx`: 크게 보기 카드 오른쪽 위 아이콘이 `close_fullscreen`으로 바뀌어 목록으로 돌아간다. 머리의 "전체 보기" 버튼은 뺐다
+  - `073_migration_resort_cam_sources.sql`: 비발디 스노위랜드3, 하이원 3/9/10번(CAM_16~18, 순서를 채널 번호대로), 모나용평 골드 베이스/골드 정상/레인보우 전경/레인보우 파라다이스 입구(CAM_08~11), 엘리시안 유튜브를 HLS 8대로, 오크밸리 5대 새 주소(옛 /cctv/ 주소는 모두 404), 알펜시아 유튜브 ID 교체. 같은 내용을 로컬 시드 JSON, `fallback-data.ts`에 맞췄다. 활성 카메라 89 -> 104
+  - `sourceUpdates.ts`: 지산 1/4/5, 웰리힐리 cam05는 송출이 돌아와 공식 페이지 전환에서 뺐다. 무주 08은 404라 넣었다. 알펜시아 옛 주소 대체 대상을 지금 라이브인 ID로
+- 결정
+  - 비발디는 서버 중계(A안) 대신 클라이언트 수정(B안). 이유: AWS 트래픽과 FFmpeg 비용이 없고 세 파일로 끝난다. A안은 B 적용 뒤에도 느리면 비용을 계산해 다시 본다
+  - 오크밸리 채널 이름은 slopes 목록을 따랐다. 새벽이라 화면이 어두워 프레임으로 직접 대조하지 못했다
+  - 기존 캠 코드는 유지하고 새 캠에 새 코드를 줘 기존 링크가 깨지지 않게 했다
+  - 하이원은 서버 변환(AWS 비용) 대신 `progressive`. 원본에 저해상도 스트림이 없음을 확인했다. `progressive`는 hls.js 실험 기능이고 휘닉스 3대 중 2대가 이 방식으로 재생되지 않아 하이원에만 켰다
+- 검증
+  - 비발디 단독 재생(운영 대비 로컬): 첫 화면 평균 5.1초 -> 1.9초, 연결 2개 -> 1개(12대). 목록 13대 30초 실패 0, 연결 24 -> 13
+  - 새로 넣거나 바꾼 카메라 24대를 실제 브라우저에서 1~2초 안에 재생 확인
+  - 하이원 목록(50Mbps 제한): 첫 화면 운영 5.4~6.9초 -> 1.7초. 단독 20Mbps 2.6초 -> 0.4초. 6대 30초 연속 재생 끊김 없음
+  - 나머지 HLS 리조트 목록(휘닉스, 용평, 웰리힐리, 지산, 곤지암, 무주, 오투, 오크밸리, 엘리시안) 보이는 캠 모두 1~2.6초 안에 재생
+  - 073을 로컬 MySQL 빈 DB에 001부터 전부 적용하고 `verify-production-migration-005.sh`, `006.sh` 통과. 073 재실행 뒤 데이터 같음
+  - `node --test scripts/resort-cam.test.cjs scripts/resort-cam-wowza.test.cjs` 22개 통과(비발디 재연결 4개 추가), `npm run lint` 오류 0, `npm run build` 통과
+  - 크게 보기 축소 아이콘: 데스크톱 라이트, 모바일 다크 화면 확인, 누르면 목록(18개)으로 돌아감
+- 발견된 이슈
+  - 하이원은 우리 서버와 원본 사이가 빠르다(5MB 조각 0.5초, 새벽 측정). 느림의 원인은 1080p 10초 조각을 다 받아야 첫 화면이 나오는 것이었다. 받는 양(목록 6대 20초 약 100MB)은 그대로라 느린 회선에서는 계속 무겁다
+  - 운영에서 "영상에 연결하지 못했습니다"는 이번 측정 동안 재현되지 않았다
+- 후속 과제: 엘리시안 토큰 만료(2027-10-30) 대비, 073 적용 확인
+- 사용자 결정이 필요한 항목: 일본 리조트 웹캠 추가 방식(리조트 데이터 설계 필요, 별도 작업), 슬로프캠 화면 디자인 개편 방향
+
+## 메인 리조트 주간 날씨 (IKA-135, 2026-12-11)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)는 사용자 확인 후.
+- 계획: 메인 개장 D-DAY 자리에 리조트별 7일 예보. 설계 `docs/conception/042_main_weekly_weather/01_design.md`.
+- 완료
+  - 백엔드 `domain/resortweather/forecast`: `GET /api/v1/public/weekly-weather`(200/204, Cache-Control 10분 + swr 30분). Open-Meteo 한 요청에 13곳 베이스와 정상 26지점, 지점마다 `elevation`으로 기온 보정. 요청 시 수집 + 미리 갱신(1시간 신선, 6시간 상한, 실패 5분 대기), 기온 수집과 같은 2스레드 풀
+  - `source/ResortLocations`: 베이스 좌표(기존 값)와 정상 좌표, 베이스와 정상 고도. 기온 수집 `ResortWeatherSourceRegistry`도 여기서 베이스 좌표를 읽는다
+  - 프론트 `HomeTopBanner`(관리자 D-DAY 스위치가 켜져 있고 보일 리조트가 있으면 D-DAY, 아니면 날씨), `MainWeeklyWeather`(오늘 카드 + 6일 표, 리조트 바둑판 패널, 모바일은 하루 한 줄), `WeatherGlyph`(면 날씨 아이콘)
+- 결정
+  - 출처 Open-Meteo. 7일 강설량을 주는 곳이 여기뿐이다. 약관상 광고와 구독이 없는 사이트는 비상업이고 자발적 후원도 허용된다. CC BY 4.0 출처 링크를 카드에 둔다. 대안 기상청 단기+중기(4일째부터 강설량 없음, API 두 개, 중기 활용 신청)
+  - API를 리조트별(`/api/v1/resorts/{code}/weekly-weather`, 계획)에서 전체 한 번(`/api/v1/public/weekly-weather`)으로 바꿨다. 외부 호출이 어차피 한 번이고, 프론트가 리조트를 바꿀 때 다시 요청하지 않으며, 공개 경로라 보안 설정이 필요 없다. 응답은 수 KB
+  - 캐시는 값이 하나라 저장소 인터페이스 없이 서비스 필드에 둔다. 서버가 늘면 기온 캐시처럼 Redis로 뺀다
+  - 강수 확률은 비와 눈을 합친 값이다. Open-Meteo는 눈만의 확률을 주지 않는다. 눈 오는 날만 강조색으로 구분한다
+  - 화면은 사용자와 로컬에서 여러 번 고쳤다. 칸 배경, 배지, 글자 옆 작은 아이콘은 빼고 글자색과 굵기로만 강조한다
+  - (12-11 추가) 오늘 카드에 날씨별로 움직이는 하늘(`WeatherSky`, 노이즈 구름, 비, 눈, 해, 안개, 번개). 라이트는 흰 바탕에 회색 구름, 다크는 진한 하늘. 시안은 HTML로 나란히 비교해 골랐다
+  - (12-11 추가) 강수 확률은 70% 이상만 파랑 3단계. 강조색은 적설만 쓴다. 노랑, 주황, 빨강안은 빨강이 경고처럼 보여 뺐다
+  - (12-11 추가) 상단 자리가 응답 없는 API에 매달려 로딩으로 남던 문제: 개장일 3초, 날씨 8초 대기 상한. 실패 응답은 원래 넘어갔고, 매달림이 원인이었다
+  - (12-11 추가) 슬로프캠 화면에 같은 카드를 리조트 고정으로 넣고, 머리의 작은 기온 칩은 뺐다(슬로프맵 화면은 유지). 머리 버튼 두 개 크기를 맞췄다
+- 발견된 이슈: 운영 DB의 개장 D-DAY 배너 스위치가 켜져 있으면 메인에 계속 D-DAY가 나온다. 머지 후 관리자 개장일 화면에서 꺼야 날씨가 보인다
+- 사용자 결정: 머지 시점, 운영 배너 스위치 끄기
+- 검증
+  - 백엔드 `./gradlew test` 전체 2036건 통과(실패 0, 건너뜀 1). 새 테스트 `OpenMeteoForecastClientTest` 5건(실제 응답 픽스처), `WeeklyWeatherServiceTest` 8건. 셀프 리뷰에서 비로그인 접근 테스트 `WeeklyWeatherApiAccessTest` 1건을 더해 `resortweather` 49건 통과. spotless는 워크트리에서 git을 찾지 못해 ratchet을 끈 init script로 `resortweather` 자바 파일만 `spotlessApply` 후 `spotlessCheck` 통과
+  - 프론트 `npm run lint` 오류 0(기존 경고 6), `npm run build` 통과
+  - 로컬 앱: API 200, 13곳 7일, Cache-Control 확인. 메인 화면을 PC 1280px, 모바일 375px와 320px(기기 에뮬레이션), 라이트와 다크로 캡처해 확인. 페이지 가로 넘침 없음
+  - (12-11 추가분) 프론트 `npm run lint` 오류 0(기존 경고 6), `npm run build` 통과. 날씨 여덟 가지를 라이트와 다크로 캡처. 개장일 API 차단, 개장일 15초 매달림, 날씨 30초 매달림을 Chrome으로 재현해 각각 날씨, 날씨, 안내 문구로 넘어가는 것 확인. 슬로프캠 두 버튼 높이 38px, 글자 13px, 아이콘 18px로 같은 것을 측정. 백엔드는 바뀌지 않아 로컬 재실행 없이 CI로 확인
+  - 미실행: 운영 배포, 실제 휴대폰
+- 남은 항목: PR 체크, CodeRabbit 반영, 사용자 확인 후 머지, 운영 배너 스위치 끄기
+
+## 채팅, 소셜 로그인, point-service 토큰 전환 (IKA-138, T6, 2026-12-11)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지와 운영 반영은 사용자 확인 후.
+- 계획: 설계 `docs/conception/040_msa_transition/02_token.md` 8, 9, 10장과 T6. 채팅, 소셜 로그인, 재인증이 세션 없이 토큰만으로 돌게 하고, point-service가 공개키로 사용자 토큰을 직접 검증한다.
+- 완료
+  - 소셜: `OAuthStateCookie`(서명 쿠키 state 목록), `PendingSocialSignUpStore`(Redis 가입 대기, GETDEL), 컨트롤러가 세션을 쓰지 않음
+  - 채팅: 핸드셰이크 sid, `ChatConnectionRegistry.disconnectTokenSession`, 로그아웃 sid 끊기와 폐기, `MemberAuthRevoker` 회원 기준 끊기, 프론트 재연결 전 재발급
+  - point-service: `UserTokenVerifier`(ES256 공개키, kid, iss, aud, exp), `GET /api/v1/points/me`, 액세스 토큰 `mid` 클레임, compose 환경 변수
+- 결정
+  - 액세스 토큰에 회원 내부 id(`mid`)를 더했다. 이유: point-service 잔액 표가 내부 id 기준. 대안: point-service에 공개 ID 열 추가와 운영 데이터 보정. 영향: 배포 전 토큰은 15분 동안 point-service 직접 경로가 401
+  - state 서명 키는 기존 이메일 인증 비밀값에서 파생(새 환경 변수 없음). 대안: 전용 비밀값 추가
+  - 소셜 가입 실패 시 대기 정보를 되돌려 놓는다. 대안: GETDEL 뒤 버림(닉네임 중복이면 처음부터 다시)
+- 발견된 이슈: Nginx 설정이 저장소에 없어 `/api/v1/points/` 경로는 서버에서 직접 넣어야 한다
+- 사용자 결정: 머지 시점, 운영 Nginx 경로 추가, `SNOWTHING_POINT_USER_TOKEN_JWKS` 등록
+- 검증: PR 본문 테스트 표와 같음
+- 남은 항목: PR CI, 머지 뒤 운영에서 소셜 로그인과 채팅 직접 확인, T7
+
+## GA4 이용 통계와 처리방침 v3 (IKA-140, 2026-12-11)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지는 사용자 확인 후.
+- 계획: GA4로 활성 사용자, 조회수, 유입 경로와 행동 이벤트를 본다. 처리방침 v3를 공지한 뒤 2026-12-19에 시행하고, 그날 측정 ID를 넣어 GA를 켠다.
+- 완료
+  - `Analytics` 컴포넌트(`@next/third-parties` GoogleAnalytics): `NEXT_PUBLIC_GA_ID`가 없으면 불러오지 않는다. 회원 여부를 확인한 뒤 불러오고, 관리자 계정과 `/admin` 경로는 `ga-disable-ID`로 막는다
+  - 행동 이벤트 14종(`app/lib/analytics.ts`의 `track`): sign_up, login, post_create, comment_create, vote, character_test_complete, share, carpool_create, market_create, message_send, resort_report_create, live_chat_send, search, season_log_save. 서버 성공 응답 뒤에만 보낸다. 분류 값(방식, 게시판 코드, 종목)만 붙이고 내용, 닉네임, 검색어는 보내지 않는다
+  - 소셜 로그인: 버튼을 누를 때 sessionStorage에 방식을 적고, 돌아와서 로그인 상태면 login을 보낸다
+  - 처리방침 `2026-12-19-v3.json`: 이용 통계 목적, 보유 기간 14개월, Google LLC 국외 이전과 거부 방법, `_ga` 쿠키. `current.json`의 `upcomingVersion`으로 `/privacy`에 개정 예정 안내를 띄운다
+  - Dockerfile, `deploy-frontend.yml`에 `NEXT_PUBLIC_GA_ID` 추가. 이미지 설정 지문에도 넣어 값이 바뀌면 다시 빌드한다
+- 결정
+  - 현재 버전은 v2로 두고 v3는 예정으로만 노출했다. 지금 바꾸면 시행 전 공지 약속과 어긋나고, 가입 동의 버전도 바로 바뀐다. 시행일에 `current.json`의 version을 v3로 바꾸고 upcomingVersion을 지우는 작은 변경이 하나 더 필요하다
+  - GA를 회원 확인 뒤에 불러오게 했다. 처음부터 불러오면 관리자의 첫 페이지 보기가 걸러지기 전에 나간다. 대가: 첫 page_view가 `/members/me` 응답만큼 늦다
+  - 라이브톡은 STOMP 발행이라 성공 응답이 없어 발행 시점에 보낸다
+  - 설정 지문이 바뀌어 이번 배포는 기존 이미지를 재사용하지 않고 새로 빌드한다
+- 사용자 결정: GA 속성 생성, 측정 ID를 GitHub vars `NEXT_PUBLIC_GA_ID`에 등록(시행일), 콘솔 설정(Google 신호 끄기, 광고 개인화 끄기, 보존 14개월, 데이터 수정에 `q` 쿼리 추가, 향상된 측정의 사이트 검색 끄기), 주요 이벤트 지정, 공지 배너
+- 검증: 프론트 `tsc --noEmit`, `npm run lint`(오류 0, 기존 경고 6), `npm run build` 통과. 측정 ID를 테스트 값으로 넣은 운영 빌드를 헤드리스 브라우저로 열어 `/`, `/privacy`는 gtag를 받고 page_view가 전송되는 것, `/admin`은 GA를 받지 않는 것, `/privacy`에 개정 예정 안내가 보이는 것을 확인했다. 로그인 상태 관리자 제외와 각 이벤트의 실제 전송은 백엔드 없이 확인하지 못했다
+- 남은 항목: 측정 ID 등록, 배포 뒤 GA 실시간 보고서에서 이벤트 확인
+- 결정 변경 (2026-12-11): 주인 결정으로 사전 공지 기간 없이 v3를 오늘 시행한다. 파일과 버전을 `2026-12-11-v3`로 바꾸고 `current.json`의 version을 v3로 올리고 `upcomingVersion`을 지웠다. 가입 동의 버전도 v3로 바뀌므로 프론트와 백엔드가 함께 배포된다(둘 다 `shared/**` 변경으로 배포된다)
+- 추가 (검수 반영)
+  - 자동 page_view를 끄고(`send_page_view: false`) 화면 이동마다 직접 보낸다. page_title은 경로 모양(`/posts/:id`), page_location은 쿼리와 해시를 뺀 주소다. 화면 제목의 글 제목, 닉네임, 모임 이름과 주소의 검색어가 GA로 가지 않는다. 처리방침 문구를 코드에 맞췄다
+  - `@next/third-parties`를 뺐다. 이 컴포넌트는 config 옵션을 받지 않아 자동 page_view를 끌 수 없다. gtag 초기화를 직접 하고 스크립트만 next/script로 받는다
+  - `current.json`에 `upcomingVersion`이 남아 있으면 측정 ID가 있어도 GA를 켜지 않는다. 시행일 전환과 GA 켜짐이 한 변경으로 묶인다
+  - 회원 확인이 실패해 관리자인지 모르면 켜지 않고 다음 화면 이동에서 다시 확인한다
+  - 소셜 방식 값을 소문자로 통일, 상단 검색 한 글자는 세지 않음, 개정 안내 문구와 v3 화면 제목("개정 예정") 수정
+- 검증 (검수 반영): `tsc`, `lint`(오류 0), `build` 통과. 회원 확인에 401을 돌려주는 가짜 API와 시행 후 상태(`upcomingVersion` 삭제)로 빌드해 브라우저로 확인했다. `/search?q=hello`의 page_view가 `dl=/search`, `dt=/search`로 나갔고, 화면 안 이동 뒤 page_view와 이벤트는 `dl=/tools`, `dt=/tools`를 실었다. 화면 제목("통합 검색 | 눈팅 SnowThing")이 실린 자동 page_view는 없었다. 백엔드가 응답하지 않을 때는 GA가 켜지지 않았다
+
+## 공통 요청 함수로 토큰 재발급 후 재시도 (IKA-137, T5, 2026-12-11)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)는 사용자 확인 후.
+- 계획: 설계 `docs/conception/040_msa_transition/02_token.md`의 T5. 액세스 만료(401 AUTH_022)를 만나면 재발급 한 번 뒤 원래 요청을 한 번 다시 보낸다. 브라우저의 직접 `fetch`를 모두 이 함수로 바꾼다.
+- 완료
+  - `app/lib/csrfFetch.ts`: `apiFetch`(CSRF, single-flight 재발급, 한 번 재시도). `csrfFetch`는 같은 함수의 다른 이름
+  - 직접 `fetch` 51개 파일 80곳을 `apiFetch`로 교체. `http.ts`의 `getJson`, `viewer.ts`, `push.ts`, 캐릭터 테스트 API 포함
+  - `sessionCookie.server.ts`: `SNOWTHING_ACCESS`가 있으면 로그인했을 수 있음으로 본다
+  - `frontend/scripts/api-fetch.test.mjs`: 가짜 fetch로 apiFetch 규칙 8가지 확인(`node scripts/api-fetch.test.mjs`)
+- 결정
+  - `csrfFetch.ts`와 `http.ts`를 한 파일로 합치지 않고 요청은 `apiFetch`, 응답 해석은 `http.ts`로 나눴다. 합치면 import 54곳이 이름만 바뀐다
+  - 프론트 테스트 도구가 없어 TypeScript 컴파일러로 옮겨 돌리는 node 스크립트로 확인했다. 대안은 vitest 도입(의존성 추가)
+- 발견된 이슈
+  - 공개 API는 액세스가 만료돼도 비회원 200을 준다. 화면의 첫 공개 조회가 비회원으로 그려질 수 있다(설계 문서 T5 구현 메모). T7 전에 다시 본다
+  - 로컬 Redis를 여러 세션이 함께 써서, 다른 세션 테스트의 정리 코드가 `auth:rt:*`를 지워 로컬 확인 중 재발급이 401이 됐다. 로컬 백엔드를 Redis DB 7번으로 띄워 피했다. 운영과는 무관
+- 사용자 결정: 머지와 운영 배포 시점
+- 검증: PR 본문과 같음. 실제 브라우저 화면은 돌리지 않았다
+- 남은 항목: PR CI, 머지 뒤 운영 브라우저 확인, T6, T7
+
+## 토큰 재발급, 회전과 재사용 감지, 강제 로그아웃 (IKA-136, T4, 2026-12-11)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)는 사용자 확인 후.
+- 계획: 설계 `docs/conception/040_msa_transition/02_token.md`의 T4. 리프레시 쿠키로 액세스를 다시 받고, 매번 회전하며, 재사용이면 회원의 토큰을 모두 지운다. 강제 로그아웃이 Redis 토큰도 지운다.
+- 완료
+  - `RefreshTokenStore.rotate`: Lua 스크립트 하나로 rotated, grace(바로 전 토큰 60초 유예), reused(회원 전체 삭제), invalid를 정한다. 시각은 Redis TIME. 관리자 TTL은 min(유휴 60분, 처음 발급 + 8시간 - 지금)
+  - `RefreshTokenStore.deleteAllForMember`, `MemberAuthRevoker`(일반 삭제는 실패해도 진행, 비밀번호 변경과 재설정은 실패하면 503)
+  - `TokenRefreshService`와 `POST /api/v1/auth/refresh`: 204와 새 쿠키, 401 `AUTH_020`(쿠키 삭제), 503 `AUTH_023`. 정지, 탈퇴 회원은 family를 지우고 401. 플래그가 꺼져 있으면 404
+  - `MemberSessionRegistry.invalidateAll`이 `MemberAuthRevoker.revokeAll`을 부른다
+  - `MemberService.changePassword`, `PasswordResetService.reset`이 트랜잭션 안에서 `revokeAllOrThrow`를 부른다
+  - `RedisConnectionWarmup`: 토큰이나 Redis 속도 제한이 켜져 있으면 기동 직후 PING
+- 결정
+  - 강제 로그아웃 9곳을 하나씩 고치지 않고 `invalidateAll` 안에서 묶었다. 대안은 호출처마다 부르기(빠뜨릴 위험). 영향: 플래그가 꺼져 있어도 Redis 삭제를 시도한다(실패는 조용히 넘어감)
+  - 현재도 바로 전도 아닌 secret은 재사용으로 본다. 위조와 오래된 토큰을 구분할 수 없고, 지금 로그인 유지 쿠키와 같은 규칙이다
+  - 채팅 회원 기준 끊기는 T6로 미뤘다. 지금 채팅은 세션 id로 묶여 있어 세션 무효화가 끊는다
+- 사용자 결정: 머지와 운영 배포 시점
+- 검증: 아래 PR 본문과 같음
+- 남은 항목: PR CI, 머지 후 운영에서 재발급 직접 확인, T5(프론트 재발급)
+
+## 토큰 발급과 검증, 세션과 병행 (IKA-134, T3, 2026-12-09)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)와 플래그 켜기는 사용자 확인 후.
+- 계획: 설계 `docs/conception/040_msa_transition/02_token.md`(PR #216, 확정)의 T3. 로그인 때 세션과 함께 액세스(JWT ES256, 15분), 리프레시(Redis) 쿠키를 내리고, 액세스 쿠키로도 인증한다. 플래그 `SNOWTHING_TOKEN_AUTH_ENABLED` 기본 꺼짐.
+- 완료
+  - `AccessTokenService`: spring-security-oauth2-jose의 `NimbusJwtEncoder`, `NimbusJwtDecoder`. ES256 고정, `kid`로 키 선택, typ=JWT, iss, aud, 필수 클레임(sub, sid, jti, auth_time), 앱 Clock으로 만료 검사(30초 허용). 만료만 건너뛰는 읽기(`readIgnoringExpiry`)는 로그아웃의 sid와 401 코드 구분에만 쓴다
+  - `RefreshTokenStore`: 쿠키 값 `{familyId}.{secret}`, Redis `auth:rt:fam:{familyId}`(해시, secret은 SHA-256만), `auth:rt:member:{publicId}`(family 집합). TTL 일반 30일, 관리자 60분, 관리자 쿠키 8시간
+  - `TokenCookieIssuer`: 두 쿠키 HttpOnly, SameSite=Lax, Secure는 `snowthing.web.secure-cookies`. 액세스 Path=/, 리프레시 Path=`/api/v1/auth/refresh`, 두 쿠키 Max-Age는 리프레시 수명. Redis 실패 시 액세스만 발급하고 WARN. 로그아웃은 액세스 쿠키의 sid로 family 삭제와 두 쿠키 삭제
+  - `AccessTokenAuthenticationFilter`: 봇 위임 필터 뒤, 로그인 유지 필터 앞. 세션 인증이 있으면 그대로 두고, 없으면 액세스 쿠키 검증 후 공개 ID로 회원을 읽어 `CustomUserDetails`. 정지, 탈퇴, 비활성은 인증하지 않음. Bearer 헤더 요청은 건드리지 않음. 세션 사용자에게 토큰을 한 번 발급
+  - 로그인 두 곳(`AuthController`, `OAuth2AuthController`)에서 세션 처리 뒤 쿠키 발급. `ErrorCode.TOKEN_EXPIRED`(AUTH_022). `RecentAuthentication`과 `SocialLinkReauthService`가 토큰의 auth_time도 본다
+  - `application.yml`, `compose.prod.yml` 환경 변수 3개, compose 테스트, 키 생성 스크립트 `scripts/generate-token-signing-key.cjs`
+- 결정
+  - 인증을 요청 속성 저장소(`RequestAttributeSecurityContextRepository`)에만 저장하고 `securityContextRepository` 빈을 세션 + 요청 속성 위임으로 바꿨다. 이유: 세션 고정 설정 때문에 `SessionManagementFilter`가 있고, 이 필터가 토큰 인증을 보고 세션을 만들어 저장했다(토큰만 요청에 JSESSIONID가 생김). 대안: 세션 고정 설정 제거(세션 동작이 바뀜), 필터 적용 표시 속성 직접 설정(내부 이름 의존). 영향: 로그인 컨트롤러 저장은 세션과 요청 속성 둘 다에 들어가고 세션 동작은 같다(전체 테스트 통과)
+  - 서명 키는 JWK(JSON) 환경 변수. PEM은 JDK만으로 공개키를 다시 만들 수 없어 개인키와 공개키를 따로 받아야 한다. 대안 PEM 두 개
+  - 토큰 role 클레임은 넣지 않았다(설계 2장). 권한은 요청마다 DB에서 읽는다
+  - 만료된 액세스만 있으면 401 코드를 AUTH_022로 나눴다(설계 T3 목록). 토큰이 없거나 위조면 지금처럼 AUTH_020
+  - 로그아웃 때 쿠키 삭제와 sid의 family 삭제를 T3에 넣었다. 빼면 플래그를 켰을 때 로그아웃해도 액세스 쿠키로 계속 로그인된다
+  - `auth_time`: 세션 로그인 시각이 없으면(로그인 유지 쿠키로 다시 만든 세션) 0으로 둬 최근 로그인 아님
+- 발견된 이슈: 비로그인 401 응답이 JSESSIONID를 만든다(요청 캐시, 기존 동작). 이번 범위에서 바꾸지 않았다
+- 사용자 결정: 머지 시점, 운영 서명 키 등록, 플래그 켜는 시점
+- 검증
+  - `./gradlew test` 전체 2023건 통과(실패 0, 건너뜀 1). spotless는 워크트리에서 ratchet이 git 저장소를 찾지 못해 ratchet 없는 임시 복사본에서 바뀐 파일만 `spotlessApply` 후 `spotlessCheck` 통과
+  - `node --test scripts/compose-prod-env.test.cjs` 14건 통과
+  - 로컬 앱(플래그 켬, 스크립트로 만든 키): 로그인 200과 쿠키 4개(세션, 로그인 유지, 리프레시, 액세스), 액세스 쿠키만으로 보호 API 200(새 세션 쿠키 없음), 쿠키 없음 401, 서명 위조 401, 헤더 ES256과 kid, 클레임 8개, exp-iat 900초, Redis 키 형식 확인, 세션만 요청에 두 쿠키 발급, 액세스 쿠키만으로 로그아웃 200과 쿠키 삭제, 그 family 삭제
+  - 미실행: 운영 배포, 운영 Redis, 실제 브라우저
+- 남은 항목: PR CI, 사용자 확인 후 머지, 운영 키 등록과 플래그 켜기, T4(재발급, 회전, 강제 로그아웃)
+
+## 모나용평 웹캠 2개 추가와 순서 맞춤 (티켓 없음, 핫픽스, 2026-12-09)
+
+- 상태: 구현 완료, main 대상 PR 생성. 머지(운영 배포와 072 적용)는 사용자 확인 후.
+- 계획: 공식 웹캠 페이지는 7개인데 눈팅은 5개였다. 빠진 핑크 슬로프(cam10), 메가그린 슬로프(cam04)를 넣고 표시 순서를 공식 번호대로 맞춘다.
+- 완료
+  - `database/production/072_migration_yongpyong_cameras.sql`: CAM_06, CAM_07 `INSERT IGNORE`, 용평 7개 `display_order`를 1~7로
+  - `resort-cameras-local.json`, `frontend/app/resort-cam/fallback-data.ts`: 같은 7개, 같은 순서
+- 결정
+  - 기존 CAM_01~05 코드는 그대로 두고 순서만 바꿨다. 코드가 상세 페이지 주소라 바꾸면 기존 링크가 깨진다. 대안은 뒤에 붙이기(바뀌는 것은 적지만 슬로프 캠이 맨 뒤로 간다)
+- 발견된 이슈: 관리자 화면이 없어 공식 페이지가 캠을 늘려도 알 방법이 없다
+- 검증
+  - 두 스트림 주소 응답 200 확인
+  - `./gradlew test --tests '*ResortCamera*'` 2건 통과. spotless는 워크트리에서 git을 찾지 못해 못 돌렸다(Java 변경 없음)
+  - 프론트 eslint 통과, tsc에서 바뀐 파일 관련 오류 없음
+  - 미실행: 072를 실제 MySQL에 적용해 보기(로컬 Docker가 뜨지 않음). 005의 INSERT 형태, 006의 UPDATE JOIN 형태를 그대로 따랐다
+- 남은 항목: PR CI, 사용자 확인 후 머지, 운영에서 용평 캠 7개와 순서 확인
+
+## Redis 도입과 속도 제한 저장소 이전 (IKA-133, 2026-12-08)
+
+- 상태: 구현과 로컬 검증 완료, main 대상 PR 생성. 머지(운영 배포)와 플래그 전환은 사용자 확인 후.
+- 계획: Redis 컨테이너를 로컬, 운영 compose에 추가하고 `SharedRequestLimiter` 저장소를 플래그(`SNOWTHING_RATE_LIMIT_STORE`, 기본 mysql)로 고르게 한다. Redis 실패 시 그 호출만 MySQL로. 설계 [041](../conception/041_redis_rate_limit/01_design.md).
+- 완료
+  - `RequestBudgetStore` 인터페이스, `MysqlRequestBudgetStore`(기존 코드 이동, 정리 작업 포함), `RedisRequestBudgetStore`(Lua 스크립트 acquire, DEL reset, DECR refund, 키 접두사 `rate-limit:`, 만료는 Redis TTL)
+  - `SharedRequestLimiter`: 플래그로 저장소 선택, Redis 실패 시 MySQL, 30초 동안 Redis 건너뜀, WARN 1분에 한 번, 복구 INFO
+  - `application.yml`: Redis 연결(호스트, 포트, 비밀번호 환경 변수, 시간 제한 200ms, 리포지터리 끔), 세션 자동 설정 제외를 Boot 4 이름으로
+  - `compose.prod.yml` redis 서비스(8.8.5-alpine digest, 비밀번호, AOF everysec, maxmemory 100mb noeviction, mem_limit 160m, 호스트 포트 없음, 읽기 전용, cap_drop ALL, 헬스체크), backend 환경 변수 4개
+  - `docker-compose.yml` redis 프로필, `deploy-ecr-service.sh` 백엔드 배포 전에 redis up(실패해도 계속), compose 테스트 3건 추가와 ECR 아닌 서비스 처리
+  - CI(gradle.yml, deploy-backend.yml)에 redis 서비스 컨테이너와 비밀번호 설정 단계
+  - 테스트: 저장소 매개변수화 통합 테스트, 장애 전환 단위 테스트, Redis 없는 주소 기동 테스트, 로그인과 글쓰기 HTTP 통합 테스트의 Redis 판
+- 결정
+  - eviction noeviction: 꽉 차면 조용히 지우지 않고 실패한다. 속도 제한은 MySQL로 넘어가고, 나중 리프레시 토큰이 지워져 로그아웃되는 일을 막는다. 대안 volatile-lru, volatile-ttl
+  - Redis 기동은 배포 스크립트가 한다. 대안 backend `depends_on`은 redis 실패가 백엔드 배포를 막고, `up backend` 때 redis를 다시 만들 수 있다
+  - 비밀번호가 비면 redis 컨테이너는 메시지를 남기고 잠든다. 바로 끝내면 재시작을 되풀이한다
+  - CI는 서비스 컨테이너가 명령 인자를 받지 못해 `CONFIG SET requirepass`로 비밀번호를 건다. 대안 `docker run` 단계
+  - 로컬 compose는 redis 프로필. 백엔드 기본값이 mysql이라 그냥 `docker compose up`은 지금처럼 MySQL만 띄운다
+- 발견된 이슈: `application.yml`의 Redis, 세션 자동 설정 제외가 Boot 3 클래스 이름이라 Boot 4에서는 아무것도 막지 않았다. Redis 자동 설정은 이미 켜져 있었고(쓰는 곳이 없어 연결은 없었음) 세션 자동 설정은 모듈이 없어 꺼져 있었다. Boot 4 이름으로 바꾸고 테스트로 세션 저장소 빈이 없음을 확인한다.
+- 사용자 결정: 머지 시점, 운영 `SNOWTHING_REDIS_PASSWORD` 등록, 플래그 전환 시점
+- 검증
+  - `./gradlew test` 전체 1983건 통과(실패 0, 건너뜀 1). spotless는 워크트리에서 ratchet(origin/main)이 git 저장소를 찾지 못해 ratchet 없는 임시 복사본으로 바뀐 파일에 `spotlessApply`
+  - `node --test scripts/compose-prod-env.test.cjs` 13건 통과, 가짜 필수값으로 운영 `docker compose config` 통과, shellcheck 0.10 경고 이상 없음
+  - 로컬 앱(store=redis)으로 틀린 로그인 5번 401, 6번째부터 429, Redis 키 4개 생성, MySQL 새 행 없음. Redis 정지 뒤 첫 요청 약 0.3초, 이후 MySQL로 401 5번과 429, WARN 1건. Redis 재시작 30초 뒤 `redis recovered`
+  - acquire 지연(상한 4개, 2,000번): MySQL p50 8.45ms, p99 11.82ms / Redis p50 0.36ms, p99 0.69ms
+  - 운영 설정 redis 컨테이너를 로컬에 따로 띄움: 비밀번호 없으면 잠들고 재시작 없음, 있으면 healthy, 인증 없는 ping 거부, 루트 쓰기 거부, 메모리 5.4MiB
+  - 미실행: 운영 배포, 운영 Redis, 실제 Docker Hub pull이 운영 서버에서 되는지
+- 남은 항목: PR CI, 사용자 확인 후 머지와 운영 반영(설계 6장 순서)
+
+## MSA 계획서 갱신, 운영 전환 체크리스트, 면접 정리 (티켓 없음, 2026-12-04)
+- 상태: PR 생성(msa-integration 대상), 머지 전
+- 계획: 멘토링 두 번의 요구사항을 계획서에 반영하고, 사용자가 직접 할 AWS와 운영 작업 순서, 면접용 3-Why 정리를 문서로 만든다. 토큰 설계(PR #216)의 리프레시 저장 제안을 DB가 아닌 두 안으로 바꾼다.
+- 완료:
+  - `00_plan.md`: 멘토링 요구사항 절, 결정 6(4GB 상향과 Pinpoint 제거, #218 방식 C는 닫음), 읽기는 API 유지 이유, 다음 단계(차감) 동기 API와 큐 비교, SNS 팬아웃 미채택, P11 증거 단계, 리프레시 저장 두 안(무상태 JWT, Redis), 티켓 번호와 상태
+  - `04_ops_checklist.md`: 탄력적 IP 확인부터 운영 증거 스크린샷까지 14단계, 단계마다 누가, 명령, 확인, 되돌리기
+  - `05_interview.md`: 구조도, 11개 3-Why, 문제 해결 5건, 핵심 수치, 쪽지 메일 전달 정책 불일치
+  - PR #216 브랜치에 `02_token.md` 수정 커밋(리프레시 DB 안 제거, ES256)
+- 발견된 이슈:
+  - point-service는 AWS JDBC Wrapper 없이 비밀번호로 접속한다. 설계 D-3의 IAM 인증과 다르다
+  - `deploy-point-service.yml`에 포인트 스키마 마이그레이션 단계가 없다. 첫 001은 손으로 적용한다
+  - 모의 면접의 "쪽지 메일을 최소 한 번으로 바꿨다"와 코드(ADR-3201, UNKNOWN 미재발송)가 다르다
+- 사용자 결정: 리프레시 저장 방식, 포인트 DB 인증 방식, JDBC SSL 옵션, 쪽지 메일 표현(코드 변경 또는 설명 수정)
+- 검증: 문서만 바꿨다. 가운뎃점, IP, 계정 식별자가 없는지 검색으로 확인했다. 코드와 테스트는 실행하지 않았다.
+
+## 포인트 전체 흐름 로컬 확인 (IKA-131 + IKA-132, 2026-12-04)
+
+- 상태: 로컬 확인 완료, msa-integration 대상 PR 생성(#221, #222에 의존). 머지는 사용자 확인 후.
+- 배경: 조회(#221)와 릴레이, 소비자(#222)가 따로 검증됐다. 둘을 함께 올렸을 때 댓글 작성부터 내 포인트 조회까지 한 번에 지나가는지 본다.
+- 완료
+  - `scripts/local-msa-e2e.sh`: seed(실험 회원), run(회원 댓글 19 + 비회원 1, 하루 상한, 조회, point-service 일시정지와 정지, 재기동), cleanup.
+  - `docs/conception/040_msa_transition/03_verification.md` 8장에 결과 기록.
+- 결정
+  - 문서를 #222가 만드는 `03_verification.md`에 이어 쓰려고 브랜치를 `ika-131-point-relay-rebased`(msa-integration + #221 + #222 충돌 해결) 위에 만들었다. msa-integration에서 새로 만들면 같은 파일을 양쪽이 추가해 충돌한다.
+- 발견된 이슈: 소비자 정지 직후 큐에 들어온 메시지가 가시성 제한(30초)만큼 늦게 처리됐다(receiveCount 2). 끊긴 롱 폴링 요청에 ElasticMQ가 메시지를 내준 것으로 보인다. 유실은 없다. 실제 SQS에서 같은지는 P10 뒤 확인.
+- 검증: 세 번 실행 모두 PASS. 작성부터 적립까지 57건 중앙값 580ms, p90 951ms, 최대 1,043ms. point-service 응답 없음 때 조회 약 1.01초, 연결 거부 때 3 ~ 5ms로 `available: false`.
+- 남은 항목: #221, #222 머지 뒤 이 PR 머지(사용자 확인).
+
+## point-service 운영 배포 구성 (IKA-128, 2026-11-30)
+
+- 상태: 구현과 로컬 검증 완료, msa-integration 대상 PR 생성. 머지는 사용자 확인 후. 운영 반영은 P11.
+- 배경: MSA 전환 계획 [040](../conception/040_msa_transition/00_plan.md) 3단계의 P8. point-service를 기존 배포 경로(GitHub Actions, ECR, SSM)에 네 번째 서비스로 올릴 파일을 준비한다.
+- 완료
+  - `compose.prod.yml`: point-service 추가. 이미지 `POINT_SERVICE_IMAGE_URI`, 포트 `127.0.0.1:8081`, `/actuator/health` 헬스체크(curl), `mem_limit 384m`, `cpus 1.00`, `MaxRAMPercentage=50`(힙 약 192MB), `ExitOnOutOfMemoryError`, 읽기 전용 루트와 `/tmp` tmpfs, `cap_drop ALL`, `no-new-privileges`. 환경변수는 이름만(포인트 DB URL, 계정, 비밀번호, 서비스 토큰 비밀값, 큐 주소, 소비자 플래그, 리전) 두고 기본값은 빈 값이나 false.
+  - `scripts/deploy-ecr-service.sh`: `point-service` 분기(HTTP 헬스체크 `127.0.0.1:8081/actuator/health`), 실행 이미지 기록 목록에 추가. 기존 세 분기는 그대로.
+  - `scripts/lib/prod-secrets.sh`: 동작 변경 없음. point-service 값도 같은 허용 규칙(compose에 이름이 있으면 읽음)으로 들어간다는 주석만.
+  - `scripts/compose-prod-env.test.cjs`: 서비스 블록 자르기를 일반화하고 5건 추가(point-service 환경변수 전달, `:?` 없음, 메모리 제한과 힙 비율과 헬스체크, 모든 호스트 포트 127.0.0.1, compose 서비스마다 배포 스크립트 분기와 이미지 기록 목록 존재).
+  - `.github/workflows/deploy-point-service.yml`: main push(`point-service/**`, `.dockerignore`, `compose.prod.yml`, 배포 스크립트, 자기 파일)와 수동 실행. spotlessCheck와 test, 커밋 SHA 이미지 빌드(candidate, 성공 후 release), digest로 SSM 배포, 같은 동시성 그룹. 배포 작업은 `refs/heads/main`에서만.
+  - `.github/workflows/manage-ecr-release.yml`: 되돌리기와 stable 지정 대상에 point-service 추가.
+  - `.github/workflows/deploy-config-ci.yml`: compose와 배포 스크립트만 바뀐 PR을 검사하는 PR 전용 워크플로(compose 테스트, bash -n, shellcheck 경고 이상, 가짜 필수값으로 compose config).
+- 결정
+  - 메모리 384MB와 힙 50%: 로컬에서 같은 설정으로 띄워 유휴 143MiB, 헬스 요청 3000건 뒤 190MiB(49%)였다. 256MB(mcp-bot과 같은 값)는 힙 128MB와 비힙 약 130MB로 P4 이후 JPA와 SQS 클라이언트가 붙으면 빠듯하다. 512MB는 2GB 서버에서 백엔드 몫을 더 줄인다. P9 측정 뒤 다시 본다.
+  - 저장소 이름은 `vars.ECR_POINT_SERVICE_REPOSITORY`가 있으면 그 값, 없으면 `snowthing-point-service`. 다른 서비스처럼 변수로 두되 P10 전에 변수를 만들지 않아도 이름이 정해져 있게 했다.
+  - 배포 작업에 `production-migration` 환경을 걸지 않았다. 마이그레이션이 없는 프론트와 같다. P4에서 포인트 마이그레이션을 배포 워크플로에 넣으면 그때 건다.
+  - 리전 변수는 compose 쪽 이름을 `SNOWTHING_POINT_AWS_REGION`으로 두고 컨테이너에는 `AWS_REGION`으로 넣는다. SSM 배포 셸이 `AWS_REGION`을 export하므로 같은 이름이면 셸 값이 끼어든다.
+  - 백엔드 `mem_limit`는 걸지 않았다. 걸면 `MaxRAMPercentage=50`의 기준이 호스트 2GB에서 컨테이너 제한으로 바뀌어 힙이 함께 줄어든다. 권고안은 PR 본문에 적고 P9 측정 뒤 정한다.
+  - actionlint는 PR 검사에 넣지 않았다. 1.7.7이 기존 워크플로의 `concurrency.queue`를 모르는 키로 보고 실패한다.
+- 영향: `compose.prod.yml`, `deploy-ecr-service.sh`, `prod-secrets.sh`는 `deploy-backend.yml`, `deploy-frontend.yml` 경로에도 있어 msa-integration이 main에 올라가면 백엔드와 프론트도 다시 배포된다. ECR 저장소와 IAM(P10) 전에 main에 올리면 point-service 배포 작업은 실패한다.
+- 검증
+  - `node --test scripts/compose-prod-env.test.cjs` 9건 통과. 기록 목록에서 point-service를 빼고 포트를 0.0.0.0으로 바꾸면 2건 실패하는 것도 확인 후 되돌림.
+  - 가짜 필수값으로 `docker compose config` 통과, 변경 전후 backend, frontend, mcp-bot 해석 결과(JSON) 동일.
+  - `bash -n` 세 스크립트, shellcheck 0.10.0 `-S warning` 통과. actionlint 1.7.7은 `concurrency.queue` 1건씩(기존 파일과 같음) 외 지적 없음.
+  - 로컬 이미지 빌드 후 운영 compose 설정 그대로(포트만 18081로 바꿔) 기동: 3초 만에 시작, healthy, health 200, `/actuator/env` 404, uid 1001, 힙 최대 192MB, 루트 쓰기 거부, OOM과 재시작 없음.
+  - ubuntu 24.04 컨테이너에서 가짜 docker, aws, curl로 `deploy-ecr-service.sh point-service` 실행: nginx를 건드리지 않고 `up -d --no-build point-service`, 8081 헬스체크, images.env 기록까지 성공. 모르는 서비스 이름과 태그 주소는 종료 코드 2.
+  - 미실행: 실제 ECR 푸시와 SSM 배포(P10, P11), 운영 서버 8081 포트 사용 여부 확인.
+- 남은 항목: PR CI 확인, 사용자 확인 후 머지. P10 ECR 저장소와 Parameter Store, P11 운영 반영.
+
+## point-service 뼈대와 PR CI (IKA-126, 2026-11-30)
+
+- 상태: 구현과 로컬 검증 완료, msa-integration 대상 PR 생성. 머지는 사용자 확인 후.
+- 배경: MSA 전환 계획 [040](../conception/040_msa_transition/00_plan.md)의 P3. 적립 로직(P4)과 배포 파일(P8)이 올라갈 빈 Spring Boot 앱과 PR CI가 필요하다.
+- 완료
+  - `point-service/`: Java 21, Spring Boot 4.1.3, web, actuator, data-jpa, MySQL 드라이버 9.7.0(백엔드와 같은 고정 버전), Spotless는 백엔드 설정 그대로. 패키지 `com.ikae.snowthing.point`. Gradle 래퍼는 백엔드 것을 복사(9.5.1).
+  - `application.yml`: 포트 8081(`POINT_SERVICE_PORT`로 바꿀 수 있음), actuator는 health만 노출.
+  - 테스트: 기동 테스트, `/actuator/health` 200과 UP, `/actuator/env` 404.
+  - `point-service/Dockerfile`: 백엔드와 같은 다단계 빌드, 같은 고정 digest 베이스 이미지, uid 1001 비root 사용자, 컨텍스트는 저장소 루트.
+  - `.github/workflows/point-service-ci.yml`: main, msa-integration 대상 PR에서 `point-service/**`나 워크플로 파일이 바뀌면 spotlessCheck와 test. gradle.yml과 같은 고정 SHA 액션.
+- 결정
+  - DB 없이 뜨게 하는 방법: `spring.autoconfigure.exclude`로 DataSource, Hibernate JPA, JPA 리포지토리 자동 설정을 끈다. 백엔드가 Redis를 같은 방식으로 끄고 있고, P4에서 세 줄만 지우면 된다. 다른 안은 프로필 분리(설정이 두 곳으로 갈라짐), H2 추가(새 라이브러리라 범위 밖).
+  - Dockerfile은 백엔드의 `docker-entrypoint.sh`를 쓰지 않고 java를 바로 실행한다. 그 스크립트는 운영 DB 주소 검사용인데 point-service는 아직 DB가 없다. P4나 P8에서 DB가 붙을 때 같은 검사를 둘지 정한다.
+  - 루트 `.dockerignore`는 건드리지 않았다. 이미 `**/build`, `**/.gradle`을 빼고 있어 point-service 빌드에 문제가 없고, 바꾸면 main에서 두 배포 워크플로가 함께 돈다.
+  - `point-service/.gitattributes`로 `gradlew`를 LF로 고정했다. 루트 `.gitattributes`는 `/backend/gradlew`만 지정한다.
+- 검증
+  - `./gradlew.bat test` 통과(3건). `spotlessCheck`는 작업 폴더에서 ratchet이 git을 못 찾아 실패하므로, 임시 복사본에서 `ratchetFrom`을 빼고 `lineEndings 'UNIX'`를 더해 실행해 통과. 새 파일뿐이라 ratchet 대상과 전체 대상이 같다. PR CI는 원래 설정 그대로 돈다.
+  - bootJar 실행 후 `/actuator/health` 200(`{"status":"UP"}`), `/actuator/env` 404 확인 후 종료.
+  - `docker build -f point-service/Dockerfile .` 성공, 컨테이너에서 health 200과 uid 1001 확인 후 컨테이너와 이미지 삭제.
+- 남은 항목: PR CI 통과 확인, 사용자 확인 후 msa-integration 머지. P4에서 exclude 목록 삭제와 datasource 설정.
+
+## MSA 통합 브랜치에 PR CI 연결 (티켓 없음, 2026-11-30)
+
+- 상태: PR 생성, CI 결과 확인 후 사용자 확인을 받아 msa-integration에 머지.
+- 배경: MSA 전환 티켓 PR은 운영 배포를 피하려고 main이 아닌 msa-integration으로 보낸다. 그런데 `gradle.yml`과 `frontend-ci.yml`이 main 대상 PR에만 걸려 있어 통합 브랜치 PR에서는 spotless, 테스트, lint, build가 돌지 않았다.
+- 완료: 두 워크플로의 `pull_request.branches`에 `msa-integration` 추가. 원격에 `msa-integration` 브랜치 생성(origin/main a543f70 기준).
+- 결정: 배포 워크플로는 건드리지 않았다. main push에만 걸려 있어 통합 브랜치 머지는 운영에 영향이 없다. point-service용 PR CI는 서비스 폴더가 생기는 P3에서 함께 만든다.
+- 검증: 이 PR 자체에서 두 CI가 도는지로 확인한다.
+- 남은 항목: MSA 전환이 끝나 통합 브랜치를 지울 때 두 줄을 되돌린다.
+
+## 백엔드 Pinpoint 에이전트 제거와 4GB 서버 메모리 설정 (2026-12-04)
+
+- 상태: PR 준비 완료(main 대상). 머지하지 않는다. 인스턴스를 4GB로 바꾸는 날, Pinpoint 증거를 모은 뒤 사용자가 머지한다.
+- 배경: 성능 측정에 쓰던 Pinpoint 에이전트를 운영 백엔드에서 뺀다. 같은 날 서버를 4GB로 올리면서 point-service(MSA 전환)가 같은 호스트에 들어올 자리를 만든다.
+- 완료
+  - `compose.prod.yml` backend: `JAVA_TOOL_OPTIONS`에서 `-javaagent`와 `-Dpinpoint.*` 세 개 삭제, Pinpoint 볼륨 두 줄 삭제, `MaxRAMPercentage` 50 → 60, `mem_limit: 2g` 추가.
+  - `scripts/compose-prod-env.test.cjs`: 백엔드 메모리 제한, 힙 비율, OOM 종료 옵션이 있고 설정에 pinpoint가 없는지 보는 테스트 1건 추가.
+  - `docs/conception/036_secrets_parameter_store/01_secrets-inventory.md`: `PINPOINT_AGENT_ID`, `PINPOINT_APPLICATION_NAME` 정리, 에이전트 디렉터리 행 갱신.
+- 결정
+  - 백엔드에 `mem_limit`을 건다. 제한이 없으면 `MaxRAMPercentage`가 호스트 RAM 기준이라 4GB에서 50%면 힙이 2GB까지 커지고, 힙 밖 메모리까지 합치면 point-service, mcp-bot, frontend와 OS 몫을 침범할 수 있다. 제한을 걸면 넘쳤을 때 백엔드만 종료되고 다시 뜬다.
+  - 2GB와 60%: 힙 상한 약 1.2GB(로컬에서 같은 JRE 이미지, `--memory 2g`로 MaxHeapSize 1,289,748,480 바이트 확인). 지금(2GB 서버, 약 1GB)보다 조금 크고, 힙 밖에 약 0.8GB를 남긴다. 제한 합계는 백엔드 2GB + point-service 384MB + mcp-bot 256MB = 약 2.6GB.
+  - 다른 선택지: 제한 없이 40%(힙 약 1.6GB)는 힙은 크지만 힙 밖 메모리에 상한이 없다. 1.5GB와 65%(힙 약 1GB)는 지금과 같은 힙이지만 4GB로 올린 이점이 없다. `memswap_limit`은 걸지 않았다(지금처럼 스왑을 완충으로 남김).
+- 영향: main 머지 시 `deploy-backend.yml`, `deploy-frontend.yml`이 모두 돌아 백엔드와 프론트가 다시 배포된다. 2GB 서버에 먼저 올리면 힙 1.2GB가 호스트 기준으로 빠듯하다. 서버의 `/opt/pinpoint-agent-3.1.0`, `/var/log/pinpoint-agent`는 그대로 남으므로 증거를 모은 뒤 따로 지운다.
+- 검증: `node --test scripts/compose-prod-env.test.cjs` 5건 통과(바꾸기 전 compose로 돌리면 새 테스트만 실패). 가짜 필수값으로 `docker compose -f compose.prod.yml config` 통과, 해석 결과에서 backend만 바뀌고(frontend, mcp-bot 같음) 바뀐 키는 `JAVA_TOOL_OPTIONS`, `mem_limit`, 볼륨 두 개.
+- 남은 항목: 인스턴스 크기 변경, Pinpoint 증거 수집, 사용자 머지 뒤 운영 확인(`docker stats`, 힙 상한, 헬스). msa-integration에 main을 머지할 때 이 테스트 파일이 충돌할 수 있다(통합 브랜치도 끝에 테스트를 더했다).
+
+## 휘구리 칼럼 디시 로고 빼기와 미반영 갱신 (IKA-112 후속, 2026-12-04)
+
+- 상태: 코드 수정과 테스트 완료. PR, 배포, 운영 대기열 갱신, 문제 글 8개 갱신 진행 중.
+- 발견한 이슈
+  - 12/3 10시, 12/3 15시, 12/4 10시 칼럼에 사진 대신 디시 로고 33장. 원문에서 지워진 사진 자리에 디시가 주는 로고 GIF를 그대로 옮겼다.
+  - #209(GIF와 영상 옮기기) 배포 뒤 해야 할 운영 대기열 본문 갱신과 3번 글 갱신을 하지 않아, 그 뒤 글 6개에 원문 링크가 남고 클립과 동영상은 하나도 옮겨지지 않았다.
+- 완료: `DcImageFetcher.isDeletedPlaceholder`(550x350, 20KB 이하 GIF), 지워진 사진과 동영상은 본문에서 자리를 빼고 빈 줄 정리. 테스트 3개 추가, 1개 기대값 변경(지워진 동영상: 원문 링크 → 자리 빼기, 사용자 지시).
+- 결정: 로고 판별은 파일 해시 대신 크기와 해상도로 한다. 디시가 로고 파일을 바꿔도 같은 크기면 잡히고, 같은 크기의 진짜 GIF가 20KB 이하일 가능성은 낮다.
+- 검증: columnrepost 테스트 37개 통과.
+
+## 받은 쪽지에서 보낸 회원 차단과 신고 (IKA-123, 2026-11-25)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지(운영 배포와 070 적용)는 사용자 확인 대기.
+- 배경: 받은 쪽지 상세에 목록, 삭제, 답장만 있어 불쾌한 쪽지를 받아도 그 자리에서 막거나 알릴 수 없었다. 차단 서버 기능은 IKA-23에 있었고, 쪽지 신고는 022와 025 설계에서 미뤄 두었다.
+- 계획: 설계 [039](../conception/039_message_report/01_design.md). `content_report`에 대상 `MESSAGE`를 더하고, 관리자는 본문을 보고 처리 완료로만 닫는다(접수 기록만). 신고 창에 "이 회원 차단하기"를 기본으로 켠다.
+- 완료
+  - 백엔드: `ReportTargetType.MESSAGE`. `ContentReportService`는 받은 회원만 신고를 받고 그 밖은 404, 비회원은 401. `ContentModerationService`는 쪽지 신고에 DISMISS만 받고 알림을 보내지 않으며, 관리자 목록에 쪽지 본문, 보낸 회원, 보낸 시각을 담는다(`findAllWithSenderByIdIn`으로 한 번에 조회).
+  - 프론트: 받은 쪽지 상세에 차단(해제)과 신고 버튼. `ReportButton`에 `MESSAGE`와 차단 체크를 더했다. 관리자 신고 목록에 [쪽지], 보낸 회원 상세 링크, 처리 완료 버튼.
+  - 070 마이그레이션, 설계 문서 039, 022와 025의 "쪽지 신고 제외" 문장 갱신.
+- 결정
+  - 신고 창을 새로 만들지 않고 기존 `ReportButton`에 `blockTarget`을 더했다. 사유와 문구가 같아 두 벌로 두면 어긋나기 쉽다.
+  - 쪽지 신고에 다른 조치를 요청하면 계획의 400이 아니라 기존 "상태에 맞지 않는 조치" 409(`CONTENT_REPORT_004`)를 쓴다. 관리자 화면이 같은 코드를 이미 처리한다.
+  - 오류 문구 "신고할 게시물을 찾을 수 없습니다", "이미 신고한 게시물입니다"를 "신고할 대상을 찾을 수 없습니다", "이미 신고했습니다"로 바꿨다. 코드는 그대로다.
+  - 차단한 회원에게는 답장 버튼을 숨긴다. 서버도 거부하므로 눌러서 실패하는 버튼을 남기지 않는다.
+  - 070에 `content_moderation_action.target_type`을 VARCHAR(20)으로 다시 맞추는 문장을 넣었다. 로컬 DB는 Hibernate가 먼저 만들어 ENUM('COMMENT','POST')이었고 처리 완료 이력 저장이 실패했다. 운영은 038로 이미 VARCHAR(20)이라 타입 변경이 없다.
+  - `database/ddl.sql`은 머리말대로 마이그레이션 체인에서 뽑는 파일이라 손으로 고치지 않았다.
+- 발견된 이슈: 기존 테스트 `ContentReportPolicyIntegrationTest`가 "모르는 대상 종류"의 예로 `MESSAGE`를 써서 `PROFILE`로 바꿨다. 작업 중 `feedback-1124`가 069 번호로 먼저 머지되어 이 작업의 마이그레이션을 070으로 옮겼다.
+- 검증: 신고, 쪽지, 장터 관련 테스트 80건 통과(새 `MessageReportIntegrationTest` 7건 포함), 전체 `./gradlew test` 1863건 통과(건너뜀 1). `spotlessCheck` 통과(작업 폴더에서는 ratchet이 git을 못 찾아 바뀐 파일만 지정해 실행). 프론트 `npm run lint`(오류 0, 기존 경고 6), `npm run build` 통과. 로컬 DB에 070을 두 번 적용해 오류 없음 확인. 로컬 서버에서 받은 회원 상세(PC, 모바일 375px 가로 넘침 없음), 신고와 차단 동시 처리, 보낸 회원 화면에 버튼 없음, 관리자 목록 표시와 처리 완료를 브라우저로 확인. 미실행: 운영 배포와 운영 070 적용.
+- 남은 항목: PR CI, CodeRabbit 리뷰, 사용자 확인 후 머지.
+- 머지 뒤(PR #210, 11-25 01:33 KST 머지): CodeRabbit 지적 1건. 070 머리말의 "이전 애플리케이션과도 호환된다"는 쪽지 신고가 저장된 뒤에는 틀린다(이전 백엔드가 `MESSAGE`를 읽지 못해 관리자 신고 목록 실패). 070은 고치면 체크섬 불일치로 배포가 멈추므로 두고, 설계 039에 "되돌릴 때 주의"(쪽지 신고 행 백업 후 삭제, 그다음 이미지 되돌리기)를 적었다. 운영 백엔드 배포는 `production-migration` 승인 대기.
+
+## 휘구리 칼럼 GIF와 영상 옮기기 (IKA-112 후속, 2026-11-25)
+
+- 상태: 구현, 로컬 검증 완료, PR 전. 운영 대기열 본문 갱신과 3번 글 갱신은 배포 뒤 사용자 확인 후.
+- 계획: 설계 docs/conception/038_column_repost/01_design.md 2-1. 원문 링크로 바꾸던 디시 GIF 클립, GIF 원본, 동영상 플레이어 영상을 S3로 옮기고 화면에서 영상으로 보여 준다.
+- 완료
+  - 수집 변환: `<video><source>` mp4와 `movie_view` 플레이어를 미디어 표시(`![](...)`)로 남김. 대기열 본문 갱신 SQL(`queue-update.sql`) 출력 추가.
+  - 백엔드: `DcImageFetcher`가 사진, GIF, mp4, 동영상 페이지를 받음(허용 호스트만, 임시 파일, 30MB 상한, 파일 앞부분으로 형식 판단). `ColumnMediaStorage`가 GIF와 mp4를 `public/posts/clips/`에 그대로 올림. 관리자 갱신 API `POST /api/v1/admin/column-repost/{순번}/refresh`.
+  - 프론트: `clipEmbed.ts`가 우리 CDN의 clip, movie mp4를 영상으로 바꿈.
+- 결정
+  - GIF는 변환하지 않고 원본 그대로 올린다. 서버에서 mp4로 바꾸려면 ffmpeg가 필요하다. 다른 안은 로컬 변환 후 업로드.
+  - 미디어 파일은 기존 사진 정리 규칙 밖에 둔다. 사진 정리는 UUID 사진 키만 다루고, 규칙을 넓히면 회원 사진 정리 경로를 함께 바꿔야 한다.
+  - 갱신은 대기열 본문을 기준으로 같은 글을 `PostService.updatePost`로 고친다. 지우고 다시 올리면 글 주소와 댓글이 바뀐다.
+- 검증
+  - 백엔드 columnrepost 테스트 35개 통과(형식 판단, 허용 주소, 동영상 페이지 해석, 임시 파일과 상한, GIF와 클립과 동영상 올리기, 갱신 통합 2개, 갱신 API 권한).
+  - 수집 변환 테스트 20개 통과. 새 변환으로 44개 본문을 다시 만들어 원문 링크 0개 확인(3번 글은 미디어 18개).
+  - 프론트 lint, tsc 통과. jsdom으로 clip, movie만 영상으로 바뀌고 GIF, 다른 호스트, 이름이 다른 파일은 그대로인 것 확인.
+  - 디시: GIF 클립 mp4는 사진 서버에서 `ftyp`로, 동영상은 플레이어 페이지의 `dcm1` 주소에서 206과 video/mp4로 받히는 것을 확인.
+  - 실제 S3 업로드와 영상 재생은 운영 3번 글 갱신 때 처음 확인한다(로컬 S3 설정이 운영 버킷이라 로컬에서 올리지 않음).
+
+## 리조트 정보, 슬로프맵 피드백 반영 (티켓 없음, 2026-11-24)
+
+- 상태: 구현, 로컬 확인 완료. 2026-11-25 main(IKA-122가 068 사용)을 합치며 마이그레이션 번호를 069로 바꿨다. 사용자 화면 확인 뒤 PR. 머지(운영 배포, 마이그레이션 069)는 사용자 확인 후.
+- 계획: 휴대폰으로 본 사용자 피드백 묶음을 PR 하나로 처리한다. 후속 수정 묶음이라 티켓 없음.
+- 완료
+  - 리조트 정보 목록과 상세의 설명글 교체. 목록 화면 내용과 상세 화면 내용이 한 문장에 섞여 있었다. 검색 설명도 같이 맞췄다.
+  - 리조트 정보 목록 카드에서 "슬로프 N / M면 운영", "슬로프캠 N개" 삭제. 상세의 카메라 개수 문구도 뺐다.
+  - 상단 메뉴와 모바일 메뉴에서 "리조트 정보" 삭제. 페이지, 사이트맵, 슬로프캠 머리와 홈 D-DAY 배너의 링크는 그대로라 검색 유입 경로는 남는다.
+  - 슬로프 운영 현황 화면 전체 삭제(사용자 결정: 리조트 사이트 변경을 계속 따라가며 고칠 수 없다). `/slopes`는 리조트별 슬로프맵 입구로 바꿨고, 리조트 상세의 운영 현황 카드는 슬로프 제원 카드로, 슬로프캠과 슬로프맵 머리의 "슬로프 현황" 버튼은 지웠다.
+  - 슬로프캠 머리의 슬로프맵 버튼을 강조색으로 채워 맨 앞에 두고, 휴대폰에서는 버튼 줄 맨 위 한 줄로 둔다.
+  - 웰리힐리 스타익스프레스 S1(중급, 1,786m, 곤도라), S2(초급, 814m, 패밀리) 추가. 공식 slope-guide 안내표 값. OSM에 이미 선이 있어 그리지 않았다. 마이그레이션 069.
+  - 전체 맵 이름표: 흰 글씨에서 난이도 색 알약으로 바꾸고, 선 위 점과 이어 붙였다. 자리가 없으면 멀리 두고 연결선을 긋는다. 이름을 생략하지 않는다.
+- 결정
+  - 메가그린(용평)은 데이터에 있었다. OSM 선이 점 2개라 이름 후보 자리가 모두 한 점에 모였고, 그 자리가 차면 이름을 생략하던 코드 때문에 안 보였다. 후보 자리를 선 길이 기준으로 바꿨다.
+  - 이름표 글자 크기를 맵 크기 기준에서 화면 기준(12px)으로 바꿨다. 휴대폰에서 이름이 5~7px로 그려져 읽을 수 없었다. 그려진 맵 크기를 ResizeObserver로 재서 계산한다. 겹치면 9px까지 1px씩 줄인다.
+  - 마이그레이션 번호는 069. `season-opening-more-resorts` 브랜치가 067을 쓰고 있어서다. 055는 운영에 적용돼 고칠 수 없어, 스크립트가 055에 더한 줄을 069로 옮기고 055는 되돌렸다.
+  - 백엔드 슬로프 현황 수집기와 `/api/v1/slope-status` API는 이번에 건드리지 않았다. 화면에서 쓰는 곳은 없어졌다.
+- 2차 피드백(맵 가독성, 같은 날)
+  - 사용자가 비교 화면(실제 맵 데이터, 휴대폰 폭)으로 골랐다: 배경 줄이기는 빼고, 난이도 칩과 맵 연동, 눌러서 강조, 크게 보기, 이름표는 알약 대신 난이도 색 글자, 리프트 이름은 누를 때만.
+  - `ResortMap.tsx` 새로 분리: 칩을 맵 바로 위로 옮겨 맵과 카드를 같이 거른다. 슬로프를 한 번 누르면 그 슬로프만 남고 아래 줄에 타는 리프트와 "코스 보기" 링크가 나온다(예전에는 누르면 바로 상세로 이동). 크게 보기는 화면 가득, 휠, 두 손가락, 끌기, +/- 버튼, Esc로 닫기.
+  - 모든 리프트 타는 곳(리프트 선의 첫 점, OSM은 아래에서 위로 그린다)에 ▲ 표시. 누른 슬로프의 리프트는 선을 진하게 하고 "OO 타는 곳" 이름을 붙인다. 크게 보기에서는 모든 리프트 이름.
+  - 리프트 데이터(사용자 결정: 공식 맵 보고 채우기): 국내 10개 리조트를 하위 에이전트 4개로 나눠 공식 리프트 안내와 슬로프맵에서 조사했다. `manual/{CODE}.json`의 `_lifts`(OSM 리프트 ID별 공식 이름, null은 탑승장 면이라 뺌)를 build 스크립트가 읽게 했고, specs `liftName`을 채웠다. 근거(공식 안내표인지 공식 맵인지)는 note에 남겼다. 곤지암은 예전에 리프트를 비우던 규칙(`LIFT_NOT_STATED`)을 공식 리프트 안내 확인 뒤 뺐다.
+  - 마이그레이션 069 이름을 `069_migration_slope_map_fixes.sql`로 바꾸고 lift_name UPDATE 90줄을 더했다. 로컬 DB에 두 번 적용해 오류 없음.
+  - 결정: 용평 뉴옐로우, 핑크는 공식 원문("옐로우, 뉴옐로우")을 그대로 둔다. 뉴옐로우, 핑크 리프트 선이 OSM에 없어 맵 강조는 옐로우만 된다. 하이원 케이블카는 공식 새 이름(운탄고도케이블카 마운틴 등)을 쓴다.
+  - 남은 빈칸: 알펜시아 리프트 2기 이름(공식 자료에 없음)과 그 리프트 슬로프 5개, 오크밸리 A, B, D(마운틴 리프트가 공식 자료에 없음), 오투 드림1, 2와 글로리1, 2(리프트 선이 OSM에 없음, 안내 줄에는 나옴), 오투 하프파이프, 휘닉스 도도. 용평 드래곤파크는 공식 표 값(골드, 뉴레드)이 맵 위치와 맞지 않아 확인이 필요하다.
+  - 검증: 21개 리조트 390px, 1440px에서 이름표 누락 0건, 국내 겹침 0건. 웰리힐리 S1, 곤지암 씽큐 1, 하이원 헤라 Ⅰ, 무주 미뉴에트, 지산 5, 오투 헤드를 눌러 안내 줄과 "타는 곳" 표시 확인. 칩 걸러 보기, 크게 보기 열고 확대, Esc 닫기 확인. lint, 타입 검사, build 통과.
+- 3차 피드백(리프트 타는 곳 ▲ 표시, 같은 날)
+  - 베이스 쪽 리프트가 몰린 리조트에서 ▲ 동그라미 마커가 항시 겹쳐 지저분해 보여, 평소에는 숨기고 슬로프를 눌렀을 때만 해당 리프트(`served`)의 ▲ 마커를 표시하도록 `ResortMap.tsx`를 바꿨다.
+  - 안 그리는 ▲는 이름표 장애물(`marks`)에서도 빼서 하단 슬로프 이름표 배치 여유가 늘었다.
+  - 검증: 프론트 `npm run lint`, `npx tsc --noEmit`, `npm run build` 통과. 운영 빌드(`localhost:3005/slopes/welli-hilli`) 헤드리스 Chrome으로 기본 화면에 ▲ 미표시와 이름표 배치 확인.
+- 4차 피드백(공식 슬로프맵 전수 대조·리프트 데이터 보정, 같은 날)
+  - 국내 11개 리조트 전체(147개 슬로프)와 21개 리조트 코스 맵 JSON의 리프트 선·방향을 공식 슬로프맵·리프트 안내표와 전수 대조해 오류·누락을 고쳤다.
+  - `build_slope_data.py`: 주변 하강 슬로프 방향과 비교해 OSM에 정상→베이스 역방향으로 그려진 리프트(모나용평 10기, 삿포로 테이네 2기)의 점 순서를 아래→위로 정규화했다. `aerialway=zip_line`/`station`(니세코 짚라인, 역사 박스 등)은 리프트 출력에서 제외했다.
+  - 하이원: `아테나 Ⅲ`, `아테나 Ⅲ-1` 이용 리프트를 `아테나` → `밸리 케이블카`로 수정하고, 케이블카 3기 표기를 `마운틴 케이블카`, `팰리스 케이블카`, `밸리 케이블카`로 축약했다(사용자 결정).
+  - 무주: `이스턴`에 누락된 `보트` 리프트를 보완(`보트, 요트, 쌍쌍`)하고, 장기 미운행(`disused=yes`) 리프트 `멜로디`, `카누`를 맵에서 제외했다.
+  - 알펜시아: 빈칸이던 `2호기`(중앙), `3호기`(왼쪽) 리프트 이름을 채우고 `BRAVO~FOXTROT` 5면에 `2호기, 3호기`를 연결했다.
+  - 오크밸리: `A`, `B`, `D` 슬로프에 `마운틴` 리프트를 연결했다(사용자 결정).
+  - 오투: 장기 미운행 `키위` 리프트를 맵과 `헤드`, `글로리3`, `패션1` 안내에서 제외하고 `스위트셔틀`만 남겼다(사용자 결정).
+  - 휘닉스: `도도(강습전용)`에 `도도` 리프트를 채웠다.
+  - 용평 `드래곤파크` 이용 리프트는 사용자 확인 대기(공식 표 원문 `골드, 뉴레드` 유지 상태).
+  - `database/production/069_migration_slope_map_fixes.sql`에 바뀐 `lift_name` UPDATE 반영(055는 운영 적용 파일이라 미수정).
+- 5차(국내 11개 리조트 공식 슬로프맵 전수 감사와 선 바로잡기, 같은 날)
+  - 감사: 하위 에이전트 3개가 리조트를 나눠 공식 사이트, 공식 슬로프맵과 대조했다(보고서는 작업 기록 밖 scratchpad). 제원 숫자와 리프트 방향은 대부분 맞았고, 문제는 맵 선이 공식 코스의 일부만 덮는 경우였다. 길이 자동 검사(맵 선 길이 / 공식 길이가 0.6~1.5배 밖)로 35건을 먼저 짚었다.
+  - 수정: 에이전트 3개가 각자 복사본에서 리조트별 manual 파일을 고치고 specs 변경은 패치로 냈다. 저장소에는 한 곳에서 합쳤다.
+    - 웰리힐리 S1(640 → 1,390m, OSM 면이 공식 길이보다 짧음), A3, C1, C2, C3, C4, A1. 리프트 이름을 공식 짧은 이름(패밀리, 델타 등)으로.
+    - 하이원 제우스 Ⅰ, Ⅱ, Ⅲ, 아폴로 Ⅰ, Ⅱ, Ⅳ, Ⅴ, Ⅵ, 헤라 Ⅰ, Ⅱ, Ⅲ, 빅토리아 Ⅱ를 허브 기준으로 다시 나눔.
+    - 휘닉스 익스트림 파크를 스패로우 아래 선에서 자기 코스(OSM 1420121130)로, 리프트를 곤돌라, 이글, 콘돌로. 환타지 끝, 디지 시작 바로잡음. 하프파이프는 공식 맵에 구간 표시가 없어 그대로.
+    - 용평 드래곤파크 위치(기준점 하나가 케이블카 아이콘이었음), 리프트 메가그린, 경사 NULL(공식 표가 레드 줄과 메가그린 줄이 섞임). 실버파라다이스 베이스까지, 레인보우 1 정상 구간 포함. 새 슬로프 레드골드브릿지(숫자 NULL).
+    - 지산 5(맞는 OSM 선으로), 6, 2, 3. 무주 새 슬로프 안단테(숫자 NULL), 웨스턴 아래 선 제거. 엘리시안 디어 시작점. 알펜시아 BRAVO 베이스까지. 오투 패션2. 오크밸리 F 끝(사용자 결정대로 마운틴 리프트 연결은 유지).
+  - 결정: 마이그레이션 이름을 `069_migration_slope_map_fixes.sql`로 바꾸고, 운영 055와 새로 만든 055의 차이를 스크립트로 옮겼다. 새 슬로프 4개 INSERT, 바뀐 칸 UPDATE 112줄, 선이 바뀐 10개 리조트는 관계를 지우고 다시 계산한 줄로 넣는다(곤지암 제외). 이 파일의 예전 판을 적용한 DB도 맞도록 새 슬로프에도 UPDATE를 한 번 더 둔다.
+  - 맵 화면: "크게 보기" 버튼 아래에 이름표가 깔리던 것(웰리힐리 S1)을 막았다.
+  - 그대로 둔 것: 곤지암(공식 표와 공식 맵이 서로 다른 코스 값, 26/27 새 맵 공개 뒤 맞춤, 사용자 결정), 공식 숫자 자체가 안 맞는 슬로프(무주 썬다운, 모차르트, 웨스턴, 알펜시아 CHARLIE 등, note에 기록).
+  - 검증: 로컬 DB에 069 두 번 적용 오류 없음. 길이 검사 경고 35 → 16건(남은 것은 모두 공식 숫자 문제나 곤지암). 21개 리조트 390px, 1440px 이름표 누락 0, 국내 겹침 0, 버튼 아래 이름표 0. 슬로프 눌러 타는 리프트 표시 5개 리조트 확인. lint, 타입 검사, build 통과.
+- 6차(곤지암, 같은 날): 공식 슬로프 안내 표(sloPe.dev)와 공식 슬로프맵(img-slope3.jpg)이 홈봇 4, CNP 1에서 서로 다른 값을 적고 있어, 사용자 결정으로 안내 표에 맞췄다.
+  - 홈봇 1/2(380m): OSM 826464001의 정상부터 홈봇② 분기점까지. 홈봇 3(1,049m): 분기점부터 베이스(그린 길이 1,048m). 홈봇 4(462m, 중급): 맵의 홈봇② 코스(469518155)로 옮기고 홈봇④ 브릿지 선은 뺐다.
+  - CNP 1(204m): 공식 맵에 204m 초/중급 CNP 코스가 없어 선은 CNP①(469518152) 그대로. 평균 경사는 표 원문 "11.3%(10.9°)" 중 11.3%(=6.4°)를 쓴다(표고차 23m / 204m와 맞고, 10.9°는 표에 숨긴 549m 행 값).
+  - 069을 다시 만들어 곤지암 바뀐 칸과 관계를 넣었다. 로컬 DB 두 번 적용, 이름표 누락 0, 겹침 0 확인.
+- 7차(2026-11-25, 국내 리조트는 공식 자료에 있는 것만): 사용자 결정으로 선 위치는 실제 지형(OSM)을 쓰되, 맵에 보이는 내용은 리조트 공식 자료로 거른다.
+  - `build_slope_data.py`: 국내 리조트(일본 제외)는 공식 슬로프와 짝지어진 선만, 이름 있는 리프트만 남기고 맵 범위를 남은 선에 맞춘다. 공식에 없는 회색 슬로프 선 52개가 빠졌다(무주 40 → 27, 용평 37 → 24 등).
+  - 운행 리프트: 하위 에이전트 2개가 11개 리조트 공식 리프트 안내와 운영 현황을 확인했다. 무주 익스프레스(25/26 낙뢰로 시즌 내내 운휴, 26/27 재운행 공지 없음)와 오크밸리 마운틴(공식 자료에 없음)을 빼고, 이를 쓰던 무주 프리웨이, 레이더스 상단, 오크밸리 A, B, D의 이용 리프트를 비웠다. 이전 세션의 "오크밸리 마운틴 연결 유지" 결정은 이번 공식 기준 결정으로 바꿨다.
+  - 확인할 것: 무주 익스프레스는 무주 개장(11/27) 뒤 공식 운영 현황을 다시 본다. 알펜시아 2호기, 3호기라는 이름은 공식 자료에 없다(사용자 확인 대기).
+  - 검증: 069 재생성, 로컬 DB 두 번 적용. 21개 리조트 390px, 1440px 이름표 누락 0, 국내 겹침 0, 버튼 아래 0. 5개 리조트 타는 리프트 표시 확인. build 통과.
+- 남은 항목: 사용자 화면 확인, PR, 운영 마이그레이션 069 적용과 배포. 곤지암 26/27 새 공식 맵, 무주 익스프레스 26/27 운행 여부 다시 확인. 백엔드 현황 수집기 정리 여부는 사용자 결정.
+- 발견된 이슈: 휴대폰 폭에서 루스츠, 나에바(일본) 맵은 9px로 줄여도 이름표가 일부 겹친다(빠지지는 않음). 맵이 가로로 넓고 슬로프가 많아서다.
+- 검증
+  - 프론트 `npm run lint`, 타입 검사, `npm run build` 통과.
+  - 069 로컬 DB 적용, 로컬 API에 S1, S2와 관계 4줄 확인.
+  - 로컬 빌드를 띄워 헤드리스 Edge로 21개 리조트 맵을 390px, 1440px에서 열어 슬로프 수와 그려진 이름표 수를 셌다. 누락 0건. 국내 리조트 겹침 0건.
+  - 슬로프캠, 리조트 정보 목록과 상세, `/slopes`를 휴대폰, PC 폭으로 찍어 확인. 맵은 라이트, 다크 모두 확인.
+
+
+## 연락처가 든 비회원과 새 회원 글, 댓글 보류 (IKA-122, 2026-11-24)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지(운영 배포)는 사용자 확인 대기.
+- 배경: 카지노 광고 글이 금칙어 없이 연락처(카카오톡 ID, 텔레그램 @ID)만 남기고 들어와 IKA-96 금칙어를 통과했다. 업체 이름은 바뀌어도 연락처는 항상 남는다.
+- 계획: 글과 댓글을 쓰거나 고칠 때, 비회원이나 가입 24시간이 안 된 회원이면 연락처도 검사해 금칙어와 같은 조용한 보류(FILTER_HOLD, 보류 목록)로 보낸다.
+- 완료
+  - `ContactFilter.findPostingContact`: 메신저 링크(t.me, open.kakao.com), 메신저 이름 뒤 ID(카카오톡, 카톡, 텔레그램, 텔레, 라인, 위챗 등 + 영문자로 시작하는 4자 이상), `@ID`, 전화번호를 찾는다. 태그와 일반 주소를 지운 뒤 본다.
+  - `ContentFilterService.inspectPosting`: 금칙어 검사 뒤 작성자가 비회원이거나 새 회원이면 연락처를 본다. 걸린 말은 `연락처: 메신저 ID`처럼 남겨 보류 목록에서 금칙어와 구분한다.
+  - `PostService`(작성, 수정), `CommentCommandService`(작성), `CommentService`(수정)가 `inspectPosting`을 쓴다. 라이브톡은 이미 연락처를 막으므로 그대로 둔다.
+  - 068 마이그레이션: 같은 업체만 주기적으로 광고하고 다른 사이트에도 같은 글을 올린다는 사용자 확인에 따라, 업체 고유 표기 `누스타`, `세부카지노`, `로얄탐`, `tam999`를 금칙어로 넣는다. 오래된 회원 계정이나 연락처 없는 글도 걸린다. `INSERT IGNORE`라 관리자 화면에서 이미 넣은 단어는 건너뛴다.
+  - CodeRabbit 지적 2건 반영: 점이 든 아이디(`rider.id_123`) 앞부분을 주소로 지워 놓치던 문제, 글과 댓글에서 `Telegram` 단어만으로 보류되던 문제.
+- 결정
+  - 일반 주소(URL)는 연락처로 보지 않는다. 리조트 홈페이지, 유튜브 링크를 거는 비회원 글이 흔하다. 주소는 검사 전에 지워서 사진 주소 안 숫자나 유튜브 `@채널`이 걸리지 않게 했다.
+  - 오래된 회원은 검사하지 않는다. 카풀, 장터, 모임 글에 연락처를 쓰는 게 정상이다. 새 회원 기준 24시간은 IKA-80 자동 검열의 새 계정 기준과 맞췄다.
+  - 보류 테이블 걸린 말 칸(`matched_word`)에 이유를 넣어 DB 변경 없이 구분했다. 다른 선택지는 사유 칸 추가였지만 화면과 마이그레이션이 늘어난다.
+  - 새 회원 기준을 설정값 `snowthing.content-filter.contact-new-member-age`(기본 24h)로 뺐다. IKA-80 자동 검열 통합 테스트가 새 회원의 연락처 글로 검열 규칙을 검증하는데, 새 보류가 먼저 걸려 9건이 실패했다. 회원 가입 시각을 과거로 돌리면 그 테스트의 "새 계정" 규칙이 깨지므로, 두 검열 테스트 클래스만 0s로 끄고 전용 컨텍스트(`@DirtiesContext`)로 돌린다. 운영에서는 0으로 두면 회원 연락처 검사만 끌 수 있다.
+- 발견된 이슈: 금칙어와 연락처 검사는 저장할 때만 돌아 이미 올라온 글은 다시 보지 않는다. IKA-80 자동 검열은 운영에서 꺼져 있을 가능성이 있다(미확인).
+- 검증: `ContactFilterTest` 4건, `SpamFilterIntegrationTest` 11건(운영 광고 글 본문 포함), 자동 검열 테스트 포함 114건 통과. 전체 `./gradlew test` 1855건 통과(건너뜀 1), `spotlessCheck` 통과, CI 통과. 068은 로컬 임시 DB에 두 번 적용해 중복 없이 들어가고 기존 단어를 건너뛰는 것 확인. 미실행: 운영 배포와 운영 068 적용(머지 때 배포 파이프라인이 적용).
+
+## 라이브톡 입력 줄 상자 통합, 자연스러운 UI 움직임, 글 목록 굵기 보정 (2026-11-24)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 운영 배포(PR 머지)는 CI와 리뷰 확인 후 사용자 승인 대기. 티켓 없이 진행.
+- 계획: 기존 운영 디자인을 유지한 채 라이브톡 입력 줄을 대화 상자 안쪽 하단으로 합치고(`LiveChatSection.tsx`, `globals.css`), `design-motion-1125`의 UI 움직임 6건과 글 목록 한 줄 굵기 보정(`56da0685`)을 함께 반영한다.
+- 완료
+  - 라이브톡 상자 통합: `LiveChatSection.tsx`에 `.live-chat-shell` 래퍼를 두고, 대화 영역과 입력 줄을 16px 둥근 상자 하나로 묶어 하단 구분선으로 연결. 리조트 선택(`일반 ∨`)의 중첩 캡슐 테두리를 없애고 전송/로그인 버튼만 둥근 사각형으로 정리. 오늘의 설질 입력 줄(`.snow-report-compose`)은 영향 없음.
+  - 자연스러운 UI 움직임 6건: `motion.css` 움직임 토큰 정리(`transition: all` 제거, 마우스 기기 hover 제한), 버튼(0.97배)·카드(0.99배) 누름 반응, 본문 200ms 진입, 모바일 메뉴·헤더 드롭다운 닫힘(120ms), 홈 탭·게시판 목록 전환(160ms), 캐릭터 테스트 진행 막대 `transform` 전환, 추천 아이콘 클릭 반응·라이브톡 새 메시지 올라옴(160ms)·테마 전환(240ms).
+  - 글 목록 한 줄 굵기 보정: 일반 글 제목·작성자 `400`, 말머리 `500`, 공지 제목 `600`.
+- 결정
+  - 대규모 디자인 개편안(`design-renewal-1125-v2`, `design-gauntlet-1125`)은 기존 운영 화면이 더 낫다는 사용자 판단으로 반영하지 않고, 기존 운영 기준에 위 세 가지만 선별 반영했다.
+  - `.live-chat-shell` 래퍼를 추가했다: CSS만으로 위·아래 테두리를 나눠 그리는 대안은 입력 포커스 테두리나 라이브톡 닫힘 안내(`<p role="status">`)가 끼어들 때 경계가 끊긴다.
+- 검증
+  - 프론트 `npm run lint`(오류 0, 기존 경고 6), `npm run build` 통과(Next.js 16.4.6 최신 `origin/main` 기준). `node scripts/check-body-ssr.mjs`는 Windows 로컬 symlink 권한 제한(`EPERM`)으로 CI(ubuntu-latest)에서 검증.
+  - Docker 운영 이미지(`livechat-box`, `:3276`) PC 1280px·모바일 375px 라이트·다크 모드 캡처 확인(`overflowX: false`, 콘솔 예외 0건) 및 사용자 로컬 확인 완료.
+  - 미실행: 운영 배포(PR 머지 후 `Deploy Frontend` 워크플로로 반영).
+- 남은 항목: PR CI 통과, CodeRabbit 리뷰 확인, 사용자 최종 확인 후 머지 및 운영 화면 확인.
+
+## 보안 점검: 프론트, 운영 표면, 의존성, 배포 설정 (IKA-120, 2026-11-25)
+
+- 상태: 점검과 보강 완료, PR 올림. 머지(프론트와 백엔드 운영 배포)는 사용자 확인 뒤.
+- 계획: 프론트 코드(XSS, 리다이렉트, 서버 측 조회), 운영 응답 헤더와 TLS(읽기 전용), 의존성 공개 권고, 워크플로와 배포 스크립트와 compose를 점검하고, 원인이 분명하고 작은 것만 고친다. 백엔드 코드 점검은 다른 작업에서 한다.
+- 완료
+  - Next.js 16.2.12 → 16.4.6, eslint-config-next 같은 버전. 함께 sharp 0.35.5, postcss 8.5.23, prosemirror-view 1.43.1, source-map-js 1.2.4, Toast UI 에디터 3.2.3.
+  - Spring Boot 4.1.0 → 4.1.3. 내장 Tomcat 11.0.27, Spring Framework 7.0.11, Spring Security 7.1.3, Jackson 2.21.8과 3.1.8, Netty 4.2.20으로 올라간다.
+  - 카풀 상세, 중고장터 상세, 캐릭터 테스트 모임 페이지의 서버 조회가 주소의 글 ID를 UUID 형식일 때만 쓰게 했다(글 상세는 이미 하고 있었다).
+  - 화면 응답에 `Permissions-Policy` 헤더 추가(카메라, 마이크, 결제, USB 등 쓰지 않는 기능 끔).
+  - `compose.prod.yml` frontend에 `cap_drop: ALL`, `no-new-privileges`.
+  - 배포 스크립트가 관리하는 Nginx 설정에 `server_tokens off`(서버에 같은 지시어가 없을 때만).
+- 결정
+  - Next.js는 수정판이 아니라 부 버전(16.2 → 16.4)을 올렸다. 16.2 계열에는 고쳐진 버전이 없고, 권고 가운데 시즌 결산 공유 그림(next/og)과 영상 프록시가 쓰는 기능이 들어 있어서다. 다른 선택지는 제안만 하고 두는 것이었다. 부작용을 보려고 고치기 전과 후 이미지로 화면 16개를 비교했다.
+  - MySQL 드라이버는 9.7.0에 고정했다. Spring Boot 4.1.3이 관리하는 드라이버는 버전 체계가 바뀐 새 계열인데, 운영은 AWS JDBC wrapper 위에서 이 드라이버를 쓰고 그 조합은 로컬에서 확인할 수 없다. 다른 선택지는 그대로 따라 올리는 것이었다. 부작용: 드라이버만 Boot 관리 버전과 어긋난다. wrapper를 올릴 때 함께 푼다.
+  - CSP 본문(스크립트 출처 제한)은 넣지 않았다. Next 인라인 스크립트, 카카오 지도, 리조트 영상 출처가 많아 바로 켜면 화면이 깨질 수 있다. Report-Only로 시작하는 안을 따로 제안한다.
+  - HSTS includeSubDomains, backend 컨테이너 권한 축소, 배포 로그의 식별자 가리기는 운영과 같은 구성에서 확인해야 해서 제안으로 남겼다.
+  - jsoup, querydsl은 올리지 않았다. 권고가 가리키는 기능을 쓰지 않거나 상류가 고정된 리조트 서버이고, 올리면 파서 결과나 주 버전이 바뀐다.
+- 발견된 이슈
+  - 운영 이미지에서 글 본문 서버 렌더링이 실패한다. standalone 이미지에 jsdom과 Toast UI 뷰어 파일이 들어 있지 않아 `markdownHtml.server.ts`가 매번 실패하고 브라우저 뷰어가 대신 그린다. 고치기 전 이미지도 같다. 검색엔진과 JS 없는 방문자에게 본문이 빠진다(IKA-104). 이번 범위 밖이라 고치지 않았다. 별도 작업 필요.
+  - main 브랜치 보호 규칙이 없고 Dependabot 보안 업데이트가 꺼져 있다.
+  - 공개된 Actions 배포 로그에 인프라 식별자가 그대로 찍힌다(비밀값은 없음).
+  - 프론트 lint 경고 6개가 새로 나온다(새 규칙 `no-location-assign-relative-destination`). 오류는 아니고 CI는 통과한다.
+- 검증
+  - 프론트 `npm run lint`(오류 0, 경고 6), `npm run build` 통과. `npm audit --omit=dev`: 올리기 전 7건(치명 1, 높음 4, 보통 2) → 올린 뒤 2건(보통. Toast UI 안의 DOMPurify 2.5.9로, 정화에는 쓰지 않는다).
+  - 백엔드 `spotlessCheck`, `test` 전용 스키마에서 통과: 1750개 실행, 실패 0, 건너뜀 1. 런타임 의존성 179개를 OSV에 조회: 올리기 전 권고가 있는 라이브러리 18개 → 올린 뒤 3개(jsoup, querydsl, AWS JDBC wrapper. 모두 쓰지 않는 기능).
+  - 운영과 같은 방식으로 만든 프론트 이미지를 `cap_drop ALL`, `no-new-privileges`로 띄워 응답 헤더와 권한(CapEff 0, NoNewPrivs 1) 확인.
+  - 고치기 전과 후 이미지에서 화면 16개(홈, 게시판, 글 상세, 카풀, 중고장터, 로그인, 회원가입, 글쓰기, 리조트, 슬로프캠, 슬로프, 카탈로그, 캐릭터 테스트, 도구, 관리자, 없는 주소)를 PC 다크로 비교, 고친 이미지는 모바일 라이트도 확인: 글자 수와 제목 같음, 가로 넘침 없음, 콘솔 예외 0. 브라우저의 API 요청은 막고 서버 렌더링만 운영 공개 API를 읽었다.
+  - 형식이 틀린 글 ID 주소가 고친 이미지에서 404로 끝나는 것 확인.
+  - Nginx 지시어는 임시 Nginx 컨테이너에서 `nginx -t` 통과, 중복이면 실패하는 것 확인. `scripts/compose-prod-env.test.cjs` 4개 통과, 배포 스크립트 `bash -n` 통과.
+  - 확인하지 못한 것: 로그인한 화면(실제 계정), 실제 서버의 Nginx 반영(다음 백엔드 배포 때 처음 실행), 운영 DB 연결 경로(AWS JDBC wrapper).
+- 남은 항목: 사용자 확인 뒤 머지, 배포 뒤 운영 화면과 헤더 확인.
+- 사용자 결정 필요: main 보호 규칙과 Dependabot 켜기, CSP Report-Only 도입 여부, HSTS includeSubDomains, 배포 변수 두 개를 비밀로 옮길지, jsdom 누락 수정 작업을 따로 잡을지.
+
+## 알림창을 공통 토스트와 확인 창으로, API 오류 처리 통일 (IKA-119, 2026-11-25)
+
+- 상태: 구현, lint와 build 통과, 화면 확인, PR 생성. 머지는 사용자 확인 후.
+- 계획: 브라우저 alert, confirm을 공통 토스트와 확인 창으로 바꾸고, 오류 응답 처리를 readApiError로 모으고, lint로 다시 늘지 않게 한다.
+- 완료
+  - `app/lib/feedback.ts`(toast, confirm 함수), `FeedbackHost`(루트 레이아웃에 한 번), `feedback.module.css`.
+  - 79곳 중 78곳 교체(사용자 화면 44, 관리자 화면 34). 관리자 화면은 `adminConfirm.ts`의 `ask`로 문구를 제목과 설명으로 나눈다.
+  - `readApiError` 보강(HTML과 빈 본문, 429의 Retry-After, 5xx), 본문을 직접 읽던 9곳 정리.
+  - 401 규칙: 쓰는 화면은 이동하지 않고 LoginExpiredNotice, 조회 화면은 로그인 이동, 배지 폴링은 조용히. 글 수정, 장터 수정, 쪽지 작성, 장터 댓글을 이 규칙에 맞췄다.
+  - eslint `no-alert`, `no-restricted-globals`.
+- 결정
+  - Provider와 훅 대신 모듈 상태와 함수로 만들었다. 이벤트 처리기에서 한 줄로 바꿀 수 있고 레이아웃을 감싸지 않아 서버 컴포넌트 구조가 그대로다. 다른 선택지는 Context와 useConfirm 훅이었는데, 호출부마다 훅 선언이 늘어 변경이 커진다.
+  - 확인 창은 브라우저 dialog의 showModal을 썼다. 뒤 화면 차단, Esc, 초점 복귀를 직접 만들지 않아도 된다. 부작용: 확인 창이 떠 있는 동안 뜬 토스트는 창 아래에 깔린다(지금은 그런 흐름이 없다).
+  - 확인 창이 이미 떠 있으면 새 confirm은 false로 끝낸다. 연속 클릭 중복 실행을 막기 위해서다.
+  - 모바일 토스트는 헤더 아래에 둔다. 아래쪽은 화면 키보드에 가린다.
+  - 작성 화면의 링크 떠나기 확인은 먼저 이동을 막고, 나가기를 고르면 같은 링크를 다시 누른다. Ctrl 클릭 같은 보조 키는 다시 누를 때 유지되지 않는다.
+  - 글 댓글의 입력 검증 alert는 인라인 오류 자리가 없어 오류 토스트로 바꿨다.
+  - 쪽지 작성의 401은 로그인 화면 이동에서 화면 유지로 바꿨다. `MessageComposeForm`의 `onUnauthorized` 속성을 없앴다.
+- 발견된 이슈: 관리자 신고 처리의 조치 메모는 window.prompt로 남아 있다(입력칸이 있는 창이 필요하다).
+- 검증
+  - `npm run lint`, `npm run build` 통과.
+  - 운영과 같은 이미지에서 headless Chrome으로 확인 창 4종(글 가리기, 차단, 쪽지 삭제, 회원 정지), 토스트, 키보드(Tab 순환, Esc, Enter, 초점 복귀), 연속 클릭 요청 1건, 바깥 클릭, 가짜 응답 8종의 오류 문구를 확인했다. 콘솔 예외 0건.
+  - 확인 못 함: 카풀과 장터 화면(로그인 흉내로 열리지 않음), 실제 로그인과 쓰기, 화면 읽기 프로그램, 실제 휴대폰.
+- 남은 항목: 사용자 화면 확인, 머지.
+- 사용자 결정 필요: 조치 메모 입력 창을 따로 만들지.
+
+## 테스트가 얇은 도메인 테스트 보강 (IKA-118, 2026-11-24)
+
+- 상태: 테스트 추가와 파서 수정 1건, 로컬 검증 완료, PR 생성. 머지는 사용자 확인 후.
+- 계획: main 파일 수에 비해 테스트가 적은 도메인(API 토큰 8/0, 신고 18/2, 중고장터 26/4, 슬로프 현황 18/2 등)에 설계 문서의 규칙을 기준으로 테스트를 더한다. 운영 코드는 원칙적으로 바꾸지 않는다.
+- 완료 (새 테스트 85개)
+  - 슬로프 현황 20개: 2026-11-24에 공식 사이트에서 리조트당 한 번 받은 시즌 중 응답(모나용평, 휘닉스)을 픽스처로 두고 기대값을 고정했다. 빈 응답, 인코딩이 다른 응답, 상태 표시가 사라진 표, 칸 수가 줄어든 표, 예상 밖 JSON이 수집 실패가 되는지, 호출기가 4xx/5xx, 빈 본문, 리다이렉트, 연결 실패, 시간 초과를 실패로 처리하는지 확인한다.
+  - API 토큰 25개: 발급 입력 경계(이름 50자, 1~30일, 범위), 사용 중 10개 상한, 본인 토큰만 폐기, 만료 시각 경계, 허용 경로 4개 밖(알림, 쪽지, 스크랩, 푸시, 글쓰기, 관리자 API)은 403, 틀린 토큰은 세션이 있어도 401, 평문이 목록 응답과 로그에 없음, 마지막 사용 시각 1분 간격.
+  - 신고와 임시조치 15개: 입력 검증, 회원별 중복, 댓글 신고, 관리자 권한, 임시조치 1~30일과 만료 시각 2시간 여유, 한 번의 조치로 같은 대상의 대기 신고 모두 처리, 기각은 신고자에게만 알림, 상태에 맞지 않는 조치 409.
+  - 중고장터 17개: 남의 글 수정과 거래 상태 변경 403(관리자 포함), 삭제는 작성자와 관리자만, 비로그인 쓰기 401, 거래 상태 전이와 버전, 숨긴 글 404, 운영 상태 값 제한, 쪽과 크기 상한, 검색어와 거래 상태 필터, 목록에 연락처 없음.
+  - 관리자 API 권한 표 2개: 등록된 컨트롤러 경로에서 관리자 경로를 모두 읽어 비로그인 401, 일반 회원 403, CSRF 없는 쓰기 403을 훑는다. 새 관리자 API도 자동으로 검사된다.
+  - 시즌 기록 7개: 시계를 고정해 KST 자정 경계, 시즌 범위(11-01~04-30), 기록 가능한 과거 시즌, 공유 토큰 형식을 확인한다.
+- 결정
+  - 슬로프 현황 파서를 고쳤다(커밋 분리). 무엇을: 모든 슬로프의 모든 시간대가 "정보 없음"이거나 이름에 깨진 글자(U+FFFD)가 있으면 수집 실패로 처리한다. 왜: 고치기 전에는 상태 칸이 비거나 아이콘 글자가 사라진 표가 "열린 슬로프 0개"로, EUC-KR 응답이 깨진 이름으로 저장됐다(재현 테스트 3개가 수정 전 코드에서 실패함을 확인). 다른 선택지: 응답 전체를 엄격한 UTF-8로 해석하는 방법은 표 밖의 깨진 바이트 하나로도 수집이 막혀서 저장하는 값만 검사했다. 부작용: 공식 사이트가 운영 전 시간에 상태 칸을 비워 두는 경우가 있다면 그 회차는 "0개"가 아니라 이전 값과 "최근 갱신 실패" 안내가 보인다.
+  - 하이원과 곤지암은 다시 받은 응답이 11-09 픽스처와 표 구조가 같고 아직 개장 전이라 새 픽스처를 두지 않았다.
+  - 통합 테스트는 모두 기존과 같은 설정 조합(`@SpringBootTest` + `@AutoConfigureMockMvc`)과 테스트 트랜잭션 되돌리기를 써서 새 Spring 컨텍스트와 남는 데이터를 만들지 않는다. 고정 시계가 필요한 경계는 스프링 없이 단위 테스트로 뺐다.
+  - 로컬 MySQL의 max_connections가 재시작으로 151로 돌아가 있어 600으로 다시 올렸다(로컬 전용).
+- 발견된 이슈
+  - 문서와 코드 차이 1: `025_content_report/01_design.md`는 "신고는 로그인 회원만"이라 적었지만 코드는 비회원 신고를 받는다(IP 기준 중복 차단). 뒤에 바뀐 정책으로 보이며 문서가 오래됐다.
+  - 문서와 코드 차이 2: `002_used_market/05_access-and-image-policy.md`는 목록과 상세가 회원 전용이라 적었지만 코드는 관리자 설정으로 비회원 열람을 켤 수 있다. 같은 문서의 "상세 응답은 private, no-store"도 실제 헤더는 `no-store`다.
+  - 신고에는 자동 임계값(몇 건 이상이면 자동 조치)이 없다. 설계가 자동 조치를 하지 않기로 했으므로 테스트 대상이 아니다.
+  - 슬로프 현황: 응답이 표 중간에서 끊기면 읽힌 줄만으로 성공 처리된다(슬로프 수가 줄어든 값). 기대 슬로프 수를 알아야 막을 수 있어 고치지 않았다.
+- 검증
+  - 전용 스키마에서 백엔드 전체 테스트 1835개 통과(실패 0). 보강 전 1750개.
+  - 전체 실행 시간: 보강 전 622초(다른 작업과 함께 돌던 때), 보강 뒤 411초. 부하가 달라 직접 비교는 어렵고, 새 테스트만 따로 돌리면 통합 3개 클래스 약 40초(컨텍스트 기동 포함), 단위 테스트는 1초 안팎이다.
+  - 전체 실행은 사용량 제한 때문에 마지막에 한 번만 했다. 2번 연속 실행으로 흔들림을 보는 확인은 하지 못했다.
+  - spotlessCheck 통과(worktree라 비교 기준을 끈 init script 사용).
+- 남은 항목(다음에 할 것): 쪽지 HTTP 계약(길이 1000자, 쪽 크기, 커서, 비로그인 401), 답변 초안 경계, 중고장터 썸네일 실패 경로, 남의 게시글과 댓글 수정 삭제 거부 표, 칼럼과 스팸 필터와 리조트 구독 등 새 도메인 점검.
+- 사용자 결정 필요: 위 문서 2곳을 현재 정책에 맞게 고칠지, 슬로프 현황의 "상태 칸이 모두 비면 실패" 처리를 유지할지.
+
+## 전체 화면 검수에서 나온 동작 버그 수정 (티켓 없음, 2026-11-25)
+
+- 상태: 수정, 로컬 확인, PR 생성. 머지는 사용자 확인 후.
+- 계획: 2026-11-25 야간 전체 화면 검수(로컬 전체 스택에서 실제 로그인으로 확인)에서 찾은 동작 버그 가운데 원인이 분명한 것만 고친다.
+- 완료
+  - 관리자 배너 등록 창: 이미지 주소와 이동 주소 칸이 `type="url"`이라 `/tools`, `/images/a.png` 같은 사이트 안 경로를 브라우저가 막았다(안내 글자에는 `/images/...`도 된다고 적혀 있었다). 글자 칸으로 바꾸고 `http://`, `https://` 또는 `/`로 시작하는 주소만 받게 `pattern`을 붙였다.
+- 결정
+  - 형식은 서버 검증(IKA-120, PR #197의 `BannerUrlPolicy`)과 같은 뜻으로 맞췄다. `//`로 시작하는 주소, 역슬래시, 공백, `javascript:` 같은 다른 형식은 화면에서 먼저 막는다. 다른 선택지는 검사를 서버에만 맡기는 것이었는데, #197이 들어가기 전 main에는 서버 검사가 없어 화면에도 두었다.
+  - `pattern`은 브라우저가 v 플래그 정규식으로 읽는다. 문자 클래스 안에 `/`를 그대로 쓰면 식 전체가 조용히 무시되어 아무 값이나 통과한다(처음 쓴 식이 그랬고 브라우저 확인에서 잡았다). 부정 전방 탐색으로 다시 썼다.
+- 발견된 이슈: 배너를 등록해도 홈 화면에는 나오지 않는다. 공개 배너 API(`/api/v1/public/banners`)를 읽는 화면이 없다. 배너 관리 개편은 IKA-115에서 범위 밖으로 뺀 항목이라 이번에도 건드리지 않았다.
+- 검증
+  - 프론트 `npm run lint`, `npm run build` 통과.
+  - 로컬 전체 스택에서 관리자 로그인 뒤 실제 입력: `tools`, `javascript:alert(1)`, `//evil.example/x`는 저장되지 않고 안내가 뜸, `/tools`는 저장됨, 수정 창에 기존 값이 채워지고 `https://` 주소로 바꿔 저장됨, 삭제됨. 콘솔 예외 0건.
+- 남은 항목: 머지.
+- 사용자 결정 필요: 없음.
+
+## 전체 화면 검수에서 나온 화면 문구 수정 (티켓 없음, 2026-11-25)
+
+- 상태: 수정, 로컬 확인, PR 생성. 머지는 사용자 확인 후.
+- 계획: 2026-11-25 야간 전체 화면 검수에서 찾은 것 가운데 모양과 문구만 바꾸면 되는 것을 고친다.
+- 완료
+  - 오늘의 설질(`/resort-reports`) 빈 상태: "첫 번째 현장 설질, 슬로프 대기열 소식을 남겨 보세요."라고만 하고 이 화면에는 제보 입력 칸이 없어 어디서 남기는지 알 수 없었다. 문구를 "제보는 홈 화면의 오늘의 설질 칸에서 남길 수 있어요."로 바꾸고 "홈에서 제보 남기기" 버튼을 붙였다.
+- 결정: 이 화면에 입력 칸을 새로 만들지 않고 홈으로 보낸다. 리조트 정보 화면(`/resorts/[resortCode]`)이 이미 같은 문구의 링크로 홈에 보내고 있어 같은 방식으로 맞췄다. 버튼 모양은 같은 빈 상태 상자의 "다시 시도" 버튼 클래스를 그대로 썼다.
+- 발견된 이슈: 없음.
+- 검증
+  - 프론트 `npm run lint`, `npm run build` 통과.
+  - 로컬 전체 스택에서 고치기 전과 뒤를 회원과 비회원, 모바일 375px와 PC 1280px, 라이트와 다크로 열어 비교(16장). 가로 넘침 0, 콘솔 예외 0. 버튼을 누르면 홈으로 가고 회원에게는 제보 입력 칸이 보인다.
+- 남은 항목: 머지.
+- 사용자 결정 필요: 없음.
+
+## 백엔드 보안 점검 (IKA-120, 2026-11-25)
+
+- 상태: 점검 완료, 수정 1건 PR. 머지는 사용자 확인 후.
+- 계획: 백엔드 엔드포인트를 전수로 뽑아 비회원, 다른 회원, 일반 회원, 관리자 신분으로 로컬에서 요청해 보고, 인증과 세션, 권한, 입력, 업로드, 남용, 암호, 설정을 차례로 본다. 운영에는 요청을 보내지 않는다.
+- 완료
+  - 로컬 전체 스택(마이그레이션 001~066을 적용한 새 스키마, 가짜 AWS)에서 엔드포인트 176개(사용자 API 104개, 관리자 API 72개)의 신분별 응답 코드를 표로 뽑았다.
+  - 인증과 세션, 비밀번호 재설정, 익명 글, 가린 글과 삭제된 글, 1:1 문의, 업로드, 본문 정화, 횟수 제한을 실제 요청으로 다시 확인했다.
+  - 배너 관리 입력 검증 추가: 사진 주소와 이동 주소는 http, https, 사이트 안 경로만 받고, 제목 100자와 주소 500자(DB 열 길이)로 제한한다.
+- 결정
+  - 배너 주소 검증은 요청 DTO의 형식 검사로 넣었다. 관리자만 쓰는 입력이지만 공개 API로 그대로 나가는 값이라 저장 전에 막는다. 다른 선택지는 응답을 만들 때 걸러 내는 것인데, 잘못된 값이 DB에 남는다. 부작용: 이미 저장된 배너의 주소가 이 형식이 아니면 관리자 화면에서 켜고 끌 때 400이 난다(주소를 고쳐 저장하면 된다).
+  - 정책이나 화면이 달라지는 항목은 고치지 않고 보고만 했다.
+- 발견된 이슈: 치명, 높음 등급 없음. 정책 판단이 필요한 항목은 사용자 보고로 넘겼다(공개 저장소라 여기에는 적지 않는다).
+- 검증
+  - 백엔드 `spotlessCheck`, 전체 테스트: 통과(1766개 실행, 실패 0, 건너뜀 1). spotless는 worktree라 비교 기준을 끈 init script로 돌렸다.
+  - 새 테스트 `AdminBannerControllerTest` 16개 통과.
+  - 고친 jar를 로컬에 다시 띄워 배너 등록 요청으로 확인: 스크립트 실행 형식 주소, data 주소, `//` 주소, 500자 넘는 주소는 400, 정상 주소와 사이트 안 경로는 200.
+- 남은 항목: PR 리뷰와 머지.
+- 사용자 결정 필요: 보고에 적은 정책 항목.
+
+## 글 상세 본문 서버 렌더링이 운영 이미지에서 실패하던 문제 (티켓 없음, 후속 버그 수정, 2026-11-25)
+
+- 상태: 수정, 로컬 검증 완료, PR 생성. 머지(운영 배포)는 사용자 확인 후.
+- 배경: 운영 글 상세의 첫 HTML에 렌더된 본문이 없었다(본문 글자는 RSC 데이터에만 있었다). IKA-104에서 넣은 본문 서버 렌더링이 IKA-105(standalone 실행 이미지) 뒤로 매 요청 실패하고 평문 본문으로 나가고 있었다.
+- 원인: `markdownHtml.server.ts`가 jsdom을 실행 시점 `require`로 불렀다. standalone 출력은 빌드가 추적한 파일만 담아서 jsdom과 그 의존성, Toast UI 뷰어 배포 파일이 이미지에 없었다. origin/main 이미지에서 `Cannot find module 'jsdom'` 로그와 `/app/frontend/node_modules`에 jsdom, @toast-ui, dompurify가 없는 것을 확인했다.
+- 완료
+  - jsdom을 준비 함수 안의 `import("jsdom")`로 바꿔 빌드가 jsdom과 전이 의존성을 추적하게 했다.
+  - 뷰어 배포 파일은 글자로 읽는 파일이라 `next.config.ts`의 `outputFileTracingIncludes`에 경로를 적었다.
+  - 실패 로그: 준비 실패(파일 누락)는 한 번만 시도하고 한 번만 남긴다. 특정 글의 렌더 실패는 처음과 그 뒤 10분에 한 번, 오류 종류와 건수만 남긴다(본문은 넣지 않는다).
+  - `frontend/scripts/check-body-ssr.mjs`: 가짜 백엔드를 띄우고 빌드 결과물로 글 상세를 요청해 첫 HTML에 문단, 사진, 링크가 있고 정화가 동작하는지 본다.
+  - CI: PR 검사에 standalone 출력 점검과 실행 이미지 점검(새 작업 `image-body-ssr`)을, 배포 워크플로의 `ci-frontend`에 standalone 출력 점검을 넣었다.
+- 결정
+  - 고른 안: import로 추적시키기. 전이 의존성을 사람이 적지 않아도 되고 jsdom 버전이 바뀌어도 따라간다. 예전에 import를 피한 이유(Turbopack이 `.next/node_modules`에 만드는 상대 링크가 이미지에서 깨짐)는 standalone이 폴더 구조를 그대로 옮기므로 재발하지 않는다. 실제 이미지에서 링크(`jsdom-<해시> -> ../../../frontend/node_modules/jsdom`)가 살아 있는 것을 확인했다.
+  - 버린 안: `outputFileTracingIncludes`에 jsdom 의존성을 전부 적기(하나라도 빠지면 다시 조용히 실패), Dockerfile에서 패키지를 따로 설치해 복사(잠금 파일과 버전이 어긋날 수 있고 이미지가 더 커짐).
+  - 맨 위 import가 아니라 함수 안 `import()`로 했다. jsdom을 못 불러도 글 상세가 500이 되지 않고 평문 본문으로 나가게 하기 위해서다. 그래서 `renderMarkdownHtml`이 비동기가 됐다.
+  - 점검 스크립트는 standalone 출력을 임시 폴더로 옮겨서 띄운다. 빌드 폴더 안에서 띄우면 node가 위쪽의 전체 `node_modules`를 찾아 올라가 빠진 패키지가 있어도 통과한다.
+  - 검증용 빌드의 `NEXT_PUBLIC_API_BASE_URL`을 `http://127.0.0.1:18080`(점검이 띄우는 가짜 백엔드)으로 바꿨다. 배포 이미지는 다른 작업이 저장소 변수로 따로 빌드하므로 영향이 없다.
+- 발견된 이슈
+  - 유튜브 주소만 있는 문단은 서버 HTML에서는 주소 글자이고, 브라우저 뷰어가 이어받은 뒤 영상으로 바뀐다. 그런 글은 이어받을 때 본문 높이가 늘어난다(확인한 글: 모바일 6431px에서 6810px). IKA-104 설계 범위 밖이라 이번에는 건드리지 않았다.
+  - 다른 서버 전용 모듈에는 실행 시점 require나 fs로 node_modules를 읽는 곳이 없다(grep 확인). `opengraph-image.tsx`는 글꼴을 fetch로 받는다.
+- 검증
+  - 고치기 전 이미지(3295): 글 5개 모두 첫 HTML에 본문 영역 없음, 요청마다 실패 로그.
+  - 고친 이미지(3296): 글 5개(사진 2, 링크 1, 원시 HTML 2) 첫 HTML에 본문 영역 있음. 문단 13, 42, 15, 7, 3개, img 3, 5개, a 2개, br 15, 2개. 실패 로그 0건.
+  - 브라우저(headless Chrome): 글 5개를 모바일 375, PC 1280, 라이트와 다크로 열어 콘솔 예외와 하이드레이션 오류 전후 모두 0건(로컬 주소라서 나는 CORS 차단 로그 제외). 뷰어가 이어받은 뒤 본문 HTML이 전후 같음. 서버 HTML과 뷰어 HTML은 4개가 같고 1개는 위 유튜브 차이.
+  - 정화 단위 확인 13개 통과(렌더 결과가 null이면 실패로 치도록 고쳐서 다시 실행).
+  - 점검 스크립트: Linux 빌드 단계 컨테이너에서 통과. jsdom, whatwg-url, tough-cookie, @toast-ui를 하나씩 빼면 실패하는 것을 확인.
+  - `npm run lint`, `npm run build` 통과.
+  - 이미지 크기: 343MB에서 353MB(+10MB).
+- 남은 항목: 머지 후 운영 글 상세 첫 HTML에 본문이 있는지 확인.
+- 사용자 결정 필요: 머지 시점.
+
+## 다크모드 에디터·뷰어 본문 글자색 및 내부 UI 수정 (IKA-121, 2026-11-24)
+
+- 상태: 프론트 CSS 수정, 로컬 빌드·브라우저 검증 완료. PR 생성 및 리뷰 대기, 머지는 사용자 확인 후.
+- 계획: 공식 `toastui-editor-dark.css`를 별도 JS 옵저버로 토글하는 대신, 사이트 토큰(`--snow-*`)과 `html[data-theme="dark"]`로 `frontend/app/detailForms.css`에서 `.toastui-editor-contents`와 에디터 내부 UI를 일관되게 덮어쓴다(대안 A, 사용자 승인).
+- 완료
+  - `.toastui-editor-contents`: `h1`~`h6` 색상과 `h1`/`h2` 하단선, `ul`/`ol`/`li`/`p`/`div` 글자색(기존 `color: inherit`가 `ul`/`ol`의 `#222`를 상속하던 문제 해소), 리스트 마커(`ul`/`ol ::before`, 체크리스트 제외), `blockquote`, `del`, `hr`, `a`, `pre`/`code`, `table`(`th`/`td`/선택 셀), 마크다운 미리보기 하이라이트, 다크모드 체크박스·코드블록 언어 라벨·커스텀 블록을 사이트 토큰으로 정리.
+  - 에디터 내부 UI(다크모드): 마크다운 분할선·탭·구문 강조(테이블 셀, 코드블록 배경, 인라인 코드, 인용문, 목록 메타) 및 툴바 팝업(제목 선택·이미지·표·링크)·컨텍스트 메뉴·코드블록 언어 입력창 스타일 보강.
+- 결정
+  - 공식 `toastui-editor-dark.css` 대신 사이트 토큰 CSS 보강을 선택했다. 공식 다크 CSS도 `ul`/`ol`에 `#55575f`를 지정해 `color: inherit`와 충돌하고 배경 팔레트(`#121212`)가 사이트(`#1f1f1f`)와 달라 이중 오버라이드가 필요했기 때문이다.
+  - CSS Selectors Level 4에서 `:is()` 내부에 `::after` 가상 요소를 넣으면 무시되는 문제를 헤드리스 크롬 시각 검증으로 잡아내 `.toastui-editor-md-preview-highlight::after`를 `:is()` 바깥으로 분리했다.
+- 발견된 이슈: 현재 세션에 Linear MCP가 연결되지 않아 티켓 댓글(🚀/🔨/✅)은 수동 반영 필요.
+- 검증
+  - 프론트 `npm run lint`, `npm run build` 통과.
+  - 로컬 프로덕션 빌드(`next start`)를 헤드리스 Chrome으로 띄워 `/posts/create`에서 다크모드(Markdown 편집 + 미리보기, 제목 팝업, WYSIWYG)와 라이트모드(WYSIWYG)의 `getComputedStyle` 값 및 스크린샷 확인(`h2`/`h3` `#fafafa`, `p`/`ul`/`ol`/`li` `#d4d4d8`, `blockquote` `#a1a1aa`, `pre` `#272727`, 팝업 `#1f1f1f`/`#fafafa`, 라이트모드 회귀 없음).
+  - 미실행: 운영 배포 및 실제 게시글 상세 페이지 브라우저 확인(동일 `.toastui-editor-contents` 규칙 공유).
+- 남은 항목: PR 생성, CodeRabbit 리뷰 반영, 사용자 확인 후 머지, Linear 티켓 댓글.
+
+## 개장일 관리 표에 빠진 리조트 4곳 추가 (티켓 없음, 2026-11-24)
+
+- 상태: 마이그레이션 067 작성, 로컬 검증 완료, PR. 머지(운영 배포, 마이그레이션 적용)는 사용자 확인 뒤.
+- 계획: 관리자 개장일 화면은 `season_opening` 테이블을 그대로 읽으므로 기능 추가 없이 줄만 넣는다(사용자 결정).
+- 완료: 알펜시아(11-28 예상), 엘리시안 강촌(12-04 예상), 지산(미정), 에덴밸리(미정)를 배너 순서 10~13, 확정 아님, 배너 표시 꺼짐으로 추가.
+- 결정: 리조트 추가와 삭제 화면은 만들지 않았다. `resort` 13곳이 현재 영업 중인 국내 스키장 전부라 새로 생길 일이 드물고, 원래 설계도 "대상 리조트 변경은 마이그레이션"이다. 다른 선택지는 관리 화면에 추가/삭제 버튼을 두거나 `resort` 목록을 기준으로 보여 주는 것이었다.
+- 발견된 이슈: 배포 순간에 관리 화면을 열어 둔 채 저장하면 목록 불일치 오류가 난다. 새로고침하면 된다.
+- 검증: 로컬 MySQL 임시 스키마에 052, 067을 차례로 적용하고 067을 한 번 더 실행해도 13줄 그대로인 것을 확인.
+## 라이브톡 운영 도구와 회원 정지 기간 (IKA-115, 2026-11-24)
+
+- 상태: 구현, 로컬 검증 완료, PR #194. 머지(운영 배포, 마이그레이션 066)는 사용자 지시로 진행.
+- 계획: 어드민 점검에서 나온 부족한 기능을 PR 하나로 처리한다. 설계는 `docs/conception/038_live_chat_ops/01_design.md`.
+- 완료
+  - 라이브톡 메시지 한 줄 가리기(관리자 API, 메인 라이브톡과 관리자 화면 버튼, 조치 기록 `CHAT_MESSAGE_HIDE`).
+  - 라이브톡 금칙어: 글, 댓글 금칙어 목록을 그대로 쓰고 걸린 메시지는 보낸 사람 연결에만 돌려준다. AI 회원 대화도 같은 검사를 탄다.
+  - 라이브톡 비상 닫기(`CHAT_ENABLED`): 관리자만 보낼 수 있고 접속 중인 화면에 바로 안내가 뜬다. 대시보드에 버튼.
+  - 관리자 "라이브톡, IP 차단" 화면에 최근 대화 30개와 가리기, 차단 버튼.
+  - 회원 정지 기간(1~365일, 무기한)과 사유, 5분마다 자동 해제, 정지 중 로그인하면 풀리는 시각 안내.
+  - 비회원 닉네임 미리 보기(`GET /api/v1/chat/me`), 새로고침해도 내 메시지 유지.
+- 결정
+  - 이메일 로그인의 정지 확인을 비밀번호 검사 뒤로 옮겼다. 예전에는 정지된 본인도 "비밀번호가 틀렸다"를 받았다. 비밀번호가 틀리면 지금처럼 없는 계정과 같은 401이라 IKA-40의 목적(비밀번호 없이 계정 상태를 알 수 없게)은 유지된다. 이 기준을 박아 둔 기존 테스트 두 개(`LoginAttemptLimitIntegrationTest`, `AdminMemberIntegrationTest`)의 기대값을 바꿨다. 다른 선택지는 로그인 화면에 시각을 안 보이는 것이었는데, 사용자가 해제 예정일을 보이는 쪽을 골랐다.
+  - 라이브톡 금칙어는 거절이 아니라 보낸 사람에게만 보이기(사용자가 추천안 수락). 보류 기록은 남기지 않는다. 라이브톡은 본문을 저장하지 않는 정책이다.
+  - 가린 메시지의 조치 기록에는 본문 없이 메시지 ID와 닉네임만 남긴다. 같은 정책 때문이고, 가린 메시지는 되돌릴 수 없다.
+  - 정지 자동 해제는 로그인마다 보지 않고 스케줄러 한 곳에서 상태를 바꾼다. 상태를 보는 곳(쪽지 수신, 작성자 표시)이 많아서다. 최대 5분 늦게 풀린다.
+  - 라이브톡 처리 컨트롤러는 반환값 방송(`@SendTo`) 대신 직접 보낸다. 걸린 메시지를 방송하지 않고 보낸 사람에게만 돌려줘야 해서다.
+  - 메인 라이브톡의 "회원 정지도 함께" 체크는 이제 차단 기간과 같은 기간으로 정지한다(예전에는 무기한).
+- 남은 항목: 로컬 화면 사용자 확인, PR, 운영 마이그레이션 066 적용 뒤 배포, 운영 화면 확인.
+- 발견된 이슈: 공지 팝업과 배너 관리 개편은 이번 범위에서 뺐다(사용자 결정).
+- 검증
+  - 백엔드 전체 테스트 1711개 실행: 바꾼 기준을 박아 둔 2개만 실패 → 기대값 수정 뒤 해당 클래스 재실행 통과. 새 통합 테스트 9개, 라이브톡 서비스 4개, 컨트롤러 4개, 실제 STOMP 연결 테스트(걸린 메시지가 보낸 사람에게만 가는지) 통과.
+  - STOMP 테스트가 기존 구독 허용 목록(`StompDestinationGuard`)이 `/user/queue/chat`을 막는 것을 잡아 허용 목록에 더했다. 목 테스트만으로는 못 잡던 문제다.
+  - spotless: worktree에서는 JGit이 저장소를 못 찾아 비교 기준을 끈 init script로 바꾼 자바 파일만 적용, 검사 통과.
+  - 프론트 `npm run lint`, `npm run build` 통과.
+  - 마이그레이션 066 로컬 DB 적용, 두 번 실행해도 오류 없음 확인.
+  - 로컬 백엔드, 프론트를 띄워 공개 설정의 `chatEnabled`, `/api/v1/chat/me` 응답과 비회원 닉네임 줄 화면 확인.
+
+## 26-27 브랜드 카탈로그 메뉴 (티켓 없음, 2026-11-24)
+
+- 상태: 프론트 구현, 로컬 확인, PR 생성. S3 업로드, CloudFront CORS 설정, 머지(운영 배포)는 사용자 확인 후 이 순서로 진행한다.
+- 배경: 브랜드 공식 카탈로그 PDF는 새 창으로 열리고 일본어인 경우가 많다. 국내 보드샵(원에잇, 911, 베스트, 팝, 보드코리아, 풍류, 보드라인)에서 파는 브랜드를 모아 페이지 이미지와 원문으로 보여준다. 11-17에 CDN 비용 때문에 접었다가 실제 전송량(30일 이미지 약 50MB, 슬로프캠 약 180GB, 무료 1TB)을 보고 다시 진행했다.
+- 완료
+  - `/catalog`: 품목(데크, 바인딩, 부츠)과 국가 필터, 표지 카드 26개, PDF가 없는 브랜드 8개는 공식 페이지 링크.
+  - `/catalog/[brand]`: 품목 탭(`?section=`), 쪽 이동, 쪽 목록, 창 크기 확대, 원문 보기. 원문은 PDF 글자 위치로 원본 자리에 배치하고, 위치 정보가 없으면 줄글로 보여준다.
+  - 상단과 모바일 메뉴에 "카탈로그", sitemap에 목록과 브랜드 주소를 추가했다.
+- 결정
+  - 백엔드와 DB 없이 CDN 정적 파일(`index.json`, 브랜드별 `pages.json`, `layout.json`, 페이지 WebP)을 읽는다. 시즌에 한 번 바뀌는 자료라 로컬 스크립트로 만들고 올린다.
+  - 번역은 하지 않는다. 원문을 글자로 깔아 브라우저 번역에 맡긴다. AI 번역은 비용과 오역 위험 때문에 뺐다.
+  - 공식 사이트에 공개 카탈로그가 있으면 그것을 쓰고(11개 원래 공식, FLUX, AMPLID, MOSS 교체), 없으면 일본 판매점이나 수입사가 올린 파일을 쓰고 출처를 표시한다.
+  - 브라우저가 images.snowthing.org의 JSON을 직접 읽으므로 CloudFront `public/catalogs/*` 경로에 CORS 응답 헤더 정책이 필요하다.
+- 남은 항목: S3 `public/catalogs/` 업로드(약 400MB), CloudFront CORS 규칙 추가, 운영 주소 확인, 머지. 카탈로그 변환 스크립트를 저장소 `scripts/`로 옮기는 일.
+- 검증: 프론트 `npm run lint`, 타입 검사, `npm run build` 통과. 로컬 정적 서버를 가리키게 빌드해 헤드리스 크롬으로 데스크톱, 모바일, 다크 화면을 찍어 확인했다. 목록 카드 26개, CAPITA 170쪽, 콘솔 오류 없음. 살로몬 부츠 탭 20쪽, 확대 열고 닫기, 쪽 목록 20개를 확인했다.
+
+## 휘구리 칼럼 예약 게시 (IKA-112, 2026-11-24)
+
+- 상태: 구현, 로컬 검증 중. PR 전. 운영 마이그레이션, 대기열 SQL 넣기, prod.env 설정, 배포는 사용자 확인 후.
+- 계획: 설계 docs/conception/038_column_repost/01_design.md. 디시 스노보드갤 칼럼 탭 휘구리(고정닉 wwwmskim97) 글 44개를 오래된 글부터 매일 KST 10시, 15시에 하나씩 정보게시판에 휘구리 계정으로 올리고 디스코드 칼럼 채널로 알린다. 원작자 허락, 닉네임 그대로, 출처 표시 없음(원작자가 정함).
+- 완료
+  - DB: 065 `column_repost_queue`(순번, 원문 번호 UNIQUE, 본문, 상태, 게시 글, 실패 횟수).
+  - 백엔드 `domain/columnrepost`: 스케줄러(기본 꺼짐), 게시 서비스(다음 대기 글 → 디시 사진을 받아 회원 업로드 경로로 올림 → 줄 잠금 후 다시 확인하고 PostService로 글 작성, 같은 트랜잭션에서 게시됨), 커밋 뒤 칼럼 채널 알림, 실패 시 시도 횟수와 ALERT 알림, 3번 실패하면 그 글에서 멈춤. `DcImageFetcher`는 디시 사진 호스트 https만, 리다이렉트 안 따름, 5MB 상한.
+  - 디스코드: `DISCORD_WEBHOOK_COLUMN` 채널 추가. `compose.prod.yml`에 웹훅, 켜기, 계정 이메일 전달. 비밀값 목록 문서에 웹훅 추가.
+  - 프론트: 본문에서 유튜브 주소 한 줄 문단을 youtube-nocookie 플레이어로 바꿈(정화 뒤 브라우저에서 영상 ID로만 새로 만듦, iframe 정화 규칙은 그대로).
+  - 수집 스크립트 `scripts/column_repost/collect.py`: 고정닉 ID로 고름, 25초 간격, 원문 캐시로 이어 받기, HTML에서 마크다운 변환, 결과 SQL과 미리보기는 저장소 밖.
+- 결정
+  - 사진은 게시하는 순간 올린다. 업로드한 사진은 1시간 안에 글에 붙지 않으면 정리되기 때문(사용자 선택 A). 다른 안은 로컬에서 S3 다른 경로에 미리 올리기(정리 규칙 밖, 로컬 AWS 권한 필요).
+  - 대기열 줄은 마이그레이션이 아니라 저장소 밖 SQL로 넣는다. 저장소가 공개라 원작자 본문을 커밋하지 않으려는 것.
+  - 게시된 글은 숫자 ID 대신 공개 ID(`post_public_id`)로 남긴다. `PostService.createPost` 응답에 공개 ID만 있어 조회를 한 번 더 하지 않으려는 것.
+  - 계정은 회원 ID 대신 이메일 설정(`SNOWTHING_COLUMN_REPOST_MEMBER_EMAIL`)으로 찾는다. 운영자가 알려 준 값이 이메일이다.
+  - 실패한 글은 건너뛰지 않고 다음 시각에 다시 시도한다. 연재(1강, 2강) 순서를 지키려는 것. 3번이면 멈추고 사람이 본다.
+  - 유튜브 플레이어는 모든 글에 적용한다(설계 승인 범위). 문장 속 링크는 링크로 둔다.
+  - `DiscordProperties`에 칸을 더하면서 기존 3개 인자 생성자를 남기고 바인딩 생성자를 `@ConstructorBinding`으로 지정했다. 생성자가 둘이면 스프링이 고르지 못해 기동이 실패하는 것을 테스트로 확인함.
+- 발견한 이슈
+  - 디시는 연달아 15번쯤 요청하면 빈 응답을 준다. 수집은 간격을 두고, 게시는 하루 두 번이라 영향이 작다.
+  - 휘구리 글의 영상은 대부분 유튜브 링크지만 디시 자체 영상(서명 키가 붙은 mp4)도 있어 원문 링크로 바꾼다.
+- 결정(구현 중 추가)
+  - 관리자 API `POST /api/v1/admin/column-repost/publish-next`를 더했다. 첫 글을 게시 시각 전에 올리고(사용자 요청), 3번 실패로 멈춘 글을 고친 뒤 다시 올리는 데 쓴다. 스케줄러와 같은 서비스라 순서, 중복 방지, 알림이 같다. 다른 안은 운영 cron을 잠깐 바꿨다가 되돌리기(백엔드 재생성 두 번).
+  - 수집 변환에서 줄 앞 번호("2. 제목")를 글자로 남긴다. 그대로 두면 줄마다 번호 목록이 새로 시작돼 모두 "1."로 보이는 것을 로컬 화면에서 발견.
+- 검증
+  - 백엔드: 새 테스트 25개(디시 사진 주소 허용 13, 사진 바꾸기 6, MySQL 통합 4: 순서대로 하나, 두 번 실행 중복 없음과 다 올라가면 멈춤, 3번 실패 후 멈춤, 게시된 줄 건너뜀, 관리자 API 권한 2)와 디스코드 칼럼 채널 1개 통과. 전체 `./gradlew test` 1729개 통과(실패 0, 기존 건너뜀 1). `spotlessCheck`는 worktree에서 ratchetFrom을 잠시 끄고 통과(build.gradle 되돌림).
+  - 프론트: `npm run lint`, `tsc --noEmit`, `npm run build` 통과. jsdom으로 유튜브 문단 변환(주소 한 줄, 같은 글자 링크는 바꾸고, 문장 속 링크와 다른 호스트와 이상한 ID는 그대로) 확인.
+  - 수집: 변환 테스트 17개 통과. 실제 수집 44개 완료(사진 217, 유튜브 61, 디시 영상 원문 링크 38, 최장 12,405자). 25초 간격으로 막히지 않았다.
+  - 디시 사진: 원문 Referer로 받으면 200, JPEG, Content-Type은 octet-stream(그래서 파일 앞부분으로 형식 판단).
+  - 로컬(백엔드 8082, 프론트 3003): 첫 글(원문 15923)을 대기열에 넣고 스케줄러를 매분으로 돌려 PUBLISHED 확인. 사진은 로컬 S3 기본값이 운영 버킷이라 빼고 올렸다. Chrome 헤드리스로 상세 화면 확인: 문단, 유튜브 플레이어 3개(720x405, 썸네일 표시), 원문 순서. 앱 미리보기 창은 숨김 상태라 iframe 지연 로딩이 돌지 않아 Chrome으로 확인.
+  - 운영 배포, 운영 마이그레이션, 실제 디스코드 전송, 게시 시 디시 사진 받아 S3 올리기는 아직 하지 않았다.
+
+## 11/20 점검 미반영 수정 20건 반영 (IKA-117, 2026-11-24)
+
+- 상태: 구현, 로컬 검증, PR 생성. 머지(운영 배포)는 사용자 확인 후.
+- 배경: 11/20 점검 수정이 audit-1120-backend, frontend, infra 브랜치에만 남아 있었다. 11/24에 현재 main과 커밋마다 대조하니 홈 탭 aria-pressed 하나만 이미 들어가 있고 나머지는 모두 유효했다. 운영 슬로프 현황 API에서 개장한 휘닉스파크도 수집 시각이 비어 있었는데, `compose.prod.yml`에 `SNOWTHING_SLOPE_STATUS_ENABLED_RESORTS`가 빠져 있어서였다.
+- 완료: 인프라 9건, 백엔드 3건, 프론트 8건을 main 위에 순서대로 다시 적용했다.
+- 결정 (현재 main에 맞추며 바꾼 점)
+  - 배포, 롤백 워크플로 checkout은 액션이 SHA로 고정돼 cherry-pick이 안 됐다. 같은 `persist-credentials: false`를 새 줄에 다시 넣었다.
+  - 게시글 목록 LOB 커밋: main에 생긴 이전글/다음글 조회와 같은 자리라 둘 다 남겼고, 빠진 `Post` import를 되살렸다. 새 `PostListResponse.of()`가 상태를 그대로 내보내 금칙어 보류 글이 목록에서 드러날 수 있어, `of()` 안에서 `publicView()`를 적용하고 단위 테스트를 더했다.
+  - 설질 삭제 실패 문구와 게시글 상세 오류는 main에서 `lib/http`로 옮겨진 `readErrorMessage`, `readApiError`를 쓴다.
+  - 홈 탭 aria-pressed는 main에 이미 있어 빠졌다.
+- 발견한 문제: 운영 슬로프 현황 수집이 꺼져 있다(위 배경). 머지 뒤 운영 prod.env에 리조트 값이 있어야 수집이 시작된다.
+- 남은 항목: PR CI(039번 이후 마이그레이션 재실행 검사 포함) 확인, 머지(사용자 확인 후), 운영 prod.env 값 확인(사용자).
+- 검증
+  - 백엔드 `./gradlew spotlessCheck test` 통과 (1701건, 실패 0). 새 테스트: 목록이 Post 엔티티를 읽지 않고 같은 응답을 만드는지, 고른 컬럼으로 만든 목록도 금칙어 보류를 NORMAL로 내보내는지.
+  - 프론트 `npm run lint`, `npm run build` 통과. `node --test scripts/frontend-audit.test.cjs scripts/compose-prod-env.test.cjs` 7건 통과.
+  - 가짜 API를 붙인 운영 빌드(`next start`)에 `scripts/frontend-audit-browser-check.cjs`를 돌려 통과: 설질 목록 실패 안내와 다시 시도, 삭제와 추천 두 번 눌러도 요청 1번, 삭제 확인 창 한국어 오류와 Esc 뒤 초점 복귀, 댓글 413 크기 안내, 게시판 탭 aria-pressed.
+  - 마이그레이션 실행기와 재실행 검사는 시험 DB가 필요해 로컬에서 돌리지 않았다. PR CI에서 확인한다.
+
+## 어드민 게시판 관리 (IKA-114, 2026-11-24)
+
+- 상태: 구현, 로컬 검증 완료, 로컬 커밋. PR은 사용자 화면 확인 후. 머지(운영 배포와 064 마이그레이션)는 IKA-111 머지 다음에 사용자 확인 후. CodeRabbit은 사용자 지시로 돌리지 않는다.
+- 계획: 설계 docs/conception/037_board_admin/01_design.md. 관리자가 게시판을 추가, 수정, 열고 닫기, 소프트 삭제, 복구하고 순서와 홈 탭 노출을 정한다.
+- 완료
+  - DB: 064로 post_category에 short_name, description, sort_order, status, show_on_home, write_permission, anonymous_mode, deleted_at 추가. 지금 게시판 규칙과 이름, 설명을 옮겨 적음. 칸이 없을 때만 실행해 다시 돌려도 관리자 값을 덮지 않음(로컬에서 확인).
+  - 백엔드: 글쓰기 검사를 코드 상수(공지, 익명게시판, 익명 금지 목록)에서 게시판 규칙으로 바꿈. 닫히거나 삭제한 게시판은 새 글과 글 옮기기를 BOARD_CLOSED(POST_012)로 막고, 이미 있던 글은 그 자리에서 고칠 수 있음. 공개 목록 GET /api/v1/public/boards, 관리자 API /api/v1/admin/boards(추가, 수정, 상태, 이동, 삭제, 복구), 조치 기록 BOARD_*.
+  - 프론트: 루트 레이아웃이 게시판 목록을 60초 캐시로 받아 컨텍스트로 내려줌(실패 시 기본 목록). 메뉴, 홈 탭, 글 목록, 글쓰기, 글 수정, 게시판 제목과 설명, 사이트맵이 이 목록을 씀. 어드민 /admin/boards 화면.
+- 결정
+  - 엔티티 빌더가 코드로 064와 같은 기본 규칙을 채운다. 게시판을 직접 만드는 테스트 45개 파일과 로컬 시드를 고치지 않으려는 선택. 다른 안은 모든 테스트에 규칙을 넣는 것.
+  - 공개 API 경로는 이미 공개로 열린 /api/v1/public/** 아래에 둠(설계의 /api/v1/boards에서 바꿈). 보안 설정을 늘리지 않으려는 선택.
+  - 상단 게시판 메뉴는 전체글을 맨 앞에 두고 게시판은 관리자 순서를 따른다. 예전에는 공지사항이 전체글보다 앞이었다.
+  - 글 목록 분류 표시는 공지만 "공지사항" 전체 이름을 유지하고 나머지는 홈 탭 이름을 쓴다(예전 화면과 같음).
+  - 메뉴 강조 키를 board:코드로 바꿈. 새로 추가한 게시판도 강조되게 하려는 것.
+  - 게시판 목록 주소는 열린 목록이 아니라 코드 형식으로 받는다. 닫힌 게시판도 주소로 글 목록이 열려야 하기 때문. 닫힌 게시판은 제목이 "게시판"으로 보이고 글쓰기 버튼이 없다.
+  - 익명게시판 비회원 추천 판단(isAnonymousBoard)도 "항상 익명" 규칙을 보게 바꿈.
+  - 로컬 시드에서 옛 GEAR_VS를 뺌. 운영에 있으면 064가 닫힘으로 둔다.
+  - BOARD_CLOSED는 처음 POST_009로 넣었다가 기존 코드와 겹쳐 POST_012로 옮김.
+- 발견한 이슈: AI 멤버가 쓰는 게시판(자유, 익명, 질문)을 닫으면 AI 글쓰기는 BOARD_CLOSED로 실패한다. AI 멤버는 관리자 화면에서 켜고 끌 수 있어 따로 손대지 않는다(사용자 확인).
+- 검증
+  - 백엔드 spotlessCheck와 전체 테스트 1703개 통과(1개는 원래 건너뜀). 새 테스트: 게시판 관리 통합 테스트 6개(권한, 추가와 닫기와 삭제와 복구, 수정 시 코드 유지, 잘못된 코드와 예약 코드와 중복과 규칙 오류, 전용 화면 카테고리 제외, 순서 맞바꾸기), 닫힌 게시판 글쓰기 차단과 제자리 수정 1개.
+  - 064 마이그레이션을 로컬 DB에 두 번 적용해 값과 재실행 안전 확인.
+  - 프론트 tsc, lint, build 통과. 정적 페이지는 재생성 1분으로 바뀐 것을 빌드 결과로 확인.
+  - 로컬(백엔드 8081, 프론트 3002)에서 관리자로 게시판 추가(장비 리뷰), 순서 올리기 4번, 시즌방 닫기를 화면으로 하고 확인. 메뉴, PC와 모바일 홈 탭(9개, 5+4 두 줄, 가로 넘침 없음), 글 목록 칩, 글쓰기 선택지에 반영됨. 닫힌 시즌방 주소는 목록이 열리고 글쓰기 버튼 없음. 반영은 60초 캐시가 지난 뒤 첫 요청은 예전 목록을 받고 그다음 요청부터 새 목록(Next 재생성 방식).
+
+## 정보 게시판 추가 (IKA-111, 2026-11-23)
+
+- 상태: 구현, 로컬 검증 완료, 로컬 커밋. push, PR은 사용자 화면 확인 후, 머지(운영 배포와 마이그레이션)는 사용자 확인 후.
+- 계획: 보드 잘 타는 방법, 리조트 개장 소식 같은 정보성 글을 올릴 정보게시판(INFO)을 동호회, 시즌방을 더한 방식(014)대로 카테고리 한 줄로 추가한다.
+- 완료
+  - DB: `063_migration_info_board.sql`로 `post_category`에 정보게시판(INFO) 추가. 로컬은 `DataInitializer`가 만든다.
+  - 백엔드: INFO는 익명 작성 금지 카테고리에 넣었다(`PostService.isAnonymousDisallowedCategory`). 익명 글을 INFO로 옮기는 수정도 같은 검사로 막힌다.
+  - 프론트: 홈 탭(질문 다음 "정보"), 게시판 메뉴, 글 목록 카테고리와 짧은 이름, 글쓰기 카테고리, 게시판 설명, 사이트맵에 추가.
+  - 모바일 홈 탭: 4칸 격자에 9개를 넣으면 시즌방 하나만 셋째 줄에 남아 5칸 2줄로 바꿨다.
+- 결정: 익명 금지(사용자 결정). 위치는 질문 바로 다음(성격이 가장 가까움). 모바일 탭은 5칸 2줄(다른 안: 3칸 3줄은 빈칸이 없지만 글 목록이 한 줄 더 내려간다).
+- 검증: 백엔드 spotlessCheck와 전체 테스트 1696개 중 새 테스트 1개가 처음에 비로그인으로 써서 LOGIN_REQUIRED가 먼저 나 실패, 회원으로 고친 뒤 PostServiceTest 36개 통과(나머지 1695개는 첫 실행에서 통과). 프론트 lint, build 통과. 로컬(백엔드 8081, 프론트 3002)에서 PC 1440, 모바일 390, 360 홈 탭과 정보게시판 목록 화면 확인, 가로 넘침 없음.
+## 스키 사이즈 계산기 (2026-11-24)
+
+- 상태: 구현, 로컬 화면 사용자 확인, PR 생성. 사용자 지시로 티켓과 CodeRabbit 없이 진행하고, 머지(운영 배포)는 사용자 확인 후.
+- 계획: 설계 `docs/conception/037_ski_size/01_design.md`. 키, 체중으로 Nordica 성인 사이즈표의 참고 범위를 보여주고, 데크처럼 Short, Mid, Long으로 나눠 체격(BMI)에 맞는 줄을 강조한다.
+- 완료: `lib/skiSize.ts`(표, 검증, 가까운 줄 찾기, BMI 판단, 공유 주소), `/tools/ski-size` 화면, 도구 목록 카드와 설명 문구, 사이트맵, 강조 줄 스타일.
+- 결정
+  - 회전, 대회전은 종류 선택이 아니라 Short("숏턴, 회전"), Long("롱턴, 대회전") 줄의 문구로 안내한다(사용자 선택 A). 일반인용 종류별 공식 표가 없어서다.
+  - 체중은 BMI로 키 대비 체격만 판단하고 길이 숫자는 바꾸지 않는다(사용자 선택 A). 18.5와 25 기준이며, 화면에 보이는 반올림 BMI로 판단해 "BMI 25인데 보통" 같은 어긋남을 없앴다.
+  - 줄 사이 동률은 짧은 쪽 줄을 쓴다. 다른 안은 체격에 따라 위아래 줄을 고르는 것이었지만 체격은 이미 강조 줄에 반영된다.
+- 사용자 요청: 결과 아래 안내 문단을 문장마다 한 줄씩 목록(`tool-notes`)으로 나눴다.
+- 발견한 문제: 앞 작업의 작업 폴더가 메인 저장소 node_modules에 junction으로 연결된 채 지워져 메인 node_modules 일부와 `.bin`이 사라졌다. 사용자 확인 후 메인에서 `npm ci --legacy-peer-deps`로 복구했고, 이 작업 폴더는 따로 설치했다. 앞으로 작업 폴더는 junction 없이 따로 설치한다.
+- 남은 항목: 머지(사용자 확인 후).
+- 검증: 프론트 `npm run lint` 통과, 운영 Dockerfile 이미지 빌드 통과. 그 이미지로 스키 화면 390px 라이트, 다크, 빈 입력, 1280px와 데크 화면을 열어 콘솔 오류, 가로 스크롤 없음 확인, sitemap에 `/tools/ski-size` 포함 확인. 계산 함수를 따로 컴파일해 경계값 19건을 돌려 기대값 확인. 개발 서버에서 도구 목록 카드 확인.
+
+## 슬로프캠 재생 시간 제한 (디자인 수정 묶음, 2026-11-24)
+
+- 상태: 구현, 로컬 확인, 사용자 지시로 PR과 머지(운영 배포)까지 진행.
+- 배경: 최근 30일 CloudFront 전송량이 cam.snowthing.org 약 180GB, images.snowthing.org 약 50MB였다. 운영 화면을 헤드리스 크롬으로 열어 보니 목록에서 화면에 보이는 캠 6개가 동시에 재생됐고, 12초 동안 영상 요청이 44건이었다.
+- 완료: `CameraPlayer.tsx`의 재생 제한을 바꿨다.
+  - 목록 자동 재생은 10분 뒤 마지막 화면에서 멈춘다. HLS는 `stopLoad`와 `pause`로 받기를 멈추고 화면을 남긴다. iframe 캠은 재생 버튼 커버로 바뀐다.
+  - 목록에서 누른 캠과 크게 보기는 조작과 상관없이 5분 재생하면 멈춘다. 이전에는 조작 없이 20분이었고 클릭하면 타이머가 다시 시작됐다.
+  - 다른 탭으로 가면 멈추는 동작은 그대로 두었다. 멈춘 화면 상태에서 탭을 가리거나 카드가 화면 밖으로 나가면 커버로 바꿔 다시 붙지 않게 했다.
+- 결정: 목록 자동 재생을 끄는 안은 사용자가 원하지 않았다. 처음 제안한 15초 미리보기와 2분 안 대신 사용자가 정한 10분과 5분을 썼다.
+- 검증
+  - 프론트 `npm run lint`, `npm run build` 통과.
+  - `next start`로 띄운 운영 빌드에 헤드리스 크롬을 붙여 확인했다. 타이머는 시험할 때만 목록 15초, 직접 고른 캠 10초로 줄였다.
+  - 목록 6개 재생, 15초 뒤 6개 정지, 정지 뒤 5초간 영상 요청 0건이었다. 하나를 누르면 그 캠만 재생됐고 10초 뒤 멈췄다. 크게 보기도 10초 뒤 멈췄다.
+  - 실제 10분과 5분은 기다리지 않았다. 운영 Dockerfile 이미지로는 확인하지 않았다(날짜나 지역 설정 출력이 없는 타이머 변경).
+
+## 시즌권, 데크 계산기 카드 화면 개편 (IKA-113, 2026-11-23)
+
+- 상태: 구현, 로컬 화면 사용자 확인 완료. PR 생성, 머지(운영 배포)는 사용자 확인 후.
+- 계획: 사용자가 보여준 홍보 카드 시안처럼 질문형 제목과 카드 하나(입력과 결과)로 두 계산기 화면을 바꾼다. 스펙은 `docs/specs/rider-tools-card-ui.md`.
+- 완료: 시즌권 계산기(질문형 제목, 줄 형태 입력, "N번째 방문부터 본전", 방문 동그라미와 15회 초과 시 막대, 비교표 접기, 가격표 링크 카드 아래로), 데크 계산기(타일 입력, 진한 결과 블록, 길이 구간 세 줄). `tools.css`에 카드 스타일 추가.
+- 결정
+  - 카드 구성은 모바일만이 아니라 모든 화면 크기에 쓴다. 레이아웃을 두 벌 두지 않으려는 선택이고, 데스크톱에서는 가로가 600px로 좁아진다.
+  - 결과 문구는 "이득"이 아니라 "본전"이다. 계산이 두 비용이 같아지는 회차를 세기 때문이다. 계산 기준을 바꾸는 안은 공유 링크 결과가 달라져 택하지 않았다.
+  - 계산 버튼을 남겼다. 즉시 계산은 입력 도중 오류 문구가 깜빡인다.
+  - 화면 문구의 "개별권"을 "리프트권"으로 통일했다.
+- 남은 항목: 운영과 같은 이미지에서 두 화면 확인, 머지.
+- 검증: 프론트 `npm run lint` 통과, 운영 Dockerfile 이미지 빌드(`npm run build` 포함) 통과. 그 이미지를 띄워 헤드리스 크롬으로 390px 라이트, 다크, 1280px 화면을 열어 콘솔 오류 없음, 가로 스크롤 없음 확인. 본전 23회(막대)는 개발 서버에서 확인.
+- 정리: 새 화면에서 쓰지 않는 예전 계산기 스타일(`tool-workspace`, `tool-form`, `tool-result`, `deck-length-guide` 등)을 지웠다. 시즌 기록이 쓰는 `tool-key-result`는 남겼다.
+
+## 모임 화면 공유 버튼 정리 (후속 수정, 2026-11-23)
+
+- 상태: 로컬 화면 확인 후 사용자 지시로 PR, 머지까지 진행(CodeRabbit 건너뜀).
+- 완료: 모임 화면 공유 버튼을 7개에서 3개(카톡 초대, 링크 복사, 지도 이미지 저장)로 줄이고 지도 아래 한 곳에 모았다. 카드 아래는 카드 공유 또는 저장 하나만 두고, 모임 화면에서 보내면 모임 링크와 초대 글이 같이 간다.
+- 결정: 카드 공유 버튼은 사용자 요청으로 남겼다. 링크 복사는 공유 창 없이 복사만 한다.
+- 남은 항목: 개장 D+N 켜기 방식(관리자 화면 직접 또는 기본값 켜짐 코드 수정)은 사용자 결정 대기.
+- 검증: 프론트 lint, tsc, build 통과. 로컬 백엔드 테스트 모임(3명)으로 모임 화면을 띄워 버튼 배치를 캡처해 확인. 실제 카톡 공유는 배포 후 확인.
+
+## 모임 링크 카톡 공유 그림 키우기 (후속 수정, 2026-11-23)
+
+- 상태: 구현, 로컬 검증, PR, 사용자 지시로 머지까지 진행.
+- 완료: 공유 버튼 그림을 800x800 정사각형 32장(`group-share-*`)으로 바꾸고 예전 가로 그림 32장을 지웠다. 붙여 넣은 링크용 `og-group.png`는 글자와 지도를 키웠다.
+- 결정: 말풍선 폭은 카카오가 정해서 그림을 넓게 할 수 없다. 공유 버튼은 정사각형으로 높이를 키우고, 붙여 넣은 링크 미리보기는 카카오가 세로 그림을 어떻게 자르는지 확실하지 않아 가로 그림을 유지하고 안의 글자와 지도만 키웠다(사용자가 둘 다 선택).
+- 남은 항목: 이미 퍼진 모임 링크는 카카오 공유 디버거로 캐시 비우기(og-group.png는 같은 이름이라 필요).
+- 검증: 프론트 `npm run lint`, `npm run build` 통과. 그림은 카톡 말풍선 폭으로 놓고 지금 모습과 비교해 확인.
+
+## 모임 링크 카톡 공유 그림, 스탯 칸, 개장 D+N (후속 수정, 2026-11-23)
+
+- 상태: 구현, 로컬 검증, PR 생성. 머지(운영 배포)는 사용자 확인 후.
+- 완료
+  - 모임 링크 카톡 공유: 그림 크기를 넘기지 않아 카카오가 1200x630 그림의 가운데만 잘라 보였다. 보낸 사람 유형을 가운데 두고 다른 유형 얼굴을 둘레에 작게 놓은 그림 32장(종목 2 x 유형 8 x 계획 성향 2)을 미리 만들어 쓰고 크기를 같이 넘긴다. 생성은 `scripts/generate-character-test-images.py --group-share`이며 기존 캐릭터 그림은 다시 그리지 않는다.
+  - 기본 OG 그림과 시즌 결산 카톡 공유에도 그림 크기를 넘긴다.
+  - 초대 화면: 이 브라우저에 지난 답변이 있으면 "지난 답변으로 바로 들어가기"를 큰 버튼으로, "처음부터 새로 풀기"를 그 아래에 둔다.
+  - 캐릭터 카드 스탯: 0~3을 1~4칸으로 그려 빈 줄이 나쁜 결과로 읽히지 않게 했다(서버 계산은 그대로).
+  - 개장 배너: 관리자 스위치 "개장한 리조트도 개장 D+N으로 표시"(`system_config`의 `SEASON_OPENING_SHOW_AFTER_OPENING`, 없으면 꺼짐)를 켜면 개장일이 지난 리조트를 "개장 D+1"처럼 남긴다.
+- 결정
+  - 공유 그림은 사용자 선택으로 미리 만든 그림(2안)이다. 둘레 얼굴은 장식이고 실제 모임 사람 정보는 넣지 않는다. 운영자가 참여 없이 만든 모임 링크는 공통 그림을 쓴다.
+  - 스탯은 사용자 선택으로 1칸을 기본으로 채우는 4칸(A안)이다.
+  - 배너 문구가 기본값("개장까지")인데 개장한 리조트가 섞이면 화면은 "개장 소식"으로 바꿔 보인다. 관리자가 다른 문구를 정했으면 그대로 쓴다. 다른 안은 관리자가 직접 바꾸게 두는 것이었다.
+  - 개장 후 표시 값을 빼고 저장하는 예전 관리자 화면은 저장된 값을 바꾸지 않는다. 마이그레이션은 없다.
+- 남은 항목: 배포 후 관리자 화면에서 개장 D+N 켜기, 실제 카톡으로 모임 링크 카드 확인, 이미 퍼진 링크는 카카오 공유 디버거로 캐시 지우기.
+- 검증: 프론트 `npm run lint`, `npm run build` 통과. 백엔드 `spotlessCheck`와 개장일, 캐릭터 테스트 관련 테스트 통과(전체 테스트는 CI). 공유 그림 32장은 두 장을 열어 확인.
+
+## 캐릭터 테스트 초대 화면, 질문지 다듬기, 검색 설명 아이콘 글자 빼기 (후속 수정, 2026-11-23)
+
+- 상태: 구현, 로컬 검증, PR 생성. 머지(운영 배포)는 사용자 확인 후. 동호회 오픈채팅에 초대 링크를 뿌리기 전에 한 번에 배포하려고 묶었다.
+- 완료
+  - 초대 화면: 시작 화면 전용 `ct-intro`를 배너 없이 써서 위 여백이 0이고 시작하기 버튼이 카드 밖으로 48px 넘쳤다. 시작 화면과 같은 캐릭터 배너, 가운데 글, 버튼 묶음 구조로 맞췄다(`GroupApp.tsx`, 캐릭터 목록은 `data.ts`의 `INTRO_CAST`로 옮겨 같이 쓴다). 참여자 0명이면 첫 번째로 들어가 보라는 문구를 보인다.
+  - 링크 미리보기: 제목에서 "| 눈팅 SnowThing"을 빼고 설명을 카톡에서 잘리지 않게 줄였다.
+  - 이름 입력 화면: "나가기를 누르면" 안내가 이 화면에 없는 버튼을 가리켜서, 들어간 뒤 지도 아래 "모임 나가기"라고 고쳤다.
+  - 질문지: 상황과 답이 안 맞아 재미없다는 의견으로 1, 3, 4, 5, 7, 14번 문구를 사용자와 함께 고쳤다. 5번 C "일단 해 본다", 6번 C "별생각 없다"를 더했다. "웃참 실패" 뱃지와 결과 응답의 `badges` 필드를 없앴다.
+  - 검색 설명: Material Symbols 아이콘 span에 `data-nosnippet`을 붙여 구글 검색 설명에 아이콘 이름 글자가 섞이지 않게 했다(다른 세션 커밋).
+- 결정
+  - 5번 C는 A(S), 6번 C는 B(N)로 센다. 둘 다 S로 세면 S/N 축이 S로 쏠린다(사용자 선택). 7번 C는 계속 A(T).
+  - 답변 형식만 넓혀(`^[AB]{4}[ABC]{3}[AB]{5}[ABC]{3}$`) 기존 답변은 그대로 맞고 DB 변경이 없다. 서버와 프론트를 같이 배포해야 새 보기를 저장할 수 있다.
+  - 처리방침과 약관의 연락처(82snowthing@gmail.com)는 이번에도 바꾸지 않았다(사용자 결정, IKA-75 결정 유지).
+- 남은 항목: 운영과 같은 이미지로 초대 화면과 테스트 흐름(5, 6번 C 포함) 확인, 머지 후 카카오 공유 디버거에서 이미 퍼진 초대 링크 캐시 지우기.
+- 검증: 프론트 `npm run lint`, `npm run build` 통과. 백엔드 `spotlessCheck` 통과. 전체 테스트 1692개는 공유 테스트 DB를 다른 작업이 비우거나 DB 주소를 바꿔 돌린 탓에 한 번에 다 통과한 실행은 없고, 실패한 묶음(댓글, 쪽지, 탈퇴, 모더레이션)은 따로 다시 돌려 통과했다. 캐릭터 테스트 68개 통과. 초대 화면은 데스크톱 너비 캡처로 확인.
+
+## 프론트 구조 정리, 화면과 동작 변화 없음 (IKA-56, 2026-11-23)
+
+- 상태: 구현, 로컬 전체 스택에서 화면 비교와 동작 확인 완료, 커밋. push, PR, 머지는 사용자 확인 후. 백엔드와 DB 변경 없음.
+- 계획: 티켓(11-07 작성)의 6개 항목 중 IKA-67, IKA-95, IKA-104, IKA-90 이후 남은 것만, 화면과 동작이 바뀌지 않는 범위에서 한다. 바꾸기 전후 같은 화면을 찍어 비교한다.
+- 완료
+  - 헤더 강조 메뉴(1번, 일부): `TopNav`가 active를 받지 않으면 주소의 첫 경로로 고른다(`activeNavFromPath`). 화면 31곳의 `active=` 값을 지웠다. 게시판 목록(쿼리로 달라짐), `error.tsx`, `not-found.tsx`(주소와 달리 홈), 관리자(`AdminGate`, 동시 작업 충돌 회피)는 직접 넘긴다.
+  - 첫 화면 서버 렌더링(2번, 남은 것): 카풀 목록 첫 쪽을 서버에서 받아 HTML에 넣는다(`carpool/page.tsx` 서버, `CarpoolListClient`, `listQuery.ts`). 게시판 목록과 같은 방식으로, 서버가 받은 쪽은 브라우저가 다시 부르지 않고 못 받으면 기존처럼 브라우저가 부른다. 홈, 게시판 목록, 글 상세, 카풀과 장터 상세는 이미 되어 있었다.
+  - 오류 문구 읽기(5번): 실패 응답의 message를 읽는 함수 8벌(messageApi, 카풀 후기, 시즌 기록, 내 정보, 소셜 계정, 회원가입, 비밀번호 재설정, 관리자)과 화면에 직접 쓴 `json().catch()` 후 message 꺼내기 18곳을 `lib/http.ts`의 `readErrorMessage`로 모았다. `readApiError`도 옮겼다. 로그인 쿠키를 싣고 GET 후 실패하면 고정 문구로 던지는 반복 3곳은 `getJson`으로 바꿨다.
+  - 폼 공유(4번, 일부): 글쓰기와 글 수정의 게시판 목록을 `posts/composeCategories.ts`, 판매글 등록, 수정, 목록, 상세의 상품 상태 이름과 작성 화면의 거래 방식 선택지를 `market/marketOptions.ts`로 모았다.
+  - CSS(6번): globals.css, detailForms.css, carpool.css에서 앱 코드 어디에도 없는 클래스 84개를 쓰는 선택자 429개와, 같은 미디어 조건 안에서 같은 선택자가 뒤에서 같은 속성을 다시 정해 덮어써지는 선언 371개(1개는 되살림, 아래)를 지웠다. globals.css는 4,254줄 177,957B에서 3,792줄 140,021B. `carpool.css`를 `app/carpool/carpool.css`로 옮겼다(불러오는 곳은 그대로 `carpool/layout.tsx`).
+  - 줄 수: 57개 파일, 530줄 추가, 993줄 삭제.
+- 결정
+  - 헤더를 루트 레이아웃으로 올리지 않았다. 헤더가 `.community-page` 안에 있어 글자 크기(13px)를 물려받고, 그 `min-height: 100vh` 안에 헤더 높이가 들어간다. 비밀번호 재설정, 회원가입, 글 상세는 다른 감싸개(`min-h-screen`)를 쓰고, 글 상세와 장터 상세는 불러오는 중 화면에서도 헤더를 따로 그린다. 레이아웃으로 올리면 헤더 글자와 짧은 화면의 바닥글 위치가 바뀐다. 다른 안: 라우트 그룹 `(site)/layout.tsx`로 화면 파일을 옮기고 감싸개를 맞추기(파일 이동이 크고 관리자 동시 작업과 충돌).
+  - 게시판 목록의 강조 메뉴는 주소에서 계산하지 않았다. `useSearchParams`를 헤더에서 쓰면 정적 화면 전부가 Suspense 경계를 요구하고, 경계를 두면 정적 HTML에서 헤더가 빠진다.
+  - 카풀 검색 결과는 서버에서 받지 않는다. 백엔드 검색 횟수 제한이 요청 IP 기준이라 서버가 대신 부르면 모든 방문자가 프론트 서버 IP 하나로 묶인다. 대가: 카풀 목록이 정적 화면(○)에서 요청마다 렌더링(ƒ)으로 바뀌고 목록 요청마다 백엔드 요청이 1개 는다(게시판 목록, 홈과 같은 판단).
+  - `readErrorMessage`는 message가 비어 있지 않은 문자열이면 그 값, 아니면 fallback이다. 합친 8벌은 빈 문자열 message와 message 없이 error만 있는 응답에서 서로 달랐다(회원가입과 비밀번호 재설정은 error 필드의 영문 코드 이름을 보여 줌). 백엔드 오류 응답은 모두 `GlobalExceptionHandler`의 `ErrorResponse`라 message가 늘 있어 실제 응답에서는 결과가 같다. 다른 안: 사본마다 다른 규칙을 옵션으로 유지(합치는 의미가 없다).
+  - 댓글 3벌 합치기(3번)는 하지 않았다. 글 상세 댓글은 약 700줄로 익명 비밀번호, 비회원 작성, 관리자 가리기, 답글 쪽 넘김 상태, 비밀번호 확인 삭제 팝오버가 있다. 장터 댓글은 클래스 이름(`market-comment`, `comment-reply-list` 감싸개), 날짜 형식, 수정 삭제 없음, 댓글 수를 판매글 값에서 올림, 401이면 로그인 화면으로 보냄이 다르다. 합치려면 거의 모든 줄에 분기 옵션이 필요하거나 DOM이 바뀌어 화면이 달라진다. 공통 로직(`mergeReplies`, `replyCursor`, `useReplyTarget`, `ReplyComposer`)은 이미 함께 쓰고 있다.
+  - 글과 판매글 폼 본체는 합치지 않았다. 등록과 수정이 입력칸 안내 문구, 필수 표시, 사진 목록 형태(키 포함 객체와 주소 문자열), 중복 등록 방지 키, 로그인 만료 처리, 업로드 실패 문구에서 달라 합치면 동작이 바뀐다. 장터 상세의 거래 방식 이름(BOTH가 "직거래, 택배")도 작성 화면("모두 가능")과 달라 그대로 두었다.
+  - `detailForms.css`는 옮기지 않았다. IKA-95 결정과 같다(글, 장터, 카풀의 작성과 상세, 댓글이 함께 쓰고, 옮기면 같은 우선순위 규칙의 순서가 바뀐다).
+  - CSS 정리 기준: 클래스 사용 여부는 `app` 아래 ts, tsx 전체의 단어로 찾았다(동적 클래스 `접두사-${}`도 확인). `:not()`, `:is()`, `:has()` 안에만 나오는 클래스는 남겼다(`:not(:has(.post-detail-sidebar))`는 지우면 오히려 규칙이 사라진다). Toast UI가 그리는 `tab-item`, `ProseMirror`, `toastui-*`와 public 스크립트에 나오는 `warn`도 남겼다. 덮어써지는 선언은 같은 미디어 조건, 같은 선택자, 같은 속성이고 뒤의 중요도가 같거나 높을 때만 지웠다.
+- 발견된 이슈
+  - 정리 중 `.community-header`의 `backdrop-filter: blur(12px)`를 뒤의 `blur(20px) saturate(180%)`가 덮는다고 보고 지웠는데, 계산 스타일 비교에서 헤더 흐림이 사라진 것을 찾아 되살렸다. 빌드의 CSS 최적화가 뒤 블록에서 접두사 없는 선언을 빼고 `-webkit-backdrop-filter`만 남겨 Chrome은 앞의 12px을 쓰고 있었다. 디자인 리뉴얼에서 의도한 20px 흐림은 Chrome에서 적용되지 않는 상태다. 고치지 않았다(화면이 바뀐다).
+  - 로컬 MySQL(`snowthing`)에 확인용 데이터를 남겼다: 카풀 "IKA56 기준 카풀", 그 카풀과 판매글 "dddddddddddd"의 댓글과 답글, 글 f60f3f08과 카풀의 "IKA56 ..." 댓글(답글은 삭제 처리).
+- 검증: 아래는 실제 실행 결과다.
+  - `npm run lint` 통과, `npm run build` 통과. 라우트 표에서 바뀐 것은 `/carpool`(○에서 ƒ) 하나다. `tsconfig.tsbuildinfo`는 되돌렸다.
+  - 로컬 전체 스택: 이 worktree의 백엔드 bootRun(18080, local 프로필, 로컬 MySQL), 프론트 `next build` + `next start`(13000). 관리자 로그인 28개 화면(홈, 자유게시판, 전체글, 베스트, 댓글과 답글 있는 글 상세, 익명글 상세, 장터, 장터 상세, 카풀, 카풀 상세, 카풀 등록, 글쓰기, 글 수정, 판매글 등록, 리조트 정보, 슬로프, 캐릭터 테스트, 라이더 도구, 로그인, 관리자, 내 정보, 쪽지함, 알림, 검색, 404, 오늘의 설질, 개인정보처리방침, 시즌 기록)과 비로그인 7개 화면(홈, 글 상세, 익명글, 카풀 상세, 장터, 로그인, 자유게시판)을 PC 1280, 모바일 390 x 라이트, 다크로 바꾸기 전후 전체 페이지를 찍었다(140장).
+  - 픽셀 비교: 140장 중 58장 같음. 다른 82장은 열어서 원인을 확인했다. 모두 데이터나 시간 차이다: 두 번 찍는 사이 자정이 지나 D-DAY 숫자, 오늘의 설질 날짜, 관리자 추이 그래프 날짜, 시즌 기록 오늘 칸, 슬로프 상태 문구가 바뀌었고(홈 모바일 높이 47px 차이도 이것), 글 상세와 목록은 조회수가 올랐다. 모바일 헤더 아이콘 몇 장은 서브픽셀 안티앨리어싱 차이로, 다시 찍은 장에서는 같았다.
+  - 계산 스타일 비교: 같은 35개 화면 x 2(PC 라이트, 모바일 다크)에서 모든 요소의 getComputedStyle(가상 요소 포함)을 전후로 받아 비교했다. 첫 비교에서 헤더 `backdrop-filter`(위 이슈)가 나와 고친 뒤 다시 받았고, 남은 차이는 0건이다(Next 스트리밍 script 태그 개수, 글자 폭이 0.05px 안쪽으로 달라진 날짜 글자만 다름).
+  - 빌드 결과 CSS 비교: 정리 전후 CSS로 각각 빌드해 결과 CSS를 미디어 조건과 선택자별 최종 값으로 펼쳐 비교했다. 지운 클래스의 선택자를 빼면 12,199개 값 중 빠지거나 바뀐 값 0건.
+  - 동작 확인(headless Chrome, 실제 화면 조작): 글 상세, 카풀 상세(PostComments), 장터 상세에서 댓글 등록, 원댓글 아래 답글 등록, 글과 카풀에서 답글 삭제(카풀은 confirm, 글은 삭제 팝오버), 새로 고침 뒤 유지 확인. 13개 확인 모두 통과, 페이지 예외 0건. API로 지운 답글 2개가 isDeleted인 것도 확인했다.
+  - 카풀 목록: 첫 HTML에 목록 글 제목이 들어 있다. 검색어 한 글자 주소(`?keyword=a`)는 서버에서 받지 않고 브라우저가 받아 서버 문구("검색어는 2자 이상 50자 이하로 입력해 주세요.")를 목록 자리에 보여 준다(`readErrorMessage` 경로).
+  - 확인 못 한 것: 운영 이미지(alpine)에서 카풀 목록 서버 렌더링의 날짜 글자 하이드레이션(KST 시간대를 직접 지정한 en-US 형식이라 같을 것으로 본다), 실제 휴대폰 브라우저, 장터 비로그인 열람 스위치를 켠 상태.
+- 남은 항목
+  - 헤더를 레이아웃으로 올리기(위 이유로 건너뜀), 댓글 3벌 합치기(건너뜀), 글과 판매글 폼 본체 공유(건너뜀). 셋 다 화면이나 동작 변경을 받아들일지 먼저 정해야 한다.
+  - 헤더 흐림 효과가 디자인 의도(20px)와 다른 문제, 별도 결정 필요.
+  - push, PR, 머지.
+
+## AI 자동 검열 1차 (IKA-80, 2026-11-22)
+
+- 상태: 구현과 로컬 검증 완료, 커밋(푸시 전). PR, 머지, 운영 마이그레이션은 사용자 확인 후. 기능 스위치는 기본 꺼짐.
+- 계획: 설계 `docs/conception/031_ai_moderation/01_design.md` 9절의 1차만 한다. 대기열, 1단계 규칙, 2단계 OpenAI Moderation API(기본 꺼짐), 자동 숨김, 관리자 검토 화면, Discord 요약. 사용자 결정 세 가지(설계 11절)를 따른다.
+- 완료
+  - `062_migration_content_moderation.sql`: `content_moderation` 표. 본문 없이 내용 해시, 판정, 근거(JSON), 재시도, 관리자 처리를 남긴다. 테스트는 엔티티(`ContentModeration`)로 create-drop이 만든다(060과 같음).
+  - 적재(`ModerationEnqueuer`, MANDATORY): 글 작성과 수정(`PostService`), 댓글 작성과 수정(`CommentCommandService`, `CommentService`), 장터 글 작성과 수정(`MarketListingService`), 카풀 글 작성과 수정(`CarpoolWriterService`), 설질 제보 작성(`ResortReportService`, 수정 기능 없음). 관리자 글과 1:1 문의(댓글 포함)는 넣지 않는다.
+  - 처리(`ModerationProcessor`, `ModerationScheduler`): 1분마다 50줄씩, 한 번 깨면 최대 10묶음. 검색 색인 outbox와 같은 `FOR UPDATE SKIP LOCKED` + 임대(5분) + 시도 횟수 선증가. 실패하면 1분부터 두 배씩(최대 30분) 미루고 5번째 실패에 FAILED + 검토 대기. 처리할 때 원문을 다시 읽어 지워졌거나 가려졌거나 더 새 수정본이 있으면 SKIPPED.
+  - 1단계 규칙(`ModerationRuleEvaluator`, `ModerationTextRules`): 스팸 신호 네 묶음(금칙어는 IKA-96 목록, 외부 연락 유도, 같은 내용 반복, 새 계정 링크). 두 묶음 이상이면 HIDE, 한 묶음이면 REVIEW, 정치 글은 REVIEW. 관리자가 문제없음으로 본 내용 해시는 PASS.
+  - 2단계(`OpenAiModerationClient`, `ModerationScoreRules`): `omni-moderation-latest`, 최대 20건을 한 요청에, 태그를 지운 제목과 본문만(4000자까지). 숨김 카테고리(sexual, sexual/minors, illicit, illicit/violent) 0.9 이상 HIDE, 어느 카테고리든 0.4 이상 REVIEW. 규칙 판정과 둘 중 무거운 쪽. 규칙에 하나도 걸리지 않은 20자 미만 글은 부르지 않는다.
+  - 숨김(`ModerationActions`): 글과 카풀 `BLOCKED`, 장터 `HIDDEN`, 댓글 `moderation_held`, 설질 제보 `HIDDEN`. 지우거나 정지하지 않는다.
+  - 관리자: `GET /api/v1/admin/moderations`, `POST /{id}/pass`(문제없음), `POST /{id}/keep`(숨김 유지, 검토 대기 항목은 이때 숨김), `DELETE /{id}`. 숨김 해제, 숨김, 삭제는 기존 관리자 조치(글 블라인드, 장터 상태, 댓글 블라인드, 설질 제보 상태, 관리자 삭제)를 그대로 부른다. 조치 기록 `MODERATION_PASS`, `MODERATION_KEEP`, `MODERATION_DELETE`. 화면 `/admin/moderation`(사이드바 콘텐츠, 스팸 보류 다음 "자동 검열").
+  - 알림: 일일 요약에 "어제 자동 숨김 N건, 검토 대기 M건"(기능이 켜졌을 때만). 매시 5분에 지난 정시 한 시간 자동 숨김이 10건을 넘으면 #장애로 알림(`ModerationAlertScheduler`).
+  - 설정: `snowthing.moderation.*`, env `SNOWTHING_MODERATION_ENABLED`(기본 false), `SNOWTHING_MODERATION_API_ENABLED`(기본 false), `SNOWTHING_OPENAI_API_KEY`(기본 빈 값). `compose.prod.yml` backend에도 넣었다.
+  - 개인정보처리방침 초안: `docs/conception/031_ai_moderation/02_privacy_policy_draft.md`. 실제 방침과 버전은 바꾸지 않았다.
+- 결정
+  - 키워드 목록: 사용자 결정대로 IKA-96 금칙어를 그대로 쓴다. 다른 안: 설정 파일 키워드(관리 지점이 둘이 된다).
+  - "확실한 스팸" 기준: 스팸 신호 묶음 두 개 이상. 다른 안: 신호마다 점수를 매겨 합산(임계값을 하나 더 정해야 하고 표본 없이 맞추기 어렵다). 외부 연락 종류 여러 개(텔레그램과 단축 주소)는 한 묶음으로 센다.
+  - 장터와 카풀은 오픈채팅 링크와 카톡 아이디를 보지 않는다. 거래와 동승 연락이 본래 목적이라 정상 글이 모두 걸린다. 텔레그램과 단축 주소는 본다.
+  - 같은 내용 반복: 정리한 내용 해시가 같고 같은 회원 또는 같은 IP, 이 줄 작성 시각 앞 10분 안에 이 줄 포함 3개 이상. 정리한 글자가 10자 미만이면 보지 않는다("감사합니다" 댓글). 앞쪽 창만 봐서 첫 두 개는 걸리지 않는다. 다른 안: 앞뒤 창(이미 처리한 앞 글은 어차피 바뀌지 않는다).
+  - 반복 확인용으로 `member_id`, `writer_ip`를 표에 더했다. 원문 표마다 열 이름이 달라(설질 제보는 IP 없음) 처리할 때 조인하는 것보다 단순하다. 다른 안: 원문 표 조인.
+  - 줄은 수정마다 새로 넣고 처리할 때 같은 대상의 더 새 줄이 있으면 SKIPPED. 판정이 끝나면 같은 대상의 이전 미검토 판정을 SUPERSEDED로 닫는다. 다른 안: PENDING 줄 갱신(처리 중인 줄과 겹치면 판정과 내용이 어긋날 수 있다).
+  - 숨김 직전에 원문을 잠그고 해시를 다시 비교한다. 판정과 숨김 사이에 작성자가 고쳤으면 숨기지 않는다(새 줄이 따로 판정).
+  - 금칙어 보류(FILTER_HOLD), 신고 임시조치, 블라인드 상태인 대상은 이미 가려져 있어 판정하지 않는다(SKIPPED). 그래서 글과 댓글의 금칙어 신호는 관리자가 보류를 풀어 준 글과 IKA-96이 보지 않는 장터, 카풀, 설질 제보에서 주로 걸린다.
+  - 1:1 문의는 넣지 않는다. 쪽지처럼 작성자와 운영자만 보는 대화라 외부로 보내지 않는다. 설계에 없던 판단이다.
+  - 관리자 처리 화면의 "숨김 유지"는 검토 대기 항목에서는 "숨기기"로 보인다. 설계의 "작성자 정지" 버튼은 1차에서 뺐다(회원 관리 화면).
+  - 시간당 알림은 매시 정시 기준 한 시간을 센다. 다른 안: 매 처리마다 지난 60분을 세기(알림 중복 방지 상태가 필요하다).
+- 다른 기능 영향
+  - 테스트 설정은 적재를 켜고 스케줄러를 끈다. 다른 통합 테스트도 글을 쓰면 줄이 생기지만 FK가 없어 영향이 없다.
+  - 숨긴 글은 기존 블라인드와 같아 작성자에게도 404, 숨긴 댓글은 다른 사람에게 "임시조치된 댓글입니다."로 보인다. 설계 4절의 "운영 검토 중인 글입니다" 문구는 만들지 않았다.
+  - AI 회원: 검열 코드에 AI 회원 분기가 없다. 관리자 목록에도 닉네임만 보인다.
+  - 열린 PR `ika-90-market-carpool-admin-hide`가 `MarketListingService`를 고친다. 머지 순서에 따라 같은 파일 충돌이 날 수 있다(적재 한 줄씩).
+- 검증 (실제 실행 결과)
+  - `./gradlew compileJava compileTestJava test` 전체: 247개 클래스 1651개 테스트, 실패 0, 건너뜀 1. 다른 작업과 겹치지 않게 전용 스키마 `snowthing_test_ika80`(SNOWTHING_TEST_DB_URL, USERNAME, PASSWORD)로 돌렸다. 공용 `snowthing_test`에서는 다른 테스트가 같은 시각에 create-drop으로 표를 지워 한 번 깨졌다.
+  - 새 테스트: `ModerationTextRulesTest` 34개(패턴별, 정상 글 12개, 장터와 카풀 예외, 링크 수, 해시, 2단계 입력), `ModerationScoreRulesTest` 5개(임계값 분기), `OpenAiModerationClientTest` 4개(요청 형식, 응답 해석, 오류, 키 없음), `ModerationAlertSchedulerTest` 2개, `DailySummarySchedulerTest` 1개 추가, `ModerationIntegrationTest` 13개(같은 트랜잭션 적재와 롤백, 관리자 글과 1:1 문의 제외, 규칙 판정, AI 회원 동일 처리, 반복, 댓글 숨김, 장터, SKIPPED, 묶음 처리, 재시작 뒤 이어 처리, 관리자 403과 401, 문제없음 해제와 같은 해시 재숨김 없음, 숨김 유지와 삭제), `ModerationApiStageIntegrationTest` 4개(가짜 클라이언트로 HIDE, REVIEW, PASS 분기와 보내는 글 확인, 규칙 판정 유지, 짧은 글은 호출 안 함, 5번 실패 뒤 FAILED와 검토 대기).
+  - 062 마이그레이션을 빈 스키마에 두 번 적용해 오류 없음 확인(표와 인덱스 생성). 운영 DB에는 적용하지 않았다.
+  - `npm ci --legacy-peer-deps`, `npm run lint` 통과, `npm run build` 통과(`/admin/moderation` 정적 생성). 화면을 브라우저로 열어 보지는 않았다.
+  - spotless는 worktree에서 돌지 않아 google-java-format 1.22.0(AOSP)을 직접 돌려 맞췄다(import 정렬은 spotless 규칙대로 손으로 확인).
+- 남은 항목
+  - 개인정보처리방침 초안 검토와 새 버전 시행(2단계를 켜기 전).
+  - 2단계 켜기 전 실제 글 표본(정상 50, 문제 30)으로 한국어 판정 확인과 임계값 조정.
+  - 운영 062 마이그레이션 적용, `SNOWTHING_MODERATION_ENABLED=true`로 규칙부터 켜기(사용자 확인 후).
+  - 2차: 3단계 LLM, 신고 2회 이상 재판정. 3차: 이미지, 라이브톡.
+  - 처리 끝난 줄 정리(보관 기간) 작업은 아직 없다. 하루 수백 줄 규모라 1차에서는 두었다.
+- 사용자 결정 필요: 개인정보처리방침 초안 5절의 다섯 가지. 장터와 카풀의 연락처 예외 범위.
+
+## 운영 비밀값 목록과 Parameter Store 선택 경로 (IKA-110, 2026-11-22)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지는 사용자 확인 후. AWS 설정과 값 이전은 사용자가 한다. 백엔드, 프론트 코드와 마이그레이션 변경 없음.
+- 계획: 운영 환경변수를 전수로 뽑아 비밀 여부, 유출 영향, 교체 방법을 표로 남긴다. 배포 스크립트가 서버에 설정이 있을 때만 Parameter Store에서 값을 읽게 하고, 설정이 없으면 지금과 같게 둔다.
+- 완료
+  - `docs/conception/036_secrets_parameter_store/01_secrets-inventory.md`: `compose.prod.yml`, `application.yml`, 워크플로, 서버 파일의 변수 전수 목록(비밀, 설정값, 공개값), 유출 영향, 교체 방법과 사용자 영향, 권한 줄이기, 기본값 때문에 빠지면 위험한 변수, 유출 의심 절차.
+  - `docs/conception/036_secrets_parameter_store/02_parameter-store.md`: 방식 비교와 결정, 동작, 재시작과 손으로 띄우기, IAM 정책 예시, 값 넣는 명령, 하나씩 옮기는 순서, 지우는 시점, 되돌리기, 한계.
+  - `scripts/lib/prod-secrets.sh`: `/etc/snowthing/parameter-store.env`가 있을 때만 `aws ssm get-parameters-by-path --with-decryption`으로 읽어 서브셸에서 export하고 `docker compose`를 실행한다.
+  - `scripts/deploy-ecr-service.sh`: 시작할 때 값을 읽고(실패하면 nginx, pull, 컨테이너를 건드리기 전에 종료), compose 실행을 공용 함수로 바꿨다.
+  - `scripts/compose-prod.sh`: 손으로 띄울 때 배포 스크립트와 같은 값으로 compose를 실행한다. 값을 출력하는 `config`는 막는다.
+  - 배포 워크플로 두 개의 경로 필터에 `scripts/lib/prod-secrets.sh` 추가. `compose.prod.yml`은 주석 두 줄만 추가.
+- 결정
+  - 값은 파일로 쓰지 않고 프로세스 환경으로만 넘긴다. 다른 안: tmpfs 임시 파일(env 파일 문법 이스케이프가 필요하고 스크립트가 죽으면 파일이 남는다), 애플리케이션이 직접 읽기(백엔드와 mcp-bot 코드 변경, 재시작이 AWS 가용성에 묶인다), 서버 파일로 동기화(평문이 그대로 남는다). 부작용: 실행 중 root는 `/proc`에서 볼 수 있다(root는 어느 방식이든 볼 수 있다).
+  - 켜는 스위치는 서버 설정 파일이다. 다른 안: 스크립트 인자와 GitHub 변수(SSM 명령 다섯 곳을 고쳐야 하고 과거 커밋 롤백 때 인자가 빠진다).
+  - 같은 이름이면 Parameter Store가 prod.env를 이긴다. compose가 셸 환경을 `--env-file`보다 먼저 보는 기본 규칙을 그대로 썼다.
+  - `compose.prod.yml`이 쓰지 않는 이름과 `*_IMAGE_URI`는 실패시키지 않고 건너뛴다. 과거 커밋으로 롤백할 때 그 시점 compose에 없는 이름 때문에 배포가 막히지 않게 했다. 형식이 틀린 이름, 0개, 덜 읽힌 응답은 실패시킨다.
+  - 응답 해석은 python3로 한다(NUL 구분으로 넘겨 특수문자를 지킨다). 서버에 jq가 있는지 알 수 없고 Ubuntu에는 python3가 기본으로 있다. 없으면 시작 전에 실패한다.
+  - aws 오류 원문은 Actions 로그 대신 서버의 `/var/log/snowthing-deploy/parameter-store-error.log`(600)에만 남긴다. ARN에 계정 ID가 들어 있을 수 있다.
+  - 설정이 있을 때는 pull 전에 `compose config --quiet`로 필수 값을 먼저 확인한다. 설정이 없을 때는 이 단계를 넣지 않아 기존 흐름과 같다.
+  - #164(IKA-105)는 이미 main에 머지돼 있어 그 위에서 작업했다. `images.env` 흐름(`--env-file` 두 번째 인자, digest 기록)은 그대로다.
+- 발견된 이슈
+  - docker는 컨테이너 환경변수를 컨테이너 설정으로 디스크에 보관한다(root 전용). Parameter Store로 옮겨도 평문이 디스크에서 완전히 사라지지는 않는다.
+  - Parameter Store로 옮기면 백엔드 컨테이너가 인스턴스 역할로 mcp-bot 전용 값(`OPENAI_API_KEY`)까지 읽을 수 있게 된다. 지금은 prod.env가 호스트에만 있어 읽지 못한다.
+  - `AmazonSSMManagedInstanceCore` 정책은 `ssm:GetParameter(s)`를 모든 리소스에 허용하는 것으로 알고 있다. 경로 단위 정책만으로는 범위가 좁혀지지 않아 거부 문장 예시를 문서에 넣었다. 실제 계정에서 확인하지 못했다.
+  - 비밀을 prod.env에서 지운 뒤 예전 명령으로 손으로 띄우면 필수 네 값 말고는 빈 값으로 컨테이너가 다시 만들어진다. `scripts/compose-prod.sh`만 쓰도록 문서와 compose 주석에 적었다.
+  - 이 변경 전 커밋으로 롤백하면 그 시점 스크립트는 Parameter Store를 읽지 않는다. 롤백 대상이 모두 이 변경 이후가 될 때까지 prod.env에서 비밀을 지우면 안 된다.
+  - `application.yml`에는 있지만 `compose.prod.yml`이 넘기지 않는 변수가 있다(슬로프 수집 리조트 목록, 검색 설정 등). prod.env에 넣어도 전달되지 않는다. 이번에 고치지 않았다.
+- 검증: 아래 숫자는 실제 실행 결과다.
+  - `bash -n` 3개 파일 통과. shellcheck(도커): 새 파일 2개 경고 0건, 배포 스크립트는 기존과 같은 SC2016 안내 6건(변경 전과 같은 줄).
+  - 가짜 aws 명령과 실제 `docker compose config`로 25개 확인 모두 통과: 설정이 없을 때 config 결과가 기존 명령과 바이트 단위로 같음(166줄), aws 호출 0번, 23개 중 21개 채택, `$`, `#`, 따옴표, 공백, 개행, 한글 값 유지, prod.env보다 우선, prod.env 전용 값 유지, 이미지 주소 보호, `set -x`에서도 값 미출력, 실패 6종(aws 실패, NextToken 남음, 잘린 JSON, 0개, 잘못된 이름, 쓰는 이름 없음)에서 값 0개로 종료.
+  - 실제 컨테이너(node:22-alpine)를 띄워 받은 환경변수 6개가 넣은 값과 글자 그대로 같은지 확인.
+  - 실제 aws CLI 2.38.1을 로컬 가짜 SSM 엔드포인트(10개씩 응답)에 붙여 요청 3번으로 23개를 모두 읽는 것 확인. AWS에는 접속하지 않았다.
+  - ubuntu:24.04 컨테이너에서 docker, aws, curl, nginx를 가짜로 두고 배포 스크립트 전체 실행: 설정이 없을 때 변경 전 스크립트와 docker 호출 13건, 표준 출력, 표준 오류, images.env가 모두 같음. 설정이 있을 때 compose 호출에만 값이 있고 login, pull, inspect 등에는 없음. 읽기 실패 시 종료 코드 1, pull과 compose 호출 0건, nginx 파일 0개. 헬스체크 실패 시 복구 compose 호출에도 같은 값. `bash -x`로 돌려도 값 미출력.
+  - 워크플로 6개와 `compose.prod.yml` YAML 파싱 통과.
+  - 하지 않은 것: 실제 AWS 계정에서의 읽기와 IAM, KMS 권한, 운영 서버에서의 실행.
+- 리뷰 반영(CodeRabbit이 건너뛰어 다른 세션이 이어받아 검토)
+  - 필수 이름 목록: 설정 파일에 `SNOWTHING_SSM_REQUIRED_NAMES`를 필수로 두고, 경로가 돌려준 이름에 하나라도 없으면 nginx, pull, compose 전에 실패한다. 이전에는 쓰는 이름이 하나만 있어도 통과해 값 하나가 빠진 채 배포될 수 있었다. 다른 안: 목록을 선택으로 두기(켜지 않으면 같은 구멍이 남는다).
+  - `prod-secrets.sh`의 경로 변수(설정 파일, prod.env, images.env, compose 파일, 오류 로그)를 고정했다. 호출한 셸의 환경변수가 바꿀 수 없다. 저장소에 셸 테스트가 없어 테스트용 덮어쓰기 장치는 두지 않았다.
+  - `compose-prod.sh`: 전역 옵션 뒤의 첫 인자를 하위 명령으로 보고 `config`, `convert`를 `--quiet` 없이 막는다. `exec`, `run`의 마지막 인자가 `env`, `printenv`이면 막는다. `sh -c env`나 `docker inspect`는 막지 못해 문서에 한계로 적었다.
+  - 문서 5.4에 `--env-file` 값의 `$` 보간 차이를 적었다.
+  - 검증: `bash -n` 3개 통과, shellcheck 새 파일 경고 0건(배포 스크립트 SC2016 안내 6건은 기존과 같음), ubuntu:24.04 컨테이너에서 가짜 aws, docker로 30개 확인 통과.
+- 남은 항목: 머지, AWS 설정, 값 이전(`02_parameter-store.md` 5절).
+- 사용자 결정 필요: `OPENAI_API_KEY`를 Parameter Store로 옮길지(위 발견된 이슈 둘째). 인스턴스 역할에 거부 문장을 넣을지. 머지하면 백엔드와 프론트 배포가 모두 돈다.
+
+## 쪽지 메일 알림을 관리자 화면에서 켜고 끄기 (IKA-109, 2026-11-22)
+
+- 상태: 구현, 로컬 전체 스택 화면 확인, PR. 머지와 배포는 사용자 확인 후. 운영에는 접근하지 않았다.
+- 계획: 쪽지 도착 메일(IKA-88)의 기록, 발송 스위치를 `system_config`로 옮겨 재시작 없이 바꾼다. 환경변수는 비상 차단으로 남긴다. 설계는 `docs/conception/032_dm_email_notification/04_admin_switch.md`.
+- 완료
+  - `061_migration_dm_mail_admin_switch.sql`: `system_config`에 `DM_MAIL_ENQUEUE_ENABLED`, `DM_MAIL_SEND_ENABLED`(기본 false). 스키마 변경이 없어 `database/ddl.sql`은 그대로다.
+  - `DmMailSwitches`: 최종 동작 = 환경변수 AND 화면 스위치. 발송은 메일 공급자(ses)까지 본다. `DmMailOutboxWriter`와 `DmMailScheduler`가 같은 판단을 쓴다.
+  - `DmMailScheduler`: `@ConditionalOnProperty`를 빼고 항상 빈으로 뜬다. 주기마다 스위치를 보고, 꺼져 있으면 DB를 건드리지 않는다. 발송을 다시 켠 첫 주기와 꺼져 있는 동안 10분마다 발송 기한(24시간)이 지난 PENDING, RETRY_WAIT 행을 SKIPPED(`SEND_OFF_EXPIRED`)로 넘긴다. 보관 기간 정리는 스위치와 관계없이 돌고 한 번에 1000행씩 최대 20번 지운다.
+  - `GET /api/v1/admin/dm-mail/switches`: 스위치마다 서버 허용 여부, 화면 값, 실제 동작 여부. 바꾸는 것은 기존 `PATCH /api/v1/admin/configs/{key}`(ROLE_ADMIN, CSRF, `admin_action_log`에 CONFIG_UPDATE).
+  - 관리자 화면 `/admin/dm-mail`(사이드바 "AI, 시스템 > 쪽지 메일"): 스위치 두 개, 서버 설정 차단 안내, 발송 상태 요약, 켤 때 확인 문구.
+- 결정
+  - 화면 스위치는 IKA-108과 같은 `SystemConfigService` 캐시(5분)로 읽는다. 쪽지 저장과 1초 폴링마다 불러도 DB 조회는 키마다 5분에 한 번이다. 관리자 API로 바꾸면 캐시도 같이 바뀌어 다음 쪽지, 다음 폴링 주기(최대 1초)부터 반영된다. DB를 직접 고치거나 서버가 여러 대면 최대 5분 늦는다. 다른 안: 쪽지마다 DB 조회(쪽지 트랜잭션에 쿼리 하나가 는다).
+  - 바꾸는 API를 새로 만들지 않고 기존 설정 API를 쓴다. 조치 기록과 권한 검사가 이미 붙어 있다. 대가: 값 검증이 없어 true가 아닌 글자는 모두 꺼짐으로 읽힌다(꺼지는 쪽이라 안전하다).
+  - 오래된 건의 기준은 기존 정책인 24시간(`snowthing.dm-mail.deadline`)을 그대로 쓴다. 사유는 기존 `EXPIRED`(워커가 발송 직전에 거른 것)와 구분되게 `SEND_OFF_EXPIRED`를 더했다. `skip_reason`은 VARCHAR(30)이라 스키마 변경이 없다.
+  - 발송이 꺼져 있을 때도 정리를 돌린다. 기록만 켜고 발송을 오래 꺼 두면 대기 행이 끝없이 쌓이기 때문이다. 대기 행은 최근 24시간치만 남고, 넘긴 행은 30일 뒤 지워진다. 대가: 꺼져 있는 동안 10분에 UPDATE 한 번.
+  - 메일 공급자가 ses가 아니면 발송을 꺼진 것으로 본다. 전에는 워커가 매초 돌며 아무것도 잡지 않았다.
+  - 서버 설정에서 막혀 있어도 화면 스위치는 바꿀 수 있다(IKA-108의 AI 회원 화면과 같다). 막힌 스위치는 "켜 둠, 막힘"으로 쓰고 켜짐 색을 쓰지 않는다.
+  - 테스트 설정: 스케줄러 빈이 항상 떠서, 테스트 `application.yml`에서 첫 폴링을 하루 뒤로 미뤘다. 테스트는 처리기나 `poll()`을 직접 부른다. `DmMailTestConfig`는 화면 스위치를 켜진 것으로 보는 빈을 기본으로 주고, 스위치 자체를 검증하는 테스트만 실제 빈을 쓴다. 그래서 `DmMailOutboxIntegrationTest`는 고치지 않았다.
+- 발견된 이슈
+  - `SystemConfigService.updateConfig`는 트랜잭션이 커밋되기 전에 캐시를 바꾼다. 커밋이 실패하면 캐시와 DB가 최대 5분 어긋난다. IKA-108 이전부터 있던 동작이라 고치지 않았다.
+  - 정리 UPDATE는 `idx_dm_mail_outbox_due`의 status 범위로 대기 행을 훑는다. 운영 데이터로 EXPLAIN을 확인하지 않았다.
+  - 모바일 관리자 메뉴는 가로로 넘기는 탭인데 현재 메뉴가 화면 안으로 스크롤되지 않는다. 다른 관리자 화면도 같다. 고치지 않았다.
+- 검증: 아래 숫자는 실제 실행 결과다.
+  - `./gradlew spotlessCheck test`(로컬 MySQL `snowthing_test_ika109`, ratchetFrom만 임시로 끔): 1614개 중 실패 0, 건너뜀 1(기존). 새 테스트 26개: `DmMailAdminSwitchIntegrationTest` 13, `DmMailServerBlockIntegrationTest` 3, `DmMailSwitchesTest` 9(판단표 9줄), `SystemConfigServiceTest` 1. `DmMailOutboxIntegrationTest` 27개는 고치지 않고 통과.
+  - 프론트 `npm run lint`, `npm run build` 통과.
+  - 마이그레이션: 빈 스키마에 001, 002를 넣고 `scripts/run-production-migrations.sh`로 003~061 적용, 다시 실행하면 "already applied", 061 파일을 직접 한 번 더 실행해도 행이 늘지 않고 한글 설명이 깨지지 않음.
+  - 로컬 전체 스택(백엔드 bootJar, 프론트 standalone, MySQL `snowthing_ika109`, 가짜 SES)에서 관리자로 로그인해 headless Chrome으로 확인: 환경변수 차단 8개 항목, 환경변수 허용 20개 항목 모두 통과. 둘 다 켜고 쪽지를 보내면 가짜 SES에 메일 1건, 발송을 끄고 보내면 0건이고 outbox에 PENDING 1행, 대기 행을 25시간 전으로 돌리고 발송을 켜면 그 행은 SKIPPED(SEND_OFF_EXPIRED)이고 새 쪽지만 1건 발송, 환경변수가 꺼진 백엔드에서는 화면 스위치를 둘 다 켜도 outbox 0행과 메일 0건. PC와 모바일, 라이트와 다크 스크린샷을 열어 봤다. 콘솔 예외 0건.
+- 남은 항목: 머지, 운영 마이그레이션(061)과 배포. 운영에서 켜는 것은 설계 문서의 "운영에서 켜는 절차"를 따른다.
+- 사용자 결정 필요: 운영에서 언제 켤지. 켜려면 `prod.env`에 `SNOWTHING_DM_MAIL_ENQUEUE_ENABLED=true`, `SNOWTHING_DM_MAIL_SEND_ENABLED=true`를 넣고 다시 띄워야 한다.
+- 확인 못 한 것: 실제 SES 발송, 운영 환경, 실제 휴대폰 브라우저.
+
+## 중고장터와 카풀 상세에서 관리자가 바로 가리기 (IKA-90, 2026-11-22)
+
+- 상태: 구현과 로컬 검증 완료, 커밋. push, PR, 머지는 사용자 확인 후. 마이그레이션 없음.
+- 계획: 게시판 글(IKA-89)처럼 관리자가 중고장터 판매글과 카풀 모집글 상세 화면에서 바로 가리고 푼다. 가린 글은 관리자에게만 상세가 보인다.
+- 완료
+  - `CarpoolService.find`: 삭제된 글은 누구에게나 404. 공개(NORMAL)가 아닌 글은 관리자 로그인 세션만 읽는다. 그 밖의 사람은 기존처럼 임시조치면 `POST_009`(403), 가린 글이면 404.
+  - `MarketListingService.getDetail`: 같은 규칙. 숨김(HIDDEN), 차단(BLOCKED), 임시조치 판매글은 관리자 로그인 세션만 읽고, 그 밖은 기존 응답(404, 임시조치 403). 공유 미리보기, 수정, 거래 상태 변경은 그대로 공개 글만 받는다.
+  - `CarpoolResponse`, `MarketListingDetailResponse`에 `status`(PostStatus) 추가. 화면이 가린 글 안내와 버튼을 고른다.
+  - 카풀 상세 화면: 관리자에게 가리기 / 가리기 해제 버튼(관리자 글 가리기 API `PATCH /api/v1/admin/posts/{id}/blind`), 가린 글과 임시조치 글 안내. 공개가 아니면 수정, 삭제 버튼과 동승 영역을 숨긴다(서버가 막는다).
+  - 중고장터 상세 화면: 관리자에게 숨기기, 차단(공개 글), 공개로 되돌리기(숨김, 차단 글) 버튼(`PATCH /api/v1/admin/market-listings/{id}/moderation-status`), 상태 안내. 공개가 아니면 수정과 거래 상태 선택을 숨기고 삭제는 둔다. 버튼이 늘어 `.market-owner-tools`에 줄바꿈을 켰다.
+  - 두 상세의 서버 렌더링: 비로그인 조회가 404여도 로그인 쿠키가 있으면 404 페이지로 끊지 않고 브라우저가 다시 부른다(게시글 상세와 같은 방식). 쿠키 확인 함수를 `lib/sessionCookie.server.ts`로 옮겨 세 화면이 같이 쓴다.
+  - 관리자 게시판 관리 목록(`AdminBoardPosts`): 공개가 아닌 글도 제목을 링크로 열어 상세에서 확인할 수 있게 했다(삭제된 글만 링크 없음).
+  - 통합 테스트 `AdminHiddenDetailIntegrationTest` 4개.
+- 결정
+  - DB 컬럼을 새로 만들지 않았다. 티켓에는 컬럼 추가가 적혀 있지만 카풀은 `post.status`의 BLOCKED(게시판 가리기와 같은 API), 판매글은 기존 NORMAL, HIDDEN, BLOCKED 상태로 충분하다. 다른 안: `is_hidden` 같은 별도 컬럼(같은 뜻의 상태가 두 군데 생겨 공개 목록, 검색 색인, 관리자 목록 조건을 모두 다시 맞춰야 한다).
+  - 관리자 판정은 로그인 세션 관리자만 인정한다(`InquiryAccess.isSessionUser`와 `isAdmin`). 봇 위임과 API 토큰은 소유자가 관리자여도 가린 글에 404다. 라이브톡 봇이 가린 글 내용을 공개 채팅에 옮기지 않게 한다. 지금도 두 토큰은 ROLE_ADMIN 권한을 받지 않아 권한만 봐도 막히지만, 토큰 권한 구성이 바뀌어도 열리지 않게 종류를 직접 확인한다. 다른 안: 게시판 글 상세처럼 권한만 보기(코드는 짧지만 토큰 권한 구성에 기대게 된다).
+  - 임시조치 글도 관리자는 읽는다. 게시판 글 상세(IKA-89)와 같다. 해제 버튼은 두지 않고 신고 처리 화면으로 안내한다(두 관리자 API 모두 임시조치 글은 409로 막는다).
+  - 판매글 화면에서 차단도 함께 제공한다. 관리자 중고장터 화면이 공개, 숨김, 차단 세 상태를 쓰기 때문이다.
+  - 가린 글의 댓글 작성, 동승 신청, 수정은 기존처럼 서버가 막는다. 바꾸지 않았다.
+  - 서버 렌더링의 404 처리: 로그인한 일반 회원이 없는 카풀이나 판매글 주소를 열면 404 페이지 대신 화면 안의 "찾을 수 없음" 안내를 본다. 게시글 상세와 같은 대가다. 다른 안: 서버 렌더링에서 쿠키를 넘겨 관리자 여부를 확인(세션 쿠키를 서버에서 백엔드로 전달하는 곳이 늘어나 피했다).
+  - 관리자가 가린 글을 열어도 조회수는 기존처럼 오른다.
+- 남은 항목
+  - 실제 화면 확인(관리자 계정으로 가리기, 해제, 일반 계정으로 404 확인)은 사용자 확인 필요.
+  - push, PR, 머지.
+- 검증: 아래는 실제 실행 결과다.
+  - `./gradlew compileJava compileTestJava test`: BUILD SUCCESSFUL, 테스트 1543개 중 실패 0, 건너뜀 1(기존). 새 `AdminHiddenDetailIntegrationTest` 4개 통과(가린 카풀 관리자만 읽기와 해제, 임시조치 카풀 일반 회원 403, 숨김과 차단 판매글 관리자만 읽기와 공개 복귀, 봇 위임과 API 토큰 404).
+  - spotless는 worktree에서 돌지 않아 google-java-format AOSP 모양을 손으로 맞췄다. 머지 전 원본 저장소에서 `spotlessCheck` 필요.
+  - `npm run lint` 통과, `npm run build` 통과.
+  - 실제 화면 확인은 하지 않았다.
+
+## AI 회원 활동 관리자 스위치 (IKA-108, 2026-11-22)
+
+- 상태: 구현, 로컬 화면 확인(사용자), PR. 머지는 사용자 확인 후.
+- 계획: AI 회원 활동을 운영 env와 재시작 없이 관리자 화면에서 글, 댓글, 라이브톡별로 켜고 끈다. 11-19 OpenAI 키 만료 때처럼 바로 멈출 수단이 없었다.
+- 완료
+  - `059_migration_ai_member_switches.sql`: `system_config`에 `AI_MEMBER_POST_ENABLED`, `AI_MEMBER_COMMENT_ENABLED`, `AI_MEMBER_CHAT_ENABLED`(기본 true).
+  - `SystemConfigService`: 세 스위치 읽기. 행이 없으면 켜진 것으로 본다.
+  - `AiMemberActionService`: 꺼진 행동은 호출 상한, 봇 서버 호출 전에 건너뛴다. `AiActivityScheduler`는 댓글이 꺼지면 댓글 대상을 고르지 않는다.
+  - 관리자 대시보드 응답에 `aiMembers`(installed, postEnabled, commentEnabled, chatEnabled).
+  - 관리자 사이드바 "AI, 시스템"에 "AI 회원" 메뉴와 `/admin/ai-members` 화면. 한 패널 안의 설정 목록에 토글 스위치(role=switch) 세 개와 켜짐/꺼짐 표시.
+  - 통합 테스트: 관리자 설정 서비스로 세 스위치를 끄면 봇 호출 0번, 글과 댓글 0개, 다시 켜면 재시작 없이 글 1개와 댓글 1개가 실제 MySQL에 저장된다. 글쓰기 검사를 지우면 이 테스트가 실패하는 것도 확인했다.
+- 결정
+  - 스위치는 `AiMemberActionService` 입구에 둔다. 예약 글, 대화, 채팅 반응, 댓글 경로가 모두 이 서비스를 지나서 한 곳에서 막힌다. 다른 안: 스케줄러에서 막기(경로가 네 군데로 나뉜다).
+  - 댓글은 스케줄러에서도 막는다. 서비스에서만 막으면 꺼진 동안 고른 글이 실패 목록에 남아 다시 켜도 그날은 그 글에 댓글을 달지 않는다.
+  - 공개 설정 API(`/api/v1/public/configs`)에는 넣지 않는다. 기존 테스트가 공개 응답 필드가 2개인지 확인한다.
+  - env `SNOWTHING_AI_MEMBERS_ENABLED`는 기능 설치 여부로 남긴다. 꺼져 있으면 화면에 스위치가 효과 없다고 보여 준다.
+  - 화면은 처음에 대시보드 아래 칸으로 넣었다가 사용자 피드백으로 사이드바 전용 화면으로 옮기고, 버튼 대신 토글 스위치로 다시 그렸다.
+  - 설정 캐시는 기존과 같이 5분이고, 관리자가 바꾸면 바로 캐시를 덮어써서 다음 활동부터 반영된다. 서버가 한 대라 다른 인스턴스 캐시 문제는 없다.
+- 검증: 아래 PR 본문 참고.
+
+## 글과 판매글 본문을 저장할 때 서버에서 정화 (IKA-106, 2026-11-20)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지와 배포는 사용자 확인 후. 마이그레이션 없음.
+- 배경: IKA-104 작업 중 확인. 백엔드에는 본문 정화 코드가 없었다(jsoup은 날씨, 슬로프 페이지 파싱에만 쓰고, `HtmlUtils.htmlEscape`는 쪽지 알림 메일에만 쓴다). 본문은 Toast UI의 Markdown에 원시 HTML이 섞인 형식이고, 화면의 DOMPurify(`frontend/app/lib/sanitizeHtml.ts`)에만 기대고 있었다.
+- 계획: 본문을 받는 경로를 모두 찾아 HTML로 그려지는 것과 글자 그대로 보이는 것을 나누고, HTML로 그려지는 본문만 저장 전에 정화한다.
+- 본문 경로 조사
+  - HTML로 그려짐(ToastViewer): 게시글(공지, 1:1 문의 포함, `PostService.createPost`, `updatePost`), 중고장터 판매글 설명(`MarketListingService.create`, `update`). AI 멤버 글은 `PostService.createPost`를 거쳐 같이 적용된다.
+  - 글자 그대로 보임(React 텍스트, 건드리지 않음): 카풀 본문(`/posts/{id}`로 열어도 카풀 화면으로 넘긴다), 댓글(AI 멤버 댓글과 답변 초안 게시 포함), 쪽지, 설질 제보, 라이브톡, 신고 사유와 조치 메모, 답변 초안 본문(관리자 화면), 배너 제목, 개장 배너 문구.
+- 완료
+  - `global/util/MarkdownBodySanitizer`: 본문을 HTML로 바꿔 다시 쓰지 않고, 글자를 지우지도 않는다.
+    - 코드 밖의 `<`가 태그 시작이면 한 줄 안에서 문법이 맞고 허용 목록(화면 정화기의 허용 태그에서 문서 구조, 입력 양식 태그를 뺀 것)에 있는 태그만 남긴다. 그 밖의 태그 시작(script, iframe, style, svg, 주석, 닫지 않은 태그, 여러 줄 태그)은 `<`를 `&lt;`로 바꾼다.
+    - 남긴 태그에서는 `on`으로 시작하는 속성, `srcdoc`, `formaction`, 주소가 `javascript:`, `vbscript:`, 이미지가 아닌 `data:`인 속성, `expression(` 등이 든 `style`만 뺀다.
+    - `[글자](주소)`, `[이름]: 주소`의 주소가 위험하면 `(`나 `:`를 엔티티로 바꿔 링크가 되지 않게 한다.
+    - 코드 블록을 여는 줄의 언어 이름에서 따옴표, 꺾쇠, `&`, 역슬래시를 뺀다.
+    - 이미지 대체 글자(`![대체 글자](주소)`)의 큰따옴표를 `&amp;quot;`로 바꾼다.
+    - 코드 블록(``` 또는 ~~~)과 한 줄짜리 인라인 코드 안은 건드리지 않는다(아래 결정의 조건을 만족할 때).
+  - `PostService`, `MarketListingService`의 작성과 수정에서 정화한 본문을 저장하고, 이미지 보호와 참조 추출, 썸네일 작업도 정화한 본문으로 한다.
+  - 의존성 `org.commonmark:commonmark`, `commonmark-ext-gfm-tables` 0.24.0 추가(코드 범위 판정용).
+- 결정
+  - 방식: 원문 글자를 두고 위험한 문법만 글자로 바꾸기. 다른 안 1: jsoup으로 전체를 정화해 다시 직렬화(인용 `>`가 `&gt;`가 되고 `a < b`, 자동 링크, 코드 블록이 깨진다). 다른 안 2: 서버에서 Markdown을 HTML로 바꿔 저장(저장 형식이 바뀌어 편집기, 검색 색인, 기존 글과 맞지 않는다). 다른 안 3: 정화 결과가 원문과 다르면 거절(사용자가 무엇이 문제인지 알 수 없고 붙여넣은 글이 통째로 막힌다).
+  - 지우지 않고 `&lt;`로 바꾼다: 처음에는 위험 태그를 지웠는데, `<name>- 글`처럼 태그를 지우면 뒤의 글자가 줄 맨 앞으로 와 목록이나 인용으로 바뀌었다. 글자 하나만 바꾸면 줄 구조가 그대로다. 대가로 script 같은 태그가 화면에 글자로 보인다. 화면 정화기가 조용히 지우던 `<your name>` 같은 글자도 이제 보인다.
+  - 태그는 한 줄 안에서 닫힌 것만 인정한다: 여러 줄 태그나 닫지 않은 따옴표는 Markdown이 줄마다 다르게 처리해(인용, 목록 경계, 빈 줄) 브라우저가 읽는 범위와 어긋난다. 예: `<div title="` 뒤 문단의 `[a](onmouseover=alert(1)//)`가 속성이 된다.
+  - 링크는 파서 판정 대신 글자 모양(`](`, `]:`)으로 본다: `<br>` 줄 뒤를 Toast UI는 문단으로, CommonMark는 HTML 블록으로 읽어 한쪽에서만 링크가 됐다.
+  - 코드 범위만 commonmark-java 파서에 맡긴다. 손으로 코드 범위를 찾으면 HTML 블록 안의 백틱처럼 코드가 아닌 곳을 코드로 잘못 보기 쉽다. 두 파서가 다르게 읽는다고 실제 뷰어 대조에서 확인한 모양은 코드로 보호하지 않는다. 코드 블록은 앞 줄이 빈 줄이고, 코드 블록 시작처럼 생긴 줄이 모두 파서가 읽은 코드 블록 안에 있을 때만 보호한다. 인라인 코드는 글에 표(`|`)와 코드 밖의 태그가 없고 모든 백틱이 한 줄 안에서 짝을 이룰 때만 보호한다. JavaScript만 공백으로 보는 문자(U+00A0 등)가 있거나 백틱과 물결이 붙은 코드 블록 시작, 네 칸 들여쓴 코드, 인용이나 목록 표시가 한 줄에 200개를 넘는 글은 코드 보호를 하지 않는다. 보호하지 않는 코드 안에서는 허용되지 않은 태그가 `&lt;`로 보인다(허용 태그와 일반 글자는 그대로). 실행되는 쪽으로는 어긋나지 않는다.
+  - 정화 뒤 빈 본문 검사는 두지 않았다. 글자를 지우지 않아 빈 본문이 될 수 없다.
+  - 길이: `&lt;`로 바뀌면 글자 수가 늘지만 요청 검증(10만 자)은 정화 전에 하고 컬럼은 LONGTEXT라 그대로 뒀다.
+- 다른 기능 영향 확인
+  - 멱등 처리: 요청 해시는 컨트롤러에서 요청 원문으로 계산한다. 같은 요청은 같은 해시라 재전송 판정이 그대로다.
+  - 검색 색인: outbox는 저장된 글을 읽어 만든다. 정화한 본문이 색인된다.
+  - 이미지 참조: 본문에서 S3 키와 base64 사진을 찾는 정규식은 본문 글자를 그대로 읽는다. 정화는 `https` 주소와 `data:image/png` 등 사진 주소를 바꾸지 않는다.
+  - 수정 화면에서 정화된 본문을 그대로 다시 저장하면 본문이 같아 글 버전(contentVersion)이 오르지 않는다.
+- 발견된 이슈
+  - Toast UI 뷰어(3.2.2)는 코드 블록 언어 이름을 이스케이프하지 않고 속성에 넣는다. `~~~"><img src=x onerror=alert(1)>` 한 줄이 정화기 없는 뷰어에서 태그가 된다. 화면은 DOMPurify가 막고 있고, 서버에서도 언어 이름의 따옴표와 꺾쇠를 뺀다.
+  - Toast UI 뷰어는 이미지 대체 글자도 이스케이프하지 않고 `alt` 속성에 넣는다. `![a" onerror="alert(1)](x)`가 정화기 없는 뷰어에서 이벤트 속성이 된다. 같은 방식으로 서버에서 막았다.
+  - Toast UI 파서는 CommonMark와 블록을 다르게 읽는 곳이 있다: `<br>`, `<img>`만 있는 줄을 HTML 블록으로 보지 않고, 표의 칸 수가 맞지 않아도 표로 읽고, 내용 없는 제목(`# `)을 문단으로 읽는다.
+  - commonmark-java 0.24.0은 백틱과 물결이 붙은 줄(```~~~)을 코드 블록 시작으로 보지 않는다(CommonMark 규격과 다름).
+  - 배너 `linkUrl`은 스킴 검사가 없다. 관리자만 입력하고 관리자 배너 화면에서만 링크로 쓰여 이번에 고치지 않았다.
+  - `GET /api/v1/posts/{id}`는 카풀 글도 돌려준다(화면이 카풀 화면으로 넘긴다). 카풀 본문은 정화하지 않으므로, 다른 클라이언트가 이 응답을 HTML로 그리면 안 된다.
+- 검증: 아래 숫자는 실제 실행 결과다.
+  - 운영 공개 글 196개(목록과 상세 GET, 조회수 쿠키를 보내 조회수는 올리지 않음, 중고장터는 공개 목록이 비어 있어 0개): 입력과 출력이 같은 글 196개, 달라진 글 0개. 원시 HTML이 든 글 70개(`<p>`, `</p>`, `<br>`만 있음). 위험 요소가 있는 글은 없었다.
+  - `MarkdownBodySanitizerTest` 113개 통과(정상 본문 보존 30개, 공격 입력 70개, 파서에 부담을 주는 입력 10개 등). 모든 경우에 결과를 다시 정화해도 같은지 함께 본다.
+  - `PostBodySanitizeIntegrationTest` 5개 통과(글 작성과 수정, 다시 저장 시 버전 유지, 판매글 작성과 수정, 댓글은 그대로).
+  - 실제 Toast UI 뷰어 대조(커밋하지 않은 임시 도구): 무작위로 이어 붙인 입력 36만 개를 정화한 뒤 정화기 없는 Toast UI 뷰어(jsdom)로 그려 DOM에 금지 태그, on 속성, 위험한 주소가 남는지 봤다. 남은 것 0개. 공격 테스트 입력 70개는 정화 전에는 55개가 위험 요소를 만들고 정화 뒤에는 0개.
+  - `./gradlew spotlessCheck` 통과(worktree라 ratchetFrom만 임시 init script로 끔), 전체 `test`: 238개 클래스 1530개 테스트 실행, 실패 0, 건너뜀 1(전용 스키마 `snowthing_test_ika106`)
+- 남은 위험: 코드 범위는 서버 파서(commonmark-java)와 화면 파서(Toast UI)가 같게 읽는다는 전제에 기댄다. 대조에서 나온 차이는 모두 막았지만 아직 찾지 못한 차이가 있을 수 있다. 그 경우에도 화면의 DOMPurify가 막는다.
+- 남은 항목: 이미 저장된 글은 바꾸지 않았다(표본에 위험 요소 없음). 화면 정화(DOMPurify)는 그대로 마지막 방어선으로 둔다.
+- 사용자 결정 필요: 위험 태그를 지우지 않고 글자로 보이게 한 방식이 괜찮은지. 배너 `linkUrl` 스킴 검사를 따로 할지.
+## 로그인 흐름 검수에서 나온 수정 (티켓 없음, 2026-11-20 밤)
+
+- 상태: 구현, PR 생성. 머지는 사용자 확인 후.
+- 배경: 로컬에 백엔드와 프론트를 띄우고(마이그레이션 001~058을 적용한 새 스키마, 열린 PR #164~#167을 합친 코드) 실제 가입과 로그인으로 화면 흐름을 끝까지 눌러 봤다. 그 과정에서 main에 원래 있던 작은 문제 두 가지를 고친다.
+- 계획: 검수에서 나온 것 중 원인이 분명하고 작은 것만 고친다. 열린 PR 자체의 결함과 설계 판단이 필요한 것은 고치지 않고 보고한다.
+- 완료
+  - 글 수정 화면(`posts/[publicId]/edit/page.tsx`): 일반 회원에게도 "공지사항" 탭이 보였다. 누르고 저장하면 서버가 403으로 거부하고 "해당 작업을 수행할 권한이 없습니다."만 나온다. 관리자이거나 원래 공지 글일 때만 탭을 보여 준다(글쓰기 화면과 같은 기준).
+  - 링크 밑줄(`globals.css`): 레이어 밖의 `a { text-decoration: none }`이 Tailwind `underline`을 이겨, `className="underline"`을 준 링크에 밑줄이 없었다. 로그인 풀림 안내의 "새 창에서 로그인"이 본문 글자와 구분되지 않았다. `a.underline`에 밑줄을 긋는 규칙을 추가했다. 가입 화면의 약관 보기와 로그인 링크, 비밀번호 찾기의 로그인 링크, 개인정보처리방침의 메일 주소에도 같이 밑줄이 생긴다.
+- 결정
+  - 밑줄은 `LoginExpiredNotice` 컴포넌트를 고치지 않고 CSS 한 곳에서 고쳤다. 이유: 같은 문제가 다른 링크에도 있고, 그 컴포넌트는 PR #167이 고치는 중이라 충돌을 피한다. 다른 안: 전역 `a` 규칙을 `@layer base`로 옮기기(영향 범위가 넓어 이번에는 하지 않음). 부작용: `underline`을 준 링크 여섯 곳에 밑줄이 생긴다(원래 의도한 모양).
+- 발견된 이슈(이 PR에서 고치지 않음)
+  - PR #167: 익명게시판에서 로그인이 풀린 뒤 등록하면 서버가 401이 아니라 400을 준다(비회원 글쓰기가 허용된 주소라 비밀번호 없는 요청으로 본다). 그래서 `posts/create/page.tsx`의 `res.status === 401` 분기가 실행되지 않아 비밀번호 칸이 나오지 않고 "잘못된 입력값입니다."만 보인다.
+- 검증: `npm run lint` 통과, `npm run build` 통과. 로컬(프론트 3300, 백엔드 8090)에서 headless Chrome으로 확인: 일반 회원 수정 화면에 공지사항 탭 없음, 관리자가 쓴 공지 글의 수정 화면에는 탭 유지, 로그인 풀림 안내 링크의 text-decoration이 underline, 가입 약관 보기 링크 밑줄. 백엔드 변경 없음.
+- 남은 항목: 머지.
+## 리조트별 한눈에 보기 페이지 (IKA-107, 2026-11-20)
+
+- 상태: 구현, 화면 확인, PR 생성. 머지와 운영 배포는 사용자 확인 후. 백엔드와 DB 변경 없음.
+- 배경: 사용자 요청 "유입 시키기 좋은 기능 하나". 시즌 초 검색은 "곤지암 개장일", "하이원 웹캠"처럼 리조트 이름 + 정보인데, 개장일, 기온, 슬로프 현황, 설질, 카풀, 가격은 리조트별 주소가 없고 브라우저에서 나중에 그려 첫 HTML에도 없었다.
+- 계획: `docs/conception/034_resort_landing/01_design.md`.
+- 완료
+  - `/resorts`(목록)와 `/resorts/{리조트}`(13곳). 주소 표기는 슬로프캠, 슬로프 제원과 같다(konjiam, welli-hilli).
+  - 블록: 개장일(확정, 예상, D-DAY), 기온, 슬로프 운영 현황과 제원 요약, 슬로프캠 카메라, 오늘의 설질, 카풀과 동행, 시즌권과 리프트권 가격, 다른 리조트, 비로그인에게만 가입 안내.
+  - 서버 렌더링이라 첫 HTML에 리조트 이름, 개장일, 기온, 가격이 들어간다. 제목, 설명, canonical, OG, JSON-LD(WebPage, about SkiResort, BreadcrumbList).
+  - 진입점: 헤더와 모바일 메뉴 "리조트 정보", 홈 개장 배너(슬로프캠 대신 리조트 목록으로), 슬로프캠과 슬로프 제원 머리의 "리조트 정보" 버튼, 시즌권 가격 표의 리조트 이름, 사이트맵 14개 주소.
+- 결정
+  - 이미 있는 리조트별 주소(`/resort-cam/{리조트}`, `/slopes/{리조트}`)는 한 가지 정보의 상세 화면이라 겹치지 않는다고 판단했다. 새 페이지 제목에는 웹캠, 제원을 넣지 않고 블록에서 기존 화면으로 보낸다. 다른 안: 슬로프캠 화면에 블록을 더 붙이기(영상이 무겁고 제목이 웹캠이라 맞지 않음).
+  - 데이터는 프론트 서버 프로세스 안에 잠깐 보관한다(개장일, 현황 5분, 기온, 카풀 2분, 설질 1분, 제원 30분). 방문자가 늘어도 백엔드 호출은 한 시간에 최대 518번이다. 쿠키를 넘기지 않아 로그인 정보가 섞이지 않는다. 다른 안: Next 데이터 캐시(`force-dynamic` 페이지에서 동작이 판마다 달라 쓰지 않음), 페이지 전체 캐시(D-DAY가 자정 뒤 틀림). 부작용: 관리자가 개장일을 바꿔도 최대 5분, 새 설질 제보는 최대 1분 뒤에 보인다.
+  - 카풀은 검색어 조회를 쓰지 않고 전체 목록 100건을 받아 도착 리조트 이름으로 나눈다. 검색어 조회의 IP별 횟수 제한이 프론트 서버 IP 하나로 묶이기 때문이다.
+  - `loading.tsx`를 두지 않았다. 두면 본문이 스트리밍돼 없는 리조트 주소가 200으로 답한다.
+  - JSON-LD는 `SkiResort`를 페이지 주체로 쓰지 않고 `WebPage`의 `about`으로만 넣었다. 눈팅은 리조트 운영자가 아니다.
+  - 예상 개장일이 지났는데 확정이 등록되지 않은 경우 개장했다고 쓰지 않고 리조트 공지를 확인하라고 적는다.
+- 발견된 이슈
+  - 기온 API는 13곳 중 일부(비발디, 휘닉스, 에덴밸리 등)에 값이 없다(204). 그 블록은 "지금은 기온 정보를 받지 못했습니다"로 나온다.
+  - 설질 제보에 장난 글이 섞여 있다. 이 페이지는 검색에 걸리는 주소라 그대로 보여도 되는지 사용자 판단이 필요하다.
+- 검증
+  - 프론트 `npm run lint`, `npm run build` 통과.
+  - 운영과 같은 Docker 이미지(운영 API 읽기 전용)로 띄워 headless Chrome으로 확인: 목록, 곤지암(데이터 많음, 예상일), 하이원(확정일, 기온 있음), 비발디(예상일, 기온과 현황 없음), 에덴밸리(개장일과 시즌권 값 없음)를 모바일 375px과 PC 1280px, 라이트와 다크로 찍어 직접 봤다. 바뀐 기존 화면(홈, 슬로프캠, 슬로프 제원, 시즌권 가격 표)은 고치기 전과 나란히 비교했다. 59장 모두 가로 넘침 없음, 콘솔 예외 0.
+  - curl: 첫 HTML에 리조트 이름, 개장일, 제목, 설명, canonical, OG, JSON-LD 확인. 없는 주소(`/resorts/nope`, 대문자, 일본 리조트)는 404와 noindex. 사이트맵에 14개 주소.
+  - 보관 동작: 같은 페이지 첫 요청 0.17초, 이후 0.01초.
+  - 열린 PR #164~#167과 `git merge-tree`로 충돌 시험(결과는 PR 본문).
+- 남은 항목: 머지, 운영 배포, 검색 등록 뒤 색인 확인.
+- 확인 못 한 것: 실제 로그인 상태(가짜 내 정보 응답으로 가입 안내가 숨는 것만 확인), 백엔드가 느리거나 죽었을 때의 실제 화면(코드로만 처리), 개장일이 지난 뒤의 표기(아직 개장한 리조트가 없음), 슬로프 현황이 수집된 뒤의 숫자 표기(시즌 전이라 값이 없음).
+- 사용자 결정 필요: 메뉴 이름 "리조트 정보"와 위치, 홈 개장 배너가 리조트 목록으로 가도 되는지, 제목의 검색어 순서, 설질 제보를 이 페이지에 그대로 보일지.
+
+## 클라이언트 IP 헤더 신뢰 경로 보강 (보안 후속 수정, 2026-11-20)
+
+- 상태: 구현 완료, PR 생성. 머지와 운영 배포는 사용자 확인 후. 티켓 없이 진행(보안 후속 수정).
+- 배경: 백엔드 `ClientIpResolver`는 요청이 loopback이나 사설 대역에서 오면 `X-Real-IP`를 가장 먼저 믿었다. 운영 백엔드는 `127.0.0.1:8080`으로만 열려 있어 모든 요청이 호스트 Nginx를 거쳐 Docker 게이트웨이 주소로 들어온다. 그래서 Nginx가 `X-Real-IP`를 덮어쓰지 않는 location이 하나라도 있으면 클라이언트가 보낸 값이 그대로 쓰여 로그인, 검색, 글쓰기, 이미지 등 IP 기준 제한 전부를 헤더 하나로 피할 수 있다.
+- 조사 결론: 서버에 있는 파일에 달려 있어 코드만으로는 확정할 수 없다.
+  - 저장소가 `X-Real-IP`를 덮어쓰는 곳은 `/ws-chat` 조각 하나다(`scripts/deploy-ecr-service.sh`의 `configure_nginx_websocket_proxy`).
+  - `configure_nginx_request_limits`가 쓰는 `/etc/nginx/conf.d/snowthing-upload-limit.conf`는 http 수준 설정(업로드 크기, `set_real_ip_from`, `real_ip_header CF-Connecting-IP`, 라이브톡 제한)만 담는다. `$remote_addr`는 실제 방문자 주소로 복원되지만 백엔드로 넘기는 헤더는 정하지 않는다.
+  - `location /`, `location /api/`가 있는 서버 블록은 초기 배포 때 서버에서 손으로 만든 파일이고 저장소에 원문이 없다. 스크립트는 그 파일을 찾아 `/ws-chat` include 한 줄만 넣는다.
+- 완료
+  - 백엔드: 신뢰 프록시에서 온 요청은 `X-Forwarded-For`를 오른쪽부터 먼저 본다. 맨 오른쪽 값은 Cloudflare나 Nginx가 직접 붙여 클라이언트가 바꿀 수 없다. `X-Real-IP`는 전달 체인에 쓸 주소가 없을 때만 쓴다. 헤더가 여러 줄로 와도 모두 이어서 본다.
+  - 배포 스크립트: Cloudflare IPv6 7개 대역을 `set_real_ip_from`에 추가. http 수준에 `proxy_set_header X-Real-IP $remote_addr`, `X-Forwarded-For $proxy_add_x_forwarded_for`를 두어 `proxy_set_header`가 하나도 없는 location이 클라이언트 값을 그대로 넘기지 않게 했다. 배포 로그에 손으로 만든 설정의 백엔드 `proxy_pass` 수와 IP 헤더 덮어쓰기 줄 수를 한 줄로 남긴다(원문은 출력하지 않음).
+  - 문서: `docs/conception/001_live_chat/chat_spec.md`의 신뢰 경계 설명을 새 순서에 맞췄다.
+- 결정
+  - 서버 블록을 스크립트로 고치지 않았다. 원문을 모르는 파일의 location 안쪽을 자동으로 바꾸면 잘못됐을 때 전원 접속 장애가 난다. Nginx의 `proxy_set_header`는 location에 하나라도 있으면 상위 수준 값이 상속되지 않아 http 수준 줄만으로는 막지 못하는 경우가 남는다. 그래서 서버 설정이 어떻든 안전한 백엔드 쪽 순서 변경을 주 방어로 삼았다.
+  - 다른 안 1: `CF-Connecting-IP`를 백엔드가 직접 믿기. Cloudflare가 항상 덮어쓰지만 Cloudflare를 거치지 않는 경로(로컬, 보안 그룹 변경)에서는 위조된다. 설정 항목이 늘어 넣지 않았다.
+  - 다른 안 2: 전달 체인에서 Cloudflare 대역도 건너뛰기. WARP나 Workers처럼 방문자 주소가 Cloudflare 대역인 경우 그 앞의 위조 값을 고르게 되어 넣지 않았다.
+  - 전원이 한 IP로 묶일 위험을 따졌다. 새 순서가 고르는 값은 Nginx가 붙인 `$remote_addr`이거나(location이 `X-Forwarded-For`를 설정한 경우) Cloudflare가 붙인 방문자 주소다(설정하지 않은 경우). 앞의 경우 `$remote_addr`는 지금의 `X-Real-IP $remote_addr`와 같은 값이라 달라지지 않는다. 나빠지는 경우는 "real_ip 복원이 동작하지 않는데 location이 `X-Real-IP`만 `$http_cf_connecting_ip` 같은 다른 값으로 채우는" 설정뿐이다. 스크립트가 배포마다 real_ip 설정을 쓰므로 가능성은 낮지만 서버를 보지 못해 0은 아니다.
+- 발견된 이슈
+  - 로컬 Nginx 실험에서 `proxy_set_header Host $host`만 있는 location은 클라이언트의 `X-Real-IP: 203.0.113.9`를 그대로 넘겼다. 운영 `/api/` location이 이 모양이면 지금 우회가 가능하다.
+  - 기존 테스트 `forgedForwardedForBehindProxyIsIgnored`는 "X-Real-IP는 믿을 수 있고 X-Forwarded-For는 전부 클라이언트 값"이라는 가정이었다. 운영 경로(프록시가 끝에 주소를 붙임)에 맞게 다시 썼다.
+- 검증: `spotlessCheck test` 1416개 통과(건너뜀 1개, 실패 0, 전용 스키마 `snowthing_test_realip`, ratchetFrom은 임시 init script로 끔). `bash -n` 통과, shellcheck는 오류와 경고 없이 SC2016 안내 6건(Nginx 변수를 작은따옴표로 넘기는 의도된 표기, 기존 4건에 새 2줄). 스크립트가 만든 관리 조각을 `nginx:stable`(1.30.7) 컨테이너에 넣어 `nginx -t` 통과, 위조 헤더를 붙인 요청으로 `proxy_set_header`가 없는 location은 덮어쓰고 있는 location은 그대로인 것을 확인. 운영 서버 접속과 운영 요청은 하지 않았다. 서버가 인식한 IP를 읽기 전용 GET 응답으로 보여 주는 엔드포인트가 없어 운영 동작은 확인하지 못했다.
+- 남은 항목: 머지와 배포 후 확인(배포 로그의 `Nginx client IP headers outside managed files` 줄, 비회원 댓글의 마스킹 IP, 라이브톡 감사 로그의 IP가 사람마다 다른지).
+- 사용자 결정 필요: 서버에서 `sudo nginx -T | grep -n -E "location|proxy_pass|proxy_set_header|real_ip"`로 `/api/` location을 보고, `X-Real-IP $remote_addr`와 `X-Forwarded-For $proxy_add_x_forwarded_for`가 없으면 넣을지.
+## 글 상세 날짜 하이드레이션 오류와 글쓰기 작성자 줄 등 후속 수정 (티켓 없음, 2026-11-20)
+
+- 상태: 구현 완료, PR 생성. 머지는 사용자 확인 후. 후속 수정 묶음이라 티켓 없이 PR 하나.
+- 완료
+  - `formatKoreanDate`: 실행 환경의 ko-KR 형식에 기대지 않고 KST 숫자를 받아 "오전/오후"를 직접 붙인다. 운영 Node alpine은 "AM"을 내서 글 상세에서 React #418(하이드레이션 오류)이 났다.
+  - 글쓰기, 글 수정 작성자 줄: 닉네임 첫 글자 대신 `CommentProfileAvatar`(사진 또는 기본 그림).
+  - 설질 제보 시각 `formatReportTime`: `koreanDate.ts`에 `formatKstTime`("HH:mm", KST 숫자 조립)을 두고 바꿨다.
+  - 익명게시판 글쓰기 중 로그인이 풀린 회원: 등록에서 401이 오면 비회원 상태로 바꿔 비밀번호 칸을 보이고, 안내에 "비회원으로 올리려면 비밀번호를 넣고 다시 등록, 회원으로 올리려면 새 창에서 로그인"을 함께 쓴다(`LoginExpiredNotice`에 `guestAllowed`). 다시 누를 때 `/members/me`를 한 번 더 물어 새 창에서 다시 로그인했으면 비밀번호 없이 회원으로 보낸다. 다른 게시판은 그대로.
+  - 홈 피드 조회수 `toLocaleString()`에 "ko-KR"을 붙였다(서버 렌더링되는 숫자라 브라우저 언어가 독일어 등이면 "1.234"로 달라질 수 있다).
+- 결정
+  - 검수 지적 "KST가 아닌 브라우저에서 제보 시각이 틀린다"는 지금 API로는 재현되지 않았다. 응답 `createdAt`이 `+09:00`이 붙은 OffsetDateTime이고 `timeZone: Asia/Seoul`도 있어서다. 오프셋 없는 문자열이 오면 틀리는 것(UTC에서 09:05가 18:05)은 맞다. 대신 다른 실제 문제를 찾았다: ko-KR에 `hour12: false`를 주면 Node 20(ICU 76, 78)에서 자정대가 "24:05"로 나온다. 둘 다 막도록 공용 함수로 바꿨다. 다른 안: `hourCycle: "h23"`만 추가(작지만 ICU 차이에 또 기댄다).
+  - 하이드레이션 위험 grep 결과: 날짜 ko-KR 형식을 쓰는 곳은 `ResortHeaderInfo`, `slopes/page.tsx`, `notifications.ts`(모두 브라우저에서 데이터를 받은 뒤 그림), `carpool/[publicId]/page.tsx`(서버 전용 메타데이터, 하이드레이션 없음)라 바꾸지 않았다. 숫자 `toLocaleString()`은 서버 렌더링되는 홈 조회수만 고쳤고 관리자, 장터 목록 등은 브라우저에서만 그린다.
+  - `app/page.tsx` 주석의 "제보 시각이 시간대를 타서 서버에서 안 받는다"는 이유가 맞지 않아 고쳤다. 동작(설질은 브라우저가 받음)은 그대로.
+- 발견된 이슈: 로그인이 풀려 비회원으로 바뀌어도 이미 올린 사진은 목록에 남아 함께 보낸다. 서버가 비회원 글의 사진을 어떻게 처리하는지는 실제 등록으로 확인하지 못했다.
+- 검증
+  - 날짜 함수 2026년 전체(37분 13초 간격, 옵션 4종): `formatKoreanDate` 56,492건 중 기존 ko-KR(로컬 Node 20.19, ICU 76.1)과 다른 것 0건, 운영 이미지 Node 20.20.2(ICU 78.2)에서 AM/PM 0건.
+  - `formatKstTime` 14,123건: 시간대 Seoul, Los_Angeles, UTC, Berlin과 오프셋 있음/없음 모두 같은 결과. 기존 함수와 다른 589건은 모두 기존이 "24:xx"로 낸 자정대.
+  - `npm run lint`, `npm run build` 통과.
+  - 운영 Dockerfile 이미지 before(origin/main)/after, headless Chrome 모바일 375, PC 1280, 라이트, 다크: 글 상세 React #418 before 4장 모두와 브라우저 LA 시간대 1회, after 0. 작성자 줄 before "화", after 기본 프로필 그림. 익명 401 흐름 before 비밀번호 칸 없음, 재전송도 비밀번호 null, after 비밀번호 칸과 새 안내, 비밀번호 없이 누르면 앞단에서 막고 넣으면 그 값으로 전송. 홈과 /resort-reports 제보 시각 before, after 같음(LA에서도 같음).
+  - 글 등록은 운영에 보내지 않고 브라우저 안에서 401로 막아 확인했다. 실제 로그인, 실제 등록은 하지 않았다.
+- 남은 항목: 사용자 머지 확인.
+## 글 상세 본문을 서버에서 그려 첫 HTML에 넣기 (IKA-104, 2026-11-20)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 배경: 글 상세는 서버에서 글을 받지만 본문은 `ToastViewer`(ssr:false)로만 그렸다. 첫 HTML에는 Markdown 기호를 지운 평문만 있어 링크, 사진, 문단이 빠졌고(`1\.` 같은 이스케이프도 그대로 보임), 뷰어가 그리면서 본문 높이가 바뀌어 아래 영역이 밀렸다.
+- 확인한 사실
+  - 본문 형식은 Markdown이고 원시 HTML(`<br>`, `<p>`)이 섞인다. 운영 글 196개 중 70개에 원시 HTML이 있다. 코드 블록, 표, 체크리스트가 있는 운영 글은 없었다(사진 1개, 링크 4개).
+  - 백엔드는 저장할 때 본문을 정화하지 않는다(IKA-46에서 넘긴 서버 정화가 아직 없다). 그래서 서버 렌더링이 정화를 직접 해야 한다.
+- 완료
+  - `lib/markdownHtml.server.ts`: 브라우저와 같은 Toast UI 뷰어 배포 파일을 jsdom 창 안에서 돌려 본문 HTML을 만든다. 정화는 같은 jsdom 창에 묶은 DOMPurify로 한다.
+  - `lib/sanitizeHtml.ts`: 정화 규칙을 `createHtmlSanitizer`로 꺼내 브라우저와 서버가 같은 규칙을 쓴다(동작은 그대로).
+  - `posts/[publicId]/page.tsx`: 서버에서 본문 HTML을 만들어 넘긴다. `PostDetailClient`: 뷰어가 그리기 전까지 같은 감싸개 클래스의 div에 그 HTML을 넣는다. 서버 HTML이 없으면(문의 글, 렌더 실패) 기존 평문 그대로. 뷰어 CSS를 이 화면에서 정적으로 불러 첫 CSS에 싣는다.
+  - `ToastViewer`: `useEffect`를 `useLayoutEffect`로 바꿔 뷰어가 그리는 것과 서버 본문을 치우는 것이 같은 화면 갱신에 들어가게 했다(본문 두 번 보임 방지).
+- 결정
+  - 새 의존성 `jsdom`(26.1.0, Node 20 지원), `@types/jsdom`. 이유: 기존 의존성 DOMPurify는 서버에서 DOM이 있어야 하고, Toast UI의 Markdown 파서(ToastMark)는 따로 공개되지 않았다(npm에는 알파판만). jsdom 하나로 뷰어와 같은 HTML, 같은 정화 규칙을 얻는다.
+  - 다른 선택지: marked 같은 Markdown 라이브러리 + sanitize-html. 의존성이 둘이고 출력 구조(체크리스트, 줄바꿈 `<br>`, 코드 블록 속성)가 뷰어와 달라 이어 받을 때 화면이 바뀌며, 정화 규칙을 두 벌 관리해야 한다.
+  - jsdom은 import하지 않고 실행 시점에 `createRequire`로 부른다. import하면 Turbopack이 `.next/node_modules`에 빌드 위치 기준 상대 링크를 만들고, Dockerfile 실행 단계가 `.next`를 `/app`으로 옮기면서 그 링크가 깨져 500이 났다(실제 이미지로 확인 후 수정).
+  - jsdom 창은 `runScripts: "outside-only"`라 본문 안 script와 on* 속성은 실행되지 않고, 리소스를 받지 않는다.
+  - 장터 상세는 바꾸지 않았다. 로그인해야 본문을 볼 수 있고 서버가 받는 공유 미리보기 API에는 본문이 없어 검색엔진 이득이 없다.
+- 부작용: 글 상세 응답이 약 20ms 늘었다(로컬 이미지, 같은 글 6회: 전 약 0.10초, 후 약 0.12~0.13초). 첫 요청은 jsdom 준비로 약 0.5초. 컨테이너 메모리 약 27MB 증가(79MB에서 106MB). 첫 HTML과 RSC 데이터에 본문 HTML이 더 실린다(사진 글 30KB에서 32KB).
+- 발견된 이슈: 운영 이미지(node:20-alpine)는 ko-KR 날짜 형식이 없어 서버가 "PM 12:04"로, 브라우저가 "오후 12:04"로 그려 글 상세에서 React #418(하이드레이션 불일치)이 난다. 이번 변경 전에도 같고(before, after 모두 1건), 이번 범위가 아니라 고치지 않았다. Dockerfile에 ICU 전체 데이터를 넣거나 서버 날짜 형식을 직접 만드는 후속 작업이 필요하다.
+- 검증
+  - lint, build 통과.
+  - 정화 단위 확인 13건 통과: script, img onerror, Markdown과 HTML의 javascript: 링크, 대소문자 섞은 JaVaScRiPt, iframe, svg onload, style, form/input, mXSS 2종 제거, target 링크 rel 추가, 제목, 굵게, 취소선, 체크리스트, 표, 코드 블록, 링크, 사진, 원시 p와 br 유지.
+  - 운영과 같은 Dockerfile 이미지(before 3231, after 3232), 운영 API 읽기만. curl로 after 첫 HTML에 `toastui-editor-contents`, 본문 사진 img 태그, 링크, 원시 p 문장이 있다.
+  - 글 4개(사진+링크, br 많은 글, 원시 p 글, 맨 주소 글) x 모바일 375, PC 1280 x 라이트, 다크: 최종 화면은 before와 같다. 뷰어가 그린 HTML과 서버 HTML이 data-nodeid만 빼고 16개 장면 모두 같다. JS를 끈 첫 HTML의 본문 높이가 뷰어 뒤 높이와 같다(756, 2073, 115, 689px).
+  - 레이아웃 이동(CLS): before는 PC 사진 글 0.215, 0.306, PC 다크 링크 글 0.205. after는 모두 0.0001 이하.
+- 남은 항목: 코드 블록, 표, 체크리스트가 있는 운영 글이 없어 화면으로는 보지 못했다(단위 확인만).
+- 사용자 결정 필요: 위 alpine 날짜 형식 하이드레이션 오류 후속 티켓 여부.
+## SEO와 접근성 자잘한 수정 묶음 (티켓 없음, 2026-11-20)
+
+- 상태: 구현, 화면 확인, PR 생성. 머지는 사용자 확인 후.
+- 계획: 검수에서 나온 SEO, 접근성 10건을 최신 main에서 다시 확인하고 남은 것만 고친다.
+- 완료
+  - 사이트맵: noindex인 `/market`을 뺐다. 판매글 상세(`/market/{id}`)도 레이아웃의 noindex를 물려받으므로 사이트맵에서 빼고, 그 목록 API 호출(50개씩 2쪽)도 지웠다.
+  - 게시판 목록 메타데이터: `/posts`는 `https://snowthing.org/posts`, 게시판은 `/posts?category=코드`를 canonical과 og:url로 둔다. 쪽 번호가 붙어도 게시판 주소를 가리킨다. 1:1 문의는 noindex라 canonical을 두지 않는다. 글 상세 canonical은 그대로(자기 주소).
+  - 캐릭터 테스트: twitter:image를 og:image와 같은 `/character-test/og-test.png`로.
+  - 홈 게시판 탭 버튼에 `aria-pressed`.
+  - 홈 중고장터 미리보기 링크 이름을 "중고장터 최신 판매글 N번째 보기"로 서로 다르게.
+  - 헤더 게시판, 프로필, 알림 드롭다운: Esc로 닫고 포커스를 메뉴 버튼(summary)으로 돌린다.
+  - 알림 배지: 쪽지 배지와 같이 탭이 보이는 동안 60초마다 다시 센다. 숨은 탭과 겹친 요청은 건너뛴다.
+  - 안 쓰는 `public/images/default-profile-avatar.png`(323KB) 삭제. 이 파일을 업로드 테스트 파일로 쓰던 `scripts/profile-settings-browser-check.cjs`는 `frontend/app/apple-icon.png`를 쓰게 바꿨다.
+  - 쓰지 않는 의존성 `@toast-ui/react-editor` 제거(package-lock 갱신). 에디터는 `@toast-ui/editor`를 직접 쓴다.
+- 결정
+  - 장터 미리보기 이름에 글 제목을 넣지 않았다. 공개 미리보기 API는 설계(002_used_market 04_api-spec 4.1, 05 정책)상 publicId와 썸네일만 준다. 제목을 넣으려면 비로그인에게 제목을 공개하는 계약 변경이 필요해 순서 번호로 구분했다. 다른 안: 응답에 제목 추가(설계 변경, 사용자 결정 필요).
+  - 홈 탭은 `role=tab`이 아니라 `aria-pressed`. 탭 패널 구조(aria-controls, 화살표 키 이동)가 없는 버튼 묶음이라 토글 버튼 의미가 맞다.
+  - 알림 폴링 부하: 로그인한 회원의 보이는 탭 하나당 분당 1회 `GET /api/v1/notifications/unread-count`가 는다. 쿼리는 `idx_notification_receiver_read_id(receiver_id, is_read, notification_id)` 인덱스로 센다. 쪽지 배지와 합치면 탭당 분당 2회.
+  - 이미지 삭제 근거: 프론트, CSS, 백엔드, 마이그레이션, 메일 템플릿에 경로가 없다. 마지막 사용은 11/06 커밋(30351e1)에서 `CommentProfileAvatar`로 바뀌며 사라졌다. 그 전에도 화면 기본 이미지(src)로만 썼고 저장 요청에 넣지 않았다. 프로필 사진 주소는 업로드(`setMyProfileImage`)로만 저장된다. 운영 DB는 확인하지 않았다(접근 금지).
+- 발견된 이슈
+  - 10번(`--snow-faint` 대비) 은 이미 해결돼 있었다. `globals.css` 1616행 리뉴얼 `:root`가 라이트 `#6b6b74`(흰 배경 5.28:1), 다크 `#8f8f99`(#1f1f1f 위 5.15:1, #272727 위 4.66:1)로 덮어써 실제 값은 4.5:1 이상이다. 브라우저 계산값으로 확인. 앞쪽 `#94a3b8` 선언과 CSS 모듈의 `var(--snow-faint, #94a3b8)` 대체값은 쓰이지 않는 값이라 손대지 않았다.
+- 검증
+  - `npm run lint` 통과, `npm run build` 통과, Docker 이미지 빌드 통과.
+  - curl(운영과 같은 이미지, 3221 before, 3222 after): 사이트맵 `<loc>` 648개에서 647개, `/market` 없음. `/posts`, `/posts?category=FREE`, `&page=2` canonical과 og:url 확인. INQUIRY는 noindex만. 글 상세 canonical은 자기 주소 그대로. 캐릭터 테스트 twitter:image가 og-test.png.
+  - headless Chrome(로그인 흉내, 쓰기 요청 차단): 탭 aria-pressed true/false가 눌린 탭을 따라감, 장터 링크 이름 4개가 서로 다름(미리보기 응답은 가짜 4건), 세 드롭다운 모두 before는 Esc 뒤에도 열림, after는 닫히고 포커스가 summary로. 알림 unread-count 요청: 보이는 탭 62초 동안 before 0회, after 1회, 숨긴 뒤 62초 동안 둘 다 0회. 화면은 before와 after가 같다. 콘솔 오류 없음.
+- 남은 항목: 머지(사용자 확인).
+- 사용자 결정 필요: 장터 미리보기에 제목을 공개할지(지금은 순서 번호).
+## 배포 중 종료 대기와 실행 이미지 기록, 프론트 Node 22 (IKA-105, 2026-11-20)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지와 운영 반영은 사용자 확인 후.
+- 계획: 배포 때 처리 중인 요청이 끊기지 않게 종료 대기를 맞추고, 서버에 실행 중인 digest를 남겨 손으로 다시 띄워도 같은 이미지로 뜨게 한다. 프론트 실행 이미지를 Node 22(digest 고정)와 standalone 출력으로 바꾼다.
+- 완료
+  - 백엔드 `application.yml`: `server.shutdown: graceful`(Spring Boot 4.1은 이미 기본값이지만 명시), `spring.lifecycle.timeout-per-shutdown-phase: 20s`.
+  - `compose.prod.yml`: 백엔드 `stop_grace_period: 30s`, 프론트 `15s`. 이미지 기본값을 `latest`에서 `not-recorded-pass-etc-snowthing-images-env` 태그로 바꿔 기록 파일을 빼먹은 실수가 pull 오류 메시지로 바로 드러나게 했다.
+  - `scripts/deploy-ecr-service.sh`: 배포 성공 때 `/etc/snowthing/images.env`의 해당 서비스 줄(`BACKEND_IMAGE_URI` 등)을 새 digest로 바꾼다. 롤백 때는 이전 digest로 맞춘다. 파일이 없거나 줄이 없으면 배포 전에 실행 중인 컨테이너의 digest로 채운다. compose 실행은 `--env-file prod.env --env-file images.env`에 대상 서비스만 셸 환경변수로 덮는다. 승인, 헬스체크, 실패 시 이전 이미지 복구, 이미지 정리(current, previous 보호) 흐름은 그대로다.
+  - `frontend/Dockerfile`: `node:22-alpine@sha256:1314fb30...`로 빌드와 실행 단계 고정. `next.config.ts`에 `output: "standalone"`을 켜고 실행 단계는 `.next/standalone`, `.next/static`, `public`만 복사한다. `npm run start` 대신 `node server.js`, `HOSTNAME=0.0.0.0`.
+  - CI(`frontend-ci.yml`, `deploy-frontend.yml`)의 Node를 22로 맞췄다.
+- 결정
+  - 종료 대기 20초: 일반 API는 수 초 안에 끝나고, 라이브톡 WebSocket은 종료 단계에서 서버가 닫고 클라이언트가 다시 붙는다. 사진 업로드(최대 6MB)도 이 안에 끝난다. 더 길면 배포 때 헬스체크 전 공백이 길어진다. compose 대기는 그보다 10초 길게 30초.
+  - 기록 위치는 `prod.env`와 같은 `/etc/snowthing/`. `prod.env`에 넣지 않고 따로 둔 이유는 비밀값 파일을 스크립트가 다시 쓰지 않게 하려는 것. 다른 안: compose 파일의 `env_file`(컨테이너 환경변수일 뿐 이미지 주소 치환에 안 쓰임), `${VAR:?}` 필수값(기록이 없는 서비스가 하나라도 있으면 다른 서비스 배포까지 실패해 버림).
+  - 기록 갱신은 `flock`으로 잠근다. 백엔드와 프론트 배포가 겹쳐도 서로의 줄을 지우지 않는다.
+  - standalone 출력을 택했다. 다른 안 `npm ci --omit=dev`는 next 전체와 런타임 의존성이 그대로 남아 줄어드는 폭이 작다. standalone 서버 파일에는 next.config가 함께 들어가 IKA-58(`poweredByHeader`가 빠진 문제)과 같은 누락이 없다. 컨테이너 응답에 `X-Powered-By`가 없는 것으로 확인했다.
+- 발견된 이슈
+  - Node 20 이미지는 `Intl.DateTimeFormat("ko-KR", { timeStyle: "short" })`가 `AM 3:36`, Node 22는 `오전 3:36`을 낸다(브라우저와 같음). `formatKoreanDate(값, KOREAN_DATE_TIME)`를 서버에서 그리던 화면은 오히려 브라우저와 같아진다. 날짜만 쓰는 형식, `11월 6일 (금)`, 24시간 형식은 두 버전이 같다.
+  - 예전 커밋으로 되돌리는 롤백(rollback_tag)은 그 커밋의 배포 스크립트를 쓰므로 기록 파일을 갱신하지 않는다. 이 PR 이후 커밋으로의 롤백부터 기록된다.
+- 검증
+  - 프론트 이미지 로컬 빌드(`NEXT_PUBLIC_API_BASE_URL=https://snowthing.org`): 이전(origin/main) 1.12GB(내용 240.7MB) → 이후 339MB(내용 83.9MB).
+  - 두 이미지를 3240, 3241로 띄워 홈, 글 상세 모두 200, 보안 헤더 같음, `X-Powered-By` 없음, `/og-default.png`와 `/_next/image` 200. 1280x900 스크린샷 비교: 글 상세는 바이트까지 같고, 홈은 상대 시각(46분, 47분)만 다르다. `docker stop`은 둘 다 1초 안에 종료(코드 143).
+  - `docker compose config`: 두 env 파일을 넘기면 세 서비스가 기록된 digest로, 셸에서 백엔드만 덮으면 백엔드만 새 digest로, 기록 파일 없이는 not-recorded 태그로 해석된다. stop_grace_period 30s, 15s 확인.
+  - 기록 함수: ubuntu 24.04 컨테이너에서 가짜 docker로 처음 채우기(mcp-bot 컨테이너가 없으면 그 줄은 비움), 성공 기록, 다시 채우기가 기존 줄을 덮지 않음, 롤백 되돌림, digest 아닌 값 거부, 동시 기록 20건 뒤 줄 2개 유지를 확인했다.
+  - `bash -n`, shellcheck(기존 SC2016 정보 4건만, 새 경고 없음), 워크플로와 compose YAML 파싱, 프론트 lint, build.
+  - 백엔드 spotlessCheck test 통과(테스트 1412건, 실패 0, 건너뜀 1, 스키마 snowthing_test_ika105).
+- 운영 반영 때 사용자 확인
+  - 첫 배포 뒤 EC2에서 `cat /etc/snowthing/images.env`로 세 줄(백엔드, 프론트, 봇)이 지금 `docker inspect --format '{{.Config.Image}}' snowthing-backend` 등과 같은지 본다. 봇 줄은 봇 컨테이너가 떠 있을 때만 생긴다.
+  - 손으로 다시 띄울 때: 저장소 디렉터리에서 `docker compose --env-file /etc/snowthing/prod.env --env-file /etc/snowthing/images.env -f compose.prod.yml up -d`. 기록 파일을 빼면 not-recorded 태그 pull 오류가 나고 기존 컨테이너는 그대로다.
+  - 배포 직후 라이브톡이 다시 붙는지, 백엔드 종료 로그에 `Graceful shutdown complete`가 찍히는지.
+- 남은 항목: 실제 배포에서의 종료 시간과 기록 파일 생성은 운영 배포 때만 확인할 수 있다.
+- 사용자 결정 필요: 없음.
+
+## 슬로프끼리 비교, 비슷한 슬로프 국내 일본 모두, 답글 입력칸과 라이브톡 닉네임 정리 (디자인 수정 묶음, 2026-11-20)
+
+- 상태: 구현 완료, PR #163 갱신. 사용자 요청으로 슬로프 기능 후속, 답글 입력칸(파란 줄, 유튜브식 답글), 라이브톡 비회원 닉네임 표시를 PR 하나로 묶는다. 티켓 없이 진행(디자인 수정 묶음).
+- 계획: `docs/conception/033_slope_compare/01_design.md` 화면 4번, 비슷한 슬로프.
+- 완료
+  - 백엔드: 슬로프 상세 응답의 `similar`를 `similarKr`, `similarJp`로 나눴다. 나라마다 최대 5개, 자기 자신 제외, 같은 리조트 슬로프도 후보. 리조트 비교 API와 `INVALID_SLOPE_COMPARE`를 지웠다.
+  - 프론트: `/slopes/compare?ids=` 슬로프 비교(리조트 고른 뒤 슬로프 고르기, 최대 3개, 빼기), 슬로프 상세 "다른 슬로프와 비교하기", 비슷한 슬로프를 국내, 일본 두 묶음으로, 카드마다 "나란히 비교".
+  - 답글 입력칸: 포커스 때 위아래로 보이던 파란 줄 제거(`detailForms.css`).
+  - 라이브톡: 비회원이 자기 닉네임을 모르던 문제. 내가 보낸 메시지가 돌아오면 서버가 붙인 닉네임을 받아 내 메시지에 "닉네임 (나)"로, 입력칸 안내에 "닉네임(으)로 대화 중이에요"로 보여 준다. IP가 바뀌면 가장 최근 이름으로 갱신한다.
+- 결정
+  - 비교 데이터는 이미 있는 슬로프 상세 API를 슬로프마다 부른다(2~3번). 새 API를 두지 않았다. 다른 안: 여러 ID를 한 번에 받는 API(요청 수는 줄지만 응답 형식이 하나 더 생김).
+  - 차이는 첫 번째 슬로프 기준. 두 값이 모두 공개된 경우만 보인다.
+  - 답글 입력칸(유튜브식): 누른 댓글이나 답글 바로 아래에 열리고, 내 아바타와 밑줄 입력칸, 취소와 답글 버튼만 둔다. 답글의 답글은 `@닉네임 `을 미리 채운다(익명 제외). 공통 컴포넌트 `ReplyComposer`로 게시글, 카풀, 중고장터 상세에 같이 쓴다. 저장 API는 그대로.
+  - 홈 모바일: 게시판 탭 8개를 4칸 2줄 격자(높이 40px, 글자 14px, 가운데)로 바꿨다. 개장 D-DAY는 리조트마다 이름, D-n, 날짜 세 칸을 고정 폭으로 두어 표처럼 줄을 맞추고 모바일은 2열로 둔다.
+  - 캐릭터 테스트: 7번 "친구가 넘어져서 민망해한다"에 C "엌ㅋㅋㅋㅋㅋㅋ" 추가. 유형 계산은 A(T)와 같이 세고 결과에 "웃참 실패" 뱃지(카드 스티커, 근거 목록). 다른 브라우저로 결과를 넘기는 주소 검사(`links.ts`)가 습관 질문의 C까지 거절하던 기존 문제도 같은 형식 검사로 고쳤다.
+- 추가 수정 (같은 묶음, 2026-11-20 오후)
+  - 라이브톡: 메시지마다 회원을 DB에서 다시 읽어 접속 뒤 바꾼 닉네임과 프로필 사진이 바로 반영된다(전에는 로그인 때 스냅샷이라 예전 닉네임으로 나갔다). 메시지에 24px 프로필 사진. 새 메시지는 바닥에서 120px 안이었거나 내 메시지면 즉시 내린다(부드러운 스크롤이 움직이는 중에 다음 메시지가 오면 멈추던 문제). 위로 올려 읽는 중이면 새 메시지 버튼만.
+  - 게시글 이전글, 다음글: `GET /api/v1/posts/{publicId}/adjacent`. 같은 게시판, 목록과 같은 순서, `idx_post_category_list` 사용. 문의, 장터, 카풀, 숨김 글은 빈 값. 본문 아래 댓글 위에 양쪽 버튼 한 줄.
+  - 중고장터: 기본 목록 이름을 "거래 가능(판매 중, 예약 중)"으로, "전체(판매 완료 포함)"를 추가(`includeSold`). 판매 완료로 바꾸면 글 주인에게 안내. 무료 나눔에서 가격 협의로 바로 바뀌게.
+  - 캐릭터 테스트: 관리자 전용 `POST /api/v1/admin/character-groups`로 방장 없는 동호회 모임 링크를 만든다(첫 화면 아래 운영자 칸). 모임 링크로 온 사람은 이름을 먼저 받고 테스트가 끝나면 바로 모임에 들어간다. 이름이 겹치면 답변을 두고 이름만 다시 받는다. 카드 "이런 타입이에요" 칸을 남는 공간까지 늘리고 글씨를 키웠다. 모임 인원 한도는 50명 그대로(사용자 결정).
+  - 소셜 가입: 카카오, 네이버, 구글 이름(실명일 수 있음)을 닉네임으로 쓰지 않고 형용사 + 명사 + 두 자리 숫자로 짓는다. 기존 회원 닉네임은 그대로.
+  - 개장 배너: 맨 앞 문구를 관리자 개장일 화면에서 바꾼다(`system_config`의 `SEASON_OPENING_BANNER_TITLE`, 비우면 개장까지, 마이그레이션 없음). PC는 리조트를 붙여 쓰고 세로선으로 나누며 줄이 넘어가도 줄 맨 앞 선은 숨긴다. 모바일은 이름 칸이 남는 폭을 써 좁은 화면에서도 겹치지 않는다. 개장일이 지난 리조트는 배너에서 빠진다(D+n 없음).
+  - 홈: 피드 위에 최신 공지 한 줄(공지 탭에서는 숨김).
+  - 댓글 입력칸 파란 줄: 원인인 `globals.css`의 `.post-comment-textarea:focus` 그림자를 끄고 바깥 상자 테두리로 입력 중을 보인다(게시글, 장터, 카풀, 답글 공통).
+  - 카풀 실연비 입력을 소수점 한 자리로(입력 단위 0.1, 칸을 벗어나면 반올림, 예전 두 자리 값도 한 자리로 보여 줌). 서버는 두 자리까지 그대로 받는다.
+  - README를 지금 기능, 기술 스택(Spring Boot 4.1 등), 인프라, 실행 방법에 맞게 고쳤다.
+- 보류: 캐릭터 테스트 질문 개편(23문항)과 로그인 연결은 사용자 결정으로 미룸. 금칙어 필터(IKA-96)는 로컬 브랜치에만 있고 PR 전.
+- 남은 항목: PR. 카풀, 중고장터 상세의 답글 입력칸은 화면으로 보지 못했다(운영에 카풀 글이 없고 중고장터는 로그인 필요). 같은 컴포넌트를 쓰고 lint, tsc, build만 통과.
+
+## 로그인 상태 30일 유지 (remember-me, IKA-102, 2026-11-20)
+
+- 상태: 구현, 보안 리뷰 반영, PR 생성. 머지와 운영 마이그레이션(056), 배포는 사용자 확인 후.
+- 배경: 세션이 서버 메모리(Tomcat)에 있어 60분 쉬거나 배포하면 로그아웃된다. JWT나 Redis 없이 MySQL에 로그인 유지 토큰을 둔다.
+- 완료
+  - DB: `056_migration_persistent_logins.sql`. `persistent_logins`(series PK, member_public_id, token_hash, previous_token_hash, last_used_at, created_at). 테스트용 `test-schema.sql`에도 추가.
+  - `SnowthingRememberMeServices`: Spring Security `AbstractRememberMeServices` 확장. 쿠키 `SNOWTHING_REMEMBER_ME`, 30일, HttpOnly, SameSite=Lax, Secure는 `snowthing.web.secure-cookies`(운영 true). 자동 로그인 때마다 token을 바꾸고 마지막 사용 시각부터 30일을 다시 센다.
+  - `SecurityConfig`에 `.rememberMe(...)`를 붙였다. 세션 없이 쿠키만 오면 다시 인증하고 세션 고정 방어(changeSessionId)를 거쳐 새 세션을 만든다. 로그아웃 처리기도 함께 붙는다.
+  - `RememberMeSessionRegistrationFilter`: 쿠키로 만든 세션을 `MemberSessionRegistry`에 올린다. 관리자 정지, 비밀번호 변경, 탈퇴 때 이 세션도 끊긴다.
+  - 로그인 API와 소셜 로그인(콜백, 소셜 가입 완료)에서 `loginSuccess`를 불러 쿠키를 내려준다. 체크박스 없이 항상 유지한다.
+  - `MemberSessionRegistry.invalidateAll`이 회원의 토큰도 모두 지운다. 정지, 관리자 지정과 해제, 비밀번호 변경과 재설정, 탈퇴, 로그인 중 정지 감지가 모두 이 메서드를 거친다.
+  - 매일 04:40(KST) 30일 넘게 쓰지 않은 토큰을 지운다.
+- 결정
+  - Spring 기본 `PersistentTokenBasedRememberMeServices`와 `JdbcTokenRepositoryImpl`을 그대로 쓰지 않았다. 기본 구현은 첫 요청이 token을 바꾸면 같은 쿠키로 동시에 들어온 나머지 요청을 도난으로 보고 회원의 토큰을 모두 지운다. 프론트는 화면 하나에서 API를 여러 개 동시에 부르므로 배포 직후 로그아웃이 생긴다. 바로 전 token을 바꾼 뒤 60초 동안 받아 주고, 바꾸기는 `WHERE token_hash = 읽은 값` 조건부 UPDATE로 한 요청만 하게 했다. 다른 안: token을 바꾸지 않기(도난 감지를 잃음).
+  - token 원문 대신 SHA-256 해시를 저장한다. 표나 백업이 새도 쿠키를 만들 수 없다.
+  - 회원을 이메일이 아니라 공개 ID로 묶는다. 탈퇴하면 이메일이 익명값으로 바뀌어 이메일로는 토큰을 지울 수 없다.
+  - 로그아웃은 이 기기의 토큰만 지운다. 다른 기기의 로그인 유지는 남는다. Spring 기본은 회원의 모든 토큰을 지운다. 강제 로그아웃 성격(정지, 비밀번호 변경 등)은 모두 지운다.
+  - 도난 의심(오래된 token)일 때 `CookieTheftException` 대신 일반 실패로 끝낸다. 기본 예외는 필터 밖으로 던져져 500이 된다. 회원 토큰은 모두 지우고 요청은 비로그인으로 이어간다.
+  - 쿠키로 만든 세션은 "최근 로그인"(`RecentAuthentication`)으로 표시하지 않는다. 민감한 작업의 재인증 요구는 그대로다.
+  - 키: `SNOWTHING_REMEMBER_ME_KEY`. 비우면 `SNOWTHING_EMAIL_VERIFICATION_SECRET`에 용도 접두사를 붙여 쓴다(멱등 키와 같은 방식). 이 키는 쿠키를 서명하지 않고 자동 로그인 인증 객체 확인에만 쓰여 운영에 새 비밀값이 꼭 필요하지 않다. `compose.prod.yml`에는 선택값으로 넣었다.
+  - 마이그레이션 번호: 054, 055는 병행 작업이 예약했고 052, 053은 브랜치 사이에 이미 두 번씩 쓰여 056으로 했다. `database/ddl.sql`은 IKA-92부터 mysqldump로 다시 뽑는 파일이고 기준이 053이다. 054, 055가 아직 main에 없어 056만 손으로 넣으면 기준이 어긋나므로 고치지 않았다. 054, 055가 머지된 뒤 다시 뽑을 때 함께 들어간다.
+- 보안 리뷰 (IKA-102, 2026-11-20)
+  - 확인하고 그대로 둔 것
+    - token 저장: SHA-256 해시만 저장, 비교는 `MessageDigest.isEqual`(상수 시간). token은 32바이트 SecureRandom이라 솔트 없는 해시로 충분하다(비밀번호처럼 추측 가능한 값이 아님).
+    - 커스텀 구현 판단: 맞다. Spring 기본 `PersistentTokenBasedRememberMeServices`는 동시 요청 중 두 번째 요청을 `CookieTheftException`으로 보고 회원의 모든 토큰을 지운다. 프론트가 첫 화면에서 API를 여러 개 동시에 부르므로 세션이 끝난 뒤 첫 방문마다 로그아웃될 수 있다. 조건부 UPDATE(CAS)로 한 요청만 바꾸고, 바로 전 token만 60초 받아 준다. 약해지는 부분은 "교체 후 60초 안에 바로 전 token을 쓰는 공격자"를 잡지 못하는 것뿐이고, 60초가 지나면 같은 쿠키로 탐지된다. 두 단계 전 token은 바로 탐지된다.
+    - 쿠키: HttpOnly, SameSite=Lax, Path=/, Max-Age 30일, Secure는 `snowthing.web.secure-cookies`(운영 prod 프로필 true, 로컬 false). 로그아웃 때 Max-Age=0으로 지운다.
+    - 정지, 탈퇴: `invalidateAll`이 토큰을 지우고, 남은 토큰이 있어도 `CustomUserDetails.isAccountNonLocked`, `isEnabled`를 Spring의 `AccountStatusUserDetailsChecker`가 확인해 자동 로그인을 막는다. 쿠키로 만든 세션도 등록 직후 `ensureStillActive`로 다시 확인한다.
+    - CSRF: 쿠키 기반 CSRF 토큰(`CookieCsrfTokenRepository`)은 세션과 무관해 자동 로그인과 충돌하지 않는다. SameSite=Lax라 다른 사이트의 POST에는 로그인 유지 쿠키가 붙지 않는다.
+    - 세션 고정: 쿠키로 인증할 때는 기존 세션이 없어 새 세션을 만든다.
+    - 만료 정리: `last_used_at` 인덱스로 매일 04:40 삭제. 회원 삭제는 `member_public_id` 인덱스.
+    - 글 상세 서버 렌더링은 쿠키를 백엔드로 넘기지 않아, 서버가 token을 바꿔도 브라우저 쿠키와 어긋나지 않는다.
+  - 고친 것
+    - 도난 감지 때 토큰만 지우고 세션은 남겼다. 훔친 쿠키로 만든 세션이 최대 60분 살아 있었다. `invalidateAll`로 세션, 채팅 연결, 토큰을 함께 끊는다.
+    - 로그인 화면의 기존 "로그인 상태 유지" 체크박스가 아직 있었다(처음 기록의 "프론트가 보내지 않는다"는 틀렸다). 체크하면 서버 메모리 세션을 30일로 늘렸고 관리자도 쓸 수 있었다. 관리자는 로그인 유지를 받지 않는다는 결정과 어긋나고, "로그인하면 30일 유지" 안내와도 겹친다. 체크박스와 `MemberLoginRequest.rememberMe`를 없애고 세션은 늘 1시간으로 둔다. 예전 프론트가 `rememberMe`를 보내도 Jackson이 모르는 필드로 무시한다.
+    - 글 상세 서버 렌더링이 1:1 문의 404를 판단할 때 `JSESSIONID`만 봐서, 세션이 끝나고 로그인 유지 쿠키만 남은 회원은 본인 문의 글이 404였다. 로그인 유지 쿠키도 본다.
+    - 테스트 추가: 위조 쿠키(없는 series, 깨진 형식, series만 맞는 쿠키), 도난 감지 때 공격자 세션 무효화, 8개 동시 요청, Secure 쿠키, 만료 정리.
+- 검증
+  - `RememberMeIntegrationTest` 17개(처음 10개, 리뷰 때 7개 추가). 전용 스키마 `snowthing_test_rememberpr`에서 통과.
+  - `MemberSessionRegistryTest`, `OAuth2AuthControllerTest`, `AuthControllerTest` 통과.
+## 비회원 신고, 중고장터 비회원 열람 스위치, 후원 버튼, 답글 입력창 (IKA-101, 2026-11-20)
+
+- 상태: 코드 품질 검증 후 PR. 머지는 사용자 확인 후. 브랜치 `ika-101-guest-report-market`(원래 로컬 브랜치 `guest-access-reply-fix`를 이어받음).
+- 완료
+  - 비회원 신고: `POST /api/v1/reports`를 비로그인에 연다. `057_migration_guest_content_report.sql`로 `reporter_id`를 NULL 허용, `reporter_ip`와 (대상, IP) 인덱스 추가. 회원은 회원 기준, 비회원은 (대상, IP) 기준으로 중복을 막는다. 관리자 목록에는 "비회원 (IP 일부 가림)". 비회원 신고자에게는 처리 알림을 보내지 않는다.
+  - 중고장터 비회원 열람: `system_config`에 `MARKET_GUEST_ACCESS_ENABLED`(기본 true, `058_migration_market_guest_access.sql`). 목록, 상세, 카테고리, 판매글 댓글 조회를 보안 설정에서 열고, 스위치가 꺼지면 비로그인 요청은 401(AUTH_020). 글쓰기, 수정, 삭제는 그대로 회원만. 관리자 운영 현황에 토글. 공개 설정 API에 `marketGuestAccessEnabled` 추가.
+  - 커피 후원 플로팅 버튼: 오른쪽 아래 고정, 관리자 화면 제외. 링크 상수(`SUPPORT_URL`)가 비어 있으면 버튼을 그리지 않는다. 링크는 나중에 정한다.
+  - 홈 탭 줄: 더보기를 탭 묶음 바로 옆에 붙이고 남는 자리는 글쓰기 앞에 둔다.
+  - 답글 입력창: 게시판, 카풀, 중고장터 모두 입력창을 댓글 묶음 맨 아래에 열고 그 자리로 스크롤, "닉네임님에게 답글" 표시와 취소 버튼. 답글의 답글은 `@닉네임 `을 미리 넣는다. 방금 단 답글은 5개 제한 없이 바로 보인다(전에는 잘려서 안 보였음). 더보기 커서는 서버에서 받은 답글 기준.
+  - 댓글 입력창 포커스 테두리가 글자 수 표시를 가로지르던 것: 상자 안 textarea outline을 끄고 상자 테두리 색으로 포커스를 보인다.
+- 결정
+  - 새 `site_setting` 표 대신 기존 `system_config`를 썼다. 같은 용도의 표가 이미 있다.
+  - 비회원 중복은 DB UNIQUE로 못 막는다(NULL끼리는 중복이 아님). 서비스에서 조회로 막고, 동시에 들어오는 중복은 IP 횟수 제한에 맡긴다.
+  - 비회원 판매자 연락처는 사용자 결정대로 그대로 보인다.
+  - 마이그레이션 번호: 처음엔 054, 055를 썼으나 main에 IKA-98의 054, 055가 먼저 들어와 057, 058로 바꿨다. 056은 로그인 유지 작업(PR #159)이 쓴다.
+- 발견된 이슈: 여러 작업 폴더와 세션이 같은 `snowthing_test` DB로 동시에 테스트를 돌려 테이블이 사라지고 데드락이 났다. 전용 DB `snowthing_test_guest`로 다시 돌렸다.
+- 검증
+  - 백엔드 전체(전용 DB): 1298개 중 1297개 통과, 1개 건너뜀, 실패 0. 새 테스트: 비회원 신고와 IP 중복 거부, 비회원 신고 처리 때 작성자에게만 알림, 스위치 켬/끔에 따른 목록, 상세, 댓글 조회. 공개 설정 API 테스트는 필드가 2개로 늘어 기대값을 바꿨다.
+  - spotless: 작업 폴더에서 ratchetFrom이 실패해 그 줄만 잠시 끄고 spotlessApply. 다른 파일은 바뀌지 않았다.
+  - 프론트 `npm run lint`, `npm run build` 통과. 화면은 아직 브라우저로 보지 않았다.
+- 코드 품질 검증 (IKA-101)
+  - origin/main 병합: `globals.css`(양쪽 스타일 모두 유지), `MarketListingController`(검색어 IP 한도와 비회원 열람 확인 둘 다 유지), `work.md` 충돌을 풀었다.
+  - ddl.sql이 053 기준에 머물러 있어 057의 `reporter_id` NULL 허용, `reporter_ip`, `idx_content_report_target_ip`를 반영했다. 로컬 MySQL 임시 스키마에 053 ddl과 이 마이그레이션을 적용해 뽑은 정의와 맞췄다.
+  - 057 주석에 잠금(작은 표, 온라인 변경)과 되돌리기 주의를 적었다. 비회원 신고 행이 생긴 뒤 이전 애플리케이션으로 돌리면 관리자 신고 목록이 신고자 닉네임을 읽다 실패한다.
+  - 익명 글에서 답글의 답글을 열면 `@익명 (IP 일부) `가 들어가던 것을 뺐다. 익명은 모두 같은 모양이라 누구인지 구분해 주지 못한다.
+  - 테스트 추가: 비회원 신고는 IP가 다르면 따로 접수, 임시조치로 가린 글은 비회원도 신고 불가, HTTP로 비로그인 신고 204와 신고자 IP 저장, CSRF 없으면 403, 일반 회원은 `MARKET_GUEST_ACCESS_ENABLED`를 바꿀 수 없음(403).
+  - 보류
+    - 중고장터 비회원 열람을 꺼도 비회원이 판매글 publicId로 신고는 할 수 있다. publicId는 추측할 수 없는 UUID이고 신고 응답은 내용을 주지 않아 막지 않았다.
+    - IPv6 비회원은 /64 안에서 주소를 바꾸면 같은 글을 다시 신고할 수 있다. 횟수 제한은 /64 단위(5초에 1건, 시간당 30건)라 쌓이는 양은 묶인다. 신고 수로 자동 가림을 하지 않으므로 관리자 목록이 조금 늘어나는 정도다.
+    - 비회원 신고 한도를 회원과 같게 둔 것: 스키장 와이파이처럼 한 IP를 여럿이 쓰는 경우를 막지 않으려고 더 줄이지 않았다.
+  - 검증
+    - 백엔드 전체(전용 DB `snowthing_test_guestpr`): 1362개 중 1361개 통과, 1개 건너뜀, 실패 0. spotlessCheck는 작업 폴더에서 ratchetFrom이 git을 못 찾아, 설정 파일은 두고 Gradle init 스크립트로 ratchet만 끄고 전체 파일 기준으로 통과.
+    - 프론트 `npm run lint`, `npm run build` 통과.
+    - 로컬 미리보기(프론트 3121, 백엔드 8121, 개발 DB 복제본): 홈 탭 줄 더보기 위치(데스크톱, 모바일 390px), 비회원 중고장터 목록과 상세, 답글의 답글 입력창(대상 표시, `@닉네임`, 포커스 테두리), 비회원 신고 접수(신고자 IP 저장), 관리자 스위치 끄면 비회원이 로그인 화면으로 가고 다시 켜면 열림을 확인했다.
+    - 미리보기 중 알게 된 것: Hibernate `ddl-auto=update`는 `reporter_ip`는 추가하지만 `reporter_id` NOT NULL은 풀지 않고, 운영의 `validate`도 NULL 허용 차이를 잡지 못한다. 057을 먼저 적용하지 않으면 비회원 신고가 500이 된다.
+- 마이그레이션 번호: PR을 올린 뒤 main에 IKA-98의 `054_migration_slope_compare`, `055_migration_slope_data`가 먼저 들어왔다. 번호 중복을 피하려고 `057_migration_guest_content_report`, `058_migration_market_guest_access`로 바꿨다(056은 PR #159). ddl.sql은 main의 055 기준에 057 변경을 얹어 다시 뽑고 로드를 확인했다.
+- 남은 항목: 후원 링크(정해지면 상수만 채움), 운영 `057_migration_guest_content_report`, `058_migration_market_guest_access` 적용 후 배포(057이 먼저).
+## 슬로프캠 재생 안 되는 리조트 영상 복구 (IKA-100, 2026-11-20)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지와 배포는 사용자(코디네이터) 확인 후.
+- 계획: 운영 점검에서 하이원, 무주, 오크밸리, 지산, 웰리힐리 일부와 비발디가 재생되지 않았다. 유튜브 송출 카메라를 뺀 전부를 원인별로 고친다. 공식 페이지에서도 실제로 꺼진 카메라만 공식 페이지에서 보기로 돌린다.
+- 완료
+  - 하이원, 무주 프록시(`frontend/app/stream-proxy/wowzaSession.ts`, 두 route): Wowza 접속 번호를 고정값 `w1` 대신 원본 재생 목록이 발급한 번호로 받아 카메라(스트림)별로 공유한다. 403이면 번호(무주는 토큰도)를 새로 받아 한 번만 다시 요청한다. 동시에 들어온 요청은 발급 중인 번호를 함께 기다린다. 시청자 주소는 번호 없는 이름 그대로라 CDN 캐시는 그대로다.
+  - 공식 주소 갱신(`frontend/app/resort-cam/sourceUpdates.ts`): 공식 웹캠 페이지가 옮겨진 오크밸리, 웰리힐리, 비발디의 링크를 확인한 옛 주소에 한해 바꾼다. 공식 페이지가 쓰는 원본에서도 영상이 나오지 않는 카메라는 공식 페이지에서 보기로 돌린다: 오크밸리 2,6,7,9번 채널(CAM_01~04), 지산 1,4,5번(CAM_01, CAM_04, CAM_05), 웰리힐리 cam05(CAM_04 정상 광장), 비발디 TW 장비 8,10,5,9번 채널(CAM_01 슬로프 전경, CAM_09 클래식, CAM_11 펑키 상단, CAM_14 스키월드 정상). 무주 02/03에 붙어 있던 원본 오류 표시는 프록시 수정으로 나오므로 뺐다.
+  - 비발디 플레이어(`frontend/public/vivaldi.js`, `vivaldi.html`): 장비가 JPEG를 주지 않고 H.265 하위 스트림만 주는 경우(XU 장비 4대) 브라우저 WebCodecs로 디코딩해 canvas에 그린다. 키프레임 뒤에 다른 데이터가 붙어 와서 영상 시작 위치를 Annex B 시작 코드로 찾는다. 재생 시작과 실패를 부모 화면에 postMessage로 알린다.
+  - `CameraPlayer.tsx`: 비발디 iframe이 실패를 알리거나 30초 안에 재생되지 않으면 "다시 연결"과 공식 페이지 링크가 있는 실패 안내로 바꾼다. H.265를 못 푸는 브라우저에는 그 이유를 적는다.
+  - 점검 스크립트 `scripts/resort-cam-playback-probe.cjs`: 화면과 같은 주소 변환을 거쳐 HLS 카메라 전체를 재생 목록, 조각 목록, 영상 조각(가장 최근 조각) 순서로 요청해 리조트별 표를 낸다. 공식 페이지로 돌린 카메라의 원본도 다시 확인해 원본이 살아나면 알 수 있다. `scripts/resort-cam-full-check.cjs`의 비발디 판정은 canvas 화면도 인정한다.
+- 결정
+  - 비발디 H.265: 서버에서 ffmpeg로 JPEG 변환해 중계하는 대신 브라우저 WebCodecs로 디코딩했다. 서버 CPU와 운영 컨테이너(ffmpeg 설치) 변경이 없다. 대가: H.265 WebCodecs를 지원하지 않는 브라우저(Firefox, 하드웨어 디코더가 없는 일부 Chrome)는 이 4대를 볼 수 없고 실패 안내가 뜬다. 나머지 비발디 8대는 지금처럼 JPEG라 모든 브라우저에서 나온다.
+  - 비발디 플레이어 소스: 기존 파일은 압축된 코드라 고칠 수 없었고, 구조가 공개 프로젝트 hletrd/slopes의 vivaldi.js(Apache-2.0)와 같았다. 그 최신 소스(커밋 7560442)를 가져와 출처와 변경 내용을 머리 주석에 적고 고쳤다. ESLint 제외 대상은 그대로다.
+  - 꺼진 카메라는 재생기를 남기지 않고 공식 페이지에서 보기(EXTERNAL_LINK)로 돌렸다. 원본이 다시 나오면 점검 스크립트 표의 마지막 열에 "원본 재개됨"이 뜨고, `sourceUpdates.ts`의 `offAirSources`에서 빼면 된다. 다른 안: 재생기를 두고 실패 안내만 보이기(원본이 살아나면 자동으로 나오지만, 첫 화면 카메라가 검은 화면으로 시작한다).
+  - 오크밸리 5번(플라워 휴게소)은 재생기를 유지했다. 점검 중 200과 502를 오갔다.
+  - 비발디 공식 링크는 소노 사이트 메뉴의 "스키 & 보드"(`/skiboard`)로 바꿨다. 기존 MICE 주소는 MICE 첫 화면으로 넘어간다. 다만 `/skiboard`도 지금은 브라우저에서 소노 첫 화면으로 넘어간다(시즌 전으로 보임). 공식 웹캠 페이지를 찾지 못했다.
+  - DB는 바꾸지 않았다. 기존 방식대로 응답을 화면에 넘기는 경계(`sourceUpdates.ts`)에서 확인한 옛 주소만 바꾼다. 마이그레이션 없음.
+- 발견된 이슈
+  - 하이원, 무주 원인: Wowza 접속 번호는 스트림마다 따로 발급되고, 발급되지 않은 번호는 403이다. 하이원 1번과 무주 1번만 우연히 `w1`이 유효했다. 무주는 앞단 CDN(cloudn)이 403 응답까지 캐시한다.
+  - 비발디 원인: 영상 서버가 장비별로 스트림 구성을 바꿨다. TW, TD 장비는 JPEG가 남아 있어 기존 플레이어로도 8대가 나왔지만, 첫 화면 카메라(CAM_01, 8번 채널)가 꺼진 채널이라 "전부 안 나온다"로 보였다. XU 장비 4대는 H.265만 준다.
+  - 에덴밸리 2대: 공식 페이지 링크(rtsp.ru)도 "제공처 미납으로 송출 제한" 화면이다. 기존 제한 안내를 유지했다.
+  - 엘리시안, 알펜시아는 유튜브 송출이라 범위 밖. 손대지 않았다.
+- 검증
+  - 고치기 전(운영 cam.snowthing.org 프록시, 11-20 04:37): 휘닉스 7/7, 하이원 1/15(14대 조각 목록 403), 용평 4/5(조각 교체 시점 404, 재확인 정상), 웰리힐리 5/6, 지산 2/5, 곤지암 5/5, 무주 1/11(10대 조각 목록 403), 오크밸리 1/5, 오투 8/8. 비발디(실제 브라우저, 운영 플레이어) 8/16.
+  - 고친 뒤(로컬 3120 프록시, 운영 카메라 목록, 05:26): 휘닉스 7/7, 하이원 15/15, 용평 5/5, 웰리힐리 5/5, 지산 2/2, 곤지암 5/5, 무주 11/11, 오투 8/8, 오크밸리 0/1(5번 원본 502). 공식 페이지로 돌린 HLS 8대는 원본이 여전히 404 또는 502. 비발디(실제 브라우저, 로컬 플레이어) 12/16, 재생된 12대 모두 장비 시각이 계속 바뀌었고 꺼진 4대는 실패 신호를 보냈다. 슬로프캠 화면에서도 꺼진 카메라 안내와 나머지 재생을 확인했다.
+  - `node --test scripts/resort-cam.test.cjs scripts/resort-cam-wowza.test.cjs`: 18건 통과. 이번에 쓴 테스트는 14건이고, 그중 1건은 기존 "원본 오류 카메라도 HLS 재생기 유지" 테스트를 바뀐 정책에 맞춰 다시 쓴 것이다.
+  - `npm run lint`, `npm run build` 통과. 백엔드는 바꾸지 않아 `./gradlew` 검사는 돌리지 않았다.
+  - `scripts/resort-cam-full-check.cjs`(브라우저 전체 점검)는 3000, 8080 포트의 로컬 서버를 전제로 해서 돌리지 않았다.
+- 남은 항목
+  - 운영 배포 뒤 `node scripts/resort-cam-playback-probe.cjs`로 운영 조건 재점검.
+  - 오크밸리 원본 CDN 장애, 지산, 웰리힐리 cam05, 비발디 4채널은 제공처 쪽 문제다. 점검 스크립트 마지막 열로 재개 여부를 본다.
+- 사용자 결정 필요: 없음.
+
+## 국내와 일본 슬로프 제원 비교와 코스 맵 (IKA-98, 2026-11-20)
+
+- 상태: PR 진행 중. 사용자가 PR과 머지(문제 없을 때)를 위임함.
+- 계획: `docs/conception/033_slope_compare/01_design.md`. 국내 4곳과 일본 3곳 데이터로 화면을 먼저 확인받고 나머지 리조트를 채운다.
+- 완료
+  - DB: `054_migration_slope_compare.sql`(resort.country, 일본 리조트 10곳 비활성 추가, slope, slope_connection), `055_migration_slope_data.sql`(슬로프 137개, 관계 322줄, 제원이 들어간 일본 3곳 활성화). 로컬 DB에 두 번씩 적용해 결과가 같은지 확인.
+  - 백엔드: `domain/slope`(엔티티, 저장소, `SimilarSlopeFinder`, `SlopeQueryService`, `SlopeController`). 공개 GET `/api/v1/slopes/resorts`, `/resorts/{code}`, `/{slopeId}`, `/compare?codes=`. 5분 공유 캐시.
+  - 커뮤니티 리조트 목록은 국내만: `Resort.isServiceTarget()`(활성이고 KR)와 `ResortRepository.findServiceResorts()`로 바꿨다. 마스터 목록, 운영 현황판, 슬로프캠, 날씨, 카풀 저장과 자동 계산, 설질 제보, 시즌 로그, 수집기, AI 멤버 프롬프트, 프로필 저장.
+  - 데이터 도구: `scripts/slope-data/`(공식 제원 JSON, OSM 응답, `build_slope_data.py`). 맵 파일 `frontend/public/slope-maps/*.json` 7개.
+  - 프론트: `/slopes/[resortCode]`, `/slopes/[resortCode]/[slopeId]`, `/slopes/compare`, 코스 카드와 전체 맵, `/slopes` 현황판 진입점과 리조트 카드 링크, sitemap.
+  - 진입점(사용자 요청): 슬로프캠 리조트 머리에 "슬로프 정보" 버튼. 제원 페이지 머리를 슬로프캠 리조트 머리와 같은 카드로 바꿨다.
+  - 데이터 확장(사용자 요청): 국내 9곳, 일본 7곳 추가. 21곳, 슬로프 395개, 맵 연결 259개, 관계 884줄. 비발디파크와 에덴밸리는 공식 슬로프별 제원이 없어 뺐다. 리조트별 현황은 설계 문서 "데이터 현황" 표.
+  - 결정: %로만 공개한 경사(무주, 오투)는 도로 환산했다. 알펜시아는 공식 %가 자기 표고차, 길이와 맞지 않아 비웠다. 다른 안: % 그대로 비우기(무주를 비교에서 못 씀).
+  - 결정: 이름 맞추기에 전각 문자 정규화와 앞쪽 코스 번호 떼기를 더했다(나에바). 로마 숫자는 정규화 전에 숫자로 바꾼다(정규화가 Ⅰ을 영문 I로 바꿔 하이원 연결이 끊기는 것을 확인하고 고침).
+  - 코스 맵 채우기(사용자 요청 "전부 만들어", "곤지암 공식맵 보고 선 그려", "국내는 선 없으면 전부 그려"): 면 슬로프 가운데 선, 공식 맵 보고 OSM 선 짝짓기, 공식 맵 보고 그리기. 국내 145개 모두 코스 맵 있음, 일본 226/250(리뷰 반영 후 린칸 본 코스 제외). 관계 1366줄.
+  - 결정: 설계의 "공식 맵을 따라 그리지 않는다"를 사용자 결정으로 바꿨다. 그린 선이 있는 맵은 출처 문구에 표시한다. 다른 안: OSM에 직접 기여 후 다시 받기(시간이 오래 걸리고 반영을 기다려야 함).
+  - 발견: 하이원 OSM "제우스3" 선은 공식 제우스 Ⅲ(1,835m)보다 제우스 Ⅲ-1(1,023m)에 가깝다. 지금 제우스 Ⅲ 카드는 윗부분이 짧다. 남은 항목.
+- 결정
+  - 관계 종류에 `STARTS_FROM`, `SHARE_END`를 더했다. 한 쌍의 양쪽 줄이 서로 맞물리게(MERGE와 CONTINUE, BRANCH와 STARTS_FROM) 한 번에 판정한다. 다른 안: 기존 6종으로 양쪽을 따로 판정(프로토타입에서 어긋남 확인).
+  - 맵 파일은 GeoJSON 대신 미리 회전한 미터 좌표 JSON으로 저장했다. 화면에서 투영 계산을 하지 않는다. 다른 안: GeoJSON을 받아 화면에서 투영.
+  - 일본 리조트는 054에서 비활성으로 넣고 계속 비활성으로 둔다(처음에는 055에서 활성화했으나, 배포가 마이그레이션을 모두 먼저 적용하므로 이전 앱이 도는 몇 분 동안 커뮤니티 목록에 섞일 수 있어 바꿨다). 슬로프 제원 화면은 `isSlopeSpecVisible()`(국내는 활성, 해외는 항상)로 본다.
+  - 프로필 저장: 해외나 비활성 리조트 ID를 걸러 낸다. 수정은 개수가 맞지 않아 INVALID_INPUT, 가입은 기존처럼 조용히 건너뛴다. Side effect: 비활성 리조트 ID를 보내던 수정 요청이 이제 400이 된다.
+  - 니세코 하나조노 쪽 코스 9개와 연결 통로 1개는 그랑히라후에서 뺐다. 곤지암 리프트는 이름 추정이라 비웠다. 휘닉스 최대 경사 "1"은 자리 채움 값으로 보고 비웠다.
+  - 니세코 평균과 최대 경사는 공식 코스맵 `X°/Y°/Zm`의 순서를 해석한 값이다(범례에 순서 표기 없음). 설계 문서에 남겼다.
+  - 타는 리프트는 공식 리프트 이름이 OSM 리프트 이름과 맞을 때만 강조한다. 맞지 않으면 강조하지 않는다.
+  - 비슷한 슬로프는 경사 차이 3° 안만 보여 준다. 다른 안: 개수만 자르기(차이가 커도 "비슷하다"고 나옴).
+- 발견된 이슈
+  - 곤지암과 갈라유자와는 OSM 선 이름이 공식 이름과 달라 코스 카드가 없다. 루스츠는 32개 중 14개만 연결된다.
+  - 관계는 자동 판정 초안이다. 검수가 남았다(예: 하이원 제우스 Ⅰ과 Ⅱ가 "갈라짐"으로 나온다).
+  - spotless `ratchetFrom`이 작업 트리에서 git 저장소를 찾지 못해, 실행할 때만 init 스크립트로 바꾼 파일에 대상을 좁혀 `spotlessApply`했다.
+  - 로컬에서 `SNOWTHING_TEST_DB_URL` 없이 통합 테스트를 돌리면 테스트 DB에 남은 예전 테이블 때문에 `MasterDataControllerTest`, `MemberProfileUpdateIntegrationTest`가 실패한다. CI처럼 값을 주면 통과한다.
+- 리뷰(PR #158, CodeRabbit 14건): 모두 반영. 생성 스크립트의 교차 선분 거리 0 처리, 면 가운데 선이 U자 면 바깥을 지나지 않게 구간 추적(애매하면 선을 만들지 않음), 한 직선 위 기준점 거부, 빈 Overpass 결과와 군집 제거 후 빈 결과 처리, 수동 way ID가 OSM에 없으면 실패, 모든 리조트 생성 뒤에 맵과 SQL을 한꺼번에 쓰고 낡은 맵 파일 삭제, 격자 간격 검사, render_osm 이름 이스케이프. 데이터: 지산 "경사도"를 평균으로 넣지 않음, 노자와 칸다하르 동서 선 바로잡음(OSM name:en이 반대), 린칸 본 코스가 숏컷 선에 붙지 않게 함. 관계 표 주석을 "검수한 값"에서 "코스 맵 선으로 계산"으로 바꿈(아직 검수 전이라).
+- 사용자 결정 필요: 관계 검수 방식, 2차 리조트 채우는 순서.
+- 남은 항목: PR, 관계 검수, 일본 코스 맵 23개(갈라유자와 15, 노자와 6, 후라노 1, 핫포오네 1), 하이원 제우스 Ⅲ 윗부분, 현황판 슬로프 이름 단위 연결, 운영 마이그레이션(054, 055)과 배포. 웹캠 재생 실패는 IKA-100으로 분리.
+- 검증
+  - 백엔드 새 테스트: `SimilarSlopeFinderTest` 5개, `SlopeApiIntegrationTest` 6개 통과. 리조트를 쓰는 기존 테스트(마스터, 프로필, 운영 현황판, 날씨, 슬로프캠, 카풀, 설질 제보, 시즌 로그, AI 멤버) 통과. `CarpoolWriterServiceTest`는 목 객체가 `isActive`를 흉내 내던 것을 `isServiceTarget`으로 바꿨다.
+  - 전체 `./gradlew test`(테스트 DB URL만 지정): 1306개 중 1261 통과, 1 건너뜀, 44 실패. 실패는 모두 댓글 테스트 3개 클래스로, URL을 주면 계정과 비밀번호도 함께 요구하는 설정 때문에 컨텍스트가 뜨지 않았다. 세 값을 함께 주고 다시 돌려 모두 통과.
+  - 마무리 검증(2026-11-20): `spotlessCheck`(바꾼 파일 대상) 통과, 컴파일 통과, `SimilarSlopeFinderTest` 통과. 프론트 `npm run lint`, `npx tsc --noEmit`, `npx next build` 통과. `scripts/seo-validation.test.cjs` 3개, `rider-tools.test.cjs` 17개 통과.
+  - main(f36d336) 합친 뒤: IKA-92 방식으로 `database/ddl.sql`을 055 기준으로 다시 뽑았다(표 61개, slope, slope_connection, resort.country만 추가). 001, 002, 003~055를 적용한 스키마에서 `./gradlew schemaValidate` 통과(1건).
+  - `scripts/seo-check.cjs`는 사이트맵에 `/market`이 있다는 단정에서 실패한다. main의 sitemap.ts에 이미 `/market`이 있어 이번 변경과 관계없다.
+  - 마무리 시점에 로컬 Docker Desktop이 꺼져 MySQL을 쓰는 통합 테스트와 사이트맵 슬로프 주소 확인은 다시 돌리지 못했다. 통합 테스트는 그 전 전체 실행에서 통과했다.
+  - 프론트 `npm run lint`, `npx tsc --noEmit` 통과. 로컬 화면(백엔드 8091, 프론트 3091)에서 리조트, 슬로프 상세, 비교, 현황판, 없는 리조트 404 확인.
+
+## AI 회원 말투 예시 운영 설정 (IKA-99, 2026-11-20)
+
+- 상태: 설정 PR. 코드는 snowthing-mcp-server의 같은 브랜치. 머지와 운영 반영은 사용자 확인 후.
+- 계획: AI 회원 글이 AI 티가 나는 문제를 봇 서버 프롬프트에 실제 커뮤니티 말투 예시를 넣어 줄인다. 이 저장소는 운영 Compose 설정만 바꾼다.
+- 완료
+  - `compose.prod.yml` mcp-bot: `OPENAI_COMPOSE_REASONING_EFFORT`(기본 `low`, 기존과 같음), `SNOWTHING_AI_STYLE_EXAMPLES_FILE`, `/opt/snowthing-ai/style` 읽기 전용 마운트.
+  - 설계 문서 018 5절: 소재, 말투 예시, 추론 강도 갱신. "외부 사이트를 수집하지 않는다"를 "한 번 모은 공개 글을 결 참고용으로만 쓰고 주기적으로 수집하지 않는다"로 바꿨다.
+- 결정
+  - 봇에는 페르소나 파일이 있는 `/opt/snowthing-ai` 전체가 아니라 `style` 하위 디렉터리만 넘긴다. 봇은 페르소나를 읽을 필요가 없다. 파일 하나만 마운트하면 호스트에 파일이 없을 때 Docker가 같은 이름의 디렉터리를 만들어 버린다.
+  - 백엔드 코드는 바꾸지 않았다. 형식과 길이는 IKA-35부터 이미 실제 분포에 가깝게 보내고 있다.
+- 검증: 필수 변수를 임시값으로 채워 `docker compose -f compose.prod.yml config`로 설정이 해석되는지 확인했다.
+- 남은 항목
+  - 운영 호스트에 `/opt/snowthing-ai/style/style-examples.json` 업로드(컨테이너 사용자가 읽을 수 있게 권한 조정).
+  - 실제 모델로 바꾸기 전과 후 비교. 로컬에 OpenAI 키가 없다.
+
+## 금칙어 조용한 보류와 IP 대역 차단 (IKA-96, 2026-11-19)
+
+- 상태: 구현 완료, 로컬 커밋. 사용자 localhost 확인 뒤 push와 PR. 운영 마이그레이션(060)과 배포는 사용자 확인 후.
+- 계획: 익명게시판 카지노 광고(같은 IPv6 /64에서 반복)를 막는다. 금칙어가 든 글과 댓글은 저장은 되지만 작성자 말고는 안 보이게 보류하고, IP 차단을 CIDR 대역으로 넓혀 글, 댓글, 라이브톡에 공통 적용한다. 설계: `docs/conception/035_spam_filter/01_design.md`
+- 완료
+  - DB: `060_migration_spam_filter.sql`. `banned_word`(초기 8개), `content_filter_hold`, `comment.filter_state`(INSTANT 추가), `chat_banned_ip` 표 설명 변경. 로컬 DB에 utf8mb4로 적용하고 한글 초기값 HEX를 확인했다. 두 번 실행해도 그대로다.
+  - 백엔드: `BannedWordMatcher`(HTML 제거, NFKC, 소문자, 글자와 숫자만), `BannedWordService`(메모리 캐시, 커밋 뒤 다시 읽기), `ContentFilterService`(검사, 보류 기록, 작성자 확인), `FilterHoldAdminService`(공개 전환, 삭제, IP 대역 차단), `IpRange`(IPv4, IPv6 CIDR), `ChatIpBanService`를 대역 목록 비교로 바꿈. 글 작성과 수정, 댓글 작성과 수정, 삭제, 상세, 목록, 댓글 목록에 적용.
+  - API: `/api/v1/admin/banned-words`, `/api/v1/admin/filter-holds`(목록, release, DELETE, ban-ip). 기존 `/api/v1/admin/chat/banned-ips`가 대역을 받는다. 차단된 글, 댓글 작성은 403 COMMON_007.
+  - 프론트: 관리자 `/admin/spam`(보류 검토, 금칙어), `/admin/chat`을 "IP 차단"으로 바꿈, 글 상태 "금칙어 보류" 표시, 조치 기록 이름. 글 작성과 수정 뒤 `snowthing_recent_write` 쿠키로 상세와 목록을 브라우저가 다시 받게 함.
+- 결정
+  - 글은 새 상태 `FILTER_HOLD`. 공개 경로가 모두 `status = NORMAL`만 받아 한 곳만 바꾸면 된다. 신고 임시조치(`TEMPORARY_HOLD`)는 작성자에게 알리는 흐름이라 섞지 않았다. 응답 status는 NORMAL로 내보낸다.
+  - 댓글은 `filter_state = HELD`와 `is_deleted = true`를 함께 쓴다. 놓친 조회가 있어도 숨는 쪽으로 실패한다. 댓글 목록 쿼리만 작성자에게 돌려준다. 다른 사람에게는 삭제 자리도 남기지 않는다.
+  - 비회원 작성자 확인은 같은 IP이고 보류 뒤 1시간 안. 다른 선택지는 서명 쿠키 토큰이었지만 쿠키 발급과 검증이 늘고, 요청이 제시한 IP 방식으로도 충분하다고 봤다.
+  - 상세 첫 화면을 Next 서버가 비로그인으로 받아 비회원 작성자가 404 페이지를 보는 문제는 `snowthing_recent_write` 쿠키(모든 작성에 똑같이 남김)로 브라우저 재조회를 허용해 풀었다. 권한 판단은 백엔드가 한다.
+  - 보류 글을 깨끗하게 고치면 다시 공개한다. 고친 내용도 매번 검사하므로 우회가 되지 않는다.
+  - 초기 금칙어에서 카지노, 토토, 먹튀 단독은 뺐다(하이원 카지노, 토토로, 카풀비 먹튀). 띄어쓰기를 무시해 짧은 말은 오탐이 크다. 관리자 화면에서 더할 수 있다.
+  - IP 차단은 `chat_banned_ip` 표와 `ChatIpBanService` 이름을 그대로 쓴다. 표 이름 변경은 배포 중 옛 애플리케이션을 깨고, 서비스 이름 변경은 진행 중인 PR #152와 충돌한다. #152의 규칙(겹친 차단은 가장 늦은 만료, 해제하면 남은 줄로 다시 계산)은 줄마다 비교하는 방식으로 그대로 지켜지고, `banIpByMessageId(messageId, days, createdBy)`도 미리 넣었다.
+  - 차단 관리 화면은 새로 만들지 않고 `/admin/chat`을 "IP 차단" 화면으로 바꿨다. 너무 넓은 대역(IPv4 /16 미만, IPv6 /32 미만)은 막는다.
+  - 보류 항목의 IP 차단 단축은 IPv6 /64, IPv4 주소 하나, 30일.
+  - 중고장터와 카풀 글은 범위에서 뺐다. 로그인 전용이고 각자 작성 흐름과 상태 의미가 있다.
+- 발견된 이슈
+  - 관리자 댓글 목록(`/admin/comments`)에서 보류 댓글은 "삭제됨"으로 보인다. 검토는 `/admin/spam`에서 한다.
+  - 보류 글에 작성자가 추천이나 스크랩을 누르면 기존 공개 글 검사로 실패한다. 드문 경우라 두었다.
+  - 회원 작성자도 1시간 뒤에는 게시판 목록에서 자기 보류 글이 빠진다(상세 링크는 계속 보인다).
+  - 워크트리에서 spotless `ratchetFrom`이 동작하지 않아 build.gradle을 잠시 바꿔 바뀐 파일만 대상으로 돌리고 되돌렸다(커밋하지 않음).
+- 검증
+  - spotlessApply와 spotlessCheck(바뀐 Java 파일 대상) 통과.
+  - 새 테스트: `IpRangeTest` 14개, `BannedWordMatcherTest` 21개, `ChatIpBanServiceTest` 8개(다시 씀), `SpamFilterIntegrationTest` 9개 통과.
+  - `./gradlew test` 전체 1338개 중 3개 실패: `ReactionConcurrencyIntegrationTest` 3개(로컬 DB 트리거 권한, 기존에 알려진 실패). 그 밖은 통과.
+  - 프론트 `npm run lint`, `npx next build --webpack` 통과. 브라우저 화면 확인은 하지 않았다.
+- 남은 항목: 사용자 localhost 확인, push와 PR, 운영 060 적용 후 배포, PR #152와 머지 순서 맞추기.
+- 2026-11-22 main 머지: main이 167개 커밋 앞서 있어 origin/main을 합쳤다.
+  - 마이그레이션 번호를 053에서 060으로 바꿨다(main에 053~058, 열린 PR에 059가 있다). 054~058은 post, comment, chat_banned_ip를 건드리지 않아 060과 겹치는 컬럼, 표, 상태 값이 없다. 프로시저 이름도 `apply_060_comment_filter_state`로 바꿨다.
+  - 설계 폴더를 `033_spam_filter`에서 `035_spam_filter`로 옮겼다(main에 `033_slope_compare`, `034_resort_landing`이 있다).
+  - IP 차단: main의 IKA-93(IPv6 주소 하나 차단을 같은 /64로 넓혀 비교, 메모리 반영과 메시지 삭제는 커밋 뒤)을 대역 목록 방식 위에 다시 얹었다. IPv6 주소 하나나 /64보다 좁은 대역은 비교할 때 /64로 넓히고 저장 값은 그대로 둔다. IP가 아닌 값의 오류 코드는 main의 `INVALID_INPUT` 대신 IKA-96의 `IP_BAN_INVALID_RANGE`를 쓴다.
+  - 글 작성: main의 서버 본문 정화(IKA-106) 뒤에 정화한 본문으로 금칙어를 검사한다. 수정 경로와 같은 기준이다.
+  - 댓글 목록: main의 관리자 가린 글 댓글 조회(IKA-89)와 중고장터 비회원 열람(`validateMarketRead`)을 유지하고 보류 글 작성자 조회를 더했다.
+  - 글 상세: main의 서버 렌더링(IKA-104) 구조를 유지하고, 서버 조회가 404여도 `snowthing_recent_write` 쿠키가 있으면 브라우저가 다시 부르게 하는 조건을 그대로 붙였다.
+  - 관리자 메뉴: main의 묶음 메뉴에서 "콘텐츠" 묶음에 "스팸 보류"와 "IP 차단"을 둔다.
+  - `database/ddl.sql`은 다시 뽑지 않았다(머지 전 갱신 때 함께 한다).
+
+## 엔티티와 마이그레이션 스키마 일치 검사와 ddl.sql 갱신 (IKA-92, 2026-11-18)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지는 사용자 확인 후.
+- 계획: 운영은 `ddl-auto: validate`로 뜨는데 테스트는 `create-drop`이라 엔티티와 마이그레이션이 어긋나도 배포 전에 잡지 못한다. 마이그레이션 체인으로 만든 스키마에서 validate 기동을 CI에서 확인하고, 13개 표에 멈춰 있던 `database/ddl.sql`을 최신으로 맞추고, CI에서 흔들린 테스트 중 원인이 확인되는 것을 고친다.
+- 완료
+  - `MigrationSchemaValidationTest`(태그 `schema-validate`): `ddl-auto=validate`, `spring.sql.init.mode=never`로 컨텍스트만 띄운다. 운영 prod 프로필과 같은 `MySQLDialect`, 기본 이름 전략(Spring 기본 CamelCaseToUnderscores)이다. 운영 설정에 이름 전략 지정이 없어 따로 맞출 것은 없었다.
+  - `build.gradle`: `schemaValidate` 태스크를 새로 두고 일반 `test`에서는 이 태그를 뺀다.
+  - CI: `gradle.yml`과 `deploy-backend.yml`의 ci-backend에서 마이그레이션 검증 단계(001~최신 적용) 바로 뒤, 일반 test 앞에 `./gradlew schemaValidate` 단계를 넣었다.
+  - `database/ddl.sql`: 001, 002 다음 003~051을 적용한 로컬 임시 스키마에서 `mysqldump --no-data`로 다시 뽑았다. 55개 표. 머리 주석에 생성 방법과 기준 마이그레이션(051)을 적었다.
+  - `PostRepositoryCustomTest`: 시작할 때 테스트 트랜잭션 안에서 기존 글을 모두 숨긴다(끝나면 롤백).
+- 결정
+  - 검사 방식: 별도 태그 테스트 하나를 CI 마이그레이션 단계 뒤에 돌린다. 이미 CI가 `snowthing_test`에 001~최신을 적용하므로 스키마를 새로 만들 필요가 없고, 컨텍스트 한 번이라 10초 안팎이다. 다른 안: Flyway 도입(운영 실행기와 이중 관리가 되고 baseline 대조가 필요), Testcontainers(의존성과 실행 시간 증가). 부작용: 일반 `test`보다 먼저 돌아야 한다. `test`는 create-drop이라 마이그레이션 스키마를 지운다.
+  - ddl.sql은 mysqldump로 뽑는 쪽을 골랐다. docker-compose 초기화를 마이그레이션 디렉터리로 바꾸는 안은 `schema_migration` 기록이 남지 않아 나중에 실행기를 돌리면 모든 파일을 다시 적용하려 하고, 로컬 볼륨 초기화 방식도 바뀐다. `ddl.sql`을 쓰는 곳은 `docker-compose.yml:18` 하나뿐이다(grep 확인, 나머지는 work.md 과거 기록).
+  - ddl.sql에는 기준 데이터(002)와 `schema_migration` 표를 넣지 않았다. 예전 파일도 데이터가 없었다. 표 순서가 알파벳순이라 머리에 `SET FOREIGN_KEY_CHECKS = 0`을 둔다.
+  - PostRepositoryCustomTest는 `DELETE` 대신 `is_deleted = TRUE`로 숨긴다. 댓글, 사진 등 FK가 걸린 글도 지울 필요 없이 목록 쿼리에서 빠지고 롤백된다.
+- 발견된 이슈
+  - 현재 main은 마이그레이션 스키마에서 validate가 통과한다. 운영과 엔티티가 실제로 어긋난 곳은 없다.
+  - 흔들린 테스트 원인 확인 결과
+    - `PostRepositoryCustomTest`: 고침. 게시판 전체 건수(FREE 25건, 베스트 2건)를 검증하는데, 같은 Spring 컨텍스트를 쓰는 다른 테스트가 커밋한 글이 남으면 실행 순서에 따라 깨진다. 다른 트랜잭션으로 FREE 글 1건을 커밋해 두고 돌리면 `findPostsByOffset_firstPage` 1건이 실패하는 것을 재현했고, 수정 후 같은 조건에서 10건 모두 통과했다(재현 코드는 지웠다).
+    - `ProfileImageSecurityIntegrationTest` 503: main에서 이미 고쳐져 있다. `a3a3794`(11-07)부터 `test-schema.sql`이 `request_budget_window`를 항상 만든다. 빈 스키마에서 단독 실행 3건 통과로 확인했다.
+    - `PostImageLifecycleIntegrationTest:200`(run 43018314976), `ContentWriteRateLimitIntegrationTest`(43002757279), `MemberWithdrawalIntegrationTest`(42592897919): 흔들림이 아니었다. 각각 그 브랜치의 기대값 변경 전 상태(`has_image` 기대값을 다음 커밋 5c0e828에서 고침), 비회원 반응 정책 변경 전 테스트(c659b27에서 익명게시판 글로 옮김), `getDetail`의 `@Transactional`이 잘못 옮겨진 버그(552a443에서 되돌림)였고 다음 커밋에서 통과했다.
+- 검증
+  - 새 검사: 로컬 `snowthing_test_ika92_validate`에 001, 002와 003~051을 적용하고 `./gradlew schemaValidate` 통과(1건). 050에서 `admin_action_log.reason` 컬럼 줄을 지우고 다시 적용하면 `Schema validation: missing column [reason] in table [admin_action_log]`로 실패하는 것을 확인한 뒤 되돌리고 다시 통과를 확인했다.
+  - ddl.sql: 새 빈 스키마에 넣어 55개 표가 만들어지고, 마이그레이션 스키마와 컬럼(타입, NULL, 기본값, 문자셋, 콜레이션, 주석), 인덱스, CHECK, FK를 information_schema로 비교해 차이가 없었다.
+  - 백엔드 전체 `test`(전용 스키마 `snowthing_test_ika92`, 빈 스키마에서 시작): 1274건, 실패 0, skip 1.
+  - `spotlessApply`, `spotlessCheck` 통과(worktree라 임시 init script로 ratchetFrom을 끄고 전체 파일 대상).
+  - CI 결과는 PR에서 확인한다.
+- 2026-11-20 머지 전 갱신: #148(052)과 #156(053)이 먼저 머지되어 ddl.sql을 같은 방법으로 다시 뽑았다(기준 053). 이전 파일과 비교해 추가된 것은 season_opening, member_notification_setting, dm_mail_outbox, dm_mail_recipient_state 네 표뿐이고 지워진 것은 없다. 빈 스키마에 넣어 오류 없이 표 59개, 마이그레이션 체인 스키마와 같은 수임을 확인했다.
+- 남은 항목: 없음(사용자가 머지를 위임함).
+- 사용자 결정 필요: 없음.
+
+## 쪽지 도착 메일 알림을 Outbox로 발송 (IKA-88, 2026-11-17)
+
+- 상태: 구현과 검증 완료, PR 생성(2026-11-20). 머지, 운영 마이그레이션, 운영 발송 활성화는 사용자 확인 후.
+- 계획: Sprint 8 미션(이메일 알림과 분산 환경의 데이터 정합성)을 쪽지 기준으로 적용. 설계 `docs/conception/032_dm_email_notification/`.
+- 완료
+  - 053 마이그레이션(처음 052, 2026-11-18 변경): `member_notification_setting`, `dm_mail_outbox`, `dm_mail_recipient_state`. 새 테이블만 만든다.
+  - 알림 설정 API `GET/PUT /api/v1/members/me/notification-settings`. 행 없음은 꺼짐. 일반 가입과 소셜 가입에서 켜짐으로 만든다. 탈퇴 삭제 목록에 세 테이블 추가.
+  - 쪽지 트랜잭션에서 발송 요청 적재(MANDATORY). 실패하면 쪽지도 롤백.
+  - 워커: 받는 사람 상태 행 SKIP LOCKED로 선점, claim_token과 lease, 조건부 결과 기록. 첫 메일 즉시, 10분 쿨다운 동안 온 쪽지는 한 통으로 묶음. 발송 직전 확인(24시간, 회원 상태, 설정, 받을 수 있는 주소, 읽음).
+  - 결과 분류: 200 ACCEPTED, 연결 실패와 429 RETRY_WAIT(최대 5회, equal jitter), 400 FAILED, 타임아웃과 500과 lease 만료 UNKNOWN(자동 재발송 없음).
+  - 쪽지 메일 전용 SES 클라이언트(SDK 재시도 0회). 인증메일 클라이언트는 그대로.
+  - 프론트: 쪽지함 위 "쪽지 오면 메일로 알림" 스위치. 받을 수 있는 이메일이 없으면 막고 이유를 보인다.
+  - 관리자 요약 `GET /api/v1/admin/dm-mail/outbox/summary`: 상태별 건수, UNKNOWN과 FAILED 합, 가장 오래 기다린 요청. 처음에 설계에만 적고 빠뜨렸다가 문서 점검 중 발견해 추가했다.
+  - 기능 플래그 `SNOWTHING_DM_MAIL_ENQUEUE_ENABLED`, `SNOWTHING_DM_MAIL_SEND_ENABLED`(기본 false, `compose.prod.yml`에도 추가).
+  - 문서: 설계, ADR-3201, 검증 기록, 성능 비교.
+- 결정
+  - 받는 사람을 한 명씩 선점, 발송, 기록한다. 여러 명을 먼저 잡으면 뒤쪽 lease가 대기 중에 줄어든다.
+  - 메일이 나가지 않았음이 확실하면 받는 사람의 마지막 시도 시각을 되돌려 재시도가 쿨다운에 막히지 않게 한다.
+  - ACCEPTED, SKIPPED는 30일 뒤 삭제. UNKNOWN, FAILED는 남긴다.
+  - 공급자가 꺼져 있으면 워커가 작업을 잡지 않는다.
+  - 성능 비교용 `delivery-mode=sync-baseline`을 둔다. 벤치마크에서만 켠다.
+- 발견한 이슈
+  - 로컬 main이 원격보다 321커밋 뒤처져 있었다. 최신 main 기준 worktree에서 작업했고 폴더 번호를 025에서 032로 바꿨다.
+  - worktree에서는 spotless ratchet이 git을 찾지 못해 init 스크립트로 ratchet을 끄고 전체 파일을 검사했다.
+  - 워커 하나의 처리량은 1 / SES 응답 시간이다. 몰림이 잦아지면 받는 사람 처리 병렬화를 검토한다.
+- 2026-11-18 번호 변경과 main 동기화
+  - 마이그레이션 파일 이름을 `052_migration_dm_mail_notification.sql`에서 `053_...`으로 바꿨다. 열린 PR #148(IKA-87)이 `052_migration_season_opening.sql`을 쓰고 먼저 머지될 예정이다. 내용은 바꾸지 않았다. 설계 문서, ADR, 검증 기록, 엔티티 주석의 번호를 고쳤다. 증거 원본 출력과 그림에는 당시 이름 052가 남아 있어 증거 README와 검증 기록에 그 사실을 적었다.
+  - `origin/main`(3e4f70a) merge: 이미 최신이라 바뀐 것 없음(Already up to date).
+  - 미리보기 합치기 시험(`git merge-tree`, 실제 합치지 않음): IKA-89와는 `docs/project/work.md`만 충돌(맨 위 항목 추가 위치). IKA-87과는 `docs/project/work.md`만 충돌, `application.yml`은 자동 병합. `ika-card-save-inapp`과는 충돌 없음.
+  - 검증: `spotlessApply` 후 `spotlessCheck` 통과(변경 없음). 전용 스키마 `snowthing_test_ika88`으로 `./gradlew cleanTest test` 1305건 중 1304 통과, 1 건너뜀, 실패 0. 빈 임시 DB에 001부터 053까지 순서대로 적용 성공(파일 49개, 모두 종료 코드 0). IKA-87의 052를 끼워 001부터 052(season_opening), 053 순서로 적용해도 성공, 그 뒤 053 재적용도 성공. 임시 DB는 지웠다. 프론트 `npm ci --legacy-peer-deps`, `npm run lint`, `npm run build` 통과.
+- 2026-11-20 main 동기화와 PR
+  - `origin/main` merge 두 번(리베이스 없음). 첫 번째는 #148(IKA-87, 052)과 #152(IKA-89)를 받았고 `docs/project/work.md`만 충돌해 두 항목을 모두 남겼다. 그 사이 #143(IKA-85)이 머지돼 한 번 더 merge했고 충돌은 없었다.
+  - 결정: 053에 `SET NAMES utf8mb4`를 넣었다. 052가 latin1 클라이언트에서 한글이 깨져 같은 방식으로 고친 일(15d2016)이 있었고, 053은 표와 컬럼 COMMENT에 한글이 있다. 다른 선택지는 실행기에 `--default-character-set=utf8mb4`를 넣는 것이었으나 이미 운영에 적용된 파일들의 동작까지 바뀌어 이번 범위에서 뺐다. 053은 운영 미적용이라 체크섬 문제는 없다.
+  - 마이그레이션: 053은 052 다음 번호. 배포 파이프라인과 CI(`verify-production-migration-007-015.sh`)가 `run-production-migrations.sh database/production`으로 모든 번호 파일을 차례로 적용하므로 053도 포함된다. latin1 클라이언트로 빈 임시 DB에 001부터 053까지(파일 50개) 적용 성공, 053 두 번째 적용도 오류 없음, 표와 컬럼 COMMENT가 한글로 남는 것 확인. 임시 DB는 지웠다.
+  - 검증: `spotlessApply` 후 `spotlessCheck` 통과(변경 없음). 전용 스키마 `snowthing_test_ika88`(001~053 적용 후)로 `./gradlew test` 1341건 중 1340 통과, 1 건너뜀, 실패 0. 프론트 `npm ci --legacy-peer-deps`, `npm run lint`, `npm run build` 통과.
+  - CI 첫 실행에서 `DmMailOutboxIntegrationTest` 묶음 메일 테스트 1건 실패. 원인: 저장소가 DATETIME을 `getTimestamp`로 읽어 JVM 기본 시간대(CI는 UTC)로 바뀌어 마지막 발송 시각이 9시간 앞당겨졌고, 쿨다운이 끝난 것으로 판단했다. 로컬은 JVM이 KST라 드러나지 않았다. 결정: `getObject(..., LocalDateTime.class)`로 바꿨다(다른 선택지는 테스트 JVM에 시간대를 고정하는 것이었으나 코드가 JVM 시간대에 기대는 문제가 남는다). 운영은 `TZ=Asia/Seoul`이라 운영 영향은 없었다. 확인: 고치기 전 코드를 `-Duser.timezone=UTC`로 돌려 같은 실패 재현, 고친 뒤 UTC로 dmmail 31건 통과, KST로 dmmail, notification, message 77건 통과.
+  - 운영 설정: 새 운영 env는 `SNOWTHING_DM_MAIL_ENQUEUE_ENABLED`, `SNOWTHING_DM_MAIL_SEND_ENABLED` 두 개이고 `compose.prod.yml`에 있다(기본 false). `SNOWTHING_DM_MAIL_SES_ENDPOINT`는 테스트용이라 운영 목록에 넣지 않았다.
+- 남은 항목: 화면 로컬 확인, PR, 운영 마이그레이션 053 적용(IKA-87의 052 다음), 적재 플래그 켜기, 테스트 수신자로 발송 확인 후 발송 플래그 켜기, 원클릭 수신거부(후속).
+- 검증
+  - `./gradlew spotlessCheck test` 전체 통과(1304건, 실패 0). 이후 바꾼 부분은 관련 96건 다시 통과.
+  - 마이그레이션 053(당시 052) 두 번 적용 후 `ddl-auto=validate` 기동 성공.
+  - 프로세스 두 개 경합(받는 사람 40명, 중복 메일 0), 재기동 후 이어서 처리, 수락 직후 강제 종료 후 UNKNOWN 격리(재발송 0).
+  - 성능: 쪽지 응답 p95 1965ms에서 30ms, 알림 지연 p95 57.9초(SES 1초, 60건 동시).
+  - 프론트 `npm run lint`, `npm run build` 통과.
+  - 화면: 헤드리스 Chrome으로 신규, 기존, 소셜 내부 주소 계정을 데스크톱과 모바일에서 확인. 다크 모드는 미확인.
+
+## 시즌 트래픽 대비 이미지 처리와 라이브톡 제한 보강 (IKA-93, 2026-11-18)
+
+- 상태: 구현 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 계획: 이미지 처리 자리를 짧게 기다리게 하고 혼잡 응답을 나눈다. 라이브톡 IP 차단과 비회원 도배 키를 정규화 IP로 바꾸고 메모리 차단 반영을 커밋 뒤로 옮긴다. JVM 힙 비율과 봇 연결 타임아웃을 정한다.
+- 완료
+  - `ImageProcessingGate`: 사용자 요청은 최대 5초 기다린 뒤 자리를 못 받으면 503 `FILE_009`(IMAGE_PROCESSING_BUSY, "사진 처리 요청이 몰리고 있습니다. 잠시 뒤 다시 시도해 주세요.")다. 예전에는 기다리지 않고 바로 429 `MEMBER_006`이었다. 세마포어는 공정 모드라 먼저 온 순서대로 받는다.
+  - 백그라운드 장터 썸네일은 `runInBackground`를 쓴다. 기다리지 않고, 기다리는 사용자가 있으면 끼어들지 않고, 동시에 한 자리까지만 쓴다. 자리가 없으면 `BusyException`으로 5초 뒤로 미루고 재시도 횟수(attempts)는 늘리지 않는다. 그 주기의 남은 작업도 멈춘다.
+  - `ImageController`: DB를 쓰는 횟수 검사(`checkImage`)를 처리 자리 밖, 자리 잡기 전으로 옮겼다.
+  - `ChatIpBanService`: 메모리 차단 키를 `ClientIpResolver.normalizeForLimit` 값으로 바꿨다. IPv6는 /64 대역으로 묶인다. DB에는 관리자가 입력한 원문을 그대로 저장하고 읽을 때 정규화하므로, 예전에 원문으로 저장된 행도 마이그레이션 없이 맞는다. 같은 대역에 차단이 여럿이면 가장 늦은 끝 시각을 쓴다.
+  - 차단의 메모리 반영과 최근 대화 삭제는 커밋 뒤(`TransactionSynchronization.afterCommit`)에 한다. 해제는 같은 대역의 다른 활성 차단을 DB에서 다시 찾아, 있으면 그 끝 시각으로 남기고 없을 때만 지운다. 이것도 커밋 뒤에 반영한다.
+  - IP가 아닌 값의 차단은 400 `COMMON_001`로 거절한다. 정규화하면 unknown 하나로 모여 엉뚱한 사용자를 함께 막기 때문이다.
+  - `ChatRecentHistoryBuffer.removeByIp`: 차단과 같은 정규화 기준으로 최근 대화를 지운다.
+  - `ChatService`: 비회원 도배 키를 `"ip:" + normalizeForLimit(clientIp)`로 바꿨다.
+  - `ChatBannedIpRepository`: 차단 목록 정렬에 ID 보조 정렬(`createdAt desc, id desc`).
+  - `compose.prod.yml`: `JAVA_TOOL_OPTIONS`에 `-XX:MaxRAMPercentage=50.0`.
+  - `BotConfig`: 봇 RestClient에 연결 타임아웃 2초(OAuth, 카풀 클라이언트와 같은 `HttpClient.connectTimeout` 방식).
+- 결정
+  - 혼잡 응답은 503으로 했다. 다른 안은 429에 새 코드였다. 프로필 화면이 429를 받으면 서버 문구 대신 "사진 변경 횟수를 넘었습니다"를 띄우므로 429로는 사용자에게 잘못 보인다. 503이면 프로필, 글쓰기, 장터 화면 모두 서버 문구를 그대로 보여 주어 프론트 변경이 없다.
+  - 동시 처리 수는 2로 유지했다. 근거: 사진은 최대 2,500만 화소라 디코딩하면 화소당 4바이트, 한 장 약 100MB이고 축소 중간 버퍼까지 치면 한 건 150MB 안팎이다. 2건이면 약 300MB로, 힙 약 1GB에서 라이브톡과 일반 요청 몫을 남긴다. 처리 시간은 측정하지 않은 추정이다.
+  - 대기 시간 5초: 기다리는 동안 Tomcat 요청 스레드를 쥐고 있으므로 길게 두지 않았다. 다른 안은 대기열 길이 제한이었다. 이미지 횟수 제한(전체 시간당 300건)이 앞에 있어 대기 스레드 수가 크게 늘지 않는다고 보고 넣지 않았다.
+  - 횟수 검사를 게이트 밖으로 옮긴 대가: 횟수를 쓴 뒤 혼잡(503)으로 실패하면 그 1회는 돌려받지 못한다. 예전에는 자리가 없으면 횟수를 쓰지 않았다. 대신 자리를 쥔 채 DB 잠금을 기다리지 않는다. 5초 대기로 혼잡 실패 자체가 드물 것으로 본다.
+  - JVM 힙 50%: EC2 메모리는 저장소 문서(`docs/conception/001_live_chat/ADR-101`)의 2GB RAM, 2GB swap을 기준으로 했다. 지금 인스턴스 크기는 확인하지 않았다(AWS 접근 금지). 같은 호스트에 frontend(Next.js, 제한 없음), mcp-bot(256MB 제한), 호스트 nginx가 있고, JVM 힙 밖 메모리(메타스페이스, 스레드 스택, Pinpoint 에이전트)도 수백 MB라 60%는 swap 의존이 커진다고 보고 50%로 했다. 힙은 필요할 때만 늘어나므로 평소 사용량은 그대로다. 비율이라 인스턴스를 키우면 힙도 따라 커진다. 새 환경변수는 만들지 않아 `prod.env` 변경은 없다.
+  - 봇 연결 타임아웃은 상수 2초로 두고 환경변수는 만들지 않았다. 같은 호스트 컨테이너라 연결은 금방 된다.
+  - 해제와 동시에 같은 대역을 새로 차단하는 경우, 해제 쪽 커밋 뒤 반영이 새 차단의 메모리 항목을 지울 수 있다(서버 재시작 시 DB에서 다시 올라옴). 관리자 둘이 같은 대역을 동시에 다루는 일은 드물어 잠금을 넣지 않았다.
+- 범위 밖으로 남긴 것
+  - 비회원 익명 닉네임은 IP 원문 해시로 정한다. /64로 바꾸면 기존 사용자 표시 닉네임이 바뀌므로 그대로 두었다.
+- 발견된 이슈
+  - 호스트 nginx 설정은 저장소에 없어 `proxy_intercept_errors`로 503 본문을 바꾸는지 확인하지 못했다. 바꾼다면 화면에는 서버 문구 대신 각 화면의 기본 실패 문구가 뜬다.
+- 검증
+  - 로컬 전용 스키마 `snowthing_test_ika93`에서 `./gradlew spotlessCheck test` 통과: 테스트 클래스 220개, 1,285건, 실패 0, 건너뜀 1(기존). Spotless는 worktree에서 `ratchetFrom`을 끈 임시 init script로 전체 파일 대상 실행.
+  - 새 테스트: 동시 업로드 3건이 기다렸다 모두 처리되고 동시 실행은 2건을 넘지 않음, 게이트가 꽉 차면 503 `FILE_009`, 백그라운드는 한 자리만 쓰고 기다리지 않음, 기다리는 사용자가 있으면 백그라운드가 양보, 게이트 혼잡 시 썸네일 작업이 attempts를 늘리지 않고 미뤄짐, 같은 /64의 다른 IPv6 주소 차단, 원문으로 저장된 기존 행을 시작 시 정규화, 해제 시 같은 대역의 다른 활성 차단 유지(단위와 실제 트랜잭션 둘 다), 롤백된 차단이 메모리에 남지 않음, IP가 아닌 값 차단 거절, 비회원 도배 제한이 같은 /64에서 함께 셈.
+  - 기존 `ImageProcessingGateTest`는 기다림 없이 바로 거절하는 동작을 확인하던 것이라, 대기 뒤 503을 확인하도록 기대를 바꿨다. 패키지 접근 생성자를 쓰려고 `image/service` 패키지로 옮겼다.
+  - 프론트 코드는 바꾸지 않아 lint와 build는 돌리지 않았다. 운영 메모리와 nginx 동작은 확인하지 않았다.
+- 2026-11-20 main 동기화(IKA-89 #152, IKA-87 #148 머지 뒤)
+  - `origin/main`을 merge했다(리베이스, force push 없음). 충돌은 `docs/project/work.md`(두 항목 모두 살림)와 `ChatIpBanService`.
+  - `ChatIpBanService` 합친 방식: IKA-93 쪽 구조(정규화 키, 커밋 뒤 반영, 해제 시 같은 대역의 다른 활성 차단 유지, IP가 아닌 값 400)를 바탕으로 두고, IKA-89의 `banIpByMessageId(messageId, days, createdBy)`(1, 7, 30일 선택, 사유에 기간 표시)를 그대로 가져왔다. IKA-89의 `keepLaterExpiry`, `reloadIp`는 원문 IP를 키로 썼기 때문에 지우고, 같은 일을 하는 IKA-93의 `merge(key, until, later)`와 해제 시 재계산으로 대신했다. 그래서 늦게 끝나는 기간을 따르는 규칙이 정규화 키 기준으로 동작한다(같은 /64의 다른 IPv6 주소 두 차단도 늦게 끝나는 쪽).
+  - 결정: 메시지 차단에서 버퍼에 남은 IP가 IP가 아닌 값(예: unknown)이면 차단하지 않고 그 메시지만 지운다. 예전에는 빈 값만 이렇게 했다. 그대로 두면 `banIp`의 400 거절로 관리자 화면 버튼이 실패한다. 다른 안은 400을 그대로 내보내는 것이었는데, 관리자가 그 메시지를 지울 방법이 없어 택하지 않았다.
+  - 자동 병합된 `AdminChatController`(선택 본문 `days`), `ChatService`(정규화 도배 키), `ChatRecentHistoryBuffer`, 저장소 정렬은 서로 다른 줄이라 의미 충돌이 없다. IKA-89 통합 테스트 `overlappingBanKeepsLaterExpiry`는 메모리 캐시를 원문 IP로 읽던 것을 정규화 키로 읽게 고쳤다.
+  - 새 테스트: 같은 /64의 다른 IPv6 주소로 30일, 1일 메시지 차단 뒤 30일을 따르고 30일을 풀면 1일이 남고 둘 다 풀면 풀림(통합), 같은 /64에서 뒤에 온 짧은 차단이 긴 차단을 줄이지 않음(단위), 메시지 IP가 unknown이면 저장 없이 메시지만 지움(단위).
+  - 검증: `spotlessApply` 후 `spotlessCheck` 통과(임시 init script). 전용 스키마 `snowthing_test_ika93`으로 `./gradlew cleanTest test` 테스트 클래스 223개, 1,309건, 실패 0, 건너뜀 1. 프론트는 이번에 바꾸지 않았다(main에서 온 변경만 있음).
+  - push 뒤 main에 #143(IKA-85), #146, #149(IKA-91)가 더 머지돼 다시 merge했다. 충돌은 `docs/project/work.md`(항목 추가 위치)뿐이고, 코드에서 겹친 파일은 `ErrorCode`(서로 다른 줄, 코드 번호 겹침 없음)뿐이다.
+- 남은 항목: 배포 뒤 `docker exec snowthing-backend jcmd 1 VM.flags`로 MaxHeapSize가 약 1GB인지 확인.
+- 사용자 결정 필요: 없음.
+
+## 전역 CSS 분리와 홈 첫 화면 서버 렌더링 (IKA-95, 2026-11-18)
+
+- 상태: 구현 완료. 2026-11-20 origin/main을 merge하고 push, PR 생성(사용자 승인). 머지 전 사용자 브라우저 확인 필요.
+- 계획: 루트 레이아웃이 모든 화면에 싣던 에디터 CSS와 카풀 CSS를 쓰는 곳으로 옮기고, 홈 첫 목록을 서버에서 받아 HTML에 넣는다. 오늘의 설질 위젯에 불러오는 중과 실패 상태를 둔다.
+- 완료
+  - `layout.tsx`: `toastui-editor.css`, `carpool.css` 전역 import를 뺐다.
+  - `ToastEditor`는 `toastui-editor.css`, `ToastViewer`는 뷰어 전용 `toastui-editor-viewer.css`(약 14KB)를 직접 불러온다. 두 컴포넌트는 모두 `next/dynamic`(ssr: false)으로만 쓰여 JS 조각을 받을 때 CSS도 같이 받는다.
+  - `carpool/layout.tsx`에서 `carpool.css`를 불러온다. carpool.css의 클래스 30여 개를 tsx, ts 전체에서 찾아 `app/carpool/` 밖에서 쓰는 곳이 없는 것을 확인했다(PostComments의 `carpool-form-error`는 carpool.css에 없는 다른 클래스). 홈 카풀 위젯 클래스(`carpool-widget`, `carpool-row`, `cp-*`)는 globals.css에 있어 영향이 없다.
+  - `page.tsx`(홈): "전체" 탭 글 15개, 카풀 4개, 장터 미리보기를 `fetchPublicJson`으로 함께 받아 `HomePageClient`에 `initial`로 넘긴다. 받은 위젯은 브라우저가 다시 부르지 않고, 못 받은 위젯(null)만 기존처럼 브라우저가 부른다.
+  - 타입과 요청 크기는 `lib/homeFeed.ts`로 옮겼다. "use client" 파일에서 내보낸 값은 서버 컴포넌트에서 클라이언트 참조가 되어 숫자로 읽을 수 없다.
+  - 오늘의 설질: 불러오는 중, 실패(다시 시도 버튼), 빈 목록을 나눴다. 같은 요청을 두 번 적던 `loadTodayReports`와 첫 로드 effect를 하나로 합쳤다. 제보 등록 뒤 새로 고침은 목록을 둔 채 조용히 바꾸고, 실패해도 보이던 목록을 지우지 않는다.
+- 결정
+  - `detailForms.css`는 전역에 둔다. 글, 장터, 카풀의 작성과 상세 화면, 댓글이 함께 쓰는 파일이라 옮기려면 여러 레이아웃에 나눠 넣어야 하고, 위치가 바뀌면 같은 우선순위 규칙의 순서가 바뀐다. 다른 안: 작성 화면과 상세 화면 레이아웃마다 import. 크기(288줄)에 비해 얻는 것이 작다.
+  - CSS 순서 변화 점검: 옮긴 CSS는 이제 globals.css, detailForms.css보다 뒤에 붙는다. 우선순위가 같은 규칙이 겹치면 승자가 바뀐다.
+    - toastui: globals.css, detailForms.css의 에디터 덮어쓰기 규칙과 같은 요소, 같은 속성을 칠하는 toastui 규칙 중 우선순위가 같거나 높은 것이 없음을 스크립트로 확인했다. toastui에는 `.auto-height` 말고 접두사 없는 전역 클래스가 없고, 앱에서 그 클래스를 쓰지 않는다.
+    - carpool.css: 다크 모드의 `.carpool-cost-button`, `.carpool-manual-fallback` 규칙이 detailForms.css의 작성 화면 규칙과 우선순위가 같았다. 두 요소는 항상 `.content-compose-page` 안에 있어 지금까지 detailForms.css가 이겨 쓰이지 않던 규칙이다. 순서가 바뀌면 이기게 되므로 carpool.css에서 두 선택자를 지웠다. 화면은 지금과 같다.
+  - 홈 서버 요청은 /posts와 같이 `cache: "no-store"`(publicApi 관례)를 쓴다. 쿠키를 넘기지 않아 사용자 간 데이터가 섞이지 않고, 글을 쓰고 돌아와도 바로 보인다. 대가로 홈이 정적 페이지(○)에서 요청마다 렌더링(ƒ)으로 바뀌고 홈 요청마다 백엔드 요청 3개가 늘어난다. 다른 안: `revalidate: 30`. 백엔드 부담은 줄지만 새 글이 최대 30초 늦게 보인다. 트래픽이 커지면 다시 본다.
+  - 오늘의 설질은 서버에서 받지 않는다. `formatReportTime`이 오프셋 없는 KST 문자열을 실행 환경 시간대로 읽어 서버(UTC)와 브라우저 글자가 달라질 수 있다.
+  - 글 목록 상대 시각(`m-time`)은 서버와 브라우저 시각 차이로 글자가 달라질 수 있어 /posts처럼 `suppressHydrationWarning`을 붙였다.
+- 발견된 이슈
+  - `formatReportTime`(lib/resortReports.ts)은 `new Date(문자열)`로 읽어 KST가 아닌 시간대의 브라우저에서 시각이 틀린다. `toDate`를 쓰면 고쳐진다. 이번 범위 밖이라 그대로 두었다.
+- 검증
+  - `npm run lint` 통과, `npm run build` 통과.
+  - 첫 HTML의 CSS(build 산출물 기준): 홈 390,347B(gzip 145,961B)에서 215,798B(gzip 36,993B). 로그인 394,912B에서 220,363B, 장터 393,467B에서 218,918B, 글쓰기 390,347B에서 215,798B, 카풀 393,467B에서 226,827B. 홈, 로그인, 장터, 글쓰기, 카풀 모두 첫 HTML의 CSS에 toastui 본체가 없다.
+  - 에디터 CSS(166,614B)와 뷰어 CSS(11,936B)는 별도 CSS 파일로 나와 에디터, 뷰어 JS 조각이 참조하는 것을 산출물에서 확인했다.
+  - `next start` + 로컬 백엔드(8080)로 홈 HTML을 받아 글 제목이 들어 있고 "게시글을 불러오는 중" 문구가 없는 것을 확인했다. 장터는 매물 카드, 카풀은 빈 목록 문구가 서버 HTML에 있었다.
+  - 백엔드 주소를 닫힌 포트로 바꿔 빌드한 뒤 홈 HTML에 네 위젯 모두 불러오는 중 문구가 나오는 것을 확인했다(연결 거부 경로). 2초 시간 초과 경로는 확인하지 않았다.
+  - 브라우저에서 화면을 열어 스타일과 하이드레이션 경고를 보지는 않았다.
+  - 2026-11-20 origin/main merge 뒤 다시 확인: 새로 들어온 개장 D-DAY 배너(#148), 관리자 가리기 UI(#152), 카풀과 장터 한 글자 검색 안내(#143)는 carpool.css나 toastui CSS에 기대지 않는다. carpool.css 클래스 38개를 `app/carpool/` 밖에서 찾았고, 겹치는 일반 이름(muted, outline, selected, start, total 등)은 carpool.css에서 모두 `.carpool-*` 아래로 묶여 있다. 새 검색 안내 규칙(`.carpool-search button:disabled`)과 D-DAY 배너 규칙은 globals.css에 있다. 에디터는 여전히 ToastEditor, ToastViewer 컴포넌트로만 쓰인다.
+- 남은 항목: 사용자 브라우저 확인, 머지.
+- 사용자 결정 필요: 홈을 요청마다 렌더링(no-store)으로 둘지, revalidate로 바꿀지.
+
+## 첫 방문자 흐름과 입력 보존 사용성 개선 (IKA-94, 2026-11-18)
+
+- 상태: 구현 완료. 2026-11-20 origin/main을 merge하고 push, PR 생성(사용자 승인). 머지 전 사용자 브라우저 확인 필요.
+- 계획: 글 등록 중 로그인이 풀려도 입력 유지, 로그인에서 회원가입으로 넘어갈 때 returnUrl 유지, 캐릭터 테스트 결과에서 사이트로 이어지는 길과 진행 중 답 보존, 연락처 복사 피드백, 게시글 작성 오류 문구 정리.
+- 완료
+  - 판매글 등록(`market/new`): 등록 요청이 401이면 로그인 화면으로 옮기지 않는다. 오류 칸에 "로그인이 풀렸습니다. 입력한 내용은 그대로 있습니다. 새 창에서 로그인한 뒤 이 화면에서 다시 등록해 주세요."를 띄운다. 공통 안내는 `components/LoginExpiredNotice.tsx`.
+  - 카풀 글쓰기(`carpool/new`)와 게시글 작성(`posts/create`)도 같은 원칙으로 맞췄다. 카풀은 원래 입력을 지켰지만 로그인 링크가 없었고, 게시글은 서버 문구만 보였다. 카풀 수정 화면은 "다시 수정해 주세요"로 나온다.
+  - `lib/readApiError.ts` 새로 만듦: 실패 응답이 JSON이 아니면 상태 코드로 문구를 고른다(401, 403, 413, 429, 그 밖은 화면별 기본 문구). 카풀 글쓰기에 있던 같은 이름의 함수를 이 파일로 옮겼다.
+  - 게시글 작성: 오류 응답이 HTML이면 `res.json()`이 던져 "서버에 연결하지 못했습니다"로 잘못 안내하던 것을 상태 코드 기반 문구로 바꿨다(413이면 용량 안내). 사진 올리기 실패도 같은 함수를 쓴다. 로그인 안내 문구를 실제 규칙(익명게시판만 비회원 작성)에 맞춰 "익명게시판이 아닌 게시판은 로그인해야 글을 쓸 수 있습니다."로 고쳤다.
+  - 로그인 → 회원가입: 로그인 화면의 회원가입 링크가 `returnUrl`을 넘긴다. 회원가입은 가입과 자동 로그인을 마치면 그 주소로, 자동 로그인이 실패하면 `returnUrl`을 단 로그인 화면으로 간다. 회원가입 화면 아래 로그인 링크도 `returnUrl`을 넘긴다. 검증은 기존 `safeReturnUrl`(같은 사이트 상대 경로만)을 재사용한다. 카풀 글쓰기 안내의 회원가입 링크도 `returnUrl=/carpool/new`를 단다.
+  - 소셜 가입은 이미 서버가 authorize 때 받은 returnUrl을 `/signup/social` 응답에 실어 `safeReturnUrl`로 이동해 고칠 것이 없었다. 회원가입 화면에는 소셜 버튼이 없다.
+  - 캐릭터 테스트: 결과 화면 맨 아래(관계 지도 다음, "처음부터 다시 하기" 위)에 "눈팅에서 더 보기"(오늘의 설질, 카풀과 동행, 게시판, 비로그인이면 회원가입)를 둔다(`SiteLinks.tsx`, 기존 `ct-my-groups` 스타일 재사용).
+  - 캐릭터 테스트 진행 중 답(종목, 질문 순서, 고른 답)을 `localStore.ts`의 기존 localStorage 방식으로 저장한다. 시작 화면에 "이어서 풀기 (15개 중 N개 답함)"와 "처음부터 시작"이 나온다. 마지막 답을 고르면 지운다. 값이 깨졌거나 질문 수가 다르면 버린다.
+  - 모바일 메뉴의 "라이더 도구" 아래에 "스키장 캐릭터 테스트" 링크를 하나 추가했다(`SiteChrome.tsx`). 데스크톱은 "라이더 도구" 화면에 이미 카드가 있다.
+  - 판매글 상세 연락처 복사: 성공하면 "연락처를 복사했습니다.", 실패하면 "복사하지 못했습니다. 연락처를 길게 눌러 복사해 주세요."를 role=status로 보인다.
+- 결정
+  - 로그인이 풀렸을 때 sessionStorage 초안 대신 새 창 로그인을 골랐다. 본문 에디터 내용, 업로드한 사진 목록, 카풀 지도 선택까지 직렬화해 되살리는 것보다 화면을 떠나지 않는 쪽이 단순하고 빠지는 값이 없다. 다른 안: sessionStorage 초안 저장 후 로그인 이동. 부작용: 새 창에서 로그인을 마치면 그 창에는 빈 작성 화면이 열린다. 안내 문구로 원래 창에서 다시 누르라고 적었다.
+  - 진행 중 답은 sessionStorage가 아니라 localStorage에 둔다. 카톡 안 브라우저에서 탭이 닫혔다 다시 열려도 남게 하려는 것이고, 이미 지난 결과도 localStorage에 둔다.
+  - 모임 화면(`g/[publicId]`)의 테스트도 같은 컴포넌트라 진행을 저장한다. 모임 화면에서 테스트를 새로 시작하면 저장된 진행을 지운다. 이어 풀기 버튼은 메인 시작 화면에만 뒀다.
+  - 전역 CSS는 다른 작업과 겹쳐 건드리지 않았다. 새 스타일 없이 기존 클래스와 Tailwind `underline`만 썼다.
+- 발견된 이슈
+  - 회원이 익명게시판에 쓰다가 로그인이 풀리면 화면은 비밀번호 칸 없이 회원으로 보내고, 서버는 비회원으로 받아 비밀번호 오류가 날 수 있다(이번 범위 밖, 기존 동작).
+  - 열린 PR #146(`ika-card-save-inapp`)과 같은 파일: `CharacterTestApp.tsx`(import 블록과 결과 화면), `characterTest.css`는 이번에 안 건드림. PR #146 import 블록 바로 아래 줄(QuizFlow, RelationshipMap import)과 결과 화면 JSX가 가깝다.
+- 검증
+  - `npm run lint` 통과, `npm run build` 통과.
+  - `git merge-tree HEAD origin/ika-card-save-inapp`: 충돌 없이 합쳐진다(2026-11-18 기준).
+  - 브라우저 화면 확인과 로컬 백엔드 연동 확인은 하지 않았다. 401, 413 흐름은 코드로만 확인했다.
+  - 375px: 새 요소는 기존 세로 목록(`ct-my-groups`), 오류 칸, 연락처 칸의 전체 너비 줄(`.market-contact small`의 grid-column 1 / -1)을 써서 가로 넘침을 만드는 고정 폭이 없다. 실제 화면은 보지 않았다.
+- 남은 항목: 사용자 브라우저 확인(아래 확인 목록), 머지.
+- 사용자 결정 필요: 없음.
+
+## 헤더 쪽지 아이콘을 접은 쪽지 모양으로 바꾸기 (티켓 없음, 2026-11-20)
+
+- 상태: 구현 완료, push와 PR 생성(사용자 승인). 머지 전 사용자 화면 확인 필요.
+- 계획: 헤더 쪽지함과 장터 "쪽지 보내기" 버튼의 Material `sticky_note_2`(포스트잇처럼 보임)를 직접 그린 SVG 아이콘으로 바꾼다. 11/10에 `snowthing-note-icon` worktree에 커밋 없이 남아 있던 변경을 최신 main 위에 다시 적용했다.
+- 완료
+  - `components/NoteIcon.tsx` 새로 만듦: 24칸 viewBox, 선 굵기 1.8, `currentColor`.
+  - `MessageNavLink`(헤더, 20px), `MarketMessageButton`(장터, 18px)이 NoteIcon을 쓴다. `messages.module.css`에서 쓰지 않게 된 `.marketMessage` 안 Material 아이콘 크기 규칙을 지웠다.
+  - main에서 쪽지 아이콘을 쓰는 다른 곳을 찾았다(`git grep sticky_note_2`, `composeMessageHref`, "쪽지 보내기"). 아이콘이 붙은 곳은 위 두 곳뿐이고 작성자 메뉴, 쪽지함 화면 버튼은 글자만 있다.
+- 결정
+  - 옛 worktree의 그림(종이를 띠처럼 접어 묶은 모양)을 그대로 쓰지 않았다. 20px로 렌더해 보니 리본이나 X자처럼 읽혀 쪽지로 보이지 않았다. 문서 모양(포스트잇과 같은 문제), 반 접은 종이(책이나 지도처럼 보임), 덮개를 접어 넣은 쪽지(봉투형)를 같은 크기로 그려 비교했고, 20px과 18px에서 바로 "쪽지, 메시지"로 읽히는 봉투형을 골랐다. 대가: 이메일 아이콘과 비슷하다. 사이트에 이메일 기능 아이콘이 따로 없어 헷갈릴 곳은 없다.
+- 검증
+  - `npm run lint` 통과, `npm run build` 통과.
+  - 아이콘을 headless Chrome으로 PNG 렌더해 20px(헤더 글자색 #64748b, 다크 #cbd5e1)과 18px 버튼(라이트 검정 바탕 흰 글자, 다크 밝은 바탕 검정 글자)에서 확인했다. 선 색이 글자색을 따라간다.
+  - next dev로 실제 헤더를 열어 보지는 않았다.
+- 남은 항목: 사용자 화면 확인, 머지.
+- 사용자 결정 필요: 봉투형이 괜찮은지(옛 띠 모양으로 돌리려면 NoteIcon의 path만 바꾸면 된다).
+
+## 승인 없는 배포 트리거 제거와 프론트 PR 검사 추가 (IKA-91, 2026-11-18)
+
+- 상태: 구현 완료, PR 생성. 머지는 사용자 확인 후.
+- 계획: 배포 워크플로를 main 전용으로 묶고, 프론트 PR 검사를 새로 두고, 백엔드 CI 중복과 MySQL 커넥션 고갈을 정리한다.
+- 완료
+  - `deploy-backend.yml`, `deploy-frontend.yml`: push 트리거에서 `deploy/aws-ec2`를 뺐다. 배포 job의 if 조건을 `github.ref == 'refs/heads/main'` 하나로 줄여 다른 브랜치에서 workflow_dispatch로 실행해도 배포 job은 건너뛴다.
+  - `frontend-ci.yml` 새로 추가: main 대상 PR에서 `frontend/**`, `shared/**`, 워크플로 파일 자체가 바뀌면 `npm ci --legacy-peer-deps`, `npm run lint`, `npm run build`. Node 20(frontend/Dockerfile의 node:20-alpine과 같음). 공개 환경변수는 더미값.
+  - `gradle.yml`: PR 전용으로 바꾸고 경로 필터(`backend/**`, `database/**`, `shared/**`, 마이그레이션 실행과 검증 스크립트, 워크플로 파일 자체)를 달았다.
+  - CI MySQL: 트리거 허용 단계에서 `SET GLOBAL max_connections = 500`도 실행한다(gradle.yml, deploy-backend.yml).
+  - 단계 이름 "Verify production migration 004 used market schema"를 실제 실행 내용대로 "Verify production migrations 005-006 schema"로 고쳤다.
+- 결정
+  - main push 중복 테스트는 gradle.yml에서 push 트리거를 빼서 정리했다. main push의 백엔드 검사는 deploy-backend.yml의 ci-backend가 맡는다. 다른 안: ci-backend를 지우고 gradle.yml 성공을 workflow_run으로 기다리기(배포 흐름이 두 워크플로로 갈라져 복잡해짐), 재사용 워크플로로 합치기(변경량이 큼). 부작용: 백엔드와 무관한 main push(문서만 등)는 아무 검사도 돌지 않는다. PR에서 이미 검사했으므로 받아들였다.
+  - 프론트 PR 검사는 deploy-frontend.yml에 pull_request를 붙이지 않고 따로 뒀다. deploy-frontend.yml은 concurrency 그룹 `ec2-production-deployment`를 써서 PR 검사가 운영 배포 대기열에 끼기 때문이다.
+  - MySQL 서비스 컨테이너는 GitHub Actions에서 command를 넘길 수 없어 설정 단계의 `SET GLOBAL`로 올렸다. 커넥션 풀 크기를 줄이는 안은 테스트 설정 변경이라 이번 범위에서 뺐다.
+  - 롤백과 stable 지정 job(deploy-frontend.yml의 rollback-frontend, mark-stable-*, manage-ecr-release.yml)은 동작을 바꾸지 않았다. 이 job들은 브랜치 조건이 없어 어느 브랜치에서든 실행할 수 있다.
+- 발견된 이슈
+  - 워크플로 파일 안의 브랜치 조건은 그 브랜치의 파일이 정한다. 다른 브랜치에서 조건을 지운 파일을 push하고 dispatch하면 우회된다. 진짜 막는 곳은 environment의 배포 브랜치 제한과 AWS OIDC 역할의 신뢰 조건이다. 프론트 배포 job은 environment가 없다.
+  - main 브랜치 보호가 꺼져 있다(API 404). 그래서 경로 필터 때문에 필수 검사가 안 떠서 PR이 막히는 문제는 지금은 없다.
+  - actionlint 1.7.7이 기존 워크플로의 `concurrency.queue` 키를 모른다고 표시한다(새 기능이라 도구가 아직 모름). 기존 SC2129 스타일 경고도 그대로다.
+- 사용자 결정 필요: 원격 `deploy/aws-ec2` 브랜치 삭제, main 브랜치 보호와 필수 검사 지정, `production-migration` environment 배포 브랜치 main 제한, 프론트 배포 job에 environment 추가 여부.
+- 검증: 워크플로 6개 python yaml 파싱 통과. actionlint(도커) 결과는 위 기존 경고만 남고 새 파일과 gradle.yml은 경고 없음. 프론트 로컬 `npm ci --legacy-peer-deps`, lint, build(더미 공개값) 통과. PR #149 CI: Java CI with Gradle 성공(약 4분), Frontend CI 성공(약 1분 22초), Labeler 성공. 브랜치 push로 배포 워크플로는 돌지 않았다.
+
+## 관리자가 일반 화면에서 바로 가리기와 라이브톡 차단 (IKA-89, 2026-11-17)
+
+- 상태: 구현 완료, 로컬 커밋. 푸시와 PR은 사용자가 localhost에서 확인한 뒤.
+- 완료
+  - 글 상세: 관리자에게 글의 "가리기"와 "가리기 해제" 버튼을 수정, 삭제 버튼 옆에 둔다. 기존 `PATCH /api/v1/admin/posts/{publicId}/blind`(`{"blinded": true|false}`)를 쓴다. 정상(NORMAL)과 가림(BLOCKED) 글에서만 보이고, 신고 임시조치 글은 안내 문구만 보인다. 가린 글은 관리자에게만 "가린 글입니다" 안내가 보인다.
+  - 댓글과 답글: 관리자에게 "가리기"와 "가리기 해제" 버튼. 기존 `PATCH /api/v1/admin/comments/{commentId}/blind`를 쓴다. 바꾼 뒤 댓글 목록을 다시 읽는다.
+  - 댓글 응답에 `blinded`를 더했다. 관리자 조회에서만 true, false가 오고 일반 사용자와 비로그인 응답에는 필드가 없다(`@JsonInclude(NON_NULL)`). 내부 판단용 `moderationHeld`는 내보내지 않는다.
+  - 관리자는 가린 글의 댓글도 읽는다. 글 상세가 관리자에게 가린 글을 보여 주는 기준과 맞췄다. 일반 사용자는 그대로 404.
+  - 라이브톡 "차단": `window.confirm` 대신 메시지 아래 작은 창에서 1일, 7일, 30일을 고른다. 로그인 회원이 보낸 메시지면 "회원 정지도 함께 하기"를 고를 수 있고, 기존 `POST /api/v1/admin/members/{publicId}/suspend`를 이어서 부른다.
+  - `POST /api/v1/admin/chat/messages/{messageId}/ban-ip`가 선택 본문 `{"days": 1|7|30}`을 받는다. 본문이 없거나 days가 비면 7일(예전과 같음). 다른 값은 400(COMMON_001).
+- 결정
+  - 회원 정지에 쓰는 발신자 식별자는 이미 모든 사용자에게 내려가는 `sender.publicId`를 쓴다. 비회원은 `anon-`로 시작하고 안내 봇은 `snowthing-ai`라 이 둘만 빼면 된다. 백엔드에 새 필드를 더하지 않았다.
+  - 차단 기간은 쿼리 파라미터 대신 선택 JSON 본문으로 받는다. 기존 호출(본문 없음)이 그대로 동작한다. 허용 값은 화면과 같은 1, 7, 30일로 묶었다. 다른 안: 1~30 범위 허용(화면 밖 값이 들어올 여지).
+  - 관리자 조치 기록은 기존 서비스(글 가리기 POST_BLIND/UNBLIND, 댓글 COMMENT_BLIND/UNBLIND, IP 차단 CHAT_IP_BAN, 회원 정지 MEMBER_SUSPEND)가 이미 남겨 따로 더하지 않았다.
+  - AI 회원: 회원 정지와 IP 차단에 AI 회원 예외가 없다. 관리자가 AI 회원을 정지하면 일반 회원처럼 정지된다. 화면에도 AI 여부를 드러내는 표시는 없다.
+- 2026-11-18 main 동기화
+  - 마이그레이션 없음. IKA-87(052), IKA-88(053)과 번호가 겹칠 일이 없다.
+  - `origin/main`(3e4f70a) merge: 이미 최신이라 바뀐 것 없음(Already up to date).
+  - 미리보기 합치기 시험(`git merge-tree`, 실제 합치지 않음): IKA-88과는 `docs/project/work.md`만 충돌(맨 위 항목 추가 위치). IKA-87과는 `docs/project/work.md`만 충돌, 같이 고친 `frontend/app/lib/api.ts`는 자동 병합. `ika-card-save-inapp`과는 충돌 없음.
+  - 검증: `spotlessApply` 후 `spotlessCheck` 통과(변경 없음). 전용 스키마 `snowthing_test_ika89`으로 `./gradlew cleanTest test` 1279건 중 1278 통과, 1 건너뜀, 실패 0. 지난번 실패한 `ReactionConcurrencyIntegrationTest` 3건도 이번에는 통과했다(root 계정으로 실행). 프론트 node_modules junction을 지우고 `npm ci --legacy-peer-deps`로 실제 설치한 뒤 `npm run lint`, `npm run build` 통과.
+- 남은 항목: 사용자 localhost 확인, 푸시와 PR.
+- 검증
+  - 백엔드 `./gradlew spotlessCheck test`(로컬 MySQL): spotlessCheck 통과. 1279개 중 1276개 통과, 1개 건너뜀, 3개 실패. 실패 3개는 `ReactionConcurrencyIntegrationTest`로, 로컬 DB 계정에 트리거 생성 권한(SUPER)이 없어 테스트 준비 단계에서 실패했다. 이번 변경과 관계없다.
+  - 새 테스트: `AdminOperationsIntegrationTest`에 차단 기간 기본 7일, 30일 선택, 1/7/30 밖의 값 400, 일반 회원 403, 댓글 `blinded` 관리자 전용과 가린 글 댓글 조회 5개 추가. 모두 통과.
+  - 프론트 `npm run lint`, `npx next build --webpack` 통과. 화면 동작은 아직 브라우저로 보지 않았다.
+  - 작업 트리에서 spotless의 `ratchetFrom`이 git 저장소를 찾지 못해 실행할 때만 그 줄을 주석 처리했다. 커밋에는 넣지 않았다.
+
+## 개장 D-DAY를 관리자 화면에서 관리하기 (IKA-87, 2026-11-17)
+
+- 상태: 구현 완료, PR 생성. 머지, 운영 마이그레이션(052), 배포는 사용자 확인 후.
+- 계획: 하드코딩 개장일 상수를 DB로 옮기고 관리자 화면에서 바꾸게 한다. 사용자는 새로고침하면 새 값을 본다. 설계: `docs/conception/032_season_opening_admin/01_design.md`
+- 완료
+  - DB: `052_migration_season_opening.sql`. `season_opening` 테이블과 26/27 시즌 9곳 초기값, `system_config`의 `SEASON_OPENING_BANNER_ENABLED`.
+  - 백엔드: `GET /api/v1/public/season-openings`(누구나, no-cache), `GET`, `PUT /api/v1/admin/season-openings`(관리자). 저장은 목록 전체를 한 번에 받고 리조트 목록, 순서 겹침, 배너 리조트 날짜, 날짜 범위를 확인한다. 값이 바뀐 저장만 조치 기록(SEASON_OPENING_UPDATE).
+  - 프론트: 관리자 `/admin/season-openings`와 메뉴 "개장일". 메인 개장 배너, 슬로프캠 D-DAY, 슬로프 현황, 시즌권 표가 `useSeasonOpenings` 요청 하나를 쓴다. 날짜 계산 함수는 `lib/seasonOpening.ts`에 남겼다.
+  - 닫힌 PR #147의 날짜 변경을 함께 반영: 용평 11/22, 하이원 11/24(초기값), AI 멤버 첫 개장일 기본값 11/22.
+- 결정
+  - 스위치는 `system_config` 한 줄에 둔다. 새 표를 만들지 않는다.
+  - 계획의 표에 `confirmed` 컬럼을 더했다. 배너 표시를 관리자 선택으로 떼면 "예상" 글자를 정할 값이 없어진다. 배너 표시 값으로 대신하면 확정됐지만 배너에서 뺀 리조트가 예상으로 보인다. 다른 안은 "예상" 글자를 없애는 것이었다.
+  - `banner_order`에 UNIQUE를 두지 않는다. 순서 맞바꾸기 저장이 중간에 충돌한다. 겹침은 서비스가 400으로 막는다.
+  - 설계 문서 번호는 025가 이미 두 개 있고 최신이 031이라 032로 했다.
+  - CodeRabbit 반영: 저장 요청 목록의 null 원소를 400으로 막고, 저장할 때 개장일 줄을 쓰기 잠금으로 읽어 동시 저장이 섞이지 않게 했다.
+- 발견된 이슈: 워크트리에서는 spotless의 `ratchetFrom`이 git 저장소를 찾지 못해 실패한다. 임시 init 스크립트로 ratchet을 끄고 전체 파일 대상으로 돌렸다.
+- 검증
+  - spotlessCheck(전체 파일 대상) 통과.
+  - `SeasonOpeningServiceTest` 9개, `SeasonOpeningControllerTest` 2개 통과.
+  - `./gradlew test` 전체: 로컬 MySQL이 없어 Spring 컨텍스트를 띄우는 테스트 584개가 컨텍스트 로드 실패(새 `SeasonOpeningIntegrationTest` 포함). 그 밖의 실패는 없다. 통합 테스트는 CI에서 확인한다.
+  - 프론트 `npm run lint`, `npx next build --webpack` 통과. 브라우저 화면 확인은 하지 않았다.
+- 남은 항목: CI 통합 테스트 확인, 운영 052 적용 후 배포.
+
+## AWS SDK 2.46으로 올리기 (IKA-83, 2026-11-11)
+
+- 상태: 구현 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 완료
+  - `build.gradle`: `rds`, `s3`, `cloudfront`, `sesv2` 2.25.70 고정 버전을 `software.amazon.awssdk:bom:2.46.7` 하나로 묶었다. JDBC Wrapper가 끌어오는 `rds` 2.25.56도 BOM 버전 2.46.7로 맞춰진다.
+  - `S3Config`: 2.46에서 deprecated 된 `DefaultCredentialsProvider.create()`를 `builder().build()`로 바꿨다. `create()`는 앱 전체가 같은 인스턴스를 나눠 쓰는 싱글턴이라 한 클라이언트가 닫으면 다른 클라이언트의 자격 증명도 닫힌다.
+- 결정
+  - S3 체크섬 기본값(2.30부터 PutObject에 CRC32를 trailer로 붙이고, 체크섬이 필요한 API는 MD5 대신 CRC32를 보냄)은 그대로 둔다. 업로드는 모두 서버가 AWS S3로 직접 보내고(presigned URL 없음, endpointOverride 없음), AWS S3는 두 방식을 모두 받는다. 다른 안: `requestChecksumCalculation(WHEN_REQUIRED)`로 예전 동작 유지. S3 호환 저장소를 쓸 때만 필요해 지금은 넣지 않았다.
+  - `aws-advanced-jdbc-wrapper` 2.3.7은 그대로 둔다. 2.46.7 클래스패스에서 Wrapper의 IAM 토큰 생성(RegularRdsUtility, LightRdsUtility)이 정상 동작하는 것을 확인했다.
+- 검증: compileJava, compileTestJava(deprecation 경고 확인), spotlessCheck(전체 파일 대상), `ImageServiceTest`, `ImageServiceInvalidationTest`, `SesVerificationEmailSenderTest` 통과. DB가 필요한 테스트는 CI.
+
+## 익명게시판 밖에서는 로그인 회원만 추천과 비추천 (IKA-82, 2026-11-11)
+
+- 상태: 구현 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 완료
+  - 비회원(쿠키와 IP) 추천과 비추천, 취소는 익명게시판 글에서만 받는다. 다른 게시판 글은 401 AUTH_020(LOGIN_REQUIRED). 사용자 결정.
+  - 글 상세: 비회원이 익명게시판 밖 글의 추천, 비추천을 누르면 댓글과 같은 방식으로 로그인 이동을 묻는다. 서버가 AUTH_020을 주면 같은 안내를 띄운다.
+- 결정: 이미 저장된 비회원 추천 기록과 수는 그대로 둔다. 비회원 반응 판단은 `PostCategoryCodes.isAnonymousBoard`(카테고리 코드 ANONYMOUS)로 한다.
+- 검증: 백엔드 compileJava, compileTestJava, spotlessApply. 프론트 tsc, lint. DB 테스트는 CI.
+
+## UI별 애니메이션 규칙 정리와 적용 (IKA-81, 2026-11-11)
+
+- 상태: 구현 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 완료
+  - `frontend/app/motion.css` 새로 만들고 layout에서 불러온다. 속도 4단계(0.16, 0.24, 0.32, 0.42초)와 곡선 3개(ease-out, in-out, spring)를 변수로 둔다.
+  - 스낵바(role=status 결과 문구) 아래에서 올라옴, 토스트(role=alert 오류 문구) 서서히 나타남, 팝업(헤더 드롭다운, 알림, 선택 목록, 메뉴, 확인 창) 커지며 나타남.
+  - 모바일(640px 이하) 삭제 확인 창은 바텀시트로 아래에서 올라오고 배경은 fade. 모바일 메뉴는 위에서 내려온다.
+  - 좋아요(추천, 비추천, 스크랩) 누르면 아이콘이 튕긴다. 체크박스는 체크가 왼쪽부터 그려진다. 로딩 회전은 linear.
+  - 페이지 제목(PageHeading)은 경로, 제목, 설명, 버튼이 한 줄씩 차례로 나타난다.
+  - 동작 줄이기 설정 사용자는 로딩 회전 빼고 움직임을 끈다.
+- 결정
+  - 라이브러리 없이 CSS만 쓴다. 나타날 때만 움직이고 닫힐 때 움직임은 넣지 않았다(React가 요소를 바로 지워 JS가 필요).
+  - 체크박스는 브라우저 기본 모양 대신 직접 그린다. 색은 #0369a1, 크기 18px로 사이트 전체가 같아진다.
+- 검증: lint, `next build --webpack` 통과. 390px에서 체크 그리기, 제목 차례 등장, 모바일 메뉴를 스크린샷과 계산된 스타일로 확인. 백엔드 없이 확인해 좋아요와 삭제 확인 창은 화면으로 보지 못했다.
+## 관리자 화면에서 운영자 지정과 해제 (IKA-77, 2026-11-11)
+
+- 상태: 구현 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 완료
+  - 백엔드: `POST /api/v1/admin/members/{publicId}/grant-admin`, `.../revoke-admin`. 활동 중인 일반 회원만 지정할 수 있고(정지, 탈퇴, AI 회원은 MEMBER_015), 자신은 해제할 수 없고(MEMBER_013), 마지막 활성 관리자는 해제할 수 없다(MEMBER_014). 봇 위임과 API 토큰 요청은 거부한다.
+  - 권한이 바뀌면 커밋 뒤 대상의 기존 세션을 모두 끊는다. 세션의 권한은 로그인 때 정해지는 스냅샷이라 끊지 않으면 해제된 관리자가 세션이 끝날 때까지 관리자 API를 쓴다.
+  - 감사 기록은 정지, 해제와 같은 `admin.audit` 로그에 남긴다(action=GRANT_ADMIN, REVOKE_ADMIN). 관리자 조치 테이블은 없어 새로 만들지 않았다.
+  - 프론트: 회원 관리 목록에 권한(일반 회원, 운영자)을 보이고 운영자 지정, 해제 버튼을 둔다. 본인 행은 해제 버튼을 막고 이유를 적는다.
+  - `compose.prod.yml`: `SNOWTHING_ADMIN_BOOTSTRAP_EMAILS`를 컨테이너에 넘긴다.
+- 결정
+  - 동시성: 활성 관리자 행을 ID 순서로 잠근 뒤 호출자가 아직 관리자인지 다시 확인한다. 두 관리자가 서로를 동시에 해제하면 뒤 요청은 거부된다. 잠금 대상 ID는 잠그지 않는 읽기로 먼저 고른다. role 인덱스가 없어 바로 `FOR UPDATE`로 찾으면 회원 표를 넓게 잠그기 때문이다. 다른 안: 관리자 수를 세는 별도 행을 잠그는 방법(새 테이블 필요).
+  - 마이그레이션은 필요 없다.
+- 남은 항목: 운영 `/etc/snowthing/prod.env`에 `SNOWTHING_ADMIN_BOOTSTRAP_EMAILS=<첫 관리자 이메일>` 추가(사용자 작업).
+- 검증: `AdminMemberRoleWriterTest` 로컬 통과. `AdminMemberIntegrationTest` 등 DB가 필요한 테스트는 CI에서 확인. 프론트는 변경 파일 eslint 통과, tsc는 변경 파일에서 오류 없음.
+## 관리자 화면 운영 기능 확장 (IKA-78, 2026-11-11)
+
+- 상태: 구현 완료, PR 생성(#127 위에 쌓음, #127 머지 후 main으로 바꿔 머지). 머지와 배포, 운영 마이그레이션은 사용자 확인 후.
+- 완료
+  - 대시보드: 오늘 가입, 글, 댓글 수, 대기 신고와 답변 대기 문의 수와 바로가기, 7일과 30일 일별 막대 그래프(SVG).
+  - 회원 상세 `/admin/members/[publicId]`: 가린 이메일, 로그인 방법, 글과 댓글 수, 최근 글과 댓글 10개, 조치 이력, 정지와 운영자 버튼.
+  - 댓글 관리 `/admin/comments`, 중고장터 `/admin/market`, 카풀 `/admin/carpool`, 설질 제보 `/admin/resort-reports`, 1:1 문의 `/admin/inquiries`, 조치 기록 `/admin/action-logs`.
+  - 050 마이그레이션: `admin_action_log`, member, post, comment의 created_at 인덱스.
+- 결정
+  - 조치 기록은 조치와 같은 트랜잭션(MANDATORY)에서 쓰고, 처리자는 요청 인증 정보에서 읽는다. 서비스마다 관리자 인자를 늘리지 않으려는 선택이다. 다른 안: 서비스 인자로 처리자를 넘기기(시그니처 변경 많음), AOP 애너테이션(대상 ID를 꺼내기 어렵다).
+  - 댓글 블라인드는 신고 임시조치와 같은 `moderation_held`를 쓴다. 새 컬럼 없이 목록, 검색, AI 조회에서 이미 빠진다. 만료 행을 만들지 않아 스케줄러가 풀지 않는다.
+  - 시장과 카풀 글 삭제는 일반 삭제 흐름이 막아서 관리자 삭제에서 직접 정리한다. 카풀 전용 삭제는 정상 상태 글만 받아 블라인드한 글을 못 지운다.
+  - 대시보드 숫자는 삭제된 글과 댓글도 그날 작성 수에 넣는다. 활동량을 보려는 것이라서다.
+  - 목록은 전체 건수를 세지 않고 다음 쪽 여부만 준다(게시글, 시장, 카풀은 기존 API라 전체 건수가 있다).
+  - 정지 이력은 050 이후 조치 기록에서만 보인다. 이전 이력은 `admin.audit` 로그에만 있다.
+- 남은 항목: 운영 DB에 050 적용(배포 전), 머지 순서(#127 다음).
+- 검증: 백엔드 단위 테스트(AdminAccessTest, AdminMemberRoleWriterTest, ChatIpBanServiceTest, SystemConfigServiceTest, ResortReportServiceTest) 로컬 통과, DB 통합 테스트는 CI. 프론트 `npx tsc --noEmit`, `npm run lint`, `next build --webpack` 통과(Turbopack 빌드는 worktree의 node_modules 링크 때문에 로컬에서 실패).
+
+## 인증 메일과 로그인 남용 방어 강화 (IKA-76, 2026-11-11)
+
+- 상태: 구현 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 배경: 인증 메일 IP 제한이 IPv6 주소마다 따로 세고, `a+1@gmail.com` 같은 별칭을 다른 수신자로 봤다. 가입 인증 요청은 IP 제한보다 먼저 "이미 가입된 이메일"을 알려 줬다. 로그인 제한은 이메일과 IP 조합, IP 단독뿐이라 여러 IP로 나눈 대입을 막지 못했다. 소셜 계정 연결은 세션만 있으면 다시 확인 없이 시작됐다.
+- 완료
+  - 인증 메일: IP 키를 `ClientIpResolver.normalizeForLimit`으로 바꿔 IPv6는 /64로 묶는다(IPv4는 그대로). 이메일 중복 확인 IP 제한도 같은 키를 쓴다. 메일함 제한(`EmailRecipientRateLimiter`)을 더했다. 소문자, `+태그` 제거, Gmail 점과 googlemail.com 정리로 묶고 가입과 재설정을 합쳐 한 시간 10통, 하루 20통.
+  - 가입 인증 요청: IP 제한을 가입 여부 확인보다 먼저 센다.
+  - 로그인: IP와 무관한 계정 상한 두 단계(15분 10회, 1시간 30회, 고정 창)를 더했다. 성공하면 계정 횟수를 지우고, 비밀번호 재설정을 마쳐도 지운다. 응답은 기존 AUTH_013이고 문구를 "로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요."로 바꿨다.
+  - 소셜 연결: 비밀번호 회원은 현재 비밀번호를 받아 확인하고 틀린 횟수를 로그인 계정 한도로 센다. 소셜 전용 회원은 이 세션에서 10분 안에 로그인했어야 한다(AUTH_021, 403). 로그인할 때 세션 속성 `SNOWTHING_AUTHENTICATED_AT`에 시각을 남긴다. 프론트 로그인 연결 구역에 비밀번호 입력 칸을 더했다.
+  - 문서: `005_email_verification/04_api-spec.md`, `008_social_login/04_api-spec.md`.
+- 결정
+  - "이미 가입된 이메일" 문구는 남겼다. 가입 화면 안내에 필요하고, 이메일 중복 확인 API(1분 10회)가 이미 같은 정보를 준다. 대신 IP 한도 안에서만 답한다.
+  - 메일함 횟수는 실제로 메일을 보낼 때만 센다. 가입된 주소로 가입 요청을 반복해 남의 재설정 메일을 막는 일을 피하려고.
+  - 메일함 제한은 IP 제한과 같은 프로세스 메모리(Caffeine)다. 서버를 다시 띄우면 초기화되지만 DB 의존을 늘리지 않는다. 로그인 계정 한도는 기존 로그인 제한과 같은 `request_budget_window` 테이블을 써서 마이그레이션이 필요 없다. Redis는 쓰지 않는다.
+  - 계정 잠금은 고정 창이라 남이 일부러 잠가도 최대 한 시간이다. 소셜 로그인과 비밀번호 재설정은 그대로 쓸 수 있고, 재설정을 마치면 바로 풀린다.
+  - 계정 키는 결합 문자와 제어 문자를 지워 같은 회원으로 찾히는 표기를 한 키로 모은다. 그래도 ASCII가 아닌 표기는 전체가 한 키를 함께 쓴다.
+  - 소셜 전용 회원의 최근 로그인은 세션 생성 시각을 쓰지 않았다. 소셜 인증 state를 담을 때 세션이 먼저 생기고 로그인 때 id만 바뀌기 때문이다. 이 기능 배포 전에 로그인한 세션은 기록이 없어 다시 로그인해야 연결할 수 있다.
+  - 한도 값은 `application.yml`의 `snowthing.email.verification.recipient-*`, `snowthing.login-limit.account.*`로 바꾼다. 환경 변수는 새로 만들지 않았다.
+- 남은 항목: 비밀번호 변경 API의 현재 비밀번호 확인은 아직 로그인 계정 한도를 쓰지 않는다(범위 밖).
+- 검증: 로컬에서 `spotlessApply`와 DB가 필요 없는 단위 테스트(LoginAttemptLimiterTest, SocialLinkReauthServiceTest, EmailRecipientRateLimiterTest, EmailVerificationIpRateLimiterTest, EmailVerificationRequestServiceTest, EmailVerificationServiceTest, PasswordResetServiceTest, OAuth2AuthControllerTest, EmailAvailabilityIpRateLimiterTest) 통과. 프론트 `tsc --noEmit`, eslint 통과. 로컬에 MySQL이 없어 DB가 필요한 통합 테스트(LoginAttemptLimitIntegrationTest, SocialAccountLinkSecurityIntegrationTest 등)는 CI에서 확인한다.
+## 카카오톡 공유 버튼 추가 (IKA-79, 2026-11-11)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 완료
+  - 공용 컴포넌트 `frontend/app/components/KakaoShareButton.tsx`: 카카오 JavaScript SDK 2.8.4(integrity 고정)를 버튼이 보일 때 한 번만 받고, `Kakao.Share.sendDefault`로 피드 카드(이미지, 제목, 설명, 버튼)를 보낸다.
+  - 붙인 곳: 게시글 상세(1:1 문의 제외), 카풀 상세, 캐릭터 테스트 결과 카드, 모임 링크 보내기, 시즌권과 데크 계산기 결과, 내 시즌 기록 결산 공유.
+  - 키가 없거나 SDK를 못 받거나 `Kakao.Share`가 없으면 각 화면의 기존 공유(공유 창, 링크 복사)로 넘어간다.
+- 결정
+  - 키는 지도와 같은 `NEXT_PUBLIC_KAKAO_MAP_APP_KEY`(JavaScript 키)를 쓴다. 배포 설정을 바꾸지 않아도 된다. 지도 SDK는 `window.kakao`, 공유 SDK는 `window.Kakao`라 겹치지 않는다.
+  - 클릭 뒤에 스크립트를 받으면 데스크톱 팝업이 막힐 수 있어 버튼이 보일 때 미리 받는다. 버튼이 있는 화면에서만 받는다.
+  - 모임 공유에는 모임 주소만 싣고 복귀 토큰(#t=)은 싣지 않는다. 시즌 결산은 이미 공개한 공유 토큰 주소와 그 OG 이미지를 쓴다.
+- 사용자 확인 필요: 카카오 개발자 콘솔에서 JavaScript 키가 속한 앱의 플랫폼 > Web 사이트 도메인에 https://snowthing.org, https://www.snowthing.org가 있는지 확인.
+- 검증: `npx tsc --noEmit -p .`, `npm run lint`, `npx next build --webpack` 통과. 로컬 서버에서 Playwright로 키 없는 빌드는 대체 공유(링크 복사)로, 키 있는 빌드는 카카오 공유 팝업(accounts.kakao.com)이 열리는 것까지 확인. 실제 카카오톡 전송은 로컬 도메인이 등록되지 않아 확인하지 못했다.
+## 시즌권, 리프트권 가격 비교 페이지와 사이트맵 확장 (2026-11-11, 티켓 없음)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 배경: 11월에 "시즌권 가격", "스키장 리프트권 가격", "26/27 시즌권" 검색이 많다. 계산기에 넣은 13곳 가격 데이터로 검색 유입용 페이지를 만든다.
+- 완료
+  - `/tools/season-pass-prices`: 리조트별 시즌권 값, 리프트권 정가, 흔한 할인가, 본전 횟수(시즌권 값을 할인가로 나눠 올림) 표. 개장일은 `seasonOpening.ts` 값을 쓰고 확정 전이면 "개장 예상"으로 적는다. 비발디는 11월 15일까지 특가, 16일부터 정상가를 둘 다 적는다. X6+ 설명, FAQ(FAQPage JSON-LD 포함).
+  - 가격 데이터에 `ticketListPrice`(라벨에 적힌 할인 전 값)를 더했다. 새 가격은 넣지 않았다.
+  - 계산기: `?resort=CODE`로 리조트를 미리 골라 가격을 채운다. 공유 링크 입력값(해시, 검색어)이 있으면 그쪽이 먼저다.
+  - `/tools`, 계산기 페이지에서 새 페이지로 가는 링크.
+  - 사이트맵: `/market`, 공개 게시판 7개(`/posts?category=...`, 1:1 문의 제외), 새 페이지를 더하고 목록 API로 최근 글 500개, 중고 거래 100개, 카풀 100개를 넣는다. 목록 응답은 한 시간 캐시하고, 백엔드가 안 되면 정적 주소만 낸다.
+- 결정
+  - 사이트맵 라우트는 슬로프캠 목록을 no-store로 받아 동적 라우트로 남는다. 새로 부르는 목록 API는 fetch 캐시(revalidate 3600)로 묶어 요청마다 백엔드를 부르지 않게 했다.
+  - 모바일 표는 카드로 바꾸지 않고 가로 스크롤과 첫 열 고정으로 했다.
+- 남은 항목: 가격 재확인 11/15(비발디), 11/19(X6+), 11/30(휘닉스).
+- 검증: `npx tsc --noEmit -p .`, `npm run lint`, `npx next build --webpack` 통과(공유 node_modules가 비어 있어 같은 lockfile의 다른 node_modules로 임시 복사본에서 실행). 390, 1280px 화면과 계산기 미리 채우기 확인. 사이트맵은 API 없을 때 34개, 가짜 목록 API로 649개.
+## 리조트 기온 수집 실패 수정, 곤지암과 웰리힐리 (2026-11-11, 티켓 없음)
+
+- 상태: 구현 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 배경: 외부 리뷰에서 곤지암, 웰리힐리 "리조트 기온 수집 실패" 경고가 반복된다는 보고. 현재 컨테이너 로그는 재시작 뒤라 남아 있지 않았고(json-file, CloudWatch 없음) 지금은 두 곳 모두 공식 값이 나온다.
+- 원인
+  - 웰리힐리(확인): Nuxt 2는 상태 안에서 두 번 이상 나오는 값을 함수 인자로 빼고 이름만 남긴다. 실제 응답에서 "0"~"4"가 인자로 빠져 있어, 기온이 0~4도이면 `TEMP:"2"`가 아니라 `TEMP:j`로 온다. 기존 정규식은 따옴표 문자열만 읽어 그 시간 내내 실패했다.
+  - 곤지암(추정): 서버가 장애 때도 HTTP 200으로 "ERROR 500" 안내 페이지를 보낸다(`/contact/weather.dev`에서 확인). 이때 날씨 블록이 없어 "기온 값이 없습니다"로 실패한 것으로 본다.
+  - 기상청 대체가 운영에서 꺼져 있다: 휘닉스, 비발디(기상청만 씀)가 204이고 실패 로그도 없다. 키가 없으면 소스를 아예 넣지 않는 동작이라 `SNOWTHING_KMA_SERVICE_KEY`가 비어 있는 것으로 본다. 그래서 공식 실패가 곧 빈 기온이 됐다.
+- 완료: 웰리힐리 파서가 인자 이름을 풀어 읽는다(`NuxtPayload`). 곤지암 실패 이유를 오류 페이지, 블록 없음, 빈 값으로 나눈다. HTTP 실패 이유에 상태 코드와 감싼 원인 종류를 붙인다. 기상청 키가 없으면 기동 때 경고 한 줄.
+- 사용자 결정 필요: 운영 `SNOWTHING_KMA_SERVICE_KEY` 설정(공공데이터포털 키 발급 또는 기존 키 확인). 코드로는 고칠 수 없다.
+- 검증: resortweather 단위 테스트 통과. 받은 실제 웰리힐리 페이지(962KB)에서 `TEMP`를 인자 이름으로 바꿔도 2도로 읽는 것을 임시 테스트로 확인.
+
+## 시즌권 계산기 리조트 가격 채우기, 비로그인 응답 문구, 홈 탭과 달력 글자 다듬기 (2026-11-11, 티켓 없음)
+
+- 상태: 구현 완료, PR #126. 머지와 배포는 사용자 확인 후.
+- 완료
+  - 시즌권 계산기: 리조트를 고르면 시즌권 값과 리프트권 값(6시간 안팎 평일 권종, 흔한 카드 할인 적용)을 채운다. 데이터는 `frontend/app/lib/seasonPassPrices.ts`, 13곳, 2026년 11월 조사. 부대비용은 자동으로 채우지 않는다(사용자 결정).
+  - 비로그인으로 회원 전용 API를 부르면 AUTH_001(이메일 또는 비밀번호 불일치) 대신 새 코드 LOGIN_REQUIRED(AUTH_020, "로그인이 필요합니다.")를 준다. 인증 진입점과 서비스의 비로그인 검사에 썼다. 로그인 실패와 봇 위임 토큰 오류는 AUTH_001 그대로.
+  - 홈 게시판 탭: 1440px 화면에서도 마지막 탭이 잘렸다. 탭은 자르지 않고, 자리가 없으면 더보기와 글쓰기를 함께 다음 줄로 보낸다.
+  - 시즌 기록 달력: 다녀온 날 칸의 리조트 이름이 회색이라 안 보여 흰색으로 바꿨다.
+- 결정
+  - X6+ 통합권(6곳 공용)이 일반인이 살 수 있는 유일한 성인권인 리조트(용평, 웰리힐리, 지산, 엘리시안)는 X6+ 값을 넣고 화면에 그렇게 적는다. 알펜시아는 지난 시즌 단독권 260,000원을 쓴다.
+  - 리프트권은 평일 값 기준이다.
+- 남은 항목: 가격 재확인 시점 비발디 11/15(코드가 11/16부터 정상가 560,000원으로 바꾼다), X6+ 2차 11/19, 휘닉스 2차 11/30.
+- 검증: `npx tsc --noEmit`, eslint 통과. 로컬 화면에서 계산기 채우기와 홈 탭 1440, 1280, 1100, 760, 390px 확인. 백엔드는 OAuth2AuthControllerTest, CarpoolWriterServiceTest 통과, DB가 필요한 테스트는 CI에서 확인.
+
+## 카풀 직접 입력에서도 지도로 출발지 고르기, 현재 위치 자동 입력 (2026-11-11, 티켓 없음)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 배경: 비용을 직접 입력으로 바꾸면 지도가 사라져 출발지를 글자로만 넣어야 했다. 위치 권한을 이미 허용한 사람도 매번 현재 위치 버튼을 눌러야 했다.
+- 완료
+  - 프론트: 지도 선택을 두 비용 방식 모두에 보여 준다. 직접 입력은 지도 아래에 출발 지역, 집결 장소 칸을 그대로 두고, 지도에서 고르면 두 칸이 채워진다. 검색 결과를 고르면 집결 장소에 장소 이름(예: 천호역)이 들어간다.
+  - 프론트: 새 글에서 위치 권한이 이미 허용돼 있으면 지도를 현재 위치로 옮기고 출발 지역을 동 단위로 채운다. 권한 창은 띄우지 않는다.
+  - 백엔드: 직접 입력 글도 위도와 경도가 둘 다 오면 저장한다. 이전에는 직접 입력이면 좌표를 버렸다.
+- 결정
+  - 현재 위치로 장소(집결 장소, 좌표)까지 고르지 않는다. 집에서 쓰면 집 주소가 공개 글에 들어가기 때문이다. 지도 이동과 동 단위 지역만 채운다.
+  - 위치를 받는 사이 사용자가 먼저 장소를 고르면 자동 이동을 하지 않는다. 수정 화면에서는 자동 이동을 하지 않는다.
+  - DB 마이그레이션은 필요 없다(좌표 컬럼은 이미 null 허용).
+- 검증: `./gradlew spotlessApply test --tests '*CarpoolWriterServiceTest'` 통과, `npx tsc --noEmit`, `npx eslint app/carpool` 통과. 실제 위치 권한과 지도 동작은 배포 후 확인한다.
+
+## 문의 메일을 manager@snowthing.org로 바꾸기 (IKA-75, 2026-11-11)
+
+- 상태: 코드 수정 완료, PR 생성. Cloudflare Email Routing 설정과 수신 확인은 사용자 로그인 후 진행. 머지와 배포는 사용자 확인 후.
+- 배경: 사이트에 보이는 문의 메일이 개인 Gmail(82snowthing@gmail.com)이었다. snowthing.org에는 MX, SPF, DMARC 레코드가 없다. snowthing.com은 다른 계정에서 Google 메일로 쓰는 중이고 snowthing.io는 등록되지 않아 서비스 도메인 snowthing.org를 골랐다.
+- 완료
+  - 프론트: 푸터 문의 메일(`SiteChrome.tsx`), 비회원 신고 안내(`ReportButton.tsx`).
+  - 백엔드: 임시조치 게시물 안내 메시지(`ErrorCode.java`).
+- 결정
+  - 처리방침(`2026-11-10-v2`)과 약관(`terms-2026-11-10-v1`)의 contact는 바꾸지 않았다. 계획 승인 때는 처리방침이 초안이라 그대로 고치려 했지만, 최신 main에서는 시행 중인 정식 버전이었다. 약관은 변경 7일 전 공지를, 처리방침은 시행 전 공지와 이전 버전 열람을 약속한다. 새 버전을 만들면 가입 중인 사람이 REGISTRATION_POLICY_CHANGED를 받고 공지도 필요하다. 기존 Gmail도 계속 받으므로 다음 방침 개정 때 함께 바꾼다. 다른 안: 지금 새 버전 파일을 만들고 7일 뒤 시행.
+  - 받는 방법은 Cloudflare Email Routing으로 기존 Gmail에 전달한다. 무료이고 DNS가 이미 Cloudflare에 있다. Google Workspace는 사용자당 월 비용이 들어 지금 규모에 맞지 않는다. Cloudflare가 넣는 SPF는 SES 발송에 영향이 없다(SES는 DKIM과 amazonses.com 반송 주소를 쓴다).
+- 남은 항목: Cloudflare Email Routing 켜기와 시험 메일 수신 확인(머지 전), 처리방침과 약관 contact 변경(다음 개정), manager@ 이름으로 답장 보내기(SES SMTP), AWS 예산 알림 주소.
+- 검증: PR 본문 참고.
+
+## 기존 계정에 소셜 로그인 연결하기 (IKA-73, 2026-11-10)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 배경: 소셜 로그인마다 연결된 회원이 없으면 새 회원을 만들어, 같은 사람이 카카오와 구글로 들어오면 계정이 둘이 됐다. DB는 이미 회원 1명에 소셜 계정 여러 개를 허용한다(제공자별 1개).
+- 완료
+  - 백엔드: `POST /api/v1/auth/oauth2/link/{provider}`로 연결을 시작하고, 기존 콜백이 state의 `linkMemberId`를 보고 연결로 처리한다. `GET`, `DELETE /api/v1/members/me/social-accounts`로 목록과 해제. 에러 코드 AUTH_015부터 AUTH_019까지 추가.
+  - 프론트: 내 정보 수정에 "로그인 연결" 구역(카카오, 네이버, 구글 연결 상태와 연결, 해제 버튼). 로그인 화면의 "이미 가입된 이메일" 안내에 연결 방법을 더했다.
+  - 문서: `docs/conception/008_social_login/04_api-spec.md`에 2.3절과 에러 코드.
+- 결정
+  - 연결 의도는 기존 OAuth state 목록(서버 세션)에 회원 id를 함께 넣어 표시했다. 회원 id는 세션 인증 정보에서만 꺼낸다. 콜백에서 지금 세션 회원과 다르면 토큰 교환 전에 거부한다. 로그인 상태에서 다른 계정으로 다시 로그인해도 세션 속성이 남기 때문이다.
+  - 연결 시작은 화면 이동(GET)이 아니라 CSRF 토큰을 받는 POST로 하고, 이동할 주소만 돌려준다. 다른 사이트가 연결 흐름을 시작시키지 못하게 한다. SecurityConfig에서 `/api/v1/auth/oauth2/link/**`를 oauth2 전체 허용보다 먼저 인증 필요로 막았다.
+  - 마지막 로그인 방법 판정: 비밀번호(`member.password != null`, 이메일 가입 회원만 있다) 1개와 연결된 소셜 계정 수를 더해, 해제 뒤 0이 되면 거부한다. 회원 행을 잠가(`findByIdForUpdate`) 두 제공자를 동시에 해제해도 둘 다 지워지지 않게 했다.
+  - 다른 회원이 쓰는 소셜 계정은 합치지 않고 거부한다(사용자 결정). 확인 뒤 저장 사이 경쟁은 유니크 제약 위반을 같은 에러 코드로 바꿔 처리한다.
+  - 연결할 때도 provider_email이 NOT NULL이라 이메일 동의를 요구한다. 탈퇴 이메일 30일 제한은 연결에는 적용하지 않았다. 새 회원을 만드는 것이 아니기 때문이다.
+  - DB 마이그레이션은 필요 없었다.
+- 남은 항목: 소셜 콘솔 설정은 바꿀 것이 없다(같은 콜백 주소를 쓴다).
+- 검증: 아래 PR 본문과 같다. 로컬에 MySQL이 없어 DB가 필요한 통합 테스트는 CI에서 확인한다.
+
+## 카카오 로그인 추가 (IKA-72, 2026-11-10)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지, 운영 마이그레이션 048, 운영 설정(Client Secret)은 사용자 확인 후.
+- 배경: 2026-10-26에 카카오 로그인을 이메일 동의 권한 제약과 KOE205 위험 때문에 뺐다. 이번에는 카카오 앱을 비즈 앱으로 전환해 이메일 동의항목을 받는 전제로 다시 넣는다.
+- 완료
+  - 백엔드: `SocialProvider.KAKAO`, 카카오 인가(`kauth.kakao.com/oauth/authorize`), 토큰, 회원정보(`kapi.kakao.com/v2/user/me`) 조회. 설정 `snowthing.oauth2.kakao`, client-id 기본값은 지도에 쓰는 같은 앱의 REST API 키.
+  - 마이그레이션 `048_migration_social_login_kakao.sql`: provider CHECK 제약에 KAKAO 추가. `verify-production-migration-007-015.sh`의 "KAKAO 없음" 확인을 "KAKAO 포함"으로 바꿨다.
+  - 프론트: 로그인 화면 맨 위에 카카오 버튼(카카오 디자인 가이드의 #FEE500 컨테이너, 검은 심볼, "카카오 로그인"), 소셜 가입 화면 이름, 내 정보 비밀번호 안내 문구, 인앱 브라우저 안내 문구.
+  - 처리방침 `2026-11-10-v2`: Kakao 위탁 문단에 카카오 로그인 본인 확인 목적을 더했다.
+- 결정
+  - 카카오 이메일은 `is_email_valid`와 `is_email_verified`가 모두 참일 때만 쓴다. 아니면 이메일 없음으로 보고 OAUTH_EMAIL_REQUIRED로 가입을 막는다.
+  - 네이버와 같이 이메일을 회원 이메일의 근거로 쓰지 않는다(emailAuthoritative=false). 내부 이메일로 회원을 만들어 다른 계정 이메일과 충돌하지 않는다.
+  - 기존 카카오 거부 테스트는 지원하지 않는 공급자(apple) 거부 테스트로 바꿨다.
+- 남은 항목: 카카오 콘솔 설정(로그인 활성화, Redirect URI, Client Secret, 닉네임과 이메일 동의항목, 비즈 앱 전환), prod.env `SNOWTHING_KAKAO_LOGIN_CLIENT_SECRET`.
+- 검증: 아래 PR 본문과 같다. 로컬에 MySQL이 없어 DB가 필요한 통합 테스트는 CI에서 확인한다.
+
+## 개인정보처리방침과 이용약관 정식 버전 (IKA-71, 2026-11-10)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 완료: 새 스냅샷 `2026-11-10-v1.json`(처리방침), `terms-2026-11-10-v1.json`(약관)을 추가하고 `current.json`을 새 버전으로 바꿨다. 운영 주체와 보호책임자는 "SnowThing 운영팀", 시행일은 2026년 11월 10일, 초안 안내 문구는 시행일 안내로 바꿨다. 이전 초안 스냅샷은 그대로 두어 `/privacy/{버전}`, `/terms/{버전}`으로 계속 열린다.
+- 결정
+  - 내용만 고치지 않고 버전을 새로 만들었다. 같은 버전 이름의 내용을 바꾸면 이미 동의한 회원이 본 문서와 기록된 버전이 달라진다.
+  - 보호책임자를 실명이 아닌 팀 이름으로 둔 것은 사용자 결정이다. 법령의 "부서 명칭"에 개인 운영 팀이 해당하는지는 해석 여지가 있다.
+- 발견한 이슈: 프론트와 백엔드가 따로 배포되어, 둘 중 하나만 새 버전일 때 가입하면 `REGISTRATION_POLICY_CHANGED`로 실패한다. 배포 사이 몇 분 동안이다.
+- 남은 항목: 문의 메일 변경(새 메일 준비 후), 카카오 로그인 추가 시 처리방침 위탁 문단.
+- 검증: 아래 PR 본문과 같다.
+
+## 중고장터 판매글 링크 미리보기 (IKA-61, 2026-11-09)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성.
+- 완료: 판매글 상세 `page.tsx`를 서버 page로 바꾸고 화면은 `MarketDetailClient.tsx`로 옮겼다. 서버 page의 `generateMetadata`가 `lib/sharePreview.ts`로 제목, 가격, 대표 사진 메타를 만든다.
+- 결정
+  - 설명은 `가격. 본문 요약(80자)` 형식이다. 무료면 "무료 나눔", 협의 가능이면 "(가격 협의 가능)"을 붙인다.
+  - 사진은 대표 사진(coverImageUrl), 첨부 사진, 본문 첫 사진 순서로 고른다. base64 사진은 건너뛰고 기본 OG 이미지를 쓴다.
+  - 미리보기 조회가 조회수를 올리지 않게 글 상세와 같은 `viewed_posts` 쿠키를 붙인다.
+  - 판매 완료나 예약 중 상태는 미리보기에 넣지 않았다. 60초 캐시 때문에 상태가 늦게 바뀔 수 있다.
+- 검증: lint, build 통과. 가짜 API로 빌드한 `next start`(포트 3161)에서 일반 판매글, 무료 나눔, 없는 판매글(404)의 head 메타를 확인했다.
+
+## 리조트 슬로프 운영 현황판 (IKA-66, 2026-11-09)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지, 운영 마이그레이션, 수집 켜기는 사용자 확인 후.
+- 설계: `docs/conception/030_slope_status/01_design.md` (출처 조사 표 포함).
+- 완료
+  - 출처 조사 9곳. 수집 구현 4곳(하이원, 모나용평, 곤지암 HTML 표, 휘닉스 JSON). 무주는 열림 표기를 시즌 전이라 알 수 없어 보류, 오투, 비발디, 웰리힐리, 오크밸리는 현황 페이지나 API를 찾지 못했다.
+  - 마이그레이션 `046_migration_resort_slope_status.sql`: 리조트당 한 줄, 마지막 성공 스냅샷 JSON과 시각, 마지막 시도 결과.
+  - 수집기: KST 06:30~20:30 2시간마다, 리조트별 켜기(`SNOWTHING_SLOPE_STATUS_ENABLED_RESORTS`, 기본 비어 있음). 실패하면 이전 값 유지.
+  - 공개 API `GET /api/v1/slope-status`, 화면 `/slopes`, 슬로프캠 헤더 "슬로프 현황" 링크.
+- 결정
+  - 슬로프 목록은 JSON 한 칸으로 저장한다. 리조트마다 칸이 달라 행으로 나누지 않았다. 이력은 두지 않는다.
+  - 열림은 칸 글자가 정확히 OPEN일 때만 센다. 모르는 표기가 생겨도 열린 수를 부풀리지 않는다.
+  - 서버 한 대 기준이라 분산 잠금이 없다. 첫 줄 동시 생성은 UNIQUE(resort_id)로 막는다.
+- 발견한 이슈: 모나용평 인증서 루트(OISTE WISeKey Global Root GB CA)가 로컬 Oracle JDK에는 없어 연결이 실패한다. 운영 이미지 Temurin cacerts에는 있다.
+- 남은 항목: 개장 후 휘닉스 시즌 응답과 무주 열림 표기 확인, 리프트 현황.
+- 사용자 결정 필요: 운영에서 켤 리조트와 주기.
+- 검증: 아래 PR 본문과 같다(백엔드 spotlessCheck test, 프론트 lint, build).
+
+## 홈 화면 설치와 웹 푸시 알림 (IKA-65, 2026-11-09)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지, 운영 마이그레이션 045 적용, VAPID 키 등록은 사용자 확인 후.
+- 설계: `docs/conception/029_web_push/01_design.md`
+- 완료
+  - DB: `045_migration_push_subscription.sql` (endpoint 해시 유니크, 회원당 최근 10개).
+  - 백엔드: 구독 설정, 등록, 해지 API(`/api/v1/push`). 알림 저장(댓글 알림, 운영 조치 알림) 뒤 `NotificationsCreatedEvent`를 발행하고, 커밋 뒤 별도 풀에서 비동기로 발송한다. 404, 410이면 구독 삭제, 탈퇴 때 삭제.
+  - 프론트: manifest를 standalone으로 바꾸고 PNG 아이콘 추가, `public/sw.js`(push, notificationclick만), 알림 페이지 "휴대폰 알림 받기" 스위치, 로그아웃 때 이 기기 구독 해지.
+- 결정
+  - 웹 푸시 라이브러리 대신 JDK 표준 암호 API로 RFC 8291, 8292를 구현했다. `nl.martijndwars:web-push`는 2021년 이후 릴리스가 없고 BouncyCastle과 비동기 HTTP 클라이언트를 끌고 온다. RFC 8291 공개 예제와 바이트 단위로 같은지 테스트한다.
+  - endpoint 허용 목록(FCM, Apple, Mozilla, WNS)으로 SSRF를 막는다.
+  - 푸시 본문에는 작성자 이름, 미리보기를 넣지 않는다.
+  - 동시 등록 테스트에서 INSERT ON DUPLICATE KEY 교착이 재현됐다. 등록 문장을 자기 트랜잭션으로 바로 커밋하고 교착이면 최대 3번 다시 시도한다.
+  - `compose.prod.yml`에 VAPID 변수 전달 줄만 추가했다(빈 값이면 꺼짐).
+- 남은 항목: 운영 키 생성과 등록, 실제 휴대폰(안드로이드 크롬, iOS 홈 화면 앱) 수신 확인.
+- 검증: 아래 PR 본문 참고.
+
+## 시즌 방문 기록과 결산 공유 카드 (IKA-64, 2026-11-09)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지, 운영 마이그레이션(044) 적용, 배포는 사용자 확인 후.
+- 계획: 설계 `docs/conception/028_season_log/01_design.md`.
+- 완료
+  - DB `044_migration_season_log.sql`: `season_visit`(UNIQUE 회원+날짜), `season_share`(UNIQUE 회원+시즌, UNIQUE 토큰).
+  - 백엔드 `domain/seasonlog`: 내 시즌 조회, 기록 추가와 날짜로 삭제, 공유 켜기와 끄기, 공개 결산 조회. 탈퇴 시 두 테이블 행 삭제.
+  - 프론트 `/season-log`(기록, 결산, 달력, 공유), `/season-log/s/[token]`(공개 결산과 `opengraph-image` 카드). 진입점: 프로필 메뉴, 모바일 메뉴, 라이더 도구.
+- 결정
+  - 하루에 리조트 하나. 총 일수와 리조트 횟수 합이 같아야 카드가 헷갈리지 않는다. 대안은 (회원, 날짜, 리조트) 유니크.
+  - 시즌 11월 1일부터 4월 30일. 기록은 최근 시즌과 그 전 시즌까지. 미래 날짜(KST)와 시즌 밖 날짜는 거절.
+  - 공유는 기본 꺼짐. 시즌별 무작위 토큰이고 끄면 행을 지워 예전 링크가 죽는다. 공개 응답은 닉네임과 숫자만, 날짜는 넣지 않는다.
+  - 카드 한글 글꼴은 Google Fonts 부분 글꼴을 실행 중에 받는다. 실패하면 숫자만 그린다. 대안은 글꼴 파일을 저장소에 넣는 것(수 MB).
+- 남은 항목: 운영 프론트 서버에서 fonts.googleapis.com 접근 확인, 실제 카카오톡과 인스타그램 미리보기 확인.
+- 검증: 백엔드 `spotlessCheck test` 전체 통과(1080개, 실패 0). 044를 로컬 MySQL에 두 번 적용. 프론트 lint, build 통과. 가짜 API로 `next start` 후 공개 결산 메타 태그, 카드 이미지(1200x630 PNG), 기록 화면 오늘 기록 버튼, 390px 가로 넘침 없음 확인.
+
+## 카풀 탑승 후기와 신뢰도 표시 (IKA-63, 2026-11-09)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지, 운영 마이그레이션(043), 배포는 사용자 확인 후.
+- 설계: `docs/conception/027_carpool_review/01_design.md`
+- 발견: 티켓은 기존 신청과 수락 모델에서 "같이 탄 사람"을 찾으라고 했지만 카풀에는 그런 모델이 없다(004 제외 범위).
+- 완료
+  - 마이그레이션 `043`: `carpool_rider`(탑승 확인), `carpool_review`(후기), `carpool_review_tag`(좋았던 점).
+  - 백엔드: 탑승 확인 요청, 운전자 확정과 거절, 후기 작성, 공개 요약, 내 후기 API. 탈퇴 때 처리 전 탑승 요청 삭제.
+  - 프론트: 카풀 상세 "함께 탄 사람"과 후기 작성, 작성자 영역 요약 한 줄, 내 정보 "카풀 후기".
+- 결정
+  - 같이 탄 사람 = 글 작성자 + 운전자가 확정한 탑승자. 출발 뒤에만 탑승자가 요청한다(예약 기능이 되지 않게). 대안: 운전자 단독 등록(서로 좋은 후기를 주고받기 쉬움), 댓글 작성자(근거 부족).
+  - 평가는 좋았어요와 아쉬웠어요 두 단계, 좋았어요에만 태그, 글 100자.
+  - 공개는 카풀 횟수, 좋았어요 개수, 상위 태그만. 아쉬웠어요 개수와 비율, 후기 글은 본인에게만, 작성자는 숨김.
+  - 탑승 요청과 후기는 출발 후 30일까지. 삭제되거나 숨김인 카풀의 기록은 세지 않는다.
+- 남은 항목: 아침에 사용자 확인(PR 리뷰 포인트). 공개 프로필 화면이 없어 다른 회원 요약은 카풀 상세에서만 보인다.
+- 검증: 백엔드 `spotlessCheck test` 통과(1082건, 실패 0). 새 통합 테스트 13건과 컨트롤러 테스트 4건. 043을 빈 MySQL에 두 번 적용해 오류 없음, 유니크와 CHECK 제약 동작 확인. 프론트 lint, build 통과. 브라우저 확인은 하지 않았다. 운영 미적용.
+
+## 관리자 대시보드 PR #48을 최신 main에 맞추기 (IKA-68, 2026-11-09)
+
+- 상태: 충돌 해결과 검증 완료, 새 PR 생성 (PR #48 대체). 머지와 운영 마이그레이션은 사용자 확인 후.
+- 방식: `origin/feature/admin-dashboard`에서 `ika-68-admin-dashboard-sync`를 만들고 `origin/main`을 merge. #48 브랜치는 건드리지 않았다.
+- 결정
+  - 마이그레이션 027(관리자)을 047로 옮겼다. `post.is_blinded`는 만들지 않고, 블라인드는 main의 시장 글 관리자 조치처럼 `post.status = 'BLOCKED'`로 표시한다. `SQLRestriction`에 블라인드 조건을 더하면 검색 반영(outbox), 신고 처리, 사진 정리가 블라인드 글을 못 보게 되기 때문이다.
+  - 관리자 회원 관리는 main 구현(정지, 해제)을 남기고 #48의 회원 API(상태 변경, 닉네임 변경, 프로필 사진 삭제)와 화면은 뺐다. 같은 이름의 컨트롤러가 두 패키지에 있어 앱이 뜨지 않는다.
+  - 관리자 게시글 삭제는 일반 삭제 흐름(`PostService.deletePost`)을 타서 사진 정리와 검색 반영이 빠지지 않게 했다. 지운 회원은 `post.deleted_by_member_id`에 남긴다.
+  - 게시글 복구는 뺐다. main은 삭제할 때 첨부 사진을 정리 대기열에 넣으므로, 복구하면 사진이 깨진 글이 다시 보인다.
+  - 비회원 라이브톡은 main의 도배 제한(회원 단위)을 그대로 쓰되 비회원은 IP 단위 키로 센다. #48의 별도 캐시 2개는 없앴다.
+  - #48에 섞여 있던 관리자와 무관한 변경(배포 워크플로, compose, 스크립트, 피드 화면 다듬기, 날짜 표기)은 main 쪽을 남겼다.
+- 검증: 백엔드 `spotlessApply spotlessCheck test` 통과(1081개, 실패 0, 제외 1). 프런트 `npm run lint`, `npm run build` 통과. 빈 DB에 001~047을 순서대로 적용, 047 재실행 안전, 그 DB에 `ddl-auto=validate`로 앱 기동 성공(포트 8170). 운영 DB에는 적용하지 않았다.
+- 남은 항목: PR #48 닫기, 운영 047 적용 시점, 배너 공개 노출 화면 연결(관리 API만 있음), 회원 닉네임 변경과 프로필 사진 삭제 기능을 main 회원 관리에 다시 넣을지.
+
+## 글 스크랩 (IKA-62, 2026-11-09)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지와 운영 마이그레이션은 사용자 확인 후.
+- 설계: `docs/conception/026_post_scrap/01_design.md`
+- 완료
+  - `042_migration_post_scrap.sql`: `post_scrap` 테이블, `UNIQUE (member_id, post_id)`, 목록 인덱스.
+  - API: `PUT`, `DELETE /api/v1/posts/{publicId}/scrap`(멱등), `GET /api/v1/members/me/scraps`(커서), 글 상세 `scrapped`.
+  - 회원 탈퇴 때 스크랩 행 삭제(025 설계 표에도 추가).
+  - 프론트: 글 상세 스크랩 버튼, 내 정보 화면 스크랩한 글 구역.
+- 결정
+  - 삭제, 임시조치 글의 스크랩은 남기고 조회할 때 뺀다. 복구되면 다시 보인다. 글 FK는 실제 삭제 대비 `ON DELETE CASCADE`.
+  - 중복은 UNIQUE + `ON DUPLICATE KEY`로 막는다. 존재 확인 후 insert는 동시 요청에서 500이 난다.
+  - 목록은 스크랩 시각 최신순 + ID 커서. 프로필 구역은 더 보기만 있으면 된다.
+  - 판매글, 카풀은 400, 1:1 문의는 존재를 드러내지 않게 404.
+- 사용자 결정 필요: PR 리뷰 포인트(페이징 방식, 정렬 기준, 위치, 쓰기 횟수 제한).
+- 검증: 백엔드 spotlessCheck test, 프론트 lint, build. 운영 미적용.
+
+## 게시판 목록과 글 상세 서버 렌더링 (IKA-67, 2026-11-09)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 완료: `/posts` 목록과 공지, `/posts/[publicId]` 글(평문 본문 포함)을 서버에서 받아 첫 HTML에 넣는다. 로그인 사용자 값과 조회수는 브라우저 요청이 맡는다. 설계는 `docs/specs/public-pages-server-render.md`.
+- 결정: 쿠키를 넘기지 않는다. 서버 상세 요청은 `viewed_posts` 표시로 조회수를 올리지 않는다. `revalidate` 대신 요청마다 받고 2초에 끊는다. 판매글은 백엔드가 로그인을 요구해 바꾸지 않았다.
+- 발견: 기존 글 `generateMetadata`는 주소의 글 ID를 검사하지 않고 쿠키 헤더에 넣는다(`abc; SESSION=x` 같은 값이 그대로 들어감). 공격자가 직접 백엔드에 보낼 수 있는 값이라 위험은 낮지만 후속으로 막는 게 좋다.
+- 사용자 결정 필요: 판매글 조회를 비로그인에게 열지(IKA-61과 함께).
+- 검증: lint, build 통과. 가짜 API(3168)와 `next start`(3167)로 확인했다. JS 없이 받은 HTML에 목록, 공지, 글 제목과 본문이 있다. 서버 요청에 방문자 쿠키가 없고 상세 요청에 `viewed_posts`가 붙는다. 헤드리스 크롬에서 목록 첫 화면과 게시판 탭 이동 때 브라우저가 목록 API를 부르지 않고, 상세는 브라우저 요청 값(조회수 78, 수정 버튼)으로 바뀌며 콘솔 오류가 없다. 카풀 글은 307로 이동, 응답 없는 API는 2초 뒤 브라우저 로딩으로 넘어간다.
+
+## 프론트 실행 이미지의 next.config 누락 (IKA-58, 2026-11-08)
+
+- 상태: 구현과 검증 완료, PR 생성.
+- 발견: 오픈 준비 PR 배포 뒤 운영 확인에서 IKA-46의 `poweredByHeader: false`가 적용되지 않았다. 보안 헤더는 적용됐다.
+- 원인: `frontend/Dockerfile` 실행 단계가 `next.config.ts`를 복사하지 않는다. `headers()`는 빌드 결과에 들어가지만 `poweredByHeader`는 `next start`가 시작할 때 설정 파일을 읽는다.
+- 완료: 실행 단계에 `next.config.ts` 복사.
+- 검증: 로컬에서 설정 파일 없이 `next start` 하면 `X-Powered-By`가 붙고, 있으면 없다. 실제 Dockerfile로 이미지를 빌드해 컨테이너 응답에 `X-Powered-By`가 없고 CSP는 있는 것을 확인했다.
+
+## 인앱 브라우저 구글 로그인 (IKA-50, 2026-11-08)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 배경: 구글은 웹뷰 로그인을 `403 disallowed_useragent`로 막는다. 오픈 링크는 카카오톡으로 퍼질 가능성이 커서 첫 방문자의 구글 로그인이 막힌다. 다른 세션의 프론트 점검에서 나왔다.
+- 완료: `lib/inAppBrowser.ts`(감지와 외부 브라우저 주소), 로그인 화면 안내.
+  - 카카오톡: `kakaotalk://web/openExternal?url=`로 같은 로그인 화면을 외부 브라우저에서 연다.
+  - 라인: `openExternalBrowser=1`을 붙인다.
+  - 그 밖의 인앱(인스타그램, 페이스북, 네이버 앱, 다음, 에브리타임, 밴드, 안드로이드 웹뷰): 안드로이드는 크롬 intent로 열고, iOS는 "다른 브라우저로 열기" 안내와 주소 복사 버튼을 보여 준다.
+- 결정
+  - 구글 버튼을 숨기지 않고 누를 때 안내한다. 숨기면 사용자가 구글 계정으로 가입했는지 헷갈린다. 인앱이면 처음부터 안내 문구도 보여 준다.
+  - 사이트 전체를 자동으로 외부 브라우저로 넘기지 않는다. 글 읽기는 인앱에서도 되므로 로그인할 때만 넘긴다.
+  - UA 감지는 화면이 그려진 뒤 한다(서버와 클라이언트 HTML 불일치 방지).
+- 남은 항목: 실제 기기 확인(카카오톡, 인스타그램 iOS와 안드로이드). 크롬이 없는 안드로이드에서는 intent가 실패할 수 있다.
+- 검증: lint, build 통과. 실제 UA 문자열 11종(카카오톡 2, 인스타그램 2, 네이버 앱, 라인, 크롬, 사파리, 삼성, 웨일, 데스크톱)으로 감지와 이동 주소를 확인했다. `next start` 후 인스타그램, 카카오톡, 일반 UA로 로그인 화면을 렌더링해 안내 표시 여부를 확인했다.
+## 날짜 KST 통일과 죽은 코드 정리 (IKA-55, 2026-11-08)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. #100 위에 쌓았다.
+- 배경: 시간대 없는 서버 시각을 `new Date()`와 `getHours()`로 읽는 날짜 함수가 4벌(홈 상대 시각, 게시판 상대 시각, 글 상세 댓글, 공용 댓글, 홈 카풀 시각)이었다. 휴대폰 시간대가 KST가 아니면 상대 시각과 표시 시각이 어긋난다.
+- 완료: `lib/koreanDate.ts`에 `formatShortDateTime`(KST MM.DD HH:mm)과 `formatCompactTime`(방금, N분, N시간, 어제, MM.DD)을 두고 중복 함수를 지웠다. 쓰지 않는 `SideCategories`와 `/resort` 전용 CSS(`resort-card`, `resort-panel`, `resort-scroller`)를 지웠다.
+- 결정: 판매글과 관리자 화면은 이미 KST로 처리하거나 문자열을 그대로 잘라 써서 두었다. globals.css 전체 정리는 다크 모드 순서 영향이 있어 IKA-56으로 미뤘다. 선택자 목록 안의 `resort-card` 줄은 그 선택자만 지웠다.
+- 검증: lint, build 통과(CSS 문법 포함). 서울, UTC, LA 시간대에서 같은 입력의 결과가 모두 같다(방금, 45분, 3시간, 어제, 11.05, 12.20 18:00).
+
+## 중복 요청과 대기 줄이기 (IKA-54, 2026-11-08)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. #99 위에 쌓았다.
+- 배경: 오픈 전 성능 점검. 헤더와 페이지가 `/members/me`를 따로 불러 글 상세 한 화면에 3번 나갔고, 홈은 탭 8개를 한꺼번에 요청했으며, 상세 본문이 댓글을 기다렸다.
+- 완료
+  - `lib/viewer.ts`: 내 정보 요청을 60초 공유한다. 진행 중인 요청도 공유한다. 로그인, 가입 후 로그인, 로그아웃, 프로필 변경 때 비운다. 401과 403만 로그아웃으로 기억하고 네트워크 오류와 5xx는 기억하지 않는다. 헤더는 이미 받은 값이 있으면 이동 직후 바로 그린다.
+  - 헤더, 홈, 게시판 목록, 글 상세, 댓글, 작성자 메뉴(`fetchViewerPublicId`)가 이 캐시를 쓴다.
+  - 홈: 처음에는 "전체글" 탭만 요청하고, 다른 탭은 처음 누를 때 요청한다.
+  - 글 상세: 글, 댓글, 내 정보를 함께 요청하고 본문을 먼저 보여 준다. 판매글 상세: 댓글 실패가 화면 전체 오류가 되지 않는다.
+  - 슬로프캠: 카메라 목록을 서버 프로세스 안에 5분 보관한다. 대체 데이터는 보관하지 않고, 백엔드 오류 때는 마지막 실제 목록을 쓴다.
+  - 헤더 검색을 `router.push`로 바꿨다. Google Fonts에서 Inter를 뺐다.
+  - #93 보완: 글 미리보기 조회를 Next 데이터 캐시에 60초 보관한다.
+- 발견한 이슈: #93의 서버 메타데이터가 목록 링크 미리 받기(prefetch)에서도 돌아, 홈이나 게시판을 열면 보이는 글 수만큼 서버가 백엔드 상세를 조회했다. `loading.tsx`로는 막히지 않았고(메타데이터는 미리 받기에 포함), Next가 미리 받기 헤더를 `headers()`에서 숨겨 구분할 수 없었다. 그래서 캐시로 막았다.
+- 결정
+  - 슬로프캠은 `revalidate`(ISR) 대신 프로세스 메모리 캐시를 썼다. ISR은 빌드 때 백엔드가 없으면 대체 데이터가 굳을 수 있다(다른 세션 지적).
+  - 미리보기 캐시 60초: 글을 고치거나 임시조치한 뒤 1분 동안은 공유 미리보기에 이전 제목이 보일 수 있다. 본문 화면은 영향이 없다.
+  - Inter를 직접 쓰던 숫자 라벨 5곳은 시스템 글꼴로 보인다.
+- 검증: lint, build 통과. 가짜 API와 `next start`, CDP로 요청 수를 셌다. 홈 진입: 게시판 목록 1번(전 8번), `/members/me` 1번. 화면 안 이동으로 글 상세: `/members/me` 0번. 직접 진입: 1번. 댓글 500에서도 본문 표시. 두 번째 홈 방문부터 서버의 상세 조회 0번, 크롤러 og:title 정상.
+
+## 오픈 전 프론트 자잘한 문제 모음 (IKA-48, 2026-11-08)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 완료
+  - `error.tsx`, `global-error.tsx`: 렌더 예외 때 한국어 안내, 다시 시도, 홈 링크.
+  - `/resort`: 하드코딩된 날씨와 혼잡도 화면을 `/resort-cam`으로 보낸다.
+  - 640px 이하에서 입력칸 글자를 16px로 맞춰 iOS 확대를 막는다(체크박스, 라디오, 파일 제외).
+  - 폰트: Pretendard를 가변 dynamic subset으로 바꿨다(굵기별 약 770KB 파일 대신 쓰인 글자 조각만). Material Symbols는 축을 빼 1.14MB에서 324KB, `display=block`.
+  - 판매글 수정과 거래 상태 변경에 실패 처리와 중복 클릭 방지.
+  - 글 상세: 로그인 정보와 글을 함께 요청하고 10초 제한.
+  - `csrfFetch`: CSRF 거절(403 `AUTH_002`)이면 토큰을 새로 받아 한 번 다시 보낸다.
+  - `useLeaveWarning`: 글쓰기, 글 수정, 판매글 등록과 수정, 카풀 등록에서 입력 후 새로고침, 탭 닫기, 사이트 링크 이동 때 확인.
+  - `prepareImageForUpload`: 5MB 넘는 사진을 긴 변 2048px(그래도 크면 1600px) JPEG 0.85로 줄여 올린다. 사진 칸 4곳과 에디터 붙여넣기.
+  - 글 공유 버튼이 휴대폰 공유 창을 먼저 연다. 댓글 입력칸 aria-label, 관리자 외부 링크 rel.
+- 결정
+  - Toast UI CSS를 에디터 컴포넌트로 옮기지 않았다. 동적 로딩 CSS가 globals.css 뒤에 붙어 같은 우선순위의 다크 모드 재정의를 덮을 수 있다. 줄어드는 양은 압축 후 약 25KB라 오픈 직전에 감수할 위험이 아니라고 봤다.
+  - Material Symbols의 `icon_names`(쓰는 아이콘만 받기)는 넣지 않았다. 변수로 넘기는 아이콘 이름을 빠짐없이 찾았다고 확신할 수 없고, 빠지면 아이콘 이름이 글자로 보인다.
+  - CSRF 재시도는 `AUTH_002`에서만 한다. 이 코드는 CSRF 필터 거절뿐 아니라 서비스 권한 검사(남의 글 수정 등)에서도 나온다. 서비스 쪽은 쓰기 전에 트랜잭션 안에서 거절해 다시 보내도 두 번 처리되지 않고 같은 403을 한 번 더 받는다. CSRF 거절에 따로 코드를 주면 재시도를 정확히 좁힐 수 있다(백엔드 후속 후보). `POST_009` 등 다른 403은 다시 보내지 않는다.
+  - 리뷰 반영: 사진 축소 전에 업로드 상태를 켜 등록 버튼을 막고, 사진을 한 장씩 축소하고 canvas를 바로 해제한다. 공유 창은 터치 기기에서만 먼저 연다. 이탈 확인을 통과하면 beforeunload 확인을 다시 띄우지 않는다.
+  - 이탈 경고는 앱 안 뒤로 가기(popstate)는 막지 못한다. 브라우저가 막을 수단을 주지 않아 링크 이동과 문서 종료만 다룬다.
+- 남은 항목: 실제 iPhone에서 입력 확대와 사진 축소 확인. error.tsx는 예외를 일부러 내 보지 않았다.
+- 검증: lint, build 통과. headless Chrome(CDP)에서 22MB 사진이 2048x1536, 1.83MB JPEG로 줄고(0.1초) 작은 사진은 그대로인 것, 낡은 토큰 요청이 새 토큰으로 한 번 재시도되어 200, 업무 403은 재시도하지 않는 것을 확인. `next start`로 `/resort` 307 이동, 화면 글꼴과 아이콘 표시 확인.
+## 글과 카풀 공유 미리보기와 검색 노출 (IKA-47, 2026-11-08)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 배경: 글과 카풀 상세는 클라이언트에서만 제목을 바꿔 카카오톡과 검색엔진이 사이트 기본 제목만 본다. 대표 OG 이미지가 없고, 하위 페이지는 og:title을 루트 값으로 물려받는다.
+- 완료
+  - 글, 카풀 상세를 서버 `page.tsx`(generateMetadata) + 클라이언트 컴포넌트(`PostDetailClient`, `CarpoolDetailClient`)로 나눴다. 클라이언트 코드는 이름만 바꿨다.
+  - `lib/sharePreview.ts`: 2초 타임아웃 조회, 마크다운 본문 요약, 첫 사진(첨부 우선, base64 제외), 상세 메타데이터.
+  - 기본 OG 이미지 `public/og-default.png`(1200x630), `summary_large_image`, 게시판과 카풀 목록 openGraph, 이용약관과 처리방침 metadata, 지난 버전 문서 noindex, theme-color, `manifest.ts`, 사이트맵에 약관과 처리방침.
+- 결정
+  - 조회수: 상세 API는 `viewed_posts` 쿠키에 글 ID가 없으면 조회수를 올린다. 서버 미리보기 요청에 `viewed_posts=[글ID]`를 넣어 증가를 건너뛴다. 다른 선택지는 조회수를 올리지 않는 백엔드 미리보기 API인데, 백엔드 변경 없이 같은 결과를 낸다. 쿠키 형식이 바뀌면 같이 바꿔야 한다.
+  - 실패(403 임시조치, 404, 타임아웃)는 빈 메타데이터를 돌려 게시판 기본값을 쓴다. 페이지는 그대로 클라이언트가 처리한다.
+  - Next 16은 일반 브라우저에는 메타데이터를 스트리밍하고 크롤러에만 기다려 넣는다. 사용자 첫 화면은 API 조회를 기다리지 않는다.
+  - 상세 사진 OG는 하위 openGraph가 상위를 통째로 덮는 Next 규칙 때문에, openGraph를 정하는 곳마다 기본 이미지를 넣었다. 파일 규칙(`opengraph-image.png`)은 글 사진보다 우선해서 쓰지 않았다.
+  - 중고장터 상세는 로그인이 필요한 API라 제외했다.
+- 남은 항목: 사이트맵에 개별 글 넣기(색인 정책 결정 후), www 도메인 리다이렉트(인프라).
+- 검증: lint, build 통과. 가짜 API 서버(18080)로 `next start` 후 크롤러 UA로 확인. 글(사진 있음, base64만 있음), 임시조치 403, 없는 글, 5초 지연(2.07초 만에 기본값), 카풀, 약관, 처리방침, 게시판 목록의 title, description, canonical, og 태그를 확인했다. 가짜 API가 받은 요청에 `viewed_posts=[글ID]`가 붙은 것을 확인했다. headless Chrome에서 글 상세 본문이 정상 렌더링됐다.
+## 글 본문 XSS 정화 강화와 보안 헤더 (IKA-46, 2026-11-08)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지와 배포는 사용자 확인 후.
+- 배경: 오픈 전 프론트 점검. Toast UI 3.2.2 배포 파일 안에 DOMPurify 2.3.3이 들어 있고(`dist/toastui-editor-viewer.js`), 2.5.0 미만은 공개된 mXSS 우회가 있다. 서버는 본문을 정화하지 않는다. 화면 응답에는 보안 헤더가 없었다.
+- 완료
+  - `app/lib/sanitizeHtml.ts`: DOMPurify 3으로 정화한다. 허용 범위는 Toast UI 기본 정화기와 같고 iframe을 더 막는다. `target`이 있는 링크에는 `rel="noopener noreferrer"`를 붙인다.
+  - ToastViewer, ToastEditor에 `customHTMLSanitizer`로 연결했다.
+  - `next.config.ts`: `poweredByHeader: false`, frame-ancestors 'self', X-Frame-Options SAMEORIGIN, nosniff, Referrer-Policy, HSTS(1년, 하위 도메인 제외).
+- 결정
+  - 정화를 프론트에서 바꾸고 서버 정화는 백엔드 작업으로 넘겼다. 서버 정화가 근본 대책이지만 기존 글 형식을 해치지 않는지 확인이 더 필요하다. 백엔드는 다른 세션이 맡았다.
+  - CSP는 frame-ancestors만 넣었다. script-src까지 넣으면 외부 폰트, 캠 업체 스크립트, 인라인 테마 스크립트를 모두 정리해야 해서 오픈 전 위험이 크다.
+  - HSTS에 includeSubDomains와 preload를 넣지 않았다. 하위 도메인이 모두 HTTPS인지 확인하지 않았다.
+- 남은 항목: 에디터의 붙여넣기 정화는 Toast UI 내부 정화기(2.3.3)를 그대로 쓴다. 옵션으로 바꿀 수 없고, 붙여넣는 본인 화면에만 영향이 있다. 서버 저장 시 정화.
+- 검증: lint, build 통과. headless Chrome에서 DOMPurify 3.4.17과 같은 설정으로 공격 예시 7개(onerror, mXSS 3종, javascript 링크, iframe, 깊은 중첩)가 모두 제거되고, 제목, 굵게, 링크, 표, 사진, 코드, 할일 목록은 남는 것을 확인. `next start`로 응답 헤더 확인, `X-Powered-By` 없음.
+
+## 게시물 신고와 임시조치 (IKA-32, 2026-11-06)
+
+- 상태: main 병합과 검증 완료, 머지 대기. 머지와 운영 적용은 사용자 확인 후 진행한다. 038은 037에 의존하지 않아 #79와 어느 쪽을 먼저 머지해도 된다.
+- 계획: 회원 신고, 관리자 조치, 당사자 통지, 30일 이내 임시조치와 자동 복구. 설계 `docs/conception/025_content_report/01_design.md`.
+- 완료: `domain/contentreport`, `038` 마이그레이션, `/admin/reports`, 신고 버튼(글, 판매글, 카풀, 댓글), 임시조치 안내.
+- 결정
+  - 글은 새 상태 `TEMPORARY_HOLD`를 쓴다. 조회가 이미 NORMAL로 거른다. 다른 선택지 `HIDDEN`은 중고장터 관리자 숨김과 뜻이 달라 공시 문구를 구분할 수 없다.
+  - 댓글은 삭제 상태를 재사용하고 `moderation_held`로 문구만 나눈다. 다른 선택지인 새 상태값은 댓글을 읽는 경로를 모두 고쳐야 해서 누락 위험이 크다.
+  - 삭제된 글은 `@SQLRestriction`으로 조회되지 않아, 대상이 없으면 기각만 받아 대기 신고를 정리한다.
+  - 쓰기 제한은 5초에 1건, 시간당 30건이다. 수치는 AI가 정했다.
+- 발견한 이슈: `work.md` 과거 기록의 게시글 블라인드 관리자 기능은 main 코드에 없다. 회원 정지 API도 없다.
+- 브라우저 확인에서 고친 것
+  - 글 상세의 최상위 댓글에 신고 버튼이 없어 답글만 신고할 수 있었다.
+  - 다크 모드에서 신고 창 배경이 흰색으로 나와 제목과 라벨이 보이지 않았다. 없는 변수 `--snow-surface` 대신 `--snow-panel`을 쓴다.
+  - 창이 부모 영역 안에 있어 부모의 버튼 CSS가 창 안의 버튼을 덮었다. body에 그린다. 다른 선택지는 부모 CSS마다 예외를 두는 방식인데 화면이 넷이라 빠뜨리기 쉽다. 창을 연 뒤에만 DOM에 생긴다.
+  - 임시조치된 카풀 안내에 목록 링크를 넣었다.
+- 임시조치는 파일을 지우지 않는다. 사진 정리 작업은 글 상태를 보지 않고 참조 행으로 판단해 숨긴 글의 사진을 지우지 않는다. 임시조치 중에도 이미지 주소를 직접 열면 사진이 보인다.
+- 남은 항목: 불법촬영물 신고 운영 기준, 삭제된 글의 사진 파일 삭제(IKA-41).
+- 검증: 최종 검증은 PR 본문에 적었다. 전용 테스트 DB `snowthing_ika32_test`(`utf8mb4_0900_ai_ci`)에서 전체 테스트, 001~036 위에 038 단독 적용과 뒤이은 037 적용, `next build`와 `next start` 브라우저 확인.
+
+## 중고장터 base64 사진 매물 썸네일 (IKA-36, 2026-11-07)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 머지, 배포, 운영 마이그레이션은 하지 않았다.
+- 계획: 메인 장터 카드가 회색으로 나오는 원인을 좁히고, 본문에 base64 사진만 있는 매물도 메인, 목록, 상세에 사진이 나오게 한다.
+- 조사 결과
+  - 운영 `GET /api/v1/market-listings/preview`는 매물 1건에 `thumbnailImageUrl: null`을 준다. 이미지 URL, CSP, next/image 문제가 아니라 값 자체가 비어 있다(next/image는 unoptimized, CSP 헤더 없음).
+  - null이 되는 경로는 사진 칸 행이 없고 본문에 S3 키도 없는 경우뿐이다. 로컬에서 사진 칸 JPEG, 투명 PNG, WEBP, 본문 복붙은 모두 정상이었다.
+  - 운영 매물이 base64인지는 운영 DB를 봐야 확정된다. 읽기 쿼리는 PR 본문에 있다.
+- 완료
+  - `MarketThumbnailService`: 본문 첫 base64 사진을 썸네일 작업 출처(`inline:해시`)로 받아 본문에서 바로 변환한다.
+  - `MarketListingService`: 대표 사진 순서를 사진 칸, 본문 S3, 본문 base64로 넓히고, 상세 응답에 `coverImageUrl`을 추가했다.
+  - `database/manual/ika36_market_inline_thumbnail_backfill.sql`: 기존 base64 매물의 작업을 넣는다. 실행하지 않았다.
+  - 상세 사진 자리가 사진 칸이 비면 `coverImageUrl`을 보여 준다. 사진 칸 업로드는 5MB를 넘으면 요청 전에 안내하고, 등록 화면은 JSON이 아닌 오류 응답(nginx 413)에서도 깨진 문구를 띄우지 않는다.
+- 결정
+  - 본문을 S3 URL로 바꾸지 않고 썸네일만 만든다: 기존 base64 글을 바꾸지 않기로 한 사용자 결정을 지킨다. 다른 선택지는 본문 일괄 변환 스크립트로, DB 용량은 줄지만 운영 글 내용을 고친다. 대가로 base64 글은 목록 조회 때 큰 본문을 계속 읽는다.
+  - 상세 사진을 `images`에 넣지 않고 `coverImageUrl`로 따로 내린다: 수정 화면이 `images`를 그대로 다시 보내서 섞으면 본문 사진이 사진 칸으로 들어간다.
+  - base64 매물의 상세 사진 자리는 320px 썸네일이라 조금 흐리다. 원본은 바로 아래 본문에 있어 그대로 둔다.
+  - 외부 URL 사진은 대표 사진으로 쓰지 않는다: 다른 사이트 이미지를 메인에 그대로 거는 문제가 있어 이번에 넣지 않았다.
+- 남은 항목: 사용자 머지와 배포, 그 뒤 040 실행. 매물 사진 업로드 실패 원인은 운영 로그 없이 확정하지 못했다.
+- 검증
+  - 백엔드 `spotlessCheck test`: 852건 통과(실패 0, skip 1). 첫 실행에서 `ProfileImageSecurityIntegrationTest` 1건이 실패했고, 단독 실행과 전체 재실행에서 통과했다. 원인은 확인하지 않았다.
+  - 프론트 `npm run lint`, `npm run build` 통과.
+  - 로컬 운영 빌드와 가짜 S3로 메인(비회원), 목록, 상세, 옛글 수정 저장, 5MB 초과 안내를 화면에서 확인했다. 실제 S3와 CloudFront, 모바일 화면은 확인하지 않았다.
+## IKA-38 사칭 닉네임과 비회원 일반 게시판 작성 차단 (2026-11-07)
+
+- 상태: PR 리뷰 대기, 머지와 운영 배포 전
+- 완료: 일반 가입, 프로필 변경, 닉네임 확인, 소셜 가입에서 `운영자`, `관리자` 포함 닉네임 차단. 비회원 글 작성을 익명게시판으로 제한하고, 비회원 글을 수정으로 다른 게시판에 옮기는 경로도 차단.
+- 결정: 비회원의 익명게시판 작성은 화면 기능이라 유지. 이미 그 닉네임을 쓰는 회원은 강제로 바꾸지 않고 유지하며, 새로 바꿀 때만 막음.
+- 남은 항목: 운영에 이미 금지어 닉네임이 있는지 확인(운영 DB 조회 필요).
+- 검증: `./gradlew spotlessCheck test` 통과. 운영 미적용.
+
+## 가입 동의 보완 (IKA-30, IKA-31, IKA-33, 2026-11-06)
+
+- 상태: PR 생성. 머지와 운영 적용은 사용자 확인 대기.
+- 계획: 소셜 가입에 동의를 연결하고, 이용약관을 신설하고, 처리방침을 사실로 채우고, 광고성 이메일 수신 동의를 바꿀 수 있게 한다.
+- 완료: 소셜 가입 보류와 완료 API, `/signup/social`, `/terms`, 처리방침 v2, 약관 v1, `037` 마이그레이션, 내 정보 수신 설정.
+- 결정
+  - 동의 전 회원 생성을 보류하고 프로필은 서버 세션에 둔다. 다른 선택지는 생성 후 화면 차단인데 동의 없는 회원이 생긴다. Side Effect: 세션이 끊기면 다시 로그인해야 한다.
+  - 가입 때 동의 기록은 고치지 않고 변경은 이력 테이블에 추가한다. 다른 선택지는 기존 행 수정인데 당시 사실이 사라지고, 동의 행이 없는 기존 회원은 버전을 지어내야 한다.
+  - 체크박스 하나로 광고 수신과 개인정보 이용을 함께 안내한다. 다른 선택지는 체크박스 2개다. KISA 안내서는 구분을 요구하므로 광고 발송 전에 확인한다.
+  - 약관에 생성형 AI 내용이 포함될 수 있다고 적었다. 특정 계정은 드러내지 않는다. 사용자 확인 필요.
+  - 마이그레이션 번호는 main의 036과 겹쳐 037로 정했다.
+- 2026-11-07 사용자 결정 반영: origin/main을 merge(푸터 충돌은 main의 `윈터스포츠 커뮤니티`와 이 PR의 약관 링크를 함께 유지). 처리방침 v3, 약관 v2로 올렸다. v2와 약관 v1은 운영에 나간 적이 없어 이름을 바꿨다.
+  - 만 14세 미만 가입 불가: 문구 확정. 이메일과 소셜 모두 `RegistrationConsentService.validate`를 먼저 통과해야 회원이 만들어진다. 테스트 추가.
+  - 작성 IP 보관 3개월: launch-qa 권장안이 3개월 또는 6개월이라 짧은 쪽을 골랐다. 다른 선택지는 6개월(추적에 유리, 보관 부담 증가). 값은 `WriterIpRetentionScheduler.RETENTION_MONTHS`이고 문서와 함께 바꾼다.
+  - 문서만 쓰면 사실이 아니므로 매일 04:50 KST 정리 작업을 추가했다. 글과 댓글은 `a.b.0.0`으로 바꾸고 추천 IP는 NULL로 지운다. 익명 표시가 앞 두 자리를 쓰기 때문이다. 다른 선택지는 `0.0.0.0` 고정(지난 글 표시가 바뀜). 대가: 3개월 지난 글은 전체 IP로 추적할 수 없다. 지울 행이 없는 날은 각 테이블 PK를 한 번 읽는다.
+  - 신고와 처리 기록 3년: 권장안 그대로. #80이 머지돼도 삭제 작업은 없다. 2029년 전에 만들면 된다.
+  - 탈퇴(IKA-39), 사진 삭제(IKA-41), 로그인 실패 제한(IKA-40), 신고(IKA-32) 머지 뒤의 실제 동작에 문서를 맞췄다.
+  - main 병합: 소셜 재가입 차단을 `resolveNewMemberEmail`로 옮겨 콜백과 가입 완료 양쪽에서 막는다. 콜백에서 막으면 동의 화면까지 가지 않는다. `OAUTH_SIGNUP_EXPIRED`는 `AUTH_013`이 로그인 제한과 겹쳐 `AUTH_014`로 옮겼다.
+  - 탈퇴가 `member_marketing_consent_history`도 지운다. 이 표는 이 PR이 추가해 #88이 몰랐다. 남기면 탈퇴 후 광고 동의 이력이 회원 ID로 남는다.
+  - 사진 문구는 `CDN 캐시가 만료될 때까지`로 썼다. 옛 사진의 캐시가 1년이라 `잠시`는 사실이 아니다.
+  - launch-qa 누락 항목 확인 결과 모두 사실이라 반영: Cloudflare(배포 스크립트와 launch-qa 실측), 비회원 추천 IP와 쿠키(`post_reaction`), 익명 IP 앞 두 자리(`WriterDisplayFormatter`), Google Fonts와 jsDelivr(`layout.tsx`), 슬로프캠 외부 영상(`resort-cam`), Kakao 지도 SDK의 IP 전달, 본문 외부 이미지.
+  - Pinpoint: launch-qa는 compose에 없다고 적었지만 `compose.prod.yml`에 에이전트가 있다. 수집 서버 설정은 저장소 밖이라 확인하지 못했다. 위탁 항목에서 빼고 사용자 확인으로 남겼다.
+  - OpenAI, Discord 보유 기간은 권장안이 없어 각 사업자 정책을 따른다고 적었다. 연락처는 각 사의 공개 방침 기준이다.
+- 남은 항목: 운영 주체 이름, 보호책임자, 시행일(지어낼 수 없어 `[확정 필요]`로 남겼고 그래서 `draft: true`), 법률 검토, 기존 회원 고지 방식, 삭제한 글의 보관 기간, Pinpoint 수집 서버 위치.
+- AI 멤버 문구: 약관 제8조와 국외 이전의 `콘텐츠 생성`을 고치지 않았다. 사용자 결정 대기.
+- 검증(2026-11-07): `snowthing_ika30_test`(utf8mb4_0900_ai_ci). 037을 038, 039 뒤에 적용 확인. 운영 실행기는 순서 검사 없이 적용되지 않은 파일을 정렬 순서로 돌린다. 백엔드, 프론트 결과는 PR 본문.
+- 사용자 결정 필요: 운영 주체, 보호책임자, 탈퇴 후 보관 기간, OpenAI와 Discord 운영 사용 여부.
+- 검증: 백엔드 전체 테스트, spotlessCheck(임시 클론), lint, build, 정책 테스트 통과. 실제 소셜 로그인과 브라우저 확인은 하지 않았다.
+
+## 스키장 캐릭터 테스트와 관계 지도 (IKA-27, 2026-11-06)
+
+- 2026-11-06 화면 문구를 닉네임에서 이름으로 변경(사용자). API 필드와 컬럼은 nickname 유지.
+- 2026-11-06 API를 `/api/v1` 아래로 옮겼다. 서버가 `CHARACTER_001`로 답할 때만 브라우저 접속 정보를 지우게 고쳤다(배포 중 프록시 404로 지우지 않게).
+- 2026-11-06 만 14세 미만 처리는 넣지 않기로 결정(사용자).
+- 2026-11-06 보관 기간을 7일로 결정(사용자). 새 참여가 7일 없으면 모임과 참여자를 지운다. 닉네임 입력 칸의 고지를 저장 항목, 공개 범위, 보관 기간으로 정리했다.
+
+- 2026-11-06 사용자 피드백 반영: 내보내기 기능 제거(API, 권한 경로, 오류 코드, 화면). 카드에 타입 설명 추가, "찰떡 타입"으로 명칭 변경. 칸과 "+N"을 없애고 전원을 표시하는 동심원 지도로 변경(가까울수록 잘 맞음, 얼굴만 표시, 설원 배경, 단계별 인원수 표시). 궁합 점수(16~100)와 타는 습관 질문 3개 추가(답변 15자리). 배점과 경계, 질문 문구는 사용자 검수 전 초안.
+
+- 상태: 로컬 구현과 검증 완료. 사용자 지시대로 커밋, PR, 머지, 배포, 운영 DB 적용은 하지 않았다. 변경은 worktree에 커밋 없이 남아 있다.
+- 계획: 가입 없이 스키장 상황 12개로 캐릭터 카드를 만들고, 닉네임만 넣어 모임 링크를 보내면 들어온 사람마다 자기 중심 지도를 본다. 설계 `docs/conception/024_character_test/01_design.md`.
+- 완료
+  - DB: `database/production/036_migration_character_test.sql`. `character_group`, `character_participant`.
+  - 백엔드 `domain/charactertest`: 유형 판정, 궁합표(`resources/character-test/compatibility.csv`, 136줄), 결과 계산, 모임 생성과 참여, 지도, 나가기, 금칙어, 7일 정리 스케줄러(매일 04:20 KST).
+  - 공용 파일: `SecurityConfig`(메서드와 경로를 정확히 지정한 공개 경로), `ErrorCode`(`CHARACTER_001`~`005`), `ContentWriteRateLimiter`(Action 2개).
+  - 프론트 `app/character-test`: 질문, 결과, 카드(1080x1920 canvas), 빈자리 지도, 모임 참여, 5단계 지도, 지도 이미지 저장과 닉네임 가리기, 복귀 링크. `/tools`에 링크, 사이트맵에 `/character-test` 추가.
+  - 도구: `scripts/generate-character-test-images.py`(그림 8장), `scripts/character-test-local-seed.cjs`(로컬 전용 시드), `scripts/character-test-no-mbti.test.cjs`(화면 코드와 빌드 산출물 검사).
+  - 문서: 설계 문서 "구현 중 추가한 것", `05.api-spec.md` 8절.
+- 결정 (무엇, 왜, 다른 선택지, Side Effect)
+  - `POST /api/v1/character-test/result` 추가: 가입 전 결과 화면에도 판정이 필요하고 판정은 서버에서만 한다. 다른 선택지는 판정을 브라우저에 두는 것인데 유형 코드가 번들에 들어가 금지 조건에 걸린다. Side Effect: 답변이 서버를 지나가지만 저장과 로그는 없다. 쓰기 제한은 걸지 않았다.
+  - 토큰은 `X-Character-Token` 헤더: 쿠키가 아니라 CSRF와 무관하고 URL에 남지 않는다. `Authorization: Bearer`는 기존 API 토큰 필터가 가로채므로 쓰지 않았다. CSRF 예외는 하나도 추가하지 않았다.
+  - 토큰 해시는 SHA-256: 256비트 임의 값이라 느린 해시가 필요 없고 UNIQUE 인덱스로 찾아야 한다. 다른 선택지 BCrypt는 소금 때문에 인덱스 조회를 못 한다.
+  - 토큰은 localStorage: 비회원이라 세션이 없고 권한이 지도 하나다. 다른 선택지 HttpOnly 쿠키는 모임마다 토큰을 두기 어렵다. Side Effect: XSS가 나면 읽힐 수 있다.
+  - 참여, 나가기, 정리는 모임 행을 먼저 잠근다: 50명 제한과 닉네임 중복을 동시 요청에도 지키고 잠금 순서를 하나로 맞춰 교착을 피한다. 다른 선택지 UNIQUE 위반 처리만으로는 인원 제한을 못 막는다. Side Effect: 같은 모임의 참여가 잠깐 줄을 선다. 최대 50명이라 문제없다.
+  - 궁합표는 CSV 한 파일: 사용자가 조합별로 바로 고칠 수 있다. 빠지거나 겹치면 기동 실패로 틀린 표가 서비스되지 않게 했다. 다른 선택지 16x16 행렬은 대칭을 사람이 맞춰야 한다.
+  - 궁합표 초안에서 찰떡 17개와 각자 타요 31개는 지시받은 경향 그대로, 나머지 88개는 규칙으로 채웠다(같이 타요 29, 무난 39, 티격태격 20). Side Effect: NF 유형은 16칸 중 7~8칸이 각자 타요라 아래가 두껍게 보일 수 있다.
+  - 만든 사람이 나가면 모임은 남는다. 마지막 사람이 나가면 모임도 지운다. 다른 선택지인 권한 위임은 비회원 모임에 기준이 없다.
+  - `updated_at`은 새 참여 때만 쿼리로 바꾼다: 나가기로 7일 기간이 늘지 않게 하려고 만든 사람 비우기도 쿼리로 처리했다.
+  - 쓰기 제한은 생성 1초 1건, 시간당 60건, 참여 1초 1건, 시간당 300건이고 IP 단위다. 동시 입장을 위해 429면 화면이 1.2초 뒤 한 번 다시 보낸다. 수치는 AI가 정했다.
+  - 지도는 좌표 계산(`mapLayout.ts`)을 화면 SVG와 저장 canvas가 함께 쓴다: 화면과 이미지가 어긋나지 않는다. 다른 선택지 SVG 직렬화는 CSS 변수와 이미지를 따로 넣어야 한다.
+  - 닉네임을 가리면 저장 이미지의 모임 제목도 "우리 모임"으로 바꾼다: 모임 이름에 만든 사람 닉네임이 들어 있어서다.
+  - 금칙어는 짧은 목록이고 부분 일치다: "시바견"처럼 멀쩡한 닉네임도 막힌다. 관리 기능으로 옮길 때 다시 본다.
+  - `ddl.sql`은 바꾸지 않았다: 034 같은 최근 새 테이블도 넣지 않은 기존 관례를 따랐다.
+- 발견된 이슈
+  - 빈 스키마에 `ddl.sql`을 넣고 production 마이그레이션 전체를 돌리면 008~013, 035가 이미 있는 컬럼과 제약 때문에 실패하고, 그 스키마로 validate 기동하면 `comment.version`이 없어 실패한다. 이번 변경과 무관한 기존 상태다. 036만의 validate는 아래처럼 따로 확인했다.
+  - 프론트와 백엔드 포트가 달라도 CORS 허용 출처는 `localhost:3000`뿐이다. 3000 포트를 다른 작업이 쓰면 그대로는 테스트할 수 없어 브라우저 확인은 CORS를 끈 Chrome으로 했다. 3000 출처 preflight는 따로 확인했다.
+  - 운영 프록시나 배포 설정에서 `/api/v1/character-*` 경로가 열려 있는지는 확인하지 않았다. 설계대로 `/api/v1`이 아니다.
+- 검증
+  - 백엔드 `spotlessCheck test` 한 번에 실행: 831건 중 실패 0, skip 1, 이 중 캐릭터 테스트 64건. 전용 스키마 `snowthing_ika27_test`. worktree라 Gradle 초기화 스크립트로 ratchet을 끄고 전체 파일을 검사했다.
+  - 프론트 `npm ci --legacy-peer-deps`, `npm run lint`, `npm run build` 통과.
+  - `node --test`로 `character-test-no-mbti`, `rider-tools`, `seo-validation` 24건 통과. 빌드 산출물 검사 포함.
+  - 036을 빈 스키마에 두 번 적용: 모두 exit 0, 테이블 2개, FK 1개, 임시 프로시저 남지 않음.
+  - 036으로 만든 표가 있는 로컬 스키마에서 `ddl-auto=validate`로 앱 기동 성공. 다른 표는 로컬 프로필의 update로 만든 것이다.
+  - 시드 스크립트 거부 확인: 스키마 미지정, `snowthing_prod`, 다른 이름, 원격 `DOCKER_HOST`, 운영 프로필.
+  - 브라우저(Chrome 헤드리스, Playwright, 분리된 컨텍스트) 62개 항목 통과: 질문 섞임, 닉네임 전 저장 요청 없음, 카드 내려받기와 1080x1920, 모임 생성, 두 번째 사람 참여와 각자 지도, 들어온 사람의 내 모임 만들기, 닉네임 가리기 이미지, 공유 API 경로(가짜 구현으로 호출 인자 확인), 토큰 없음과 틀린 토큰 404, 복귀 링크, 내보내기, 나가기, noindex, 사이트맵, 50명 시드의 +N, 320px와 375px 가로 스크롤 없음, 라이트와 다크, API 응답과 화면의 유형 이름 없음. 내려받은 카드와 지도 이미지는 눈으로 확인했다.
+  - 미실행: 실제 폰의 공유 창과 카카오톡, 인스타 업로드, 링크 미리보기 실제 표시, 운영 DB 적용과 배포, 부하 테스트.
+- 남은 항목: 사용자 흐름 확인, 궁합표와 설명 문구 검수, PR과 머지(사용자 결정 후).
+- 사용자 결정 필요: 공개 전 개인정보 고지, 보관 기간, 만 14세 처리. "대문자 P" 표현. 최종 그림 제작 방식. 쓰기 제한 수치.
+
+## 오토포커스 네비 가림과 프로필 안내 위치 수정 (2026-11-06)
+
+- 상태: PR #72에 포함, 머지 전
+- 완료:
+  - `html`에 `scroll-padding-top: 88px`를 넣어 폼 오토포커스와 앵커 이동이 고정 네비 뒤로 들어가지 않게 했다. 사이트 전체에 적용된다.
+  - 내 정보 수정의 안내 문구를 네비 아래에 고정하고 5초 뒤 사라지게 했다. 내 정보를 불러오지 못한 오류는 남긴다.
+  - 게시글 상세의 "자세히 보기"는 이번 PR에서 지운 카풀 칸의 문구라 따로 고치지 않았다.
+- 검증: `npm run lint`, `npm run build` 통과. 로컬 화면에서 로그인과 프로필 응답만 가짜로 넣고 카풀 폼 포커스 위치(88px, 네비 아래 끝 65px), 선호 리조트 3개째 안내 고정과 5초 뒤 사라짐을 확인했다. 모바일 크기는 보지 않았다.
+
+## 작성자 프로필 창 쪽지 보내기와 닉네임 검색 (2026-11-06)
+
+- 상태: 구현과 로컬 검증 완료, PR 생성. 티켓 없이 진행했다. 배포는 D-DAY, 슬로프캠과 묶어서 하기로 했다.
+- 계획: 목록 작성자 닉네임도 프로필 창을 연다. 창에 쪽지 보내기를 둔다. 쪽지함에서 닉네임을 검색해 보낸다. 헤더 쪽지 아이콘을 메모지 모양으로 바꾼다.
+- 완료
+  - 백엔드: `GET /api/v1/members/search` (로그인 필요, 2글자 이상, 최대 10명, 회원별 분당 60회), `PostListResponse.writerPublicId` 추가.
+  - 프론트: `PostListAuthor`, `MessageRecipientSearch`, 쪽지함 "쪽지 보내기" 버튼, 헤더 아이콘 `sticky_note_2`.
+  - 같은 브랜치에 메인 더보기 위치, 댓글 작성자 굵기, 목록과 상세글의 카풀 칸 제거를 함께 옮겼다.
+  - 중고장터 판매 상세를 현재 디자인에 맞췄다: 목록으로 돌아가기 버튼, 상태와 분류 칩, 글자 크기와 색, 판매자 사진(`CommentProfileAvatar`)과 닉네임 메뉴(`AuthorMenu`), 연락처 칸, 수정과 삭제 버튼.
+  - 복붙 사진을 S3로 올린다: `ToastEditor`에 `addImageBlobHook`을 넣어 복붙, 드래그, 이미지 버튼 사진을 기존 업로드 API로 보낸다. 비로그인은 401이면 안내 문구만 띄우고 글 작성은 막지 않는다.
+  - 새 base64 사진을 서버에서 거절한다(`FILE_008`): 글과 매물의 등록, 수정. 개수가 늘어날 때만 거절해서 기존 글은 그대로 수정할 수 있다.
+  - 매물 썸네일은 사진 칸 첫 사진, 없으면 본문 첫 사진을 쓴다. 기존 base64 사진 글은 바꾸지 않아 썸네일이 나오지 않는다(사용자 결정).
+  - 내 정보 수정의 프로필 사진을 `CommentProfileAvatar`로 바꾸고 테두리를 없앴다. 사진 변경 횟수 문구를 지우고, 서버가 429로 거절하면 알림을 띄우고 고른 사진을 취소한다. 서버 제한은 그대로다.
+  - 슬로프캠 웰리힐리파크에 예상 개장일 2026-12-04를 넣었다. 날짜는 사용자가 정했다. 미확정이라 메인 배너에는 나오지 않는다.
+- 결정
+  - 검색은 앞글자 일치로 한다(사용자 결정): nickname UNIQUE 인덱스를 쓴다. 포함 검색은 중간 글자도 찾지만 전체 스캔이고 닉네임 수집이 쉬워진다.
+  - 나를 차단한 회원은 검색에서 빼지 않는다: 사라지면 차단 사실이 드러난다. 보낼 때 일반 거절 메시지로 막는다.
+  - LIKE 이스케이프 문자로 `!`를 쓴다: 백슬래시는 MySQL 문자열 이스케이프와 겹친다.
+  - 검색 제한은 메모리 창으로 둔다: 입력마다 DB 예산 테이블을 잠그지 않으려는 것이다. 대가로 서버가 여러 대면 대수만큼 한도가 늘어난다.
+  - AI 회원을 쪽지로 구분할 수 없게 한다(사용자 결정): IKA-23의 발송 거절을 없애 일반 회원처럼 성공하고 보낸 쪽지함에 남는다. 검색 결과에도 나온다. AI 회원은 쪽지를 읽지 않아 보낸 쪽지함에 계속 "안 읽음"으로 남는다.
+- 남은 항목: 커밋, PR, 머지, 배포. 매물 사진 업로드 실패 원인 확인.
+- 검증
+  - 백엔드 `./gradlew spotlessCheck test` 전체 통과, `MemberSearchServiceTest` 4건은 실제 쿼리로 확인.
+  - 프론트 `npm run lint`, `npm run build` 통과.
+  - 로컬 화면: 임시 계정으로 닉네임 클릭, 창의 쪽지 보내기 링크, 쪽지함 버튼, 검색 결과 선택 후 작성 폼 이동을 확인했다. 임시 계정은 지웠다. 실제 쪽지 발송과 다크 모드, 모바일 화면은 확인하지 않았다.
 ## 카풀 비용 방식 토글과 상세 화면 정리 (IKA-25, 2026-11-06)
 
 - 상태: 구현과 로컬 검증 완료, PR 생성. 035 운영 적용과 배포는 하지 않았다.
@@ -64,6 +2692,30 @@
   - 미실행: 카카오 지도로 출발지를 고르는 자동 계산(테스트 포트가 카카오에 등록되지 않음), 관리자 계정 수정, 운영 DB 적용과 배포.
 - 남은 항목: PR 리뷰, 035 운영 적용과 머지(사용자 확인 후).
 - 사용자 결정 필요: 머지 시점.
+- 머지 후 장애 (2026-11-06 KST)
+  - 현상: PR #70 머지에서 `Deploy Frontend`가 취소되고 백엔드만 배포됐다. 프론트를 다시 배포하기 전까지 새 백엔드와 예전 프론트가 함께 돌아 운영의 직접 입력 카풀 글 상세가 열리지 않았다.
+  - 복구: 사용자 승인 후 `workflow_dispatch`로 프론트를 다시 배포했다. run 42076296116, 42077274910.
+  - 원인과 재발 방지: IKA-26.
+
+## 배포 대기열 유지로 프론트 배포 취소 방지 (IKA-26, 2026-11-06)
+
+- 상태: 수정과 검증 완료, PR 생성. 머지와 운영 배포는 하지 않았다.
+- 계획: 프론트와 백엔드를 함께 바꾼 머지에서 두 배포가 모두 실행되게 한다.
+- 원인: `deploy-frontend.yml`, `deploy-backend.yml`, `manage-ecr-release.yml`이 같은 그룹 `ec2-production-deployment`를 쓰는데, 기본값 `queue: single`은 대기 run을 하나만 유지한다. 6f4af1d 백엔드가 승인 대기로 그룹을 38분 점유하는 동안 04b51fd의 두 run이 들어와 6f4af1d와 04b51fd의 프론트 run이 모두 취소됐다(run 42068084588, 42074201033). `cancel-in-progress: false`는 실행 중인 run만 보호한다.
+- 완료
+  - 워크플로 3개의 concurrency에 `queue: max`를 추가했다.
+  - `docs/conception/sprint06/02-구조-비용-설정-운영절차.md`에 대기열 동작과 한계를 적었다.
+- 결정
+  - `queue: max`를 골랐다: EC2 직렬화를 그대로 두고 원인만 없앤다. 다른 선택지는 서비스별 그룹과 EC2 `flock`(프론트가 승인을 안 기다리지만 SSM 명령 4곳 수정과 락 대기 시간 설계가 필요), 한 워크플로로 순서 배포(대기 자리가 하나면 밀린 run의 변경이 유실되고 파일 통합이 필요), 배포 후 재실행(재실행 run도 밀릴 수 있다).
+- 남은 한계
+  - 승인 대기 중에는 프론트 배포와 수동 롤백도 기다린다.
+  - 배포 순서는 보장되지 않는다. 함께 바꾸는 변경은 양쪽의 이전 버전과 호환되게 만든다.
+- 검증
+  - 워크플로 3개 YAML 파싱 통과, concurrency에 `queue: max` 확인.
+  - 임시 브랜치에서 별도 그룹으로 45초짜리 run 3개를 순서대로 넣어 비교했다. `queue: single`은 대기 중이던 가운데 run이 취소됐고(42080229895), `queue: max`는 3개 모두 순서대로 성공했다(42080184068, 42080229853, 42080257535). 임시 브랜치는 지웠다.
+  - 미실행: 운영 그룹에서의 실제 동작, 승인 대기와 겹치는 경우. 이 PR 머지가 첫 운영 검증이다.
+- 남은 항목: PR 리뷰, 머지(사용자 확인 후). 이 PR 머지 자체가 프론트와 백엔드 배포를 모두 실행한다.
+
 ## 라이브톡 도배 제한 강화 (IKA-24, 2026-11-05)
 
 - 상태: 구현과 로컬 검증 완료, PR 생성. 운영 배포는 하지 않았다.
@@ -388,6 +3040,17 @@
      - `min={today}` 제약으로 과거 날짜 선택 원천 차단, 날짜 선택 시 실시간 `(수요일)` 요일 뱃지 노출, 시간 선택 셀렉트 박스 크기 및 폰트 확대.
   8. **검증**:
      - Next.js Turbopack 28개 정적/동적 라우트 프로덕션 빌드 통과 (`npm run build`, 0 errors).
+
+## PR #48 관리자 대시보드에서 방문자 집계 제거 (2026-11-07)
+
+- 현재 상태: 구현과 검증 완료. PR은 아직 머지하지 않았다.
+- 결정: 방문자 수는 Cloudflare 통계를 쓴다. 요청마다 DB에 쓰던 집계는 병목이므로 관리자 기능에서도 뺀다.
+- 완료: 인터셉터와 등록 설정, 집계 서비스, 엔티티 3개, Repository 2개, 추이 DTO, 027 마이그레이션의 방문자 테이블 2개, 관리자 화면의 방문자 카드와 추이 차트를 지웠다. 설계 문서와 마이그레이션 검증 스크립트 2개의 기대값도 맞췄다.
+- 구현 중 결정: 남은 수치(누적 회원수, 오늘 가입자수, 비로그인 라이브톡 허용 여부)를 돌려줄 곳이 필요해 `AdminDashboardService`를 새로 뒀다. 컨트롤러에서 Repository를 직접 부르면 계층 규칙에 어긋나고, 기존 서비스에 넣으면 책임이 섞인다. 차트가 사라져 쓸모없어진 `days` 파라미터와 7일/30일 전환 버튼도 지웠다.
+- Side Effect: `GET /api/v1/admin/dashboard/stats` 응답에서 방문자 필드가 빠진다. 이 응답은 관리자 화면만 쓴다.
+- 검증: Spotless와 백엔드 테스트 통과(480개 중 실패 0, 제외 1), 프런트 ESLint 오류 0개, production build 성공, 마이그레이션 체인 검증 스크립트 통과.
+- 발견된 이슈: 빈 테스트 DB에서 처음 돌리면 `ProfileImageSecurityIntegrationTest`가 503으로 실패한다. `request_budget_window`를 만드는 곳이 다른 테스트뿐이라 실행 순서에 의존한다. 같은 DB로 다시 돌리면 통과한다. 이 작업과 무관해 고치지 않았다.
+- 남은 항목: main 머지와 충돌 해결은 이 작업 범위 밖이다. 아래 과거 기록의 방문자 집계 내용은 당시 기록이라 그대로 둔다.
 
 ## 게시판 통계(댓글/조회수) 열 정렬 정규화 및 카풀 위젯 Empty State 높이·여백 균형 개선 (2026-11-03)
 
@@ -2833,3 +5496,171 @@
 - 증거: `docs/conception/012_profile_settings/06_production_image_inspection.json`, `07_production_monitoring_verification.json`. 변경 전 경보 백업은 로컬 임시 디렉터리 `snowthing-image-monitoring-9v4qbnmd`, Agent 백업은 서버 `/var/lib/snowthing-monitoring-backups/image-budget-20261103T053830Z`에 있다. 재현 스크립트는 기본 plan·명시적 --apply·읽기 전용 --verify를 제공한다.
 - 검증: 예산 소진의 상호 격리·미차감, 신규 계정 제한, IPv4 별칭과 잘못된 호스트 입력, 계정 간 IP 및 IPv6 /64 공유, 1만 건 병렬 거절의 합산·분당 로그량 제한을 검증했다. 최종 `spotlessApply spotlessCheck test build` 성공: 471개 중 실패 0개·기존 제외 1개. Python 설정·실측 스크립트 컴파일과 실제 운영 --verify도 통과했다. 최종 원격 CI는 PR #47 Checks를 참조한다.
 - 배포 경계: 이번 작업은 경보·Agent 수집 설정을 적용했으며 운영 앱 교체·운영 DB 마이그레이션은 하지 않았다. 새 앱의 EMF 발행과 신규 테이블의 운영 실행 계획은 PR 배포 후에 확인할 수 있다. CodeRabbit의 자동 재리뷰 완료 판정과 코드 반영 사실은 구분한다.
+
+## IKA-35 AI 멤버 글 다양화와 정치 글 차단 (2026-11-07)
+
+- 상태: PR 생성, 머지 대기. 기능은 기본 꺼짐. 운영 계정 생성, 운영 글 게시, 실제 LLM 호출, 운영 배포는 하지 않았다.
+- 계획: 캐릭터를 10명 규모로 늘릴 수 있게 하고, 소재와 길이와 활동 시간을 나누며, 정치 글이 어떤 경로로도 게시되지 않게 한다. 설계 `docs/conception/018_ai_members/02_content_diversity.md`.
+- 완료
+  - 백엔드: `PoliticalContentFilter`와 금칙어 파일, 글 댓글 채팅 입출력 검사, 페르소나 활동 항목, `AiComposeBriefs`, `AiTextSimilarity`, 인원 보정, 상한 12명.
+  - 봇 서버: 프롬프트 정치 금지와 말투 규칙, `brief` 입력.
+  - `scripts/ai-corpus/summarize.py`: 수집 기능 없는 요약 도구. 합성 데이터로만 시험.
+- 결정
+  - 외부 수집 안 함: 디시인사이드는 robots 차단, 헝그리보더는 운영자 공지가 무단 사용을 문제 삼고 가입 약관을 robots 금지 경로 때문에 읽지 못했다. 글감은 직접 쓴 표로 대신한다. 다른 선택지는 운영자 허락 후 수집.
+  - 정치 판별은 금칙어와 패턴: 잘못 걸려도 글 하나를 버릴 뿐이다. 다른 선택지는 LLM 분류(비용과 장애 영향).
+  - 짧은 글은 유사도 검사에서 뺀다: "ㅇㅈ" 같은 말은 사람 글에서도 겹친다.
+- 발견된 이슈
+  - 운영 공개 API의 공지 목록이 비어 있어 설계에 있던 AI 멤버 공지가 보이지 않는다.
+  - 처리방침에 AI 활동과 OpenAI 전송 안내가 없다.
+  - 라이브톡 봇과 답변 초안 보조에는 정치 검사가 없다(AI 멤버 경로 밖).
+- 남은 항목: 운영 페르소나 파일 교체, 봇 서버 PR 머지, 공개 방식 결정.
+- 사용자 결정 필요: 공지와 표시 방식, 처리방침 문구, 수집 허락 요청 여부, 라이브톡 봇 검사 추가 여부.
+- 검증: 백엔드 `spotlessCheck test`, 봇 서버 lint, typecheck, test. 결과는 PR 본문에 적었다.
+
+## IKA-29 사이트 디자인 QA 수정 (2026-11-06)
+
+- 상태: PR 생성, 머지 대기.
+- 완료: 계산기 버튼, 비회원 댓글, 404, 모바일 헤더와 탭, 쪽지 버튼, 다크 색, 글자 대비, 줄바꿈, 오류 문구, 날짜, 브랜드, 제목, h1, 장터 안내.
+- 결정: 브랜드는 `윈터스포츠 커뮤니티`로 통일. 글 상세 제목은 조회수 중복을 피해 브라우저에서 바꾼다.
+- 사용자 결정 대기: 처리방침 초안 문구, 운영 테스트 글 삭제.
+- 검증: lint, build 통과. 로컬 브라우저 확인 30개 통과. 운영 확인은 머지 후 남음.
+
+## IKA-28 게시글 검색 수정 (2026-11-06)
+
+- 상태: PR 생성, 머지 대기.
+- 원인: 검색 종류가 없으면 검색어를 버렸고, `@Lob` 본문의 `lower()`가 500을 냈으며, 타입 변환 오류 처리기가 없었다.
+- 결정: 기본 검색 종류를 백엔드에서 `TITLE_CONTENT`로 처리한다. 작성자 검색에서 익명 글을 제외한다.
+- 검증: `spotlessCheck test` 847개 통과. 운영 확인은 머지 후 남음.
+
+## IKA-37 오픈 전 검수에서 나온 오류 수정 (2026-11-07)
+
+- 상태: PR 생성, 아침 검수 후 머지.
+- 완료: 중고장터 상세 긴 설명 폭, 없는 주소와 메서드의 500을 404, 405, 400으로, 연결 실패 영어 문구, 서버 오류와 찾을 수 없음 구분, 비회원 글 비밀번호 4~20자, 글과 판매글 본문 100,000자, 가입 API 자기소개와 출발 지역 길이, 5MB 초과 사진 안내, 목록 페이지 메타 제목, 날짜 일 뒤 점 제거.
+- 결정: 본문 100,000자는 5MB 본문이 그대로 저장되는 것을 막는 값이다. 다른 선택지는 제한 없음과 더 낮은 값이다. Side Effect는 더 긴 기존 글을 수정할 때 400이 나는 것이다. 날짜는 `formatKoreanDate` 하나로 모으면서 글과 판매글 상세가 브라우저 시간대 대신 KST로 표시된다. 한국 브라우저에서는 값이 같다.
+- 되돌림: 비회원 자유게시판 API 차단은 넣었다가 뺐다. 기존 테스트가 비회원 FREE 익명 글을 전제로 해 설계 판단이 필요하다.
+- 사용자 결정 필요: 날짜 점이 뜻한 점이 맞는지, 비회원 게시판 범위, 사진 파기 방식, 탈퇴, 로그인 제한, 쿠키 Secure.
+- 검증: 백엔드 `spotlessCheck test` 통과, 프론트 `lint`, `build` 통과, 로컬 운영 빌드에서 화면 확인. 운영 배포는 안 했다.
+## IKA-34 통합 검색과 게시판 검색 종류 (2026-11-07)
+
+- 상태: PR 생성, 아침 검수 후 머지.
+- 완료: `/search`, 게시판 검색 종류, 카풀 검색, 카테고리 검색 실패 수정, 빈 결과 문구.
+- 결정: DB 변경 없이 기존 `LIKE` 재사용. 검색어가 걸린 이동은 전체 새로고침으로 라우터 문제를 피한다.
+- 검증: 테스트 850개, 로컬 운영 빌드 브라우저 35개 통과. 운영 확인은 머지 후.
+
+## IKA-39 회원 탈퇴 (2026-11-07)
+
+- 상태: PR 생성, 사용자 확인 후 머지.
+- 완료: 탈퇴 API, 개인정보 삭제와 익명화, 30일 재가입 차단 해시와 정리 스케줄러, 작성자 `탈퇴한 회원` 표시, 내 정보 수정 화면 탈퇴 절차, `039` 마이그레이션.
+- 결정: 글과 댓글의 FK는 유지하고 표시 단계에서 가린다. 해시는 비밀값을 쓰는 HMAC이다. 설계에 없던 판매글 판매 완료 처리, 연락처 삭제, `writer_ip` 축소를 넣었다. 이유와 표는 `docs/conception/025_member_withdrawal/01_design.md`에 있다.
+- 사용자 결정 대기: 처리방침 문구, 판매글 판매 완료 처리 유지 여부.
+- 발견한 이슈: 로그인이 탈퇴 커밋 직전에 인증을 끝내면 세션이 남을 수 있다. 비밀번호 변경과 같은 틈이고 범위 밖이다.
+- 검증: 결과는 PR 본문에 적는다. 소셜 탈퇴 화면은 실제 OAuth 없이 DB로 소셜 회원 상태를 만들어 확인했다.
+## IKA-41 삭제된 글의 사진 파일이 계속 열림 (2026-11-07)
+
+- 상태: PR 생성, 사용자 검수 후 머지.
+- 원인: 삭제 경로 3곳(게시글, 장터, 카풀)이 사진 정리를 부르지 않았다. 정리 작업도 삭제된 글의 참조를 사용 중으로 보아 기한을 1시간씩 미뤘고, 장터 썸네일은 글 행이 사라져야 지우는데 글은 soft delete라 사라지지 않았다.
+- 완료: 삭제 시 참조를 끊고 정리 대상에 올린다. 사진만 지우는 관리자 API `POST /api/v1/admin/posts/{publicId}/images/purge`와 감사 로그. 이전 삭제 글용 수동 절차 `database/manual/041_purge_deleted_post_images.sql`.
+- 결정: 정리 작업의 판단을 "지워지지 않은 글"로 바꾸지 않고 삭제 때 참조를 지운다. 판단을 바꾸면 배포 직후 이전 삭제 글의 사진이 자동으로 모두 지워져 수동 절차 결정과 어긋난다. DB 변경 없음. 다른 선택지였던 삭제 표시 컬럼은 마이그레이션이 필요하다.
+- 결정: 장터 썸네일 삭제는 5회 실패해도 포기하지 않는다. 수동 정리는 본문의 사진 표시도 지운다. 남기면 작성자가 글을 수정할 때 지워진 사진이라며 거절된다.
+- 발견한 이슈: 사진의 CDN 캐시가 새 사진 1시간, 옛 사진 1년이다. S3에서 지워도 그동안 CDN에서 열릴 수 있다. 설정 변경 없이 보고만 한다.
+- 사용자 결정 필요: CDN 무효화 자동화 여부, 감사 로그의 보관 위치, 이전 삭제 글 수동 절차 실행 시점.
+- 검증: PR 본문 참고. 실제 S3와 운영 DB에서는 확인하지 않았다.
+## IKA-40 로그인 실패 횟수 제한 (2026-11-07)
+
+- 상태: PR 생성, 머지 대기.
+- 완료: 이메일(정규화)과 IP 조합 5회 실패 시 15분 차단, IP 단독 상한 30회/15분, 성공 시 조합 횟수 초기화, 로그인 화면 차단 안내, 정지와 탈퇴 계정의 500을 401로 수정, 빈 DB에서 실패하던 `ProfileImageSecurityIntegrationTest` 수정.
+- 결정: 집계는 `SharedRequestLimiter`(`request_budget_window`)를 재사용해 DB 변경이 없다. 재시작해도 유지되고 여러 인스턴스가 공유한다. 다른 선택지인 Caffeine은 재시작과 인스턴스마다 횟수가 따로 놀아 대입 방어에 맞지 않는다.
+- 결정: 인증 전에 횟수를 먼저 쓰고 성공하면 돌려준다. 실패 후 기록하는 방식은 동시 요청이 함께 검사를 통과한다. 대가는 로그인마다 DB 쓰기가 늘어나는 것이다.
+- 결정: 조합 키는 쓸 때마다 만료를 미뤄 5번째 실패부터 15분을 잰다. IP 키는 고정 창으로 둬 공용 IP에서 드문 실패가 쌓여 막히지 않게 한다. 성공해도 IP 횟수는 이번 시도만 돌려준다.
+- 결정: 집계 저장소를 못 쓰면 503으로 거부한다(기존 제한과 같은 정책). 회원 조회도 같은 DB라 이때는 어차피 로그인할 수 없다.
+- 발견: 회원 이메일 컬럼의 collation이 악센트와 제어 문자를 무시해 `üser@`도 `user@`로 로그인된다. 표기를 바꿔 횟수를 새로 얻지 못하게 ASCII가 아닌 이메일은 IP별로 한 곳에 묶었다. 조회 동작 자체는 바꾸지 않았다.
+- 발견: 정지와 탈퇴 계정 로그인은 `AccountStatusException`이 처리기에 없어 500과 오류 알림이 났다.
+- 발견: 테스트 DB에 `request_budget_window`가 없어 다른 테스트가 먼저 만들어 주지 않으면 프로필 이미지 업로드가 503이었다. `test-schema.sql`로 항상 만든다.
+- 영향 확인: 비밀번호 재설정은 차단을 풀지 않는다. 재설정 후에도 남은 시간은 기다려야 한다.
+- 사용자 결정 대기: 여러 IP에서 한 이메일을 노리는 분산 대입은 이 설계로 막지 못한다. 이메일 단독 상한을 두면 타인이 계정을 잠글 수 있어 넣지 않았다.
+- 운영 확인 필요: `/api/` Nginx location 설정은 저장소에 없다. `X-Real-IP`를 덮어쓰는지 서버에서 확인해야 한다.
+- 검증: `spotlessCheck test` 870개 통과(건너뜀 1개), 빈 `snowthing_ika40_test`(`utf8mb4_0900_ai_ci`). `npm run lint`, `npm run build` 통과. 로컬 운영 빌드 브라우저에서 차단 안내 확인. 운영 배포와 운영 확인은 하지 않았다.
+
+## IKA-42 관리자 회원 조회와 정지 (2026-11-07)
+
+- 상태: PR 생성, 머지 대기.
+- 완료: `/api/v1/admin/members` 조회(닉네임, 이메일 부분 일치, 페이지, 가입일 역순에 ID 보조 정렬), `suspend`, `reinstate`, `/admin/members` 화면. DB 변경 없음.
+- 결정: 상태 값을 받는 PATCH 대신 동작별 POST로 만들어 WITHDRAWN을 보낼 길을 없앴다. 다른 관리자 API의 `revoke`, `approve`와 같은 형태다.
+- 결정: 정지 트랜잭션 커밋 뒤에 세션과 라이브톡 연결을 끊는다. 먼저 끊으면 커밋 전 로그인이 활성 상태를 읽을 수 있다.
+- 결정: 로그인 두 경로는 세션 등록 뒤 상태를 다시 읽는다. 인증과 등록 사이의 정지가 세션을 남겼고(최대 30일), 테스트로 재현했다. 대안인 요청마다 상태 조회 필터는 모든 인증 요청에 쿼리가 늘어 택하지 않았다.
+- 결정: 라이브톡은 메시지마다 현재 상태를 읽고, 정지 때 회원 기준으로도 연결을 끊는다. 연결 뒤 재로그인으로 세션 ID가 바뀌면 세션 기준 끊기와 폐기 목록이 그 연결을 찾지 못한다. 대가는 메시지당 기본키 조회 1회(회원당 초당 최대 1건).
+- 결정: AI 멤버도 정지할 수 있다. `AiMemberBootstrap`이 활성이 아닌 계정을 이미 건너뛰고, 운영 중 페르소나를 멈출 다른 수단이 없다. 명단은 기동 때만 만들어지므로 `AiMemberActionService`가 유료 호출 전에 상태를 본다. 응답에 AI 표시는 넣지 않았다.
+- 결정: 감사 로그는 `admin.audit` 로거로 남긴다. DB 변경을 피한 대신 보관 기간은 앱 로그를 따른다.
+- 결정: 정지 계정의 비밀번호 로그인은 IKA-40의 결정을 따라 401 `INVALID_CREDENTIALS` 공통 문구로 거부한다. 처음에는 403 `AUTH_009`로 만들었으나, 잠김 검사가 비밀번호 검사보다 먼저라 비밀번호 없이 계정 상태가 드러나 main에 합칠 때 뺐다. 등록 뒤 재확인에 걸린 경우만 비밀번호가 맞은 뒤이므로 403 `AUTH_009`다.
+- 사용자 결정 대기: 정지된 사람은 비밀번호 로그인에서 정지 사실을 알 수 없다. 소셜 로그인은 정지 문구를 보여 경로마다 다르다.
+- 남은 항목: 사유와 기간(오픈 후). 비회원 글쓰기는 계정과 무관해 정지로 막지 못한다. 라이브톡 로그아웃 경로에는 세션 ID 변경 시 연결이 남는 문제가 그대로 있다.
+
+## 삭제 사진 CDN 무효화와 이전 삭제 글 정리 (IKA-43, 2026-11-07)
+
+- 상태: PR 생성 후 머지.
+- 사용자 결정: 삭제된 글의 사진을 모두 지운다. 운영에서 글 3개의 사진 3장, 썸네일 작업 2건, 본문 base64 사진이 든 글 2개를 정리했고, 살아 있는 글의 참조가 0건임을 먼저 확인했다.
+- 결정: 파일을 지운 뒤 CloudFront 무효화를 요청한다. 실패해도 파일은 이미 지워졌으므로 기록만 남긴다. 월 1000경로를 넘으면 비용이 든다.
+- 결정: 태그 403을 삭제 실패로 보지 않는다. 역할에 ListBucket이 없어 없는 파일도 403이 온다. 진짜 권한 문제면 이어지는 삭제가 실패해 재시도한다.
+
+## 2026-11-09 IKA-61 판매글 공유 미리보기 공개 API
+
+- 상태: PR #107 갱신, 머지 대기
+- 결정: 사용자 결정으로 A안. 로그인 없이 쓰는 `GET /api/v1/market-listings/{publicId}/share-preview`를 추가했다. 제목, 가격, 협의 여부, 나눔 여부, 거래 상태, 대표 사진만 내려준다. 본문, 연락처, 판매자는 공개하지 않고 조회수도 올리지 않는다. 숨김, 삭제 글은 상세와 같은 예외로 막는다.
+- 프론트: 판매글 페이지 `generateMetadata`가 상세 API 대신 이 API를 읽는다. 링크를 누르면 기존처럼 로그인 화면으로 이동한다.
+- 검증: `./gradlew test --tests "*MarketListing*"` 통과, `tsc`, `eslint`, `npm run build` 통과. spotless는 worktree에서 git 저장소를 못 찾아 로컬 미실행, PR CI로 확인.
+
+## 2026-11-09 IKA-69 AI 멤버 인원 상한 30명
+
+- 상태: PR 생성, 머지 대기
+- 계획: 페르소나 파일 상한 12 → 30. 머지와 배포 후 운영 페르소나 파일을 19명(기존 10명 중 `ㅇㅅㅇ` 제외, 새 10명)으로 바꾸고 하루 AI 호출 상한을 100 → 200으로 올린 뒤 백엔드를 재시작한다.
+- 결정: 상한 코드가 먼저 배포돼야 한다. 순서가 바뀌면 시작 시 파일 검증이 실패해 백엔드가 뜨지 않는다.
+- 검증: AI 멤버 테스트 통과. 새 페르소나 파일을 실제 `PersonaFileLoader`로 읽어 19명 통과 확인(임시 테스트, 커밋 안 함).
+- 남은 것: 운영 파일 교체, 재시작 후 `AI members linked: count=19` 확인.
+
+## 2026-11-09 IKA-70 개장 전 AI 멤버 시즌 문구
+
+- 상태: PR 생성, 머지 대기
+- 원인: compose 요청의 시즌 시점을 월로만 정해 11월이면 "시즌 개장 무렵"이 들어갔다. 국내 스키장이 열기 전인데 모델이 이미 탄 것처럼 쓸 수 있었다.
+- 수정: `snowthing.ai-members.first-opening-date`(기본 2026-11-20, 모나용평)를 추가했다. 개장 3개월 전부터 전날까지는 "국내 스키장 개장 전. 이번 시즌은 아직 아무도 못 탔다", 개장일부터 3주는 "개장 초반. 연 스키장이 몇 곳뿐이다"를 넘긴다. 설정이 지난 시즌 값이면 11월은 "개장 전후. 이번 시즌에 탔다고 단정하지 않는다"로 둔다.
+- 결정: 봇 서버 프롬프트는 바꾸지 않았다. 시즌 문구만으로 전달되고 봇 서버 검증(50자)에 맞춘다. 시즌마다 개장일 설정을 바꿔야 한다.
+- 운영 페르소나 글감에서 이미 탄 것처럼 읽히는 소재를 지난 시즌 기억, 개장 준비 쪽으로 바꿨다(파일은 저장소 밖).
+- 검증: `spotlessCheck`, AI 멤버 테스트 통과(경계 날짜 테스트 추가).
+
+## 2026-11-12 IKA-85 출시 전 점검: 보안과 안정성 보강
+
+- 상태: PR 생성, 머지 대기 (머지는 사용자 확인 후)
+- 계획: 보안, 코드 품질, 기능과 운영, 디자인과 사용자 경험 네 영역을 점검하고, 출시 전에 꼭 고칠 코드 문제만 PR 하나로 고친다. AWS 설정은 사용자가 직접 한다.
+- 완료:
+  - 로그인 회원도 남의 익명 글, 댓글 비밀번호를 대입하면 IP 단위 제한(1초 3회, 1시간 30회)을 받는다. 예전에는 로그인하면 제한을 건너뛰었다.
+  - 비회원 반응 취소에도 IP 상한을 건다. 추천과 취소가 같은 IP 한도(1초 5회, 1시간 120회)를 나눠 쓴다. 추천에만 있는 한 글당 하루 4회 한도는 취소에 쓰지 않는다.
+  - 게시판 검색어는 2자 이상 50자 이하만 받고 IP마다 1분 30회로 묶는다. 화면은 한 글자를 입력하면 입력칸 아래에 "한 글자로는 검색할 수 없어요."를 띄우고 검색 버튼을 막는다(게시판, 통합 검색). 서버가 거절한 이유는 목록 자리에 보여 준다.
+  - 헤더 로고 옆에 "윈터스포츠 커뮤니티" 소개를 넣었다(1100px 넘는 화면). 홈 제목(h1)은 "윈터스포츠 커뮤니티 눈팅"으로 바꿨다. 홈 위 별도 한 줄, 아이콘형, 배지형, 개장 띠 합치기, 색 띠 안을 로컬에서 비교했고 사용자가 로고 옆을 골랐다.
+  - PC 홈 게시판 탭이 1100~1280px에서 잘리던 것을 탭 이름을 글 목록 분류 표시와 같은 짧은 이름으로 바꿔 한 줄에 들어가게 했다. 폰에서도 탭 8개가 한 줄에 다 보인다.
+  - 예약 작업 실패 로그에 예외를 남기고, 예약 작업 스레드를 3개에서 6개로, 이메일 인증 정리 작업 시간대를 Asia/Seoul로 맞췄다.
+  - 글 상세 메타데이터와 첫 화면이 같은 조회를 React cache로 한 번만 부른다.
+  - 슬로프 현황 위 여백, 라이브톡 입력칸 이름, 시즌권 가격표 JSON-LD 이스케이프를 고쳤다.
+- 결정:
+  - 검색 횟수는 공유 제한기(DB) 대신 메모리에 센다. 검색마다 DB에 쓰면 막으려는 부하가 늘어서다. 백엔드 한 대 전제다.
+  - 홈 글 목록이 불러온 뒤 라이브톡을 밀어내는 문제(운영 CLS 0.2)는 불러오는 동안 높이를 미리 잡는 방식으로 고쳐 봤지만, 로컬 비교에서 오히려 0.16 밀렸다. 되돌렸고, 첫 화면 글 목록을 서버에서 그리는 방식을 후속 작업으로 남긴다.
+  - 다른 사이트 사진 링크 막기, CSP 도입은 글쓰기 동작과 화면 전체에 영향이 커서 사용자 결정으로 남긴다.
+- 검증: 백엔드 `spotlessCheck test` 1276개 통과(실패 0, 건너뜀 1). 새 비밀번호 대입 테스트는 예전 코드에서 실패하는 것도 확인했다. 프론트 `lint`, `build` 통과. 로컬 미리보기에서 한 글자 검색 안내, 글 상세 제목과 설명, 슬로프 여백을 확인했다.
+- 남은 것: AWS 쪽(RDS 복구 시험, 디스크와 서버 상태 알림, 500 알림 운영 적용 확인, Nginx X-Real-IP 확인), 사용자 결정 두 건, 홈 첫 화면 서버 렌더링, 디자인 점검의 나머지 항목.
+- 추가 (2026-11-18):
+  - main 반영: origin/main을 merge했다(리베이스, force push 없음). 코드 충돌은 없었고 work.md만 IKA-86 항목과 겹쳐 두 항목을 모두 살렸다. IKA-82(익명게시판 밖 로그인 회원만 반응)는 이미 브랜치에 들어와 있어 비회원 반응 IP 상한과 함께 동작한다.
+  - 범위 추가: 카풀 검색(`GET /api/v1/carpools?keyword=`, 비로그인 가능)과 중고장터 검색(`GET /api/v1/market-listings?keyword=`, 로그인 필요)에도 게시판 검색과 같은 검색어 2~50자 검사와 IP당 1분 30회 제한을 건다. 검사는 `PostSearchRateLimiter.checkKeywordSearch`로 옮겨 세 곳이 같이 쓴다. 검색어가 없거나 공백뿐이면 세지 않는다.
+  - 화면: 카풀, 중고장터 검색칸도 한 글자를 입력하면 "한 글자로는 검색할 수 없어요."를 띄우고 검색 버튼을 막는다. 입력 최대 길이는 100에서 50으로 맞췄다. 서버가 400, 429로 거절하면 "불러오지 못했습니다" 대신 서버 문구를 목록 자리에 보여 준다. 예전에는 한 글자 검색 주소로 들어오면 카풀은 "불러오지 못했습니다, 다시 시도"가 떴다.
+- 결정 (2026-11-18):
+  - 에러 코드는 새로 만들지 않고 POST_010, POST_011을 그대로 쓴다. 화면은 서버 문구만 보여 주고 문구가 검색 일반이라 카풀, 중고장터에서도 맞다. 다른 안: SEARCH_001처럼 공통 코드를 새로 만들기(게시판 응답 코드가 바뀌어 기존 테스트와 화면 확인이 늘어난다).
+  - 세 검색은 IP당 한도 하나(1분 30회)를 나눠 쓴다. 막으려는 것은 DB 전체 부하라 검색마다 따로 30회를 주면 한 IP가 1분에 90번 LIKE를 돌릴 수 있다. 사람이 1분에 30번 넘게 검색할 일은 드물다. 부작용: 한 사람이 게시판과 장터를 번갈아 많이 검색하면 더 빨리 막힌다.
+  - 클래스 이름 `PostSearchRateLimiter`는 바꾸지 않았다. 이름을 바꾸면 이 PR의 다른 파일과 테스트까지 고쳐야 해서 주석에 세 검색이 같이 쓴다고 적었다.
+- 검증 (2026-11-18): main 반영 뒤 백엔드 `spotlessCheck test` 1289개 통과(실패 0, 건너뜀 1, 전용 스키마). 첫 실행에서 새 중고장터 테스트 2개가 401로 실패했다. 중고장터 목록은 로그인이 필요해서다. 테스트를 회원 요청으로 고친 뒤 전체를 다시 돌려 통과했다. 새 테스트: 검색어 길이 검사와 공백 검색어 미집계, 세 검색이 한도 하나를 나눠 쓰는지(제한기 단위), 카풀 검색어가 있을 때만 제한기를 부르는지, 중고장터 한 글자와 51자 검색 400 POST_010, 두 글자와 검색어 없는 목록 200. 프론트 `lint`, `build` 통과. 카풀, 중고장터 화면의 안내 문구는 브라우저로 직접 보지 못했다.
+
+## 2026-11-12 IKA-86 캐릭터 테스트 모임 이름 받기
+- 상태: PR 생성, 사용자 머지 승인
+- 계획: 모임을 만들 때 모임 이름을 선택해서 받는다. 비우면 지금처럼 "닉네임의 모임".
+- 완료:
+  - 백엔드: 모임 만들기 요청에 선택 칸 groupName. 앞뒤 공백 제거, 겹친 공백 하나로, 2~20자 한글, 영문, 숫자, 띄어쓰기. 닉네임 금칙어를 공백을 뺀 이름에도 적용. 참여 요청의 groupName은 무시한다. 새 오류 CHARACTER_005(형식), CHARACTER_006(금칙어).
+  - 프론트: 모임 만들기 입력에 "모임 이름 (선택)" 칸. 칸 안 흐린 글씨로 "비우면 닉네임의 모임"을 보여 준다.
+- 결정: 생성과 참여가 같은 요청 DTO를 써서 groupName을 같은 DTO에 선택 칸으로 넣고 참여에서는 무시했다. 따로 DTO를 만들면 이름, 종목, 답변 검증을 두 번 써야 한다. DB name 컬럼(30자)이 이미 있어 마이그레이션은 없다.
+- 검증: 백엔드 `spotlessCheck test` 1274개 통과(실패 0, 건너뜀 1), 새 테스트 6개. 프론트 `lint`, `build` 통과. 가짜 API 로컬 화면에서 이모지 입력 시 안내, 공백 정리된 이름이 서버로 가는 것 확인.
+

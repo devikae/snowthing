@@ -1,0 +1,4099 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T13:11:50Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 297158538,
+   "lat": 38.1712046,
+   "lon": 140.3890614,
+   "tags": {
+    "amenity": "parking",
+    "name": "蔵王温泉総合グラウンド駐車場"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2031470615,
+   "lat": 38.1648594,
+   "lon": 140.3957341,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2031470616,
+   "lat": 38.165774,
+   "lon": 140.4152987,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2031470770,
+   "lat": 38.1708327,
+   "lon": 140.4161169,
+   "tags": {
+    "aerialway": "station",
+    "name": "中央高原駅",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2031470773,
+   "lat": 38.1708606,
+   "lon": 140.3980666,
+   "tags": {
+    "aerialway": "station",
+    "name": "上の台駅",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528719,
+   "lat": 38.1696351,
+   "lon": 140.4025536,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528720,
+   "lat": 38.1671618,
+   "lon": 140.4128104,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528723,
+   "lat": 38.1648005,
+   "lon": 140.3961485,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528724,
+   "lat": 38.1649434,
+   "lon": 140.4027971,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528725,
+   "lat": 38.1653182,
+   "lon": 140.4005581,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528727,
+   "lat": 38.1699477,
+   "lon": 140.4090076,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528728,
+   "lat": 38.1687614,
+   "lon": 140.4129485,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528729,
+   "lat": 38.1679263,
+   "lon": 140.4157755,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528730,
+   "lat": 38.1679585,
+   "lon": 140.4186852,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528731,
+   "lat": 38.1661711,
+   "lon": 140.4156225,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528732,
+   "lat": 38.1682204,
+   "lon": 140.4196508,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528733,
+   "lat": 38.1651242,
+   "lon": 140.4222084,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528734,
+   "lat": 38.1604963,
+   "lon": 140.4215151,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528735,
+   "lat": 38.1641897,
+   "lon": 140.4219312,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528738,
+   "lat": 38.1574576,
+   "lon": 140.4183639,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528739,
+   "lat": 38.1596292,
+   "lon": 140.4211028,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528740,
+   "lat": 38.1594314,
+   "lon": 140.4225897,
+   "tags": {
+    "aerialway": "station",
+    "operational_status": "closed",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528741,
+   "lat": 38.1597273,
+   "lon": 140.4277436,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528742,
+   "lat": 38.1587901,
+   "lon": 140.4219591,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528743,
+   "lat": 38.1548886,
+   "lon": 140.4256823,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528744,
+   "lat": 38.1516617,
+   "lon": 140.410741,
+   "tags": {
+    "aerialway": "station",
+    "name": "樹氷高原駅",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528745,
+   "lat": 38.1547326,
+   "lon": 140.4311795,
+   "tags": {
+    "aerialway": "station",
+    "name": "地蔵山頂駅",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528746,
+   "lat": 38.1514465,
+   "lon": 140.4115028,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528747,
+   "lat": 38.1501135,
+   "lon": 140.4166955,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528748,
+   "lat": 38.1509572,
+   "lon": 140.4112185,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528749,
+   "lat": 38.1492847,
+   "lon": 140.4139732,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528750,
+   "lat": 38.1451953,
+   "lon": 140.3927806,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528751,
+   "lat": 38.147045,
+   "lon": 140.4108232,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528752,
+   "lat": 38.1469763,
+   "lon": 140.3921224,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528753,
+   "lat": 38.1491488,
+   "lon": 140.4068742,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528754,
+   "lat": 38.1575789,
+   "lon": 140.3839364,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528755,
+   "lat": 38.1526961,
+   "lon": 140.3968422,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528756,
+   "lat": 38.1615968,
+   "lon": 140.3952612,
+   "tags": {
+    "aerialway": "station",
+    "name": "蔵王山麓駅",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528757,
+   "lat": 38.1518958,
+   "lon": 140.4100221,
+   "tags": {
+    "aerialway": "station",
+    "name": "樹氷高原駅",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528758,
+   "lat": 38.1610977,
+   "lon": 140.3947387,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528759,
+   "lat": 38.157605,
+   "lon": 140.4000306,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152528760,
+   "lat": 38.1586492,
+   "lon": 140.397217,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152530061,
+   "lat": 38.1536462,
+   "lon": 140.4016822,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152530062,
+   "lat": 38.1581301,
+   "lon": 140.4002937,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152530063,
+   "lat": 38.153295,
+   "lon": 140.4031784,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152530065,
+   "lat": 38.1506877,
+   "lon": 140.4038091,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152530066,
+   "lat": 38.1504604,
+   "lon": 140.4039133,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3152530067,
+   "lat": 38.1507093,
+   "lon": 140.4094957,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4345740791,
+   "lat": 38.1650964,
+   "lon": 140.3950659,
+   "tags": {
+    "addr:block_number": "904",
+    "addr:city": "山形市",
+    "addr:housenumber": "4",
+    "addr:neighbourhood": "蔵王温泉",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "amenity": "restaurant",
+    "name": "どさん娘蔵王のいえ",
+    "opening_hours": "Mo-Su 11:30-14:30,18:00-21:00",
+    "phone": "+81 23-694-9093",
+    "website": "https://www.zao-minsyuku.com/dosanko/"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5385252831,
+   "lat": 38.166624,
+   "lon": 140.3951558,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "pizza",
+    "internet_access": "wlan",
+    "name:en": "Quantum Craft Beer and Pizza",
+    "opening_hours": "Mo-Su 11:00-15:00",
+    "phone": "023 674 0932"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5461796061,
+   "lat": 38.1706253,
+   "lon": 140.3975482,
+   "tags": {
+    "addr:block_number": "757",
+    "addr:city": "山形市",
+    "addr:neighbourhood": "上ノ代",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "addr:quarter": "蔵王温泉",
+    "internet_access": "wlan",
+    "name": "ベストレンタルプロショップ",
+    "name:en": "Best Rental Pro Shop",
+    "name:ja": "ベストレンタルプロショップ",
+    "opening_hours": "Mo-Su 08:00-17:00",
+    "phone": "+81-236949670",
+    "shop": "ski",
+    "sport": "skiing",
+    "website": "http://www.b-rental.com"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6080481899,
+   "lat": 38.1616962,
+   "lon": 140.3951707,
+   "tags": {
+    "name": "蔵王ロープウェイ",
+    "name:en": "Zao Rope Way",
+    "opening_hours": "Mo-Su 08:30-17:00",
+    "payment:cash": "yes",
+    "payment:credit_cards": "yes",
+    "shop": "ticket",
+    "wheelchair": "no"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6342191845,
+   "lat": 38.1670202,
+   "lon": 140.3975396,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Seiwa"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6342191846,
+   "lat": 38.1657734,
+   "lon": 140.3957135,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "そば",
+    "name": "そば処"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6342191855,
+   "lat": 38.1667779,
+   "lon": 140.3988021,
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6342191856,
+   "lat": 38.1672178,
+   "lon": 140.3943876,
+   "tags": {
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6342191871,
+   "lat": 38.1518153,
+   "lon": 140.4101076,
+   "tags": {
+    "shop": "ticket"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6342191876,
+   "lat": 38.1655545,
+   "lon": 140.3951829,
+   "tags": {
+    "amenity": "restaurant"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6342191880,
+   "lat": 38.1546537,
+   "lon": 140.431014,
+   "tags": {
+    "amenity": "restaurant",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "level": "0",
+    "name": "山頂",
+    "opening_hours": "08:30-16:30",
+    "smoking": "no",
+    "toilets": "no",
+    "wheelchair": "no"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6342191883,
+   "lat": 38.1670535,
+   "lon": 140.3953566,
+   "tags": {
+    "amenity": "cafe",
+    "name": "Arosa",
+    "opening_hours": "11:00-18:00"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6342191884,
+   "lat": 38.1670828,
+   "lon": 140.3973731,
+   "tags": {
+    "amenity": "cafe",
+    "name": "Snow Dome"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6342192286,
+   "lat": 38.1634522,
+   "lon": 140.3952821,
+   "tags": {
+    "amenity": "cafe",
+    "name": "音茶屋",
+    "name:en": "Otochaya",
+    "name:ja": "音茶屋"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6342192288,
+   "lat": 38.1667858,
+   "lon": 140.3983835,
+   "tags": {
+    "amenity": "cafe"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6342192292,
+   "lat": 38.1656475,
+   "lon": 140.3952169,
+   "tags": {
+    "amenity": "fast_food",
+    "cuisine": "ramen"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6342192302,
+   "lat": 38.16747,
+   "lon": 140.3937112,
+   "tags": {
+    "opening_hours": "08:30-17:00",
+    "payment:cash": "yes",
+    "payment:credit_cards": "no",
+    "shop": "ticket",
+    "wheelchair": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6342192304,
+   "lat": 38.1667477,
+   "lon": 140.3968699,
+   "tags": {
+    "amenity": "cafe",
+    "name": "The snow monster"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7972582895,
+   "lat": 38.161048,
+   "lon": 140.3946922,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7972582896,
+   "lat": 38.1575518,
+   "lon": 140.3999792,
+   "tags": {
+    "aerialway": "station",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7972656717,
+   "lat": 38.1668743,
+   "lon": 140.3954866,
+   "tags": {
+    "addr:block_number": "954",
+    "addr:city": "山形市",
+    "addr:housenumber": "7",
+    "addr:neighbourhood": "蔵王温泉",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "amenity": "restaurant",
+    "cuisine": "japanese",
+    "name": "寿し喜らく",
+    "opening_hours": "Mo-Su 11:30-14:00,17:00-22:30",
+    "phone": "+81 23-694-9879"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11052523463,
+   "lat": 38.15761,
+   "lon": 140.3836904,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "レストラン大森"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11052523533,
+   "lat": 38.1616004,
+   "lon": 140.3944766,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "レストラン横倉",
+    "name:en": "Restaurant Yokokura",
+    "name:ja": "レストラン横倉"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12041511643,
+   "lat": 38.1715996,
+   "lon": 140.3948397,
+   "tags": {
+    "amenity": "cafe",
+    "name": "ユニテカフェ",
+    "name:en": "Unite Cafe"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12041511645,
+   "lat": 38.1676139,
+   "lon": 140.396982,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "jingisukan",
+    "name": "ろばた",
+    "name:en": "Robata"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12177674001,
+   "lat": 38.1686299,
+   "lon": 140.3967405,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "cake;coffee_shop;vietnamese",
+    "name": "蔵王カフェ＆バル",
+    "name:en": "Chotto",
+    "outdoor_seating": "no"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12801165191,
+   "lat": 38.1619255,
+   "lon": 140.3948414,
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14325048501,
+   "lat": 38.167638,
+   "lon": 140.3957164,
+   "tags": {
+    "amenity": "restaurant",
+    "check_date": "2026-10-28",
+    "check_date:opening_hours": "2026-10-28",
+    "cuisine": "grill;japanese;korean",
+    "name": "Hachiman",
+    "name:en": "Hachiman",
+    "opening_hours": "Tu-Su 11:30-14:00,17:30-21:00",
+    "self_service": "no"
+   }
+  },
+  {
+   "type": "way",
+   "id": 310732755,
+   "bounds": {
+    "minlat": 38.1672954,
+    "minlon": 140.3935299,
+    "maxlat": 38.1675689,
+    "maxlon": 140.3938714
+   },
+   "tags": {
+    "addr:city": "山形市",
+    "addr:neighbourhood": "蔵王温泉土合",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "amenity": "bus_station",
+    "building": "yes",
+    "bus": "yes",
+    "name": "蔵王温泉バスターミナル",
+    "name:en": "Zao Onsen bus terminal",
+    "public_transport": "station",
+    "source": "bing 2014"
+   }
+  },
+  {
+   "type": "way",
+   "id": 310732759,
+   "bounds": {
+    "minlat": 38.1707373,
+    "minlon": 140.3977828,
+    "maxlat": 38.1709741,
+    "maxlon": 140.3981898
+   },
+   "tags": {
+    "building": "yes",
+    "name": "上の台駅",
+    "source": "bing 2014"
+   }
+  },
+  {
+   "type": "way",
+   "id": 310732761,
+   "bounds": {
+    "minlat": 38.1656776,
+    "minlon": 140.4149912,
+    "maxlat": 38.1658809,
+    "maxlon": 140.4154429
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "name": "鳥兜駅",
+    "public_transport": "station",
+    "source": "bing 2014"
+   }
+  },
+  {
+   "type": "way",
+   "id": 310732763,
+   "bounds": {
+    "minlat": 38.1647438,
+    "minlon": 140.3954954,
+    "maxlat": 38.1650207,
+    "maxlon": 140.3958271
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "name": "温泉駅",
+    "public_transport": "station",
+    "source": "bing 2014"
+   }
+  },
+  {
+   "type": "way",
+   "id": 310732765,
+   "bounds": {
+    "minlat": 38.1615151,
+    "minlon": 140.3949863,
+    "maxlat": 38.1618281,
+    "maxlon": 140.3953641
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "name": "蔵王山麓駅",
+    "public_transport": "station",
+    "source": "bing 2014"
+   }
+  },
+  {
+   "type": "way",
+   "id": 310732767,
+   "bounds": {
+    "minlat": 38.1515343,
+    "minlon": 140.4097843,
+    "maxlat": 38.1520679,
+    "maxlon": 140.411002
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "name": "樹氷高原駅",
+    "public_transport": "station",
+    "source": "bing 2014"
+   }
+  },
+  {
+   "type": "way",
+   "id": 310732770,
+   "bounds": {
+    "minlat": 38.1545828,
+    "minlon": 140.430808,
+    "maxlat": 38.1548607,
+    "maxlon": 140.4313659
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "name": "地蔵山頂駅",
+    "public_transport": "station",
+    "source": "bing 2014"
+   }
+  },
+  {
+   "type": "way",
+   "id": 352201963,
+   "bounds": {
+    "minlat": 38.1693886,
+    "minlon": 140.3950588,
+    "maxlat": 38.1698798,
+    "maxlon": 140.395592
+   },
+   "tags": {
+    "building": "yes",
+    "name": "山形市蔵王体育館"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484655967,
+   "bounds": {
+    "minlat": 38.1695245,
+    "minlon": 140.4007789,
+    "maxlat": 38.1698654,
+    "maxlon": 140.4013046
+   },
+   "tags": {
+    "addr:full": "〒990-2301 山形県山形市蔵王温泉上ノ台814",
+    "brand": "Takamiya Village",
+    "building": "yes",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "ホテル樹林",
+    "name:en": "Hotel Jurin",
+    "name:zh": "高宮樹林酒店",
+    "phone": "+81 23-694-9511",
+    "tourism": "hotel",
+    "website": "https://www.zao.co.jp/jurin/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484655968,
+   "bounds": {
+    "minlat": 38.1694724,
+    "minlon": 140.4003397,
+    "maxlat": 38.1696718,
+    "maxlon": 140.4008163
+   },
+   "tags": {
+    "building": "yes",
+    "name": "ブルールーフ"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484655969,
+   "bounds": {
+    "minlat": 38.1695492,
+    "minlon": 140.4000735,
+    "maxlat": 38.1698167,
+    "maxlon": 140.4004414
+   },
+   "tags": {
+    "building": "yes",
+    "name": "レッドルーフ"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484655971,
+   "bounds": {
+    "minlat": 38.1696287,
+    "minlon": 140.3993904,
+    "maxlat": 38.1697529,
+    "maxlon": 140.3995055
+   },
+   "tags": {
+    "addr:block_number": "808",
+    "addr:city": "山形市",
+    "addr:housenumber": "5",
+    "addr:neighbourhood": "蔵王温泉",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "building": "yes",
+    "guest_house": "guest_house",
+    "name": "デァ　ヴェルテ",
+    "name:en": "Petit Resort Hotel Der Barte",
+    "name:zh": "德爾巴特度假酒店",
+    "phone": "+81 23-694-2225",
+    "tourism": "guest_house",
+    "website": "https://zao-derbarte.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484655972,
+   "bounds": {
+    "minlat": 38.1696524,
+    "minlon": 140.3995547,
+    "maxlat": 38.1697829,
+    "maxlon": 140.3996449
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Petit Der Barte"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484655973,
+   "bounds": {
+    "minlat": 38.1693759,
+    "minlon": 140.3986896,
+    "maxlat": 38.1695397,
+    "maxlon": 140.3988894
+   },
+   "tags": {
+    "addr:block_number": "3",
+    "addr:city": "山形市",
+    "addr:neighbourhood": "蔵王温泉",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "name": "酢川温泉神社",
+    "name:zh": "酢川溫泉神社",
+    "religion": "shinto"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484655976,
+   "bounds": {
+    "minlat": 38.1708771,
+    "minlon": 140.397445,
+    "maxlat": 38.1710639,
+    "maxlon": 140.3976444
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "オーベルジュ樹氷"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484655978,
+   "bounds": {
+    "minlat": 38.1711639,
+    "minlon": 140.3975866,
+    "maxlat": 38.1712696,
+    "maxlon": 140.3977892
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "エコーハウス"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484655979,
+   "bounds": {
+    "minlat": 38.1709174,
+    "minlon": 140.39723,
+    "maxlat": 38.1711206,
+    "maxlon": 140.3973902
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "オーベルジュ樹氷 別館マイロッヂシンノ"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484655980,
+   "bounds": {
+    "minlat": 38.1704343,
+    "minlon": 140.3975379,
+    "maxlat": 38.1705305,
+    "maxlon": 140.3976715
+   },
+   "tags": {
+    "addr:block_number": "799",
+    "addr:city": "山形市",
+    "addr:neighbourhood": "上ノ代",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "addr:quarter": "蔵王温泉",
+    "amenity": "restaurant",
+    "building": "yes",
+    "changing_table": "no",
+    "cuisine": "coffee_shop",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "level": "0",
+    "name": "Chamonix",
+    "name:ja": "シャモニー",
+    "outdoor_seating": "no",
+    "phone": "+81 23-694-9781",
+    "toilets": "yes",
+    "toilets:access": "customers",
+    "toilets:disposal": "flush",
+    "toilets:handwashing": "yes",
+    "toilets:paper_supplied": "yes",
+    "toilets:position": "seated",
+    "toilets:wheelchair": "no",
+    "website": "https://www.concierge-zao.info/chamonix/",
+    "wheelchair": "no"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484655981,
+   "bounds": {
+    "minlat": 38.171286,
+    "minlon": 140.3976843,
+    "maxlat": 38.1714391,
+    "maxlon": 140.3978527
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "G-SQUARE"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484655982,
+   "bounds": {
+    "minlat": 38.1716538,
+    "minlon": 140.3977152,
+    "maxlat": 38.1717807,
+    "maxlon": 140.3979106
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "ロッジやまびこ"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484655983,
+   "bounds": {
+    "minlat": 38.1714515,
+    "minlon": 140.3976925,
+    "maxlat": 38.1716474,
+    "maxlon": 140.397888
+   },
+   "tags": {
+    "addr:block_number": "758",
+    "addr:city": "山形市",
+    "addr:housenumber": "22",
+    "addr:neighbourhood": "上ノ台",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "addr:quarter": "蔵王温泉",
+    "building": "yes",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "name": "Hutte Pechka",
+    "name:ja": "ヒュッテ ペチカ",
+    "phone": "+81 23-694-9494",
+    "tourism": "guest_house",
+    "website": "https://hutte-pechka.business.site/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484655985,
+   "bounds": {
+    "minlat": 38.1719135,
+    "minlon": 140.3977499,
+    "maxlat": 38.1721466,
+    "maxlon": 140.3979217
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "ロッジ イザワ"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484657416,
+   "bounds": {
+    "minlat": 38.1681777,
+    "minlon": 140.4202283,
+    "maxlat": 38.1685238,
+    "maxlon": 140.4207066
+   },
+   "tags": {
+    "addr:block_number": "28",
+    "addr:city": "山形市",
+    "addr:neighbourhood": "大字上宝沢不動上国有林",
+    "addr:postcode": "990-0017",
+    "addr:province": "山形県",
+    "building": "yes",
+    "name": "SANGORO Forest Inn",
+    "name:ja": "三五郎小屋",
+    "name:zh": "三五郎小屋",
+    "phone": "+81 23-694-9330",
+    "tourism": "guest_house",
+    "website": "https://sangoro.co.jp/index.html/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484657417,
+   "bounds": {
+    "minlat": 38.1689837,
+    "minlon": 140.419197,
+    "maxlat": 38.1693824,
+    "maxlon": 140.419446
+   },
+   "tags": {
+    "addr:city": "山形市",
+    "addr:neighbourhood": "蔵王温泉ドッコ沼畔",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "building": "yes",
+    "name": "ロッジZAOドッコ沼",
+    "name:en": "Lodge Zao Dokko Numa",
+    "phone": "+81 23-694-9301",
+    "tourism": "guest_house",
+    "website": "https://dokkonuma.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484657418,
+   "bounds": {
+    "minlat": 38.1679714,
+    "minlon": 140.4187958,
+    "maxlat": 38.1681562,
+    "maxlon": 140.4190193
+   },
+   "tags": {
+    "addr:city": "山形市",
+    "addr:neighbourhood": "蔵王温泉",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "japanese",
+    "name": "レストランベルベル中央",
+    "opening_hours": "Mo-Su 10:30-15:00",
+    "website": "https://zaochuoropeway.co.jp/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484657419,
+   "bounds": {
+    "minlat": 38.1640547,
+    "minlon": 140.4216923,
+    "maxlat": 38.1641937,
+    "maxlon": 140.4218849
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "レストハウス パノラマ"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484657420,
+   "bounds": {
+    "minlat": 38.1597106,
+    "minlon": 140.4226186,
+    "maxlat": 38.1598198,
+    "maxlon": 140.4227999
+   },
+   "tags": {
+    "amenity": "cafe",
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484657421,
+   "bounds": {
+    "minlat": 38.150601,
+    "minlon": 140.4100622,
+    "maxlat": 38.1509809,
+    "maxlon": 140.4105457
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "level": "1",
+    "name": "とまとの森",
+    "outdoor_seating": "yes",
+    "wheelchair": "no"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484657422,
+   "bounds": {
+    "minlat": 38.1461515,
+    "minlon": 140.3925381,
+    "maxlat": 38.1465581,
+    "maxlon": 140.392986
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "レストラン黒姫",
+    "name:zh": "黒姫餐廳",
+    "opening_hours": "Mo-Su 09:00-16:00",
+    "website": "https://www.kankou.yamagata.yamagata.jp/db/cgi-bin/search/search.cgi?panel=detail&d01=129410803179681&c=10"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484657423,
+   "bounds": {
+    "minlat": 38.157332,
+    "minlon": 140.3834205,
+    "maxlat": 38.157771,
+    "maxlon": 140.3840368
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484657427,
+   "bounds": {
+    "minlat": 38.1706851,
+    "minlon": 140.3966627,
+    "maxlat": 38.1708398,
+    "maxlon": 140.3968321
+   },
+   "tags": {
+    "building": "yes",
+    "name": "酒の雪ぐら",
+    "shop": "alcohol"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484657431,
+   "bounds": {
+    "minlat": 38.1702596,
+    "minlon": 140.3962673,
+    "maxlat": 38.1704616,
+    "maxlon": 140.3964553
+   },
+   "tags": {
+    "building": "yes",
+    "name": "川井スポーツ スキーハウス",
+    "shop": "sports"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484657439,
+   "bounds": {
+    "minlat": 38.1702522,
+    "minlon": 140.3948707,
+    "maxlat": 38.1707103,
+    "maxlon": 140.395374
+   },
+   "tags": {
+    "building": "yes",
+    "name": "ホテル　ハモンド　たかみや"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484657440,
+   "bounds": {
+    "minlat": 38.1701232,
+    "minlon": 140.3951197,
+    "maxlat": 38.1703295,
+    "maxlon": 140.3953722
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "Lodge scole"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484658723,
+   "bounds": {
+    "minlat": 38.1705134,
+    "minlon": 140.3974997,
+    "maxlat": 38.1705915,
+    "maxlon": 140.397633
+   },
+   "tags": {
+    "addr:city": "山形市",
+    "addr:neighbourhood": "上ノ代",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "addr:quarter": "蔵王温泉",
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "japanese",
+    "name": "大ちゃん",
+    "opening_hours": "Mo-Su 10:00-22:00",
+    "website": "http://xn--h9jza5d2cz89zed7an3za.jp/index.html/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484659493,
+   "bounds": {
+    "minlat": 38.1678291,
+    "minlon": 140.3966628,
+    "maxlat": 38.1680952,
+    "maxlon": 140.3968229
+   },
+   "tags": {
+    "amenity": "cafe",
+    "building": "yes",
+    "name": "山口餅屋",
+    "toilets": "yes",
+    "toilets:access": "customers",
+    "toilets:wheelchair": "no",
+    "wheelchair": "no"
+   }
+  },
+  {
+   "type": "way",
+   "id": 484659571,
+   "bounds": {
+    "minlat": 38.167738,
+    "minlon": 140.3959741,
+    "maxlat": 38.167846,
+    "maxlon": 140.3961
+   },
+   "tags": {
+    "addr:housenumber": "30-2",
+    "addr:postcode": "990-2301",
+    "addr:street": "高湯通り",
+    "amenity": "public_bath",
+    "bath:type": "onsen",
+    "building": "yes",
+    "charge": "200 JPY",
+    "fee": "yes",
+    "name": "蔵王温泉 下湯共同浴場",
+    "name:en": "Shimo-yu",
+    "opening_hours": "06:00-22:00"
+   }
+  },
+  {
+   "type": "way",
+   "id": 488304960,
+   "bounds": {
+    "minlat": 38.170717,
+    "minlon": 140.4158108,
+    "maxlat": 38.17091,
+    "maxlon": 140.4162021
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "name": "中央高原駅",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 488304966,
+   "bounds": {
+    "minlat": 38.1686781,
+    "minlon": 140.4128517,
+    "maxlat": 38.168877,
+    "maxlon": 140.4130802
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 488304972,
+   "bounds": {
+    "minlat": 38.169514,
+    "minlon": 140.4022687,
+    "maxlat": 38.1697942,
+    "maxlon": 140.4026322
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 488304985,
+   "bounds": {
+    "minlat": 38.1600722,
+    "minlon": 140.3939161,
+    "maxlat": 38.1602929,
+    "maxlon": 140.3942115
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "ロッヂ チロル"
+   }
+  },
+  {
+   "type": "way",
+   "id": 488305012,
+   "bounds": {
+    "minlat": 38.1647806,
+    "minlon": 140.396131,
+    "maxlat": 38.1648221,
+    "maxlon": 140.3961799
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 488305013,
+   "bounds": {
+    "minlat": 38.1649007,
+    "minlon": 140.4027651,
+    "maxlat": 38.1649857,
+    "maxlon": 140.4029321
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 488305014,
+   "bounds": {
+    "minlat": 38.1652511,
+    "minlon": 140.4004945,
+    "maxlat": 38.1653492,
+    "maxlon": 140.4005854
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 488305024,
+   "bounds": {
+    "minlat": 38.1586275,
+    "minlon": 140.3971723,
+    "maxlat": 38.1586884,
+    "maxlon": 140.3972485
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 488305030,
+   "bounds": {
+    "minlat": 38.1525939,
+    "minlon": 140.3967475,
+    "maxlat": 38.1527883,
+    "maxlon": 140.3970525
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 488305031,
+   "bounds": {
+    "minlat": 38.148949,
+    "minlon": 140.406853,
+    "maxlat": 38.1492432,
+    "maxlon": 140.4072503
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 488305032,
+   "bounds": {
+    "minlat": 38.1468441,
+    "minlon": 140.4105553,
+    "maxlat": 38.1469836,
+    "maxlon": 140.4109416
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 488305034,
+   "bounds": {
+    "minlat": 38.1467703,
+    "minlon": 140.3920679,
+    "maxlat": 38.1469792,
+    "maxlon": 140.392438
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 488305035,
+   "bounds": {
+    "minlat": 38.1448508,
+    "minlon": 140.3927487,
+    "maxlat": 38.1452291,
+    "maxlon": 140.3932671
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 593822808,
+   "bounds": {
+    "minlat": 38.1436699,
+    "minlon": 140.4397123,
+    "maxlat": 38.1437181,
+    "maxlon": 140.4397781
+   },
+   "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "name": "蔵王山神社",
+    "name:en": "Mt. Zao-jinja Shrine",
+    "name:ja": "蔵王山神社",
+    "name:ja-Hira": "ざおうさんじんじゃ",
+    "name:ja-Latn": "Zaōsan Jinja",
+    "religion": "shinto",
+    "wikidata": "Q11621941",
+    "wikipedia": "ja:蔵王山神社"
+   }
+  },
+  {
+   "type": "way",
+   "id": 593822810,
+   "bounds": {
+    "minlat": 38.143693,
+    "minlon": 140.4396155,
+    "maxlat": 38.1437544,
+    "maxlon": 140.4396666
+   },
+   "tags": {
+    "building": "yes",
+    "name": "熊野岳山頂避難小屋",
+    "name:en": "Mt. Kumano Summit Emergency Shelter",
+    "name:ja": "熊野岳山頂避難小屋",
+    "name:ja-Hira": "くまのだけさんちょうひなんごや",
+    "name:ja-Latn": "Kumanodake Sanchō Hinangoya",
+    "tourism": "wilderness_hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 705939798,
+   "bounds": {
+    "minlat": 38.1684341,
+    "minlon": 140.397526,
+    "maxlat": 38.1687335,
+    "maxlon": 140.3977929
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "おおみや旅館"
+   }
+  },
+  {
+   "type": "way",
+   "id": 705945868,
+   "bounds": {
+    "minlat": 38.1688157,
+    "minlon": 140.3971386,
+    "maxlat": 38.16902,
+    "maxlon": 140.3975037
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "えびや旅館"
+   }
+  },
+  {
+   "type": "way",
+   "id": 705945869,
+   "bounds": {
+    "minlat": 38.1689636,
+    "minlon": 140.3969405,
+    "maxlat": 38.1691488,
+    "maxlon": 140.3971512
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "すずのや旅館"
+   }
+  },
+  {
+   "type": "way",
+   "id": 705945877,
+   "bounds": {
+    "minlat": 38.1683596,
+    "minlon": 140.3967783,
+    "maxlat": 38.1685525,
+    "maxlon": 140.3970332
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "吉田屋"
+   }
+  },
+  {
+   "type": "way",
+   "id": 753838991,
+   "bounds": {
+    "minlat": 38.1675397,
+    "minlon": 140.4004429,
+    "maxlat": 38.1677982,
+    "maxlon": 140.4006248
+   },
+   "tags": {
+    "addr:block_number": "832",
+    "addr:city": "山形市",
+    "addr:neighbourhood": "蔵王温泉",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "building": "yes",
+    "guest_house": "guest_house",
+    "name": "スノーフリークサンライズ",
+    "name:en": "Snow Freak Sunrise",
+    "name:ja": "スノーフリークサンライズ",
+    "phone": "+81 23-694-9055",
+    "tourism": "guest_house",
+    "website": "https://www.sunrise-zao.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 759529821,
+   "bounds": {
+    "minlat": 38.1664576,
+    "minlon": 140.3948152,
+    "maxlat": 38.1666759,
+    "maxlon": 140.3950583
+   },
+   "tags": {
+    "addr:block_number": "188",
+    "addr:city": "山形市",
+    "addr:neighbourhood": "蔵王温泉",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "japanese",
+    "name": "桃園",
+    "opening_hours": "Tu-Su 11:30-14:00,18:00-23:00",
+    "phone": "+81 23-694-2080"
+   }
+  },
+  {
+   "type": "way",
+   "id": 759530228,
+   "bounds": {
+    "minlat": 38.1605259,
+    "minlon": 140.3938201,
+    "maxlat": 38.1606225,
+    "maxlon": 140.3939394
+   },
+   "tags": {
+    "addr:block_number": "227",
+    "addr:city": "山形市",
+    "addr:housenumber": "1",
+    "addr:neighbourhood": "蔵王温泉三度川",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "japanese",
+    "name": "もんぶらん",
+    "name:ja": "もんぶらん",
+    "name:ja-Latn": "Monburan",
+    "phone": "+81 23-694-9818"
+   }
+  },
+  {
+   "type": "way",
+   "id": 759533533,
+   "bounds": {
+    "minlat": 38.166792,
+    "minlon": 140.3953971,
+    "maxlat": 38.1669233,
+    "maxlon": 140.3956055
+   },
+   "tags": {
+    "addr:block_number": "954",
+    "addr:city": "山形市",
+    "addr:housenumber": "7",
+    "addr:neighbourhood": "蔵王温泉",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "寿し喜らく",
+    "name:en": "Sushi Kiraku"
+   }
+  },
+  {
+   "type": "way",
+   "id": 759535053,
+   "bounds": {
+    "minlat": 38.1672054,
+    "minlon": 140.3945648,
+    "maxlat": 38.1673084,
+    "maxlon": 140.3947132
+   },
+   "tags": {
+    "addr:block_number": "710",
+    "addr:city": "山形市",
+    "addr:neighbourhood": "蔵王温泉土合",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "japanese",
+    "name": "食事処きくち",
+    "name:en": "Kikuchi Restaurant",
+    "opening_hours": "Mo-Su 10:30-15:00",
+    "phone": "+81 23-694-9302"
+   }
+  },
+  {
+   "type": "way",
+   "id": 765955837,
+   "bounds": {
+    "minlat": 38.1686732,
+    "minlon": 140.3970069,
+    "maxlat": 38.1689052,
+    "maxlon": 140.3974195
+   },
+   "tags": {
+    "addr:full:en": "6 Zaoonsen, Yamagata, 990-2301 Japan",
+    "building": "hotel",
+    "guest_house": "guest_house",
+    "name": "すずのや旅館",
+    "name:ja": "すずのや旅館",
+    "name:zh": "山形屋旅館",
+    "phone": "+81236949133",
+    "website": "https://www.zao-suzunoya.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 770788166,
+   "bounds": {
+    "minlat": 38.1690603,
+    "minlon": 140.3986144,
+    "maxlat": 38.1691088,
+    "maxlon": 140.3986748
+   },
+   "tags": {
+    "addr:city": "山形市",
+    "addr:neighbourhood": "蔵王温泉",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "name": "薬師神社",
+    "name:zh": "藥師神社",
+    "religion": "shinto"
+   }
+  },
+  {
+   "type": "way",
+   "id": 770789545,
+   "bounds": {
+    "minlat": 38.1706392,
+    "minlon": 140.4164707,
+    "maxlat": 38.1706813,
+    "maxlon": 140.4165241
+   },
+   "tags": {
+    "addr:city": "山形市",
+    "addr:postcode": "990-0017",
+    "addr:province": "山形県",
+    "addr:quarter": "大字上宝沢",
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "name": "蔵王大権現堂",
+    "name:zh": "藏王大權現堂"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854826592,
+   "bounds": {
+    "minlat": 38.1505754,
+    "minlon": 140.4091891,
+    "maxlat": 38.1506578,
+    "maxlon": 140.4093903
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854826593,
+   "bounds": {
+    "minlat": 38.1504038,
+    "minlon": 140.4039177,
+    "maxlat": 38.1504618,
+    "maxlon": 140.4039806
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854826594,
+   "bounds": {
+    "minlat": 38.1506308,
+    "minlon": 140.4037459,
+    "maxlat": 38.1507928,
+    "maxlon": 140.4039282
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854826596,
+   "bounds": {
+    "minlat": 38.153514,
+    "minlon": 140.4016183,
+    "maxlat": 38.1536781,
+    "maxlon": 140.4017799
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854826603,
+   "bounds": {
+    "minlat": 38.1610756,
+    "minlon": 140.3946643,
+    "maxlat": 38.1611611,
+    "maxlon": 140.3947805
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "name": "蔵王ロープウェイ",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854826604,
+   "bounds": {
+    "minlat": 38.1610321,
+    "minlon": 140.394617,
+    "maxlat": 38.1611153,
+    "maxlon": 140.3947297
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854826608,
+   "bounds": {
+    "minlat": 38.1624845,
+    "minlon": 140.3943179,
+    "maxlat": 38.1626778,
+    "maxlon": 140.3946595
+   },
+   "tags": {
+    "building": "yes",
+    "name": "蔵王銘品館能登屋",
+    "shop": "gift"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854826614,
+   "bounds": {
+    "minlat": 38.1628328,
+    "minlon": 140.3946153,
+    "maxlat": 38.1630207,
+    "maxlon": 140.3948372
+   },
+   "tags": {
+    "building": "yes",
+    "name": "ペンションぷうたろう",
+    "name:en": "Puutaro",
+    "name:ja": "ペンションぷうたろう",
+    "tourism": "guest_house",
+    "wheelchair": "no"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854826618,
+   "bounds": {
+    "minlat": 38.1629721,
+    "minlon": 140.3954031,
+    "maxlat": 38.1631088,
+    "maxlon": 140.3955922
+   },
+   "tags": {
+    "building": "yes",
+    "name": "ペンションBeeHive",
+    "name:en": "Pension BeeHive",
+    "name:ja": "ペンションビーハイブ",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854826622,
+   "bounds": {
+    "minlat": 38.1626816,
+    "minlon": 140.3967156,
+    "maxlat": 38.1629487,
+    "maxlon": 140.3970141
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "蔵王国際ホテル"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854826627,
+   "bounds": {
+    "minlat": 38.1629213,
+    "minlon": 140.3969055,
+    "maxlat": 38.1632037,
+    "maxlon": 140.3972527
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "蔵王国際ホテル"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854826629,
+   "bounds": {
+    "minlat": 38.1619373,
+    "minlon": 140.3967016,
+    "maxlat": 38.1622275,
+    "maxlon": 140.3972316
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "蔵王国際ホテル"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837166,
+   "bounds": {
+    "minlat": 38.1616147,
+    "minlon": 140.3977778,
+    "maxlat": 38.1617798,
+    "maxlon": 140.3980068
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "蔵王国際ホテル"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837178,
+   "bounds": {
+    "minlat": 38.1639883,
+    "minlon": 140.3975329,
+    "maxlat": 38.1642243,
+    "maxlon": 140.3979206
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "堺屋 森のホテル ヴァルトベルク"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837180,
+   "bounds": {
+    "minlat": 38.1644477,
+    "minlon": 140.3958196,
+    "maxlat": 38.1646859,
+    "maxlon": 140.3960654
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "レストハウス101",
+    "name:en": "Rest House 101",
+    "name:ja": "レストハウス101"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837183,
+   "bounds": {
+    "minlat": 38.164297,
+    "minlon": 140.3954856,
+    "maxlat": 38.1644099,
+    "maxlon": 140.3956694
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "しばママのお店",
+    "name:en": "Shiba Mama's Restaurant",
+    "name:ja": "しばママのお店"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837185,
+   "bounds": {
+    "minlat": 38.1639841,
+    "minlon": 140.3954658,
+    "maxlat": 38.1641205,
+    "maxlon": 140.3955951
+   },
+   "tags": {
+    "building": "yes",
+    "name": "しばスキー",
+    "name:en": "SHIBA SKI",
+    "name:ja": "しばスキー",
+    "name:zh": "SHIBA SKI",
+    "opening_hours": "Mo-Su 07:00-21:30",
+    "phone": "+81-23-694-9080",
+    "shop": "sports",
+    "sport": "skiing",
+    "website": "https://www.concierge-zao.info/shibaski/winter.html"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837191,
+   "bounds": {
+    "minlat": 38.1643197,
+    "minlon": 140.3950149,
+    "maxlat": 38.1646244,
+    "maxlon": 140.3952444
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking",
+    "fee": "no"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837194,
+   "bounds": {
+    "minlat": 38.1649679,
+    "minlon": 140.3950138,
+    "maxlat": 38.1650602,
+    "maxlon": 140.3951414
+   },
+   "tags": {
+    "building": "yes",
+    "name": "銀嶺本店"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837196,
+   "bounds": {
+    "minlat": 38.1653676,
+    "minlon": 140.3950305,
+    "maxlat": 38.1655904,
+    "maxlon": 140.3952696
+   },
+   "tags": {
+    "brand": "ローソン",
+    "brand:en": "LAWSON",
+    "brand:ja": "ローソン",
+    "brand:wikidata": "Q1557223",
+    "brand:wikipedia": "ja:ローソン",
+    "building": "yes",
+    "name": "ローソン 山形蔵王温泉店",
+    "name:en": "Lawson",
+    "name:ja": "ローソン",
+    "shop": "convenience"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837198,
+   "bounds": {
+    "minlat": 38.1656449,
+    "minlon": 140.3950909,
+    "maxlat": 38.1657533,
+    "maxlon": 140.3953236
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "雪ぐら"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837199,
+   "bounds": {
+    "minlat": 38.165748,
+    "minlon": 140.3951792,
+    "maxlat": 38.1658564,
+    "maxlon": 140.3953316
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "とみたや"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837201,
+   "bounds": {
+    "minlat": 38.1653397,
+    "minlon": 140.3945976,
+    "maxlat": 38.1655428,
+    "maxlon": 140.3949739
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "蔵王白銀荘"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837204,
+   "bounds": {
+    "minlat": 38.1648124,
+    "minlon": 140.3939436,
+    "maxlat": 38.1650361,
+    "maxlon": 140.3943807
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "ホテルルーセントタカミヤ"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837205,
+   "bounds": {
+    "minlat": 38.1648519,
+    "minlon": 140.3943472,
+    "maxlat": 38.1650881,
+    "maxlon": 140.3945498
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "ホテルルーセントタカミヤ"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837206,
+   "bounds": {
+    "minlat": 38.1647748,
+    "minlon": 140.3937368,
+    "maxlat": 38.1650881,
+    "maxlon": 140.3940397
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "ホテルルーセントタカミヤ"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837217,
+   "bounds": {
+    "minlat": 38.1640761,
+    "minlon": 140.393063,
+    "maxlat": 38.1643215,
+    "maxlon": 140.3935529
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "国民宿舎 竜山荘"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837228,
+   "bounds": {
+    "minlat": 38.1663248,
+    "minlon": 140.3946219,
+    "maxlat": 38.1664995,
+    "maxlon": 140.3948367
+   },
+   "tags": {
+    "amenity": "police",
+    "building": "yes",
+    "name": "山形警察署 蔵王温泉駐在所"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837230,
+   "bounds": {
+    "minlat": 38.1667519,
+    "minlon": 140.3949775,
+    "maxlat": 38.1669213,
+    "maxlon": 140.3952306
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "蔵王温泉の宿 ロッジちとせや"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837233,
+   "bounds": {
+    "minlat": 38.1666409,
+    "minlon": 140.3953408,
+    "maxlat": 38.1668215,
+    "maxlon": 140.3955391
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "堀畜産 蔵王店"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837237,
+   "bounds": {
+    "minlat": 38.1670326,
+    "minlon": 140.3955939,
+    "maxlat": 38.1671453,
+    "maxlon": 140.3957631
+   },
+   "tags": {
+    "amenity": "post_office",
+    "building": "yes",
+    "name": "蔵王温泉郵便局"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837240,
+   "bounds": {
+    "minlat": 38.1668863,
+    "minlon": 140.3951677,
+    "maxlat": 38.1669381,
+    "maxlon": 140.395324
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "蔵王温泉の宿 ロッジちとせや"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837241,
+   "bounds": {
+    "minlat": 38.1668274,
+    "minlon": 140.3952055,
+    "maxlat": 38.1668877,
+    "maxlon": 140.3953224
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "蔵王温泉の宿 ロッジちとせや"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837242,
+   "bounds": {
+    "minlat": 38.1670104,
+    "minlon": 140.3951777,
+    "maxlat": 38.1671502,
+    "maxlon": 140.3954797
+   },
+   "tags": {
+    "building": "yes",
+    "name": "ROSSIGNOL STORE",
+    "shop": "mall"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837243,
+   "bounds": {
+    "minlat": 38.1671776,
+    "minlon": 140.3949145,
+    "maxlat": 38.1673534,
+    "maxlon": 140.3952271
+   },
+   "tags": {
+    "amenity": "pharmacy",
+    "building": "yes",
+    "dispensing": "yes",
+    "healthcare": "pharmacy",
+    "name": "よねや百貨店"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854837244,
+   "bounds": {
+    "minlat": 38.1672127,
+    "minlon": 140.3947277,
+    "maxlat": 38.1673099,
+    "maxlon": 140.3949129
+   },
+   "tags": {
+    "building": "yes",
+    "name": "丸伝",
+    "shop": "confectionery"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848607,
+   "bounds": {
+    "minlat": 38.1654508,
+    "minlon": 140.3955867,
+    "maxlat": 38.1658465,
+    "maxlon": 140.3960321
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "ZAOセンタープラザ"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848611,
+   "bounds": {
+    "minlat": 38.165984,
+    "minlon": 140.3961002,
+    "maxlat": 38.1662021,
+    "maxlon": 140.3965845
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "蔵王センタープラザ東館"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848615,
+   "bounds": {
+    "minlat": 38.1665235,
+    "minlon": 140.3967553,
+    "maxlat": 38.1667722,
+    "maxlon": 140.3971097
+   },
+   "tags": {
+    "building": "yes",
+    "name": "山形酒のミュージアム＆湯けむり屋台つまみ",
+    "tourism": "museum"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848623,
+   "bounds": {
+    "minlat": 38.1654426,
+    "minlon": 140.3960192,
+    "maxlat": 38.1659343,
+    "maxlon": 140.3965898
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848624,
+   "bounds": {
+    "minlat": 38.16665,
+    "minlon": 140.3945528,
+    "maxlat": 38.1668888,
+    "maxlon": 140.3948491
+   },
+   "tags": {
+    "building": "yes",
+    "name": "まるしち",
+    "shop": "gift"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848625,
+   "bounds": {
+    "minlat": 38.1672133,
+    "minlon": 140.3939839,
+    "maxlat": 38.1673579,
+    "maxlon": 140.3942707
+   },
+   "tags": {
+    "building": "yes",
+    "name": "山交ハイヤー"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848627,
+   "bounds": {
+    "minlat": 38.1673732,
+    "minlon": 140.3942631,
+    "maxlat": 38.1674961,
+    "maxlon": 140.3944598
+   },
+   "tags": {
+    "building": "yes",
+    "name": "白樺商店",
+    "shop": "gift"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848628,
+   "bounds": {
+    "minlat": 38.1674534,
+    "minlon": 140.3940872,
+    "maxlat": 38.1677446,
+    "maxlon": 140.3944557
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "五感の湯つるや"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848629,
+   "bounds": {
+    "minlat": 38.1674748,
+    "minlon": 140.3944111,
+    "maxlat": 38.1678581,
+    "maxlon": 140.3949086
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "つるやホテル"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848632,
+   "bounds": {
+    "minlat": 38.1674794,
+    "minlon": 140.3951667,
+    "maxlat": 38.1677564,
+    "maxlon": 140.3954668
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "ロッヂ まつぽっくり"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848633,
+   "bounds": {
+    "minlat": 38.1676604,
+    "minlon": 140.3953881,
+    "maxlat": 38.1678778,
+    "maxlon": 140.3957974
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "高砂屋旅館"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848634,
+   "bounds": {
+    "minlat": 38.1674872,
+    "minlon": 140.3956704,
+    "maxlat": 38.1677819,
+    "maxlon": 140.3959405
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "山形蔵王温泉 昭栄館"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848641,
+   "bounds": {
+    "minlat": 38.1678986,
+    "minlon": 140.3959062,
+    "maxlat": 38.1680713,
+    "maxlon": 140.3961275
+   },
+   "tags": {
+    "building": "hotel",
+    "building:levels": "2",
+    "disused:tourism": "hotel",
+    "name": "旅館 湯の宿 伊藤屋",
+    "name:en": "Ryokan Itoh-Ya",
+    "website": "https://www.itoh-ya.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848642,
+   "bounds": {
+    "minlat": 38.1678544,
+    "minlon": 140.3957389,
+    "maxlat": 38.1680306,
+    "maxlon": 140.3959578
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "伝統こけしの宿 招仙閣"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848644,
+   "bounds": {
+    "minlat": 38.1679904,
+    "minlon": 140.3961908,
+    "maxlat": 38.168167,
+    "maxlon": 140.3964355
+   },
+   "tags": {
+    "building": "yes",
+    "description": "Onsen-themed gifts",
+    "name": "Zao Onsen 湯旅屋 高湯堂",
+    "name:en": "Takayudo",
+    "shop": "gift",
+    "website": "https://zao-takayudo.jp/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848647,
+   "bounds": {
+    "minlat": 38.167805,
+    "minlon": 140.3965067,
+    "maxlat": 38.1681143,
+    "maxlon": 140.3967029
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "利久"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848648,
+   "bounds": {
+    "minlat": 38.1680315,
+    "minlon": 140.3967757,
+    "maxlat": 38.1681752,
+    "maxlon": 140.3969078
+   },
+   "tags": {
+    "building": "yes",
+    "name": "能登屋本店",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848650,
+   "bounds": {
+    "minlat": 38.167884,
+    "minlon": 140.3968886,
+    "maxlat": 38.1683478,
+    "maxlon": 140.3970662
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848652,
+   "bounds": {
+    "minlat": 38.1686135,
+    "minlon": 140.3973745,
+    "maxlat": 38.1687393,
+    "maxlon": 140.3975165
+   },
+   "tags": {
+    "addr:housenumber": "30-2",
+    "addr:postcode": "990-2301",
+    "addr:street": "高湯通り",
+    "amenity": "public_bath",
+    "building": "yes",
+    "charge": "200 JPY",
+    "fee": "yes",
+    "name": "蔵王温泉 上湯共同浴場",
+    "name:en": "Kami-yu",
+    "opening_hours": "Mo-Su 06:00-22:00",
+    "wheelchair": "no"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848654,
+   "bounds": {
+    "minlat": 38.1682916,
+    "minlon": 140.3967165,
+    "maxlat": 38.1684736,
+    "maxlon": 140.3969416
+   },
+   "tags": {
+    "building": "yes",
+    "name": "よねや本店",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848655,
+   "bounds": {
+    "minlat": 38.1681735,
+    "minlon": 140.3965524,
+    "maxlat": 38.1683523,
+    "maxlon": 140.396809
+   },
+   "tags": {
+    "building": "yes",
+    "name": "仙台屋商店",
+    "shop": "clothes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848659,
+   "bounds": {
+    "minlat": 38.1684239,
+    "minlon": 140.3968138,
+    "maxlat": 38.1687139,
+    "maxlon": 140.3972172
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854848664,
+   "bounds": {
+    "minlat": 38.1691717,
+    "minlon": 140.3961456,
+    "maxlat": 38.1693018,
+    "maxlon": 140.3963741
+   },
+   "tags": {
+    "addr:block_number": "118",
+    "addr:city": "山形市",
+    "addr:neighbourhood": "上ノ代",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "addr:quarter": "蔵王温泉",
+    "amenity": "ski_rental",
+    "building": "yes",
+    "name": "蔵王レンタサービス",
+    "phone": "+81 23-694-9588",
+    "shop": "rental",
+    "website": "https://zaoski.makino-fruits.com"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854857247,
+   "bounds": {
+    "minlat": 38.1678416,
+    "minlon": 140.3936824,
+    "maxlat": 38.1683037,
+    "maxlon": 140.394334
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854857253,
+   "bounds": {
+    "minlat": 38.1699042,
+    "minlon": 140.4030712,
+    "maxlat": 38.1700235,
+    "maxlon": 140.4032831
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "name": "温泉第１ペアリフト降り場",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854857256,
+   "bounds": {
+    "minlat": 38.1709123,
+    "minlon": 140.4033012,
+    "maxlat": 38.1710861,
+    "maxlon": 140.4034841
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854896682,
+   "bounds": {
+    "minlat": 38.1623325,
+    "minlon": 140.3934552,
+    "maxlat": 38.1625589,
+    "maxlon": 140.3938694
+   },
+   "tags": {
+    "building": "yes",
+    "name": "山麓ヒュッテ",
+    "name:en": "Sanroku Hutte",
+    "name:ja": "山麓ヒュッテ",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854896686,
+   "bounds": {
+    "minlat": 38.1584238,
+    "minlon": 140.3958392,
+    "maxlat": 38.1584933,
+    "maxlon": 140.3959849
+   },
+   "tags": {
+    "building": "yes",
+    "name": "蔵王スキーパトロール隊本部"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854896696,
+   "bounds": {
+    "minlat": 38.1613523,
+    "minlon": 140.3931441,
+    "maxlat": 38.1615741,
+    "maxlon": 140.3934948
+   },
+   "tags": {
+    "building": "yes",
+    "name": "蔵王温泉観光株式会社 従業員宿舎寮"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854896711,
+   "bounds": {
+    "minlat": 38.1624586,
+    "minlon": 140.3921429,
+    "maxlat": 38.1628502,
+    "maxlon": 140.3926323
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "ホテル松金屋アネックス"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854909159,
+   "bounds": {
+    "minlat": 38.1666183,
+    "minlon": 140.3981194,
+    "maxlat": 38.1667348,
+    "maxlon": 140.3982624
+   },
+   "tags": {
+    "building": "yes",
+    "craft": "yes",
+    "name": "田中こけし屋"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854909160,
+   "bounds": {
+    "minlat": 38.1663374,
+    "minlon": 140.3980141,
+    "maxlat": 38.1665068,
+    "maxlon": 140.3983717
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "ロッヂスガノ"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854909161,
+   "bounds": {
+    "minlat": 38.1661779,
+    "minlon": 140.3980293,
+    "maxlat": 38.1663383,
+    "maxlon": 140.3983699
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "SANGORO ONSEN LODGE"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854909162,
+   "bounds": {
+    "minlat": 38.1659464,
+    "minlon": 140.3985311,
+    "maxlat": 38.166226,
+    "maxlon": 140.3992191
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "ホテル ル・ベール蔵王"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854909163,
+   "bounds": {
+    "minlat": 38.1656842,
+    "minlon": 140.3978957,
+    "maxlat": 38.1659695,
+    "maxlon": 140.3981185
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "蔵王つららぎの宿 花ゆらん"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854909175,
+   "bounds": {
+    "minlat": 38.1660506,
+    "minlon": 140.4018032,
+    "maxlat": 38.1661244,
+    "maxlon": 140.4019585
+   },
+   "tags": {
+    "addr:block_number": "853",
+    "addr:city": "山形市",
+    "addr:housenumber": "3",
+    "addr:neighbourhood": "蔵王温泉",
+    "addr:postcode": "990-2301",
+    "addr:province": "山形県",
+    "addr:street": "かもしか大橋",
+    "amenity": "public_bath",
+    "bath:open_air": "yes",
+    "bath:type": "onsen",
+    "building": "yes",
+    "name": "蔵王温泉大露天風呂",
+    "name:en": "Dai-Rotenburo",
+    "name:zh": "藏王溫泉大露天風呂",
+    "opening_hours": "Mo-Fr 09:30-17:00; Sa-Su 09:30-18:00",
+    "website": "https://www.jupeer-zao.com/roten/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854909183,
+   "bounds": {
+    "minlat": 38.1683316,
+    "minlon": 140.4002708,
+    "maxlat": 38.1685445,
+    "maxlon": 140.4006501
+   },
+   "tags": {
+    "building": "yes",
+    "name": "ロッジ クリスマスローズ ZAO"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854909192,
+   "bounds": {
+    "minlat": 38.1665766,
+    "minlon": 140.3988198,
+    "maxlat": 38.1666728,
+    "maxlon": 140.39901
+   },
+   "tags": {
+    "amenity": "public_bath",
+    "building": "yes",
+    "name": "蔵王温泉 源七露天の湯"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854909197,
+   "bounds": {
+    "minlat": 38.1674387,
+    "minlon": 140.3979431,
+    "maxlat": 38.1680112,
+    "maxlon": 140.3983837
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "名湯舎 創 Meitoya Sou"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854909199,
+   "bounds": {
+    "minlat": 38.1669703,
+    "minlon": 140.3976161,
+    "maxlat": 38.1670886,
+    "maxlon": 140.3977973
+   },
+   "tags": {
+    "amenity": "bar",
+    "building": "yes",
+    "name": "聖和"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854911006,
+   "bounds": {
+    "minlat": 38.167027,
+    "minlon": 140.3971872,
+    "maxlat": 38.1671419,
+    "maxlon": 140.3972909
+   },
+   "tags": {
+    "amenity": "cafe",
+    "building": "yes",
+    "name": "ログカフェスノードーム"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854911007,
+   "bounds": {
+    "minlat": 38.1671622,
+    "minlon": 140.3973481,
+    "maxlat": 38.1672756,
+    "maxlon": 140.3974857
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Matsuo House",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "way",
+   "id": 854911009,
+   "bounds": {
+    "minlat": 38.1669389,
+    "minlon": 140.3963785,
+    "maxlat": 38.167179,
+    "maxlon": 140.3968275
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "和歌の宿 わかまつや"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855381866,
+   "bounds": {
+    "minlat": 38.167585,
+    "minlon": 140.3972092,
+    "maxlat": 38.1676562,
+    "maxlon": 140.3972758
+   },
+   "tags": {
+    "addr:housenumber": "43-3",
+    "addr:postcode": "990-2301",
+    "addr:street": "湯の香通り",
+    "amenity": "public_bath",
+    "building": "yes",
+    "charge": "200 JPY",
+    "fee": "yes",
+    "name": "蔵王温泉 川原湯共同浴場",
+    "name:en": "Kawara-yu",
+    "opening_hours": "Mo-Su 06:00-22:00"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855381867,
+   "bounds": {
+    "minlat": 38.1675025,
+    "minlon": 140.3972953,
+    "maxlat": 38.1676808,
+    "maxlon": 140.397442
+   },
+   "tags": {
+    "amenity": "public_bath",
+    "building": "yes",
+    "name": "すのこの湯 かわらや"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855381872,
+   "bounds": {
+    "minlat": 38.1675628,
+    "minlon": 140.3969372,
+    "maxlat": 38.1677021,
+    "maxlon": 140.3970621
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "蔵王温泉 ろばた"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855381874,
+   "bounds": {
+    "minlat": 38.1677066,
+    "minlon": 140.3968341,
+    "maxlat": 38.167846,
+    "maxlon": 140.3970993
+   },
+   "tags": {
+    "building": "yes",
+    "name": "緑屋",
+    "shop": "gift"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855381877,
+   "bounds": {
+    "minlat": 38.1674257,
+    "minlon": 140.3964537,
+    "maxlat": 38.1674943,
+    "maxlon": 140.3965425
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "幸福"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855381885,
+   "bounds": {
+    "minlat": 38.1674361,
+    "minlon": 140.3960266,
+    "maxlat": 38.1675139,
+    "maxlon": 140.3961422
+   },
+   "tags": {
+    "building": "yes",
+    "name": "山形スワローレンタサービス(株) 蔵王店",
+    "shop": "sports"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855381890,
+   "bounds": {
+    "minlat": 38.1673268,
+    "minlon": 140.3955756,
+    "maxlat": 38.1674291,
+    "maxlon": 140.3957097
+   },
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "おくむら"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855381927,
+   "bounds": {
+    "minlat": 38.1679193,
+    "minlon": 140.3953439,
+    "maxlat": 38.1681426,
+    "maxlon": 140.3957603
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "旅館湯の宿 伊藤屋別館"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855381931,
+   "bounds": {
+    "minlat": 38.1682428,
+    "minlon": 140.3955798,
+    "maxlat": 38.1683562,
+    "maxlon": 140.395786
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855381947,
+   "bounds": {
+    "minlat": 38.1693371,
+    "minlon": 140.3955026,
+    "maxlat": 38.1702493,
+    "maxlon": 140.3961162
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855389094,
+   "bounds": {
+    "minlat": 38.1701163,
+    "minlon": 140.3920885,
+    "maxlat": 38.1704491,
+    "maxlon": 140.39246
+   },
+   "tags": {
+    "amenity": "school",
+    "building": "yes",
+    "name": "山形市立蔵王第三小学校",
+    "wikidata": "Q23985484",
+    "wikipedia": "ja:山形市立蔵王第三小学校"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855389096,
+   "bounds": {
+    "minlat": 38.1701741,
+    "minlon": 140.3925056,
+    "maxlat": 38.170546,
+    "maxlon": 140.3930111
+   },
+   "tags": {
+    "amenity": "school",
+    "building": "yes",
+    "name": "山形市立蔵王第二中学校",
+    "wikidata": "Q11468434",
+    "wikipedia": "ja:山形市立蔵王第二中学校"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855389114,
+   "bounds": {
+    "minlat": 38.1708085,
+    "minlon": 140.388883,
+    "maxlat": 38.1714601,
+    "maxlon": 140.3898084
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855389120,
+   "bounds": {
+    "minlat": 38.1714792,
+    "minlon": 140.3895497,
+    "maxlat": 38.1715425,
+    "maxlon": 140.3896672
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855389124,
+   "bounds": {
+    "minlat": 38.1734499,
+    "minlon": 140.3942237,
+    "maxlat": 38.1734813,
+    "maxlon": 140.3942636
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855872213,
+   "bounds": {
+    "minlat": 38.1698054,
+    "minlon": 140.3970203,
+    "maxlat": 38.1701167,
+    "maxlon": 140.3974485
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "源泉湯宿 蔵王プラザホテル"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855872227,
+   "bounds": {
+    "minlat": 38.1711347,
+    "minlon": 140.3972483,
+    "maxlat": 38.1714332,
+    "maxlon": 140.3976633
+   },
+   "tags": {
+    "building": "school",
+    "name": "蔵王ハイムスキースクール"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855872228,
+   "bounds": {
+    "minlat": 38.1722141,
+    "minlon": 140.3975517,
+    "maxlat": 38.17239,
+    "maxlon": 140.3977471
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "フェブランシェ"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855872230,
+   "bounds": {
+    "minlat": 38.1724039,
+    "minlon": 140.3974619,
+    "maxlat": 38.1725137,
+    "maxlon": 140.3976347
+   },
+   "tags": {
+    "amenity": "cafe",
+    "building": "yes",
+    "name": "ドラゴンカフェ"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855872233,
+   "bounds": {
+    "minlat": 38.1715474,
+    "minlon": 140.3962278,
+    "maxlat": 38.1719915,
+    "maxlon": 140.3967223
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "ホテルオークヒル"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855893217,
+   "bounds": {
+    "minlat": 38.1731984,
+    "minlon": 140.3963462,
+    "maxlat": 38.1736995,
+    "maxlon": 140.3973176
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855893222,
+   "bounds": {
+    "minlat": 38.177473,
+    "minlon": 140.3961618,
+    "maxlat": 38.177622,
+    "maxlon": 140.3964051
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855893223,
+   "bounds": {
+    "minlat": 38.173107,
+    "minlon": 140.3982512,
+    "maxlat": 38.1731587,
+    "maxlon": 140.3983161
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855893224,
+   "bounds": {
+    "minlat": 38.1730862,
+    "minlon": 140.3981683,
+    "maxlat": 38.1731377,
+    "maxlon": 140.3982319
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855893236,
+   "bounds": {
+    "minlat": 38.1721951,
+    "minlon": 140.4014402,
+    "maxlat": 38.1723044,
+    "maxlon": 140.4015717
+   },
+   "tags": {
+    "building": "temple",
+    "name": "蔵王寺"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855893245,
+   "bounds": {
+    "minlat": 38.1698797,
+    "minlon": 140.3979215,
+    "maxlat": 38.1699244,
+    "maxlon": 140.3980559
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855893246,
+   "bounds": {
+    "minlat": 38.1671191,
+    "minlon": 140.4062648,
+    "maxlat": 38.1672756,
+    "maxlon": 140.406401
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855893255,
+   "bounds": {
+    "minlat": 38.1678765,
+    "minlon": 140.4156673,
+    "maxlat": 38.1679936,
+    "maxlon": 140.415843
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855893256,
+   "bounds": {
+    "minlat": 38.1668967,
+    "minlon": 140.416177,
+    "maxlat": 38.1670035,
+    "maxlon": 140.4162827
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855893257,
+   "bounds": {
+    "minlat": 38.1660739,
+    "minlon": 140.4155024,
+    "maxlat": 38.1662383,
+    "maxlon": 140.4157013
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855913442,
+   "bounds": {
+    "minlat": 38.1572274,
+    "minlon": 140.4181354,
+    "maxlat": 38.1575799,
+    "maxlon": 140.4185518
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855913443,
+   "bounds": {
+    "minlat": 38.1596094,
+    "minlon": 140.4210761,
+    "maxlat": 38.1596744,
+    "maxlon": 140.4211549
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855913447,
+   "bounds": {
+    "minlat": 38.1705751,
+    "minlon": 140.4167726,
+    "maxlat": 38.17088,
+    "maxlon": 140.4169206
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855913448,
+   "bounds": {
+    "minlat": 38.1701795,
+    "minlon": 140.4173905,
+    "maxlat": 38.1703605,
+    "maxlon": 140.4175804
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855913455,
+   "bounds": {
+    "minlat": 38.1679116,
+    "minlon": 140.4186322,
+    "maxlat": 38.1680279,
+    "maxlon": 140.4187783
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855913457,
+   "bounds": {
+    "minlat": 38.1681833,
+    "minlon": 140.4195719,
+    "maxlat": 38.1682807,
+    "maxlon": 140.4197134
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855913460,
+   "bounds": {
+    "minlat": 38.1641791,
+    "minlon": 140.4219117,
+    "maxlat": 38.1642436,
+    "maxlon": 140.4219488
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855913461,
+   "bounds": {
+    "minlat": 38.1650304,
+    "minlon": 140.422099,
+    "maxlat": 38.165207,
+    "maxlon": 140.4223138
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855913462,
+   "bounds": {
+    "minlat": 38.1587466,
+    "minlon": 140.4218201,
+    "maxlat": 38.1588945,
+    "maxlon": 140.4220242
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855913464,
+   "bounds": {
+    "minlat": 38.1547982,
+    "minlon": 140.4255434,
+    "maxlat": 38.1550084,
+    "maxlon": 140.4258102
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855913465,
+   "bounds": {
+    "minlat": 38.1513418,
+    "minlon": 140.4113168,
+    "maxlat": 38.1514976,
+    "maxlon": 140.4115543
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855913466,
+   "bounds": {
+    "minlat": 38.1508816,
+    "minlon": 140.4109889,
+    "maxlat": 38.1510562,
+    "maxlon": 140.4112989
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855913467,
+   "bounds": {
+    "minlat": 38.1491823,
+    "minlon": 140.4139125,
+    "maxlat": 38.149326,
+    "maxlon": 140.4140976
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855913468,
+   "bounds": {
+    "minlat": 38.1500648,
+    "minlon": 140.4165558,
+    "maxlat": 38.1501832,
+    "maxlon": 140.4167252
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855913472,
+   "bounds": {
+    "minlat": 38.1604675,
+    "minlon": 140.4214926,
+    "maxlat": 38.160502,
+    "maxlon": 140.4215363
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855913473,
+   "bounds": {
+    "minlat": 38.1594219,
+    "minlon": 140.4225449,
+    "maxlat": 38.1594399,
+    "maxlon": 140.4226005
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855913475,
+   "bounds": {
+    "minlat": 38.1597129,
+    "minlon": 140.427733,
+    "maxlat": 38.1597431,
+    "maxlon": 140.4277714
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855916474,
+   "bounds": {
+    "minlat": 38.1699291,
+    "minlon": 140.4089689,
+    "maxlat": 38.1699724,
+    "maxlon": 140.4090247
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 855916479,
+   "bounds": {
+    "minlat": 38.1706077,
+    "minlon": 140.4093594,
+    "maxlat": 38.170666,
+    "maxlon": 140.4095896
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes",
+    "public_transport": "station"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1299978872,
+   "bounds": {
+    "minlat": 38.171517,
+    "minlon": 140.3944974,
+    "maxlat": 38.1718177,
+    "maxlon": 140.3949289
+   },
+   "tags": {
+    "building": "yes",
+    "name": "ユニテ蔵王ジョーニダ・リゾート",
+    "name:en": "Unite Zao Jonida Resort",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1300247634,
+   "bounds": {
+    "minlat": 38.1676874,
+    "minlon": 140.3970539,
+    "maxlat": 38.1679552,
+    "maxlon": 140.397343
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1300247638,
+   "bounds": {
+    "minlat": 38.1676581,
+    "minlon": 140.3972652,
+    "maxlat": 38.1678687,
+    "maxlon": 140.397512
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1305097509,
+   "bounds": {
+    "minlat": 38.1677415,
+    "minlon": 140.3993826,
+    "maxlat": 38.1681025,
+    "maxlon": 140.3996648
+   },
+   "tags": {
+    "access": "customers",
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1305098542,
+   "bounds": {
+    "minlat": 38.1662184,
+    "minlon": 140.4007751,
+    "maxlat": 38.1666719,
+    "maxlon": 140.4012838
+   },
+   "tags": {
+    "access": "yes",
+    "amenity": "parking",
+    "fee": "no"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1305099760,
+   "bounds": {
+    "minlat": 38.1646242,
+    "minlon": 140.3949509,
+    "maxlat": 38.1648414,
+    "maxlon": 140.3951816
+   },
+   "tags": {
+    "access": "permit",
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1372666354,
+   "bounds": {
+    "minlat": 38.1679553,
+    "minlon": 140.3960593,
+    "maxlat": 38.1681322,
+    "maxlon": 140.3962324
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1372666371,
+   "bounds": {
+    "minlat": 38.1579563,
+    "minlon": 140.3827726,
+    "maxlat": 38.1593249,
+    "maxlon": 140.3833757
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1372666384,
+   "bounds": {
+    "minlat": 38.1577219,
+    "minlon": 140.3821345,
+    "maxlat": 38.1590634,
+    "maxlon": 140.382684
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1372666404,
+   "bounds": {
+    "minlat": 38.1660885,
+    "minlon": 140.3976031,
+    "maxlat": 38.166282,
+    "maxlon": 140.3977986
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1465820894,
+   "bounds": {
+    "minlat": 38.1461719,
+    "minlon": 140.3910428,
+    "maxlat": 38.1468582,
+    "maxlon": 140.3920262
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1465821000,
+   "bounds": {
+    "minlat": 38.14557,
+    "minlon": 140.390585,
+    "maxlat": 38.146335,
+    "maxlon": 140.3920942
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 9817659,
+   "bounds": {
+    "minlat": 38.1685225,
+    "minlon": 140.397833,
+    "maxlat": 38.1689442,
+    "maxlon": 140.3981759
+   },
+   "tags": {
+    "building": "hotel",
+    "name": "蔵王温泉 深山荘 高見屋",
+    "type": "multipolygon"
+   }
+  }
+ ]
+}

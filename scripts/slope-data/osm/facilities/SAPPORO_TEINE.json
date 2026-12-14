@@ -1,0 +1,239 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-11T09:22:51Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 3390452322,
+   "lat": 43.0699071,
+   "lon": 141.2078404,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3390475400,
+   "lat": 43.0840509,
+   "lon": 141.2042436,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3390475401,
+   "lat": 43.0772672,
+   "lon": 141.208683,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3494269000,
+   "lat": 43.0836987,
+   "lon": 141.2027845,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4964038300,
+   "lat": 43.0808539,
+   "lon": 141.2042552,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4964038301,
+   "lat": 43.0846025,
+   "lon": 141.2068382,
+   "tags": {
+    "aerialway": "station"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13685002464,
+   "lat": 43.0943055,
+   "lon": 141.2112397,
+   "tags": {
+    "amenity": "restaurant",
+    "level": "3",
+    "name:en": "ULLR"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13685002465,
+   "lat": 43.0957373,
+   "lon": 141.2105163,
+   "tags": {
+    "amenity": "cafe",
+    "check_date:opening_hours": "2026-08-05",
+    "contact:website": "https://sapporo-teine.com/snow/lang/en/facilities/",
+    "name:en": "North Maple",
+    "opening_hours": "11:00-17:00",
+    "opening_hours:kitchen": "11:00-16:30",
+    "source:opening_hours": "website"
+   }
+  },
+  {
+   "type": "way",
+   "id": 331943589,
+   "bounds": {
+    "minlat": 43.0744883,
+    "minlon": 141.196656,
+    "maxlat": 43.0746593,
+    "maxlon": 141.1968933
+   },
+   "tags": {
+    "amenity": "cafe",
+    "building": "yes",
+    "name": "ホットカフェ1023",
+    "name:en": "Hot Cafe 1023"
+   }
+  },
+  {
+   "type": "way",
+   "id": 331943609,
+   "bounds": {
+    "minlat": 43.0738769,
+    "minlon": 141.1969406,
+    "maxlat": 43.0739461,
+    "maxlon": 141.1970484
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 331943618,
+   "bounds": {
+    "minlat": 43.0752583,
+    "minlon": 141.1967152,
+    "maxlat": 43.0754725,
+    "maxlon": 141.1969634
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 331943944,
+   "bounds": {
+    "minlat": 43.0745682,
+    "minlon": 141.1971911,
+    "maxlat": 43.0747223,
+    "maxlon": 141.1974525
+   },
+   "tags": {
+    "aerialway": "station",
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 342422672,
+   "bounds": {
+    "minlat": 43.0844299,
+    "minlon": 141.2041465,
+    "maxlat": 43.0850902,
+    "maxlon": 141.205969
+   },
+   "tags": {
+    "amenity": "parking"
+   }
+  },
+  {
+   "type": "way",
+   "id": 506729441,
+   "bounds": {
+    "minlat": 43.0920891,
+    "minlon": 141.2116474,
+    "maxlat": 43.0945746,
+    "maxlon": 141.2135893
+   },
+   "tags": {
+    "amenity": "parking",
+    "parking": "surface"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1080152422,
+   "bounds": {
+    "minlat": 43.0840605,
+    "minlon": 141.2049048,
+    "maxlat": 43.0844718,
+    "maxlon": 141.2056269
+   },
+   "tags": {
+    "building": "yes",
+    "name": "Highland Ski Center"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1456596865,
+   "bounds": {
+    "minlat": 43.0978434,
+    "minlon": 141.2100262,
+    "maxlat": 43.098365,
+    "maxlon": 141.2105601
+   },
+   "tags": {
+    "addr:block_number": "593-17",
+    "addr:county": "Sapporo",
+    "addr:neighbourhood": "Teinehoncho",
+    "addr:postcode": "006-0029",
+    "addr:province": "Hokkaido",
+    "addr:suburb": "Teine Ward",
+    "building": "yes",
+    "name": "Teine Olympia Ski School"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1493446635,
+   "bounds": {
+    "minlat": 43.0844378,
+    "minlon": 141.2027045,
+    "maxlat": 43.0847613,
+    "maxlon": 141.2031172
+   },
+   "tags": {
+    "building": "yes",
+    "name": "オリンピックハウス",
+    "name:en": "Olympic House"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1493452393,
+   "bounds": {
+    "minlat": 43.0960682,
+    "minlon": 141.209676,
+    "maxlat": 43.0962178,
+    "maxlon": 141.2098386
+   },
+   "tags": {
+    "amenity": "first_aid",
+    "building": "yes",
+    "name:en": "Ski Patrol Center (First aid station)"
+   }
+  }
+ ]
+}

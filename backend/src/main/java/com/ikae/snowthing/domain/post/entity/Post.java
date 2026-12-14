@@ -31,6 +31,8 @@ import lombok.NoArgsConstructor;
                 "UPDATE post SET is_deleted = true, status = 'DELETED', deleted_at = NOW(),"
                         + " content_version = content_version + 1 WHERE post_id = ?")
 @SQLRestriction("is_deleted = false")
+// 전체 컬럼을 쓰면 먼저 읽어 둔 수정 요청이 임시조치 상태를 NORMAL로 되돌릴 수 있다.
+@org.hibernate.annotations.DynamicUpdate
 @Check(constraints = "like_count >= 0 AND dislike_count >= 0")
 public class Post extends BaseTimeEntity {
 
@@ -91,6 +93,10 @@ public class Post extends BaseTimeEntity {
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
+    /** 글을 지운 회원. 작성자 삭제와 관리자 삭제를 관리자 화면에서 구분한다. 삭제 전과 옛 글은 null이다. */
+    @Column(name = "deleted_by_member_id")
+    private Long deletedByMemberId;
+
     /**
      * 검색 근거용 내용 버전. 제목·본문·카테고리·상태·삭제가 바뀔 때만 1 올린다. 낙관적 락(@Version)이 아니다. 조회수·반응 수 갱신과 비관적 락 경로에는
      * 영향을 주지 않는다.
@@ -117,6 +123,12 @@ public class Post extends BaseTimeEntity {
         var copy = Set.copyOf(keys);
         contentImageKeys.clear();
         contentImageKeys.addAll(copy);
+        refreshImageStatus();
+    }
+
+    /** 목록의 사진 표시. 첨부 사진이나 본문에 넣은 사진(에디터에 붙여 넣은 사진 포함)이 하나라도 있으면 켠다. */
+    private void refreshImageStatus() {
+        updateImageStatus(!this.images.isEmpty() || !this.contentImageKeys.isEmpty());
     }
 
     @Builder
@@ -180,16 +192,21 @@ public class Post extends BaseTimeEntity {
         for (PostImage image : newImages) {
             addImage(image);
         }
-        updateImageStatus(!this.images.isEmpty());
+        refreshImageStatus();
     }
 
-    public void softDelete() {
+    public void softDelete(Long deleterMemberId) {
         if (!this.isDeleted) {
             this.contentVersion++;
         }
         this.isDeleted = true;
         this.status = PostStatus.DELETED;
         this.deletedAt = LocalDateTime.now();
+        this.deletedByMemberId = deleterMemberId;
+    }
+
+    public void softDelete() {
+        softDelete(null);
     }
 
     public void increaseViewCount() {

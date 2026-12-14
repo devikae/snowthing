@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import java.time.Clock;
@@ -26,11 +27,13 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.ikae.snowthing.domain.admin.log.AdminActionLogger;
 import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.entity.Resort;
 import com.ikae.snowthing.domain.member.entity.Role;
 import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.domain.member.repository.ResortRepository;
+import com.ikae.snowthing.domain.moderation.service.ModerationEnqueuer;
 import com.ikae.snowthing.domain.resortreport.dto.ResortReportCreateRequest;
 import com.ikae.snowthing.domain.resortreport.dto.ResortReportResponse;
 import com.ikae.snowthing.domain.resortreport.entity.ResortReport;
@@ -51,6 +54,7 @@ class ResortReportServiceTest {
     @Mock private ResortReportRepository resortReportRepository;
     @Mock private ResortRepository resortRepository;
     @Mock private MemberRepository memberRepository;
+    @Mock private AdminActionLogger actionLogger;
 
     private ResortReportService resortReportService;
 
@@ -58,7 +62,12 @@ class ResortReportServiceTest {
     void setUp() {
         resortReportService =
                 new ResortReportService(
-                        resortReportRepository, resortRepository, memberRepository, WINTER_CLOCK);
+                        resortReportRepository,
+                        resortRepository,
+                        memberRepository,
+                        WINTER_CLOCK,
+                        actionLogger,
+                        mock(ModerationEnqueuer.class));
     }
 
     @Test
@@ -113,7 +122,9 @@ class ResortReportServiceTest {
                         resortReportRepository,
                         resortRepository,
                         memberRepository,
-                        Clock.fixed(Instant.parse("2026-07-01T00:00:00Z"), KST));
+                        Clock.fixed(Instant.parse("2026-07-01T00:00:00Z"), KST),
+                        actionLogger,
+                        mock(ModerationEnqueuer.class));
 
         assertThatThrownBy(() -> summerService.createReport(1L, request(10L)))
                 .isInstanceOf(CustomException.class)
@@ -129,7 +140,9 @@ class ResortReportServiceTest {
                         resortReportRepository,
                         resortRepository,
                         memberRepository,
-                        Clock.fixed(Instant.parse("2026-10-06T15:30:00Z"), KST));
+                        Clock.fixed(Instant.parse("2026-10-06T15:30:00Z"), KST),
+                        actionLogger,
+                        mock(ModerationEnqueuer.class));
         Member author = member(1L, "눈꽃보더", Role.ROLE_USER);
         Resort resort = resort(10L);
         given(memberRepository.findByIdForUpdate(author.getId())).willReturn(Optional.of(author));

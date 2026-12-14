@@ -2,6 +2,8 @@ package com.ikae.snowthing.domain.chat.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.lenient;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -9,6 +11,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -20,12 +23,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.ikae.snowthing.domain.admin.service.ChatIpBanService;
+import com.ikae.snowthing.domain.admin.service.SystemConfigService;
 import com.ikae.snowthing.domain.chat.dto.ChatMessageRequest;
 import com.ikae.snowthing.domain.chat.dto.ChatMessageResponse;
 import com.ikae.snowthing.domain.chat.model.ResortTag;
+import com.ikae.snowthing.domain.contentfilter.service.ContentFilterService;
 import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.entity.MemberStatus;
 import com.ikae.snowthing.domain.member.entity.Role;
@@ -45,6 +52,9 @@ class ChatServiceTest {
     private Member testMember;
 
     private ChatRecentHistoryBuffer chatRecentHistoryBuffer;
+    @Mock private ChatIpBanService chatIpBanService;
+    @Mock private SystemConfigService systemConfigService;
+    @Mock private ContentFilterService contentFilterService;
     private MutableClock clock;
 
     private static final class MutableClock extends Clock {
@@ -86,7 +96,15 @@ class ChatServiceTest {
     void setUp() {
         chatRecentHistoryBuffer = new ChatRecentHistoryBuffer();
         clock = new MutableClock();
-        chatService = new ChatService(chatRecentHistoryBuffer, clock);
+        chatService =
+                new ChatService(
+                        chatRecentHistoryBuffer,
+                        clock,
+                        chatIpBanService,
+                        systemConfigService,
+                        contentFilterService);
+        // 라이브톡은 평소 열려 있다. 닫힌 경우는 따로 검증한다.
+        lenient().when(systemConfigService.isChatEnabled()).thenReturn(true);
         testMember =
                 Member.builder()
                         .publicId("0191a1b2-c3d4-e5f6-a7b8-c9d0e1f2a3b4")
@@ -97,6 +115,68 @@ class ChatServiceTest {
                         .build();
         ReflectionTestUtils.setField(testMember, "id", 100L);
         testUserDetails = new CustomUserDetails(testMember);
+    }
+
+    @Nested
+    @DisplayName("운영 도구 (IKA-115)")
+    class OperationCases {
+
+        @Test
+        @DisplayName("라이브톡을 닫으면 일반 회원은 보낼 수 없다")
+        void closedChatRejectsMember() {
+            given(systemConfigService.isChatEnabled()).willReturn(false);
+
+            assertRejected("지금 보내지나요", ErrorCode.CHAT_KILL_SWITCH_ACTIVE);
+            assertThat(chatRecentHistoryBuffer.getRecentMessages()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("라이브톡을 닫아도 관리자는 안내를 보낼 수 있다")
+        void closedChatAllowsAdmin() {
+            lenient().when(systemConfigService.isChatEnabled()).thenReturn(false);
+            ReflectionTestUtils.setField(testMember, "role", Role.ROLE_ADMIN);
+
+            ChatService.SendResult result =
+                    chatService.send(
+                            new ChatMessageRequest(null, "잠시 라이브톡을 닫습니다"),
+                            testUserDetails,
+                            "127.0.0.1");
+
+            assertThat(result.held()).isFalse();
+            assertThat(chatRecentHistoryBuffer.getRecentMessages()).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("금칙어에 걸린 메시지는 보류로 돌려주고 최근 대화에 넣지 않는다")
+        void bannedWordMessageIsHeld() {
+            given(contentFilterService.inspect(testUserDetails, "금칙어 들어간 말"))
+                    .willReturn(Optional.of("금칙어"));
+
+            ChatService.SendResult result =
+                    chatService.send(
+                            new ChatMessageRequest(null, "금칙어 들어간 말"),
+                            testUserDetails,
+                            "127.0.0.1");
+
+            assertThat(result.held()).isTrue();
+            assertThat(result.message().content()).isEqualTo("금칙어 들어간 말");
+            assertThat(chatRecentHistoryBuffer.getRecentMessages()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("비회원 미리보기 닉네임은 같은 IP로 보낸 메시지의 닉네임과 같다")
+        void guestNicknameMatchesSentNickname() {
+            given(systemConfigService.isAnonymousChatEnabled()).willReturn(true);
+
+            ChatMessageResponse sent =
+                    chatService.processMessage(
+                            new ChatMessageRequest(null, "비회원 인사"), null, "198.51.100.7");
+
+            assertThat(chatService.guestNickname("198.51.100.7"))
+                    .isEqualTo(sent.sender().nickname());
+            assertThat(chatService.guestNickname("198.51.100.8"))
+                    .isNotEqualTo(sent.sender().nickname());
+        }
     }
 
     @Nested
@@ -122,6 +202,21 @@ class ChatServiceTest {
             assertThat(response.resortTag()).isEqualTo(ResortTag.PHOENIX.name());
             assertThat(response.content()).isEqualTo(request.content());
             assertThat(response.sentAt()).isNotBlank();
+        }
+
+        @Test
+        @DisplayName("회원 메시지에는 프로필 사진 주소가 붙고 비회원은 비어 있다")
+        void senderCarriesProfileImage() {
+            ReflectionTestUtils.setField(
+                    testMember, "profileImageUrl", "https://images.snowthing.org/p/a.jpg");
+            ChatMessageRequest request = new ChatMessageRequest(null, "사진 붙나요");
+
+            assertThat(
+                            chatService
+                                    .processMessage(request, testUserDetails, "127.0.0.1")
+                                    .sender()
+                                    .profileImageUrl())
+                    .isEqualTo("https://images.snowthing.org/p/a.jpg");
         }
 
         @Test
@@ -499,6 +594,84 @@ class ChatServiceTest {
             assertThat(response.content()).isEqualTo(prefix + emoji);
             assertThat(response.content().codePointCount(0, response.content().length()))
                     .isEqualTo(100);
+        }
+    }
+
+    @Nested
+    @DisplayName("관리자 운영 제어 (IP 차단, 비회원 라이브톡)")
+    class AdminControl {
+
+        @Test
+        @DisplayName("차단된 IP는 회원이어도 CHAT_IP_BANNED")
+        void bannedIp_rejectedEvenForMember() {
+            given(chatIpBanService.isBanned("10.0.0.1")).willReturn(true);
+
+            assertThatThrownBy(
+                            () ->
+                                    chatService.processMessage(
+                                            new ChatMessageRequest(null, "안녕하세요"),
+                                            testUserDetails,
+                                            "10.0.0.1"))
+                    .isInstanceOf(CustomException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.CHAT_IP_BANNED);
+        }
+
+        @Test
+        @DisplayName("비회원 발신을 켜면 같은 IP는 같은 닉네임으로 보낸다")
+        void anonymousEnabled_sameIpSameNickname() {
+            given(systemConfigService.isAnonymousChatEnabled()).willReturn(true);
+
+            ChatMessageResponse first =
+                    chatService.processMessage(
+                            new ChatMessageRequest(null, "첫 메시지"), null, "10.0.0.2");
+            clock.advance(Duration.ofSeconds(2));
+            ChatMessageResponse second =
+                    chatService.processMessage(
+                            new ChatMessageRequest(null, "두번째 메시지"), null, "10.0.0.2");
+
+            assertThat(first.sender().nickname()).isEqualTo(second.sender().nickname());
+            assertThat(first.sender().publicId()).startsWith("anon-");
+            assertThat(first.sender().nickname()).doesNotContain("10.0.0.2");
+        }
+
+        @Test
+        @DisplayName("비회원 도배 제한은 IP 단위로 센다")
+        void anonymousAbuseLimit_countedPerIp() {
+            given(systemConfigService.isAnonymousChatEnabled()).willReturn(true);
+            chatService.processMessage(new ChatMessageRequest(null, "같은 말"), null, "10.0.0.3");
+
+            assertThatThrownBy(
+                            () ->
+                                    chatService.processMessage(
+                                            new ChatMessageRequest(null, "같은 말"), null, "10.0.0.3"))
+                    .isInstanceOf(CustomException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.CHAT_DUPLICATE_MESSAGE);
+            assertThat(
+                            chatService
+                                    .processMessage(
+                                            new ChatMessageRequest(null, "같은 말"), null, "10.0.0.4")
+                                    .content())
+                    .isEqualTo("같은 말");
+        }
+
+        @Test
+        @DisplayName("비회원 도배 제한은 IPv6 주소 끝자리가 바뀌어도 같은 /64 대역이면 함께 센다")
+        void anonymousAbuseLimit_groupsIpv6By64() {
+            given(systemConfigService.isAnonymousChatEnabled()).willReturn(true);
+            chatService.processMessage(
+                    new ChatMessageRequest(null, "같은 말"), null, "2001:db8:5:6::1");
+
+            assertThatThrownBy(
+                            () ->
+                                    chatService.processMessage(
+                                            new ChatMessageRequest(null, "같은 말"),
+                                            null,
+                                            "2001:db8:5:6:aaaa:bbbb:cccc:dddd"))
+                    .isInstanceOf(CustomException.class)
+                    .extracting("errorCode")
+                    .isEqualTo(ErrorCode.CHAT_DUPLICATE_MESSAGE);
         }
     }
 }
