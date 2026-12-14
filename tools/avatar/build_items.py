@@ -28,7 +28,7 @@ CATALOG_VERSION = 5
 
 # 캐릭터 40x46을 48x48 배경의 (4, 1)에 놓고 6배로 키운다(전신 288x288). 아이콘은 머리 32x32를 잘라 192x192.
 CANVAS = {"character": [stamp.W, stamp.H], "background": [48, 48], "anchor": [4, 1], "scale": 6,
-          "iconCrop": [4, 3, 32, 32], "iconBackground": "#cfe6f5"}
+          "iconCrop": [4, 2, 32, 32], "iconBackground": "#cfe6f5"}
 # 데크와 바인딩은 몸 뒤에 세워 둔다. 머리는 비니 아래, 바지 밑단은 부츠 위, 장갑은 자켓 소매 위.
 LAYER_ORDER = ["BACKGROUND", "BOARD", "BINDING", "BODY", "FACE", "HAIR", "BEANIE", "BOOTS", "PANTS", "JACKET", "GLOVES"]
 
