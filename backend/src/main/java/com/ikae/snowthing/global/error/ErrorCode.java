@@ -383,7 +383,7 @@ public enum ErrorCode {
     BOARD_CODE_DUPLICATED(HttpStatus.CONFLICT, "ADMIN_015", "이미 쓰였거나 쓸 수 없는 게시판 코드입니다."),
     BOARD_RULE_INVALID(HttpStatus.BAD_REQUEST, "ADMIN_016", "비회원도 쓰는 게시판은 항상 익명이어야 합니다."),
     BOARD_NOT_MANAGED(HttpStatus.NOT_FOUND, "ADMIN_017", "관리할 수 없는 게시판입니다."),
-    // 도트 아바타 (036)
+    // 도트 아바타 (080)
     AVATAR_ITEM_INVALID(HttpStatus.BAD_REQUEST, "AVATAR_001", "선택할 수 없는 아바타 아이템이 있습니다."),
     AVATAR_ITEM_LOCKED(HttpStatus.BAD_REQUEST, "AVATAR_002", "아직 해금하지 않은 아바타 아이템이 있습니다."),
     AVATAR_NOT_FOUND(HttpStatus.NOT_FOUND, "AVATAR_003", "저장된 아바타가 없습니다."),
