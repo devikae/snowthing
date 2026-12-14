@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "canvas": {
+    "character": [
+      48,
+      64
+    ],
+    "background": [
+      72,
+      72
+    ],
+    "anchor": [
+      12,
+      6
+    ],
+    "scale": 4,
+    "iconCrop": [
+      2,
+      0,
+      32,
+      32
+    ],
+    "iconBackground": "#cfe6f5"
+  },
+  "layers": [
+    "BACKGROUND",
+    "BOARD",
+    "PANTS",
+    "BOOTS",
+    "JACKET",
+    "GLOVES",
+    "BODY",
+    "FACE",
+    "HAIR",
+    "BEANIE",
+    "GOGGLES"
+  ],
+  "outline": "#2b2235",
+  "baseSkin": [
+    "#ffd9bf",
+    "#f0b597",
+    "#f59a9a"
+  ],
+  "skinTones": [
+    {
+      "code": "skin/1",
+      "name": "t",
+      "colors": [
+        "#ffd9bf",
+        "#f0b597",
+        "#f59a9a"
+      ]
+    }
+  ],
+  "defaults": {},
+  "items": [
+    {
+      "code": "jacket/bad",
+      "slot": "JACKET",
+      "name": "bad",
+      "unlock": null
+    }
+  ]
+}

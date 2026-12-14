@@ -30,7 +30,10 @@ import software.amazon.awssdk.services.cloudfront.model.InvalidationBatch;
 import software.amazon.awssdk.services.cloudfront.model.Paths;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
 @Slf4j
 @Service
@@ -289,6 +292,83 @@ public class ImageService {
                                                         + key.substring(key.lastIndexOf('/') + 1))
                                         .paths(Paths.builder().quantity(1).items("/" + key).build())
                                         .build())
+                        .build());
+    }
+
+    // ---- 도트 아바타: 옷 조합 해시를 키로 쓰므로 내용이 바뀌지 않는다. 영구 캐시, CDN 무효화 없음.
+    private static final String AVATAR_KEY_PATTERN = "public/avatars/[if]-[0-9a-f]{32}\\.png";
+
+    public static String avatarKey(char kind, String hash) {
+        return "public/avatars/" + kind + "-" + hash + ".png";
+    }
+
+    public boolean isAvatarKey(String key) {
+        return key != null && key.matches(AVATAR_KEY_PATTERN);
+    }
+
+    public String avatarUrl(String key) {
+        if (!isAvatarKey(key))
+            throw new com.ikae.snowthing.global.exception.CustomException(ErrorCode.INVALID_INPUT);
+        return cloudFrontBaseUrl.replaceAll("/+$", "") + "/" + key;
+    }
+
+    public Optional<String> avatarKeyOf(String url) {
+        String prefix = cloudFrontBaseUrl.replaceAll("/+$", "") + "/";
+        if (url == null || !url.startsWith(prefix)) return Optional.empty();
+        String key = url.substring(prefix.length());
+        return isAvatarKey(key) ? Optional.of(key) : Optional.empty();
+    }
+
+    public boolean avatarExists(String key) {
+        if (!isAvatarKey(key))
+            throw new com.ikae.snowthing.global.exception.CustomException(ErrorCode.INVALID_INPUT);
+        try {
+            s3Client.headObject(
+                    HeadObjectRequest.builder()
+                            .bucket(bucketName)
+                            .key(key)
+                            .overrideConfiguration(
+                                    c -> c.apiCallTimeout(java.time.Duration.ofSeconds(10)))
+                            .build());
+            return true;
+        } catch (NoSuchKeyException exception) {
+            return false;
+        } catch (S3Exception exception) {
+            if (exception.statusCode() == 404) return false;
+            throw new BusinessException(ErrorCode.FILE_UPLOAD_FAILED);
+        } catch (SdkException exception) {
+            throw new BusinessException(ErrorCode.FILE_UPLOAD_FAILED);
+        }
+    }
+
+    public void putAvatar(String key, byte[] png) {
+        if (!isAvatarKey(key))
+            throw new com.ikae.snowthing.global.exception.CustomException(ErrorCode.INVALID_INPUT);
+        try {
+            s3Client.putObject(
+                    PutObjectRequest.builder()
+                            .bucket(bucketName)
+                            .key(key)
+                            .contentType("image/png")
+                            .cacheControl(IMMUTABLE_CACHE_CONTROL)
+                            .overrideConfiguration(
+                                    c -> c.apiCallTimeout(java.time.Duration.ofSeconds(20)))
+                            .build(),
+                    RequestBody.fromBytes(png));
+        } catch (SdkException exception) {
+            throw new BusinessException(ErrorCode.FILE_UPLOAD_FAILED);
+        }
+    }
+
+    public void deleteAvatarImage(String key) {
+        if (!isAvatarKey(key))
+            throw new com.ikae.snowthing.global.exception.CustomException(ErrorCode.INVALID_INPUT);
+        s3Client.deleteObject(
+                DeleteObjectRequest.builder()
+                        .bucket(bucketName)
+                        .key(key)
+                        .overrideConfiguration(
+                                c -> c.apiCallTimeout(java.time.Duration.ofSeconds(20)))
                         .build());
     }
 

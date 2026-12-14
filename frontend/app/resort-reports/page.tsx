@@ -11,6 +11,7 @@ import { apiFetch, csrfFetch } from "../lib/csrfFetch";
 import { CompactSelect } from "../components/CompactSelect";
 import { readErrorMessage } from "../lib/http";
 import { confirm, toast } from "../lib/feedback";
+import { AvatarCardTrigger } from "../components/AvatarCardPopup";
 
 interface ResortMaster {
   id: number;
@@ -186,7 +187,7 @@ export default function ResortReportsPage() {
                       {getResortReportDisplayName(report.resortName)}
                     </span>
                     <strong className="snow-report-content">{report.content}</strong>
-                    <span className="snow-report-author">{report.authorNickname}</span>
+                    <AvatarCardTrigger publicId={report.authorPublicId} nickname={report.authorNickname}><span className="snow-report-author">{report.authorNickname}</span></AvatarCardTrigger>
                     <time className="snow-report-time">{formatReportTime(report.createdAt)}</time>
                     {report.canDelete && (
                       <button className="snow-report-delete" type="button" disabled={deletingId !== null} onClick={() => void deleteReport(report.reportId)}>

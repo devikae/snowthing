@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<style>
+body{margin:0;padding:16px;background:var(--background,#fff);color:var(--foreground,#171717);font-family:var(--font-sans,system-ui,sans-serif)}
+h4{margin:18px 0 8px;font-size:13px;font-weight:600;color:var(--muted-foreground,#737373)}
+h4:first-child{margin-top:0}
+.scenes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+figure{margin:0}
+figcaption{font-size:12px;color:var(--muted-foreground,#737373);margin-top:4px;text-align:center}
+canvas.px{width:100%;height:auto;image-rendering:pixelated;border-radius:8px;display:block}
+.icons{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ic{border-radius:50%;image-rendering:pixelated;border:1px solid var(--border,#e5e5e5)}
+.cw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:520px}
+ul{margin:6px 0 0;padding-left:16px;font-size:12.5px;line-height:1.6}
+</style></head><body>
+<h4>48x64 베이스, 보드는 옆에 세움 / 배경 72x72</h4>
+<div class="scenes" id="scenes"></div>
+<h4>글, 댓글, 채팅 옆 아이콘 (32 / 44 / 64px)</h4>
+<div class="icons" id="icons"></div>
+<h4>같은 옷 구조에 색만 바꾼 예시</h4>
+<div class="cw" id="cw"></div>
+<h4>옷에 넣은 디테일</h4>
+<ul>
+<li>비니: 접힌 부분에 골지 줄무늬, 위에 방울</li>
+<li>고글: 비니 위에 걸친 원렌즈, 위에서 아래로 노랑에서 핑크로 넘어가는 미러 렌즈와 반사광, 옆으로 이어지는 밴드</li>
+<li>자켓: 오버핏 후드, 후드 끈, 가슴 배색 띠(빨강 줄로 경계), 가슴 로고, 지퍼, 손 주머니 덮개, 소매 끝동, 밑단 조임끈</li>
+<li>바지: 통 넓은 배기핏, 접힌 주름, 부츠 위에 쌓이는 밑단</li>
+<li>보드: 세워 둔 데크, 바인딩 2개, 해와 산 그래픽, 꼬리 쪽 줄무늬</li>
+</ul>
+<script>
+const PAL={k:'#2b2235',s:'#ffd9bf',S:'#f0b597',p:'#f59a9a',e:'#2b2235',w:'#ffffff',M:'#a8434f',r:'#6b4535',R:'#4a2e25',
+b:'#e2484f',B:'#b5333f',c:'#ff7a80',v:'#9c2a35',o:'#fffaf3',O:'#e6ddd0',f:'#3a3346',g:'#5a5368',y:'#ffe08a',l:'#ffa25c',L:'#ff6b8b',
+j:'#3f9a83',J:'#2c7363',i:'#68c2a6',q:'#f4ecd8',Q:'#d9cdb2',Z:'#1f5548',z:'#e7ecef',d:'#f2b84b',
+n:'#3b4870',x:'#34406a',N:'#29324f',m:'#55679a',t:'#7a5640',T:'#553a2b',G:'#2f2b3a',H:'#4c465a',u:'#f6efe0',E:'#9aa3ad'};
+
+const HEAD={
+0:'.16 k4',1:'.15 k o w o2 k',2:'.14 k o5 O k',3:'.14 k o4 O2 k',4:'.15 k O4 k',
+5:'.10 k16',6:'.8 k2 c2 b12 B2 k2',7:'.6 k2 c2 b14 B4 k2',
+8:'.5 k c b2 f18 b B2 k',9:'.5 k b3 f w2 y14 f B3 k',10:'.5 k g3 f l w l14 f g3 k',11:'.5 k g3 f l16 f g3 k',
+12:'.5 k b3 f L16 f B3 k',13:'.5 k b3 f18 B3 k',
+14:'.5 k bBbBbBbBbBbBbBbBbBbBbB vB k',15:'.5 k vBvBvBvBvBvBvBvBvBvBvB vB k',
+16:'.6 k R r S18 r R k',17:'.6 k R s20 R k',18:'.6 k R s19 S R k',
+19:'.6 k R s2 e4 s8 e4 s2 R k',20:'.6 k R s2 e w e2 s8 e w e2 s2 R k',21:'.6 k R s2 e4 s8 e4 s2 R k',
+22:'.6 k R s2 s e2 s s8 s e2 s s2 R k',23:'.6 k R p3 s14 p3 R k',
+24:'.6 k s9 M4 s8 S k',25:'.7 k s9 M2 s8 S k',26:'.8 k s15 S3 k',27:'.10 k2 s10 S2 k2',28:'.12 k12'};
+
+const BODY={
+24:'.7 k22',25:'.6 k J22 k',26:'.5 k J24 k',27:'.4 k j2 J22 j2 k',28:'.4 k j4 J18 j4 k',29:'.3 k i j6 J14 j7 k',
+30:'.2 k i j2 J k j9 Zz j7 J2 k j2 J2 k',
+31:'.2 k i j2 J k j5 d j3 Zz j3 d j3 J2 k j2 J2 k',
+32:'.2 k i j2 J k j5 d j3 Zz j3 d j3 J2 k j2 J2 k',
+33:'.2 k b3 B k b5 d b3 Zz b3 d b3 B2 k b2 B2 k',
+34:'.2 k q3 Q k q9 Zz q7 Q2 k q2 Q2 k',
+35:'.2 k q3 Q k q9 Zz q2 b2 q3 Q2 k q2 Q2 k',
+36:'.2 k q3 Q k q9 Zz q7 Q2 k q2 Q2 k',
+37:'.2 k b3 B k b9 Zz b7 B2 k b2 B2 k',
+38:'.2 k i j2 J k j9 Zz j7 J2 k j2 J2 k',
+39:'.2 k i j2 J k j3 J j5 Zz j5 J j J2 k j2 J2 k',
+40:'.2 k i j2 J k j2 J4 j3 Zz j3 J4 J2 k j2 J2 k',
+41:'.2 k i j2 J k j2 J i2 J j3 Zz j3 J j2 J J2 k j2 J2 k',
+42:'.2 k i j2 J k j2 J4 j3 Zz j3 J4 J2 k j2 J2 k',
+43:'.2 k J4 k j9 Zz j7 J2 k J4 k',
+44:'.1 k H G3 k k J9 Zz J7 J2 k H G4 k',
+45:'.1 k H G3 k k j3 d j5 Zz j5 d j J2 k H G4 k',
+46:'.1 k H G3 k k J9 Zz J7 J2 k H G4 k',
+47:'.1 k G4 k k22 k G4 k',
+48:'.2 k4 .1 k m n8 N2 n7 N2 k .1 k4',
+49:'.7 k m n8 N2 n7 N2 k',
+50:'.7 k m n7 N k k n7 N2 k',
+51:'.7 k m n2 x n4 N k k n2 x n4 N2 k',
+52:'.6 k m2 n7 N k k n8 N2 k',
+53:'.6 k m n3 x n4 N k k n3 x n4 N2 k',
+54:'.6 k m2 n7 N k k n8 N2 k',
+55:'.6 k m n2 x2 n4 N k k n2 x2 n4 N2 k',
+56:'.5 k m2 n8 N k k n9 N2 k',
+57:'.5 k m x n2 x n3 x n N k k x n2 x n3 x n N2 k',
+58:'.5 k m2 n8 N k k n9 N2 k',
+59:'.5 k N11 k k N11 k',
+60:'.4 k t10 T k .2 k t10 T k',
+61:'.4 k t3 T7 T k .2 k t3 T7 T k',
+62:'.4 k13 .2 k13'};
+
+function parse(spec){let s='';for(const t of spec.trim().split(/\s+/)){const m=t.match(/^(.)(\d+)$/);s+=m?m[1].repeat(+m[2]):t;}return s;}
+
+const CW=[
+ {name:'기본',hat:{},jk:{},pt:{}},
+ {name:'블랙 + 오렌지',hat:{b:'#5c6270',B:'#454a56',c:'#7d8494',v:'#3a3e48'},
+  jk:{j:'#33343c',J:'#24252b',i:'#50525e',Z:'#16171b',q:'#ff9248',Q:'#d9702a',b:'#f4ecd8',B:'#d9cdb2',d:'#ff9248'},
+  pt:{n:'#8a8460',N:'#6b6648',m:'#a8a27c',x:'#7b7555'}},
+ {name:'파스텔',hat:{b:'#ff8fb1',B:'#e06b92',c:'#ffb3c9',v:'#c9557b'},
+  jk:{j:'#9b8cd9',J:'#7a6bbd',i:'#bcaff0',Z:'#5d4fa0',q:'#fff2a8',Q:'#e6d47a',b:'#ff8fb1',B:'#e06b92'},
+  pt:{n:'#efebe2',N:'#cfc7b6',m:'#ffffff',x:'#e0dace'}}
+];
+
+function colorAt(ch,x,y,cw){
+ if(y<=15&&cw.hat[ch])return cw.hat[ch];
+ if(y>=24&&y<=47&&cw.jk[ch])return cw.jk[ch];
+ if(y>=48&&y<=59&&cw.pt[ch])return cw.pt[ch];
+ return PAL[ch];
+}
+function drawMap(c,map,cw){for(const y in map){const row=parse(map[y]);for(let x=0;x<row.length;x++){const ch=row[x];if(ch==='.')continue;c.fillStyle=colorAt(ch,x,+y,cw);c.fillRect(x,+y,1,1);}}}
+
+function drawBoard(c){
+ const X0=36,X1=46,Y0=8,Y1=62,len=Y1-Y0+1,nose=[4,2,1,1];
+ const px=(x,y,col)=>{c.fillStyle=col;c.fillRect(x,y,1,1);};
+ for(let t=0;t<len;t++){
+  const y=Y0+t;const ins=t<4?nose[t]:(t>len-5?nose[len-1-t]:0);
+  const a=X0+ins,b=X1-ins;
+  for(let x=a;x<=b;x++){
+   let col;
+   if(t===0||t===len-1||x===a||x===b)col=PAL.k;
+   else if(x===a+1||x===b-1||t===1||t===len-2)col=PAL.E;
+   else{
+    col=PAL.u;const dx=Math.abs(x-41);
+    if(t>=3&&t<=4)col=PAL.b;
+    if(t>=6&&t<=10){const dy=t-8;if(dx*dx+dy*dy<=5)col=dx*dx+dy*dy<=2?'#ffe9a8':PAL.y;}
+    if(t>=22&&t<=32){const top=22+dx*1.6;if(t>=top)col=t<top+2?PAL.o:(x>41?PAL.N:PAL.n);}
+    if(t>=27&&t<=32){const top2=27+Math.abs(x-39)*1.2;if(t>=top2&&x<=41)col=t<top2+1?PAL.o:PAL.m;}
+    if(t===33)col=PAL.j;
+    if(t>=46&&t<=47)col=PAL.b;if(t===49)col=PAL.j;if(t===51)col=PAL.n;
+    if(x===b-2&&col===PAL.u)col=PAL.Q;
+   }
+   px(x,y,col);
+  }
+ }
+ // bindings: dark baseplate block with two straps
+ for(const t0 of [12,36]){
+  for(let tt=0;tt<=6;tt++){const y=Y0+t0+tt;for(let x=X0;x<=X1;x++){let col=PAL.G;
+   if(x===X0||x===X1||tt===0||tt===6)col=PAL.k;
+   else if(tt===1||tt===4)col=PAL.H;
+   else if(tt===2||tt===5)col='#25212e';
+   if((tt===1||tt===4)&&x===X1-2)col='#c9c3d4';
+   px(x,y,col);}}
+ }
+}
+function makeChar(cw){const cv=document.createElement('canvas');cv.width=48;cv.height=64;const c=cv.getContext('2d');drawBoard(c);drawMap(c,BODY,cw);drawMap(c,HEAD,cw);return cv;}
+
+// ---------- backgrounds 72x72 ----------
+const BY=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
+function P(c,x,y,col){c.fillStyle=col;c.fillRect(x,y,1,1);}
+function grad(c,y0,y1,cols,W){const n=cols.length-1;for(let y=y0;y<y1;y++){const t=(y-y0)/(y1-y0)*n;const i=Math.min(Math.floor(t),n-1);const f=t-i;for(let x=0;x<W;x++)P(c,x,y,f*16>BY[y%4][x%4]?cols[i+1]:cols[i]);}}
+function disc(c,cx,cy,r,col,ring){for(let y=-r-1;y<=r+1;y++)for(let x=-r-1;x<=r+1;x++){const d=x*x+y*y;if(d<=r*r){if(col)P(c,cx+x,cy+y,col);}else if(ring&&d<=(r+1)*(r+1)&&BY[(cy+y+8)%4][(cx+x+8)%4]<8)P(c,cx+x,cy+y,ring);}}
+function line(c,x0,y0,x1,y1,col){const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;for(;;){P(c,x0,y0,col);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx;}if(e2<=dx){e+=dx;y0+=sy;}}}
+function pine(c,x,base,h,dark,light,tip){for(let j=0;j<h;j++){const tier=Math.floor(j/4),pos=j%4,half=Math.min(pos+tier,6);for(let k=-half;k<=half;k++)P(c,x+k,base-h+j,k<0?light:dark);}if(tip)P(c,x,base-h,tip);P(c,x,base,'#4a3428');}
+function ridge(peaks,slope,x,clamp){let h=clamp;for(const[px,py]of peaks)h=Math.min(h,py+Math.abs(x-px)*slope);return Math.round(h+Math.sin(x*0.9)*0.6);}
+function nearest(peaks,x){let best=peaks[0];for(const p of peaks)if(Math.abs(x-p[0])<Math.abs(x-best[0]))best=p;return best;}
+
+function mountains(c,T){
+ const far=[[10,24],[34,17],[60,22]];
+ for(let x=0;x<72;x++){const h=ridge(far,0.95,x,44);const pk=nearest(far,x);for(let y=h;y<56;y++){let col=x>pk[0]?T.farS:T.far;if(y<h+3&&y<31)col=x>pk[0]?T.capS:T.cap;P(c,x,y,col);}}
+ const mid=[[2,40],[28,37],[50,39],[72,36]];
+ for(let x=0;x<72;x++){const h=ridge(mid,0.45,x,50);for(let y=h;y<60;y++){let col=T.mid;if(y===h)col=T.midTop;else if((x*7+y*5)%9===0)col=T.speck;P(c,x,y,col);}}
+}
+function slope(c,T){
+ for(let x=0;x<72;x++){const h=52+Math.round(Math.sin(x*0.07+0.5)*1.5);for(let y=h;y<72;y++){let col=T.snow;if(y===h)col=T.snowEdge;else if(y%3===0&&(x+y)%5!==0)col=T.snowS;P(c,x,y,col);}}
+ pine(c,3,54,12,T.tree,T.treeL,T.tip);pine(c,10,53,9,T.tree,T.treeL,T.tip);pine(c,66,54,13,T.tree,T.treeL,T.tip);pine(c,60,52,8,T.tree,T.treeL,T.tip);
+}
+function lift(c,T){
+ line(c,0,15,71,5,T.cable);
+ for(const tx of [6,64]){const ty=Math.round(15-tx*10/71);for(let y=ty;y<52;y++)P(c,tx,y,T.tower);for(let x=tx-2;x<=tx+2;x++)P(c,x,ty,T.tower);}
+ for(const cx of [18,30,44,56]){const cy=Math.round(15-cx*10/71);P(c,cx,cy+1,T.tower);P(c,cx,cy+2,T.tower);P(c,cx-1,cy+3,T.chair);P(c,cx,cy+3,T.chair);P(c,cx+1,cy+3,T.chair);P(c,cx-1,cy+2,T.chair);}
+}
+const SCENES=[
+ {name:'단색',draw(c){for(let y=0;y<72;y++)for(let x=0;x<72;x++)P(c,x,y,'#cfe6f5');for(let y=3;y<72;y+=9)for(let x=((y/9)%2?7:2);x<72;x+=10){P(c,x,y,'#e8f4fb');P(c,x-1,y,'#e8f4fb');P(c,x+1,y,'#e8f4fb');P(c,x,y-1,'#e8f4fb');P(c,x,y+1,'#e8f4fb');}},shadow:'#b2d3e8'},
+ {name:'아침 슬로프',draw(c){const T={far:'#a7bedc',farS:'#8ea8cc',cap:'#f6f9fd',capS:'#dbe6f3',mid:'#7593bc',midTop:'#eaf1fa',speck:'#5f7ca6',snow:'#fbfdff',snowS:'#e6eef8',snowEdge:'#ffffff',tree:'#2f6b4f',treeL:'#418a64',tip:'#ffffff',cable:'#4b4458',tower:'#5f5a6e',chair:'#e2484f'};
+  grad(c,0,46,['#6fbbef','#93cdf3','#bfe2f6','#e3f1f8','#fde6c8'],72);disc(c,56,11,5,'#fff6cf','#fff0bb');
+  for(const[x,y]of[[8,8],[30,13]]){for(let k=0;k<9;k++)P(c,x+k,y,'#ffffff');for(let k=2;k<7;k++)P(c,x+k,y-1,'#ffffff');P(c,x+4,y-2,'#ffffff');for(let k=1;k<8;k++)P(c,x+k,y+1,'#e3f0fa');}
+  mountains(c,T);lift(c,T);slope(c,T);},shadow:'#d5e2f0'},
+ {name:'저녁 노을 슬로프',draw(c){const T={far:'#6a5694',farS:'#574683',cap:'#e6bfd4',capS:'#c79fbe',mid:'#43386d',midTop:'#f0b9c3',speck:'#352c58',snow:'#f8e3e6',snowS:'#e8cbd6',snowEdge:'#fff1ee',tree:'#2a2548',treeL:'#3a3360',tip:'#f5cfd6',cable:'#2b2235',tower:'#3b3150',chair:'#ffb37a'};
+  grad(c,0,46,['#3b2f6b','#6c4489','#c4628a','#f0907e','#ffc98e'],72);disc(c,22,37,6,'#ffb36b','#ff9a6b');
+  for(let k=0;k<12;k++)P(c,44+k,12,'#e88aa0');for(let k=2;k<9;k++)P(c,44+k,11,'#f2a3b0');
+  mountains(c,T);lift(c,T);slope(c,T);},shadow:'#dcbccb'},
+ {name:'야간 슬로프',draw(c){const T={far:'#232c58',farS:'#1c2449',cap:'#55659a',capS:'#46557f',mid:'#18203f',midTop:'#3d4d80',speck:'#121831',snow:'#bccbf0',snowS:'#a3b5e2',snowEdge:'#dbe4fb',tree:'#0e1729',treeL:'#16223a',tip:'#8fa3d6',cable:'#3a4466',tower:'#4a5478',chair:'#ffd97a'};
+  grad(c,0,46,['#0c1029','#141b42','#1f2a5c','#2c3a72'],72);
+  for(let i=0;i<26;i++){const x=(i*37+11)%72,y=(i*23+5)%34;P(c,x,y,i%5===0?'#ffe9a8':'#dfe6ff');}
+  disc(c,15,10,4,'#f3f0d8');disc(c,17,9,3,'#141b42');
+  mountains(c,T);slope(c,T);
+  for(const lx of [5,67]){for(let y=14;y<54;y++)P(c,lx,y,'#4a5478');for(let x=lx-2;x<=lx+2;x++){P(c,x,13,'#fff2b8');P(c,x,12,'#4a5478');}
+   disc(c,lx,13,2,null,'#8a7f5a');P(c,lx,13,'#fff7d0');}
+  for(let y=56;y<72;y++)for(let x=0;x<72;x++){const d=Math.min(Math.abs(x-5),Math.abs(x-67))/(1+(y-56)*1.4);if(d<1.6&&BY[y%4][x%4]>d*8)P(c,x,y,'#e6eeff');}
+  },shadow:'#8fa2d4'}
+];
+
+function makeScene(sc,cw){const cv=document.createElement('canvas');cv.width=72;cv.height=72;const c=cv.getContext('2d');sc.draw(c);
+ for(let x=16;x<=60;x++){const t=Math.abs(x-38)/22;P(c,x,70,sc.shadow);if(t<0.75)P(c,x,69,sc.shadow);}
+ c.drawImage(makeChar(cw),12,6);return cv;}
+
+const sw=document.getElementById('scenes');
+for(const sc of SCENES){const f=document.createElement('figure');const cv=makeScene(sc,CW[0]);cv.className='px';f.appendChild(cv);const cap=document.createElement('figcaption');cap.textContent=sc.name;f.appendChild(cap);sw.appendChild(f);}
+
+const ch=makeChar(CW[0]);
+const icw=document.getElementById('icons');
+for(const s of [32,44,64]){const ic=document.createElement('canvas');ic.width=32;ic.height=32;const c=ic.getContext('2d');c.fillStyle='#cfe6f5';c.fillRect(0,0,32,32);c.drawImage(ch,2,1,32,32,0,1,32,32);ic.className='ic';ic.style.width=s+'px';ic.style.height=s+'px';icw.appendChild(ic);}
+
+const cww=document.getElementById('cw');
+for(const cw of CW){const f=document.createElement('figure');const cv=makeScene(SCENES[0],cw);cv.className='px';f.appendChild(cv);const cap=document.createElement('figcaption');cap.textContent=cw.name;f.appendChild(cap);cww.appendChild(f);}
+</script></body></html>

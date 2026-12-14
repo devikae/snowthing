@@ -15,6 +15,7 @@ import { track } from "../lib/analytics";
 import { MESSAGE_ENDPOINTS, type BlockedMember } from "../lib/messageApi";
 import { ReportButton } from "./ReportButton";
 import { toast } from "../lib/feedback";
+import { AvatarCardTrigger } from "./AvatarCardPopup";
 
 export interface MemberProfile {
   publicId: string;
@@ -520,7 +521,7 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
                   <div key={msg.messageId} className={`live-chat-message ${isMine ? "mine" : "other"}`}>
                     <div className="live-chat-message-meta">
                       {!isMine && <CommentProfileAvatar nickname={msg.sender.nickname} profileImageUrl={msg.sender.profileImageUrl} className="live-chat-avatar" size={24} />}
-                      {!isMine && <strong>{msg.sender.nickname}</strong>}
+                      {!isMine && <AvatarCardTrigger publicId={isMemberSender(msg.sender) ? msg.sender.publicId : null} nickname={msg.sender.nickname}><strong>{msg.sender.nickname}</strong></AvatarCardTrigger>}
                       {isMine && !currentMember && <strong>{msg.sender.nickname} (나)</strong>}
                       <span className="live-chat-message-tag">
                         <i className={`rounded-full ${resort ? resort.markerClass : "bg-slate-400"}`} />
