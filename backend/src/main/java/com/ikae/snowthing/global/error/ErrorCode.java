@@ -384,6 +384,17 @@ public enum ErrorCode {
     BOARD_RULE_INVALID(HttpStatus.BAD_REQUEST, "ADMIN_016", "비회원도 쓰는 게시판은 항상 익명이어야 합니다."),
     BOARD_NOT_MANAGED(HttpStatus.NOT_FOUND, "ADMIN_017", "관리할 수 없는 게시판입니다."),
 
+    // 선착순 이벤트 (IKA-231)
+    FIRST_COME_EVENT_NOT_FOUND(HttpStatus.NOT_FOUND, "FIRST_COME_001", "존재하지 않는 선착순 이벤트입니다."),
+    FIRST_COME_NOT_OPEN(HttpStatus.CONFLICT, "FIRST_COME_002", "아직 신청을 받지 않는 이벤트입니다."),
+    FIRST_COME_CLOSED(HttpStatus.CONFLICT, "FIRST_COME_003", "신청이 끝난 이벤트입니다."),
+    FIRST_COME_UNAVAILABLE(
+            HttpStatus.SERVICE_UNAVAILABLE,
+            "FIRST_COME_004",
+            "지금은 선착순 신청을 받을 수 없습니다. 잠시 후 다시 시도해 주세요."),
+    FIRST_COME_INVALID(
+            HttpStatus.BAD_REQUEST, "FIRST_COME_005", "정원은 1~10000명, 시작 시각은 마감 시각보다 앞서야 합니다."),
+
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "SERVER_001", "서버 내부 오류가 발생했습니다.");
 
     private final HttpStatus status;

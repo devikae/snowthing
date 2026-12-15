@@ -23,6 +23,8 @@ import com.ikae.snowthing.domain.resortweather.config.ResortWeatherConfig;
 import com.ikae.snowthing.domain.resortweather.source.ResortLocation;
 import com.ikae.snowthing.domain.resortweather.source.ResortLocations;
 import com.ikae.snowthing.domain.resortweather.source.WeatherFetchException;
+import com.ikae.snowthing.global.cache.GlobalCache;
+import com.ikae.snowthing.global.cache.TieredGlobalCache;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -36,7 +38,8 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>받기에 실패하면 5분 동안 다시 시도하지 않는다
  * </ul>
  *
- * 값이 하나뿐이고 서버도 한 대라 저장소 인터페이스 없이 필드에 둔다. 서버가 늘면 기온 캐시처럼 Redis 저장소로 뺀다.
+ * 값은 전역 캐시({@link GlobalCache}, IKA-231)에 키 하나로 둔다. 캐시가 레디스면 서버가 여러 대여도 한 서버가 받은 예보를 다른 서버가 그대로 쓴다.
+ * 동시 요청을 한 번만 받게 하는 잠금은 아직 서버 안에서만 건다.
  */
 @Slf4j
 @Service
@@ -46,6 +49,11 @@ public class WeeklyWeatherService {
     static final Duration USABLE_FOR = Duration.ofHours(6);
     static final Duration FAILURE_BACKOFF = Duration.ofMinutes(5);
     static final int DAYS = 7;
+    static final String CACHE_KEY = "weekly-weather:v1";
+
+    /** 쓸 수 있는 기간에 실패 대기를 더한 만큼 둔다. 그보다 오래된 값은 어차피 쓰지 않는다. */
+    static final Duration RETENTION = USABLE_FOR.plus(FAILURE_BACKOFF);
+
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
     private final ResortRepository resortRepository;
@@ -54,31 +62,43 @@ public class WeeklyWeatherService {
     private final Clock clock;
     private final ReentrantLock loadLock = new ReentrantLock();
     private final AtomicBoolean refreshing = new AtomicBoolean();
-    private volatile Snapshot snapshot;
+    private final GlobalCache cache;
 
     @Autowired
     public WeeklyWeatherService(
             ResortRepository resortRepository,
             OpenMeteoForecastClient client,
-            @Qualifier(ResortWeatherConfig.REFRESH_EXECUTOR) Executor executor) {
-        this(resortRepository, client, executor, Clock.systemUTC());
+            @Qualifier(ResortWeatherConfig.REFRESH_EXECUTOR) Executor executor,
+            GlobalCache cache) {
+        this(resortRepository, client, executor, Clock.systemUTC(), cache);
+    }
+
+    /** 테스트용. 서버 메모리 캐시를 쓴다. */
+    WeeklyWeatherService(
+            ResortRepository resortRepository,
+            OpenMeteoForecastClient client,
+            Executor executor,
+            Clock clock) {
+        this(resortRepository, client, executor, clock, TieredGlobalCache.localOnly());
     }
 
     WeeklyWeatherService(
             ResortRepository resortRepository,
             OpenMeteoForecastClient client,
             Executor executor,
-            Clock clock) {
+            Clock clock,
+            GlobalCache cache) {
         this.resortRepository = resortRepository;
         this.client = client;
         this.executor = executor;
         this.clock = clock;
+        this.cache = cache;
     }
 
     /** 보여 줄 값이 없으면 빈 값. */
     public Optional<WeeklyWeatherResponse> getWeeklyWeather() {
         Instant now = clock.instant();
-        Snapshot current = snapshot;
+        Snapshot current = snapshot();
         if (isUsable(current, now)) {
             boolean aging = !now.isBefore(current.fetchedAt().plus(FRESH_FOR));
             if (aging && !recentlyFailed(current, now)) {
@@ -92,7 +112,7 @@ public class WeeklyWeatherService {
         loadLock.lock();
         try {
             // 기다리는 동안 앞선 요청이 받아 두었으면 다시 받지 않는다.
-            current = snapshot;
+            current = snapshot();
             if (!isUsable(current, now) && !recentlyFailed(current, now)) {
                 current = collect();
             }
@@ -151,14 +171,18 @@ public class WeeklyWeatherService {
                     exception instanceof WeatherFetchException
                             ? exception.getMessage()
                             : exception.getClass().getSimpleName());
-            Snapshot previous = snapshot;
+            Snapshot previous = snapshot();
             next =
                     previous == null
                             ? new Snapshot(null, null, now)
                             : new Snapshot(previous.resorts(), previous.fetchedAt(), now);
         }
-        snapshot = next;
+        cache.put(CACHE_KEY, next, RETENTION);
         return next;
+    }
+
+    private Snapshot snapshot() {
+        return cache.get(CACHE_KEY, Snapshot.class);
     }
 
     private static ResortForecast forecast(Resort resort, LocationForecast fetched) {
@@ -196,5 +220,5 @@ public class WeeklyWeatherService {
      * @param resorts 마지막으로 성공한 값. 한 번도 성공하지 못했으면 null
      * @param failedAt 마지막 실패 시각. 성공하면 null
      */
-    private record Snapshot(List<ResortForecast> resorts, Instant fetchedAt, Instant failedAt) {}
+    record Snapshot(List<ResortForecast> resorts, Instant fetchedAt, Instant failedAt) {}
 }
