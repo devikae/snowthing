@@ -1,3 +1,32 @@
+## 주간 포인트 랭킹과 하루 첫 로그인 10포인트 (IKA-232, 2026-12-15)
+
+- 상태: 구현, 로컬 테스트 통과(아래 검증). 커밋까지(푸시, PR, 머지는 저장소 주인 확인). 두 기능 모두 플래그 기본 꺼짐. DB 마이그레이션 없음.
+- 계획: 설계 `docs/conception/047_point_ranking/01_design.md`, ADR-4701(랭킹), ADR-4702(출석).
+- 완료
+  - point-service: 주간 랭킹을 레디스 정렬 집합(`point:ranking:weekly:{월요일}`, 15일)에 둔다. 적립 커밋 뒤 Lua 하나로 더하고, 기동 때와 10분마다 `point_history`에서 임시 키로 다시 만들어 RENAME. 월요일 첫 한 시간은 지난 주도 다시 만든다. 레디스 오류, 꺼짐, 만들기 전이면 DB 집계로 답하고 `source`에 적는다.
+  - point-service: `GET /internal/rankings/weekly`, 새 토큰 범위 `rankings:read`(sub `rankings`). 잔액 토큰 동작과 테스트는 그대로.
+  - point-service: 새 사유 `DAILY_LOGIN` 10점, 하루 한 번, 댓글 하루 상한 밖. 적립되면 랭킹에 들어간다.
+  - 백엔드: `GET /api/v1/admin/points/rankings/weekly`(ROLE_ADMIN 또는 READ 범위 관리자 API 토큰). 닉네임과 publicId를 회원 표 한 번 조회로 붙이고, 탈퇴했거나 없는 회원은 "탈퇴한 회원". 포인트 서비스가 답하지 않으면 `available: false`.
+  - 백엔드: `/api/**` 인터셉터가 로그인한 사람 회원의 그날 첫 요청에서 point_outbox에 DAILY_LOGIN을 쓴다. Caffeine 캐시로 먼저 거르고 작업 스레드 하나가 쓴다.
+  - `SNOWTHING_POINT_RANKING_ENABLED`(point-service), `SNOWTHING_POINT_ATTENDANCE_ENABLED`(백엔드), point-service 레디스 주소와 비밀번호를 `compose.prod.yml`에 추가. point-service CI에 비밀번호 건 레디스.
+- 결정
+  - 응답에 내부 memberId를 넣지 않고 publicId를 준다. 관리자 회원 API와 같은 값이고 나중에 공개해도 모양이 같다.
+  - 출석은 로그인 동작이 아니라 로그인 상태의 그날 첫 API 요청이다. 세션과 앱 토큰이 며칠씩 이어져 로그인 동작만 세면 매일 쓰는 회원을 놓친다.
+  - 출석 eventId는 `DAILY_LOGIN:{memberId}:{KST 날짜}`의 이름 기반 UUID다. `event_id`가 CHAR(36)이라 제안된 문자열 그대로는 넣을 수 없었다.
+  - 출석 outbox 행은 `comment_id = 0`, 메시지에는 commentId 없음. 마이그레이션 번호(080, 081)가 다른 브랜치에서 쓰이고 있어 컬럼을 바꾸지 않았다.
+  - 출석 포인트는 댓글 하루 상한(100점)에 넣지 않는다. 하루 최대 110점.
+  - AI 회원은 빼지 않는다. 비밀번호, 소셜 계정이 없고 이메일이 `@snowthing.invalid`라 로그인할 수 없다.
+  - 포인트 랭킹 플래그가 꺼져 있어도 내부 조회는 DB 집계로 답한다. 공개 여부는 백엔드 관리자 권한이 정한다.
+- 측정(같은 머신 MySQL 8.0.46, Redis 7.0.15, 4 vCPU)
+  - 랭킹(회원 1만, 내역 21만 행, 스레드 32): 레디스 상위 20 초당 32,002건(p99 4.1ms), 읽을 때마다 GROUP BY 초당 7.4건(p50 4.0초), 합계 표 초당 10,597건(내 순위 p99 117ms, 적립마다 p99 57ms 추가), 스냅숏은 가장 빠르나 최대 10분 낡음.
+  - 출석(회원 1,000 x 50번, 서버 2대): 요청마다 INSERT는 요청당 p99 32.5ms 추가와 교착 1건(첫 실행), 프로세스 안 캐시는 0.01ms 아래와 INSERT 2,000번, 레디스 SET NX는 p99 2.7ms와 레디스 호출 5만 번. outbox 행과 SQS 메시지는 셋 다 1,000개.
+- 검증
+  - point-service 전체 113개 중 106개 통과. 실패 7개는 `PointEventConsumerIntegrationTest`(로컬에 ElasticMQ 없음, CI에서 돈다). 새 테스트: 랭킹 통합 12, 레디스 장애 2, 내부 API 4, 점수 6, 랭킹 토큰 3, 출석 적립 7, 파서 DAILY_LOGIN 3, 소비자 분기 1.
+  - 백엔드 point, member, apitoken, auth, admin, global/config, global/security 패키지 744개 중 731개 통과. 실패 13개 중 1개는 ElasticMQ(로컬 없음), 12개는 `ContentWriteRateLimit*`이 공유 시험 DB의 표가 다른 세션에서 지워진 때 돈 것이고 따로 다시 돌려 12개 모두 통과. 새 테스트: 관리자 랭킹 API 6, 랭킹 클라이언트 3, 토큰 발급 계약 2, 출석 기록기 6, 출석 통합 2.
+  - `spotlessCheck`(두 앱), `node --test scripts/compose-prod-env.test.cjs` 15개 통과.
+- 배포 순서: point-service(DAILY_LOGIN을 아는 소비자)를 먼저 배포한 뒤 백엔드 출석 플래그를 켠다. 옛 소비자는 DAILY_LOGIN을 DLQ로 보낸다.
+- 남은 항목: 운영 플래그 켜기, point-service에 레디스 클라이언트가 늘린 메모리 확인, Powders 화면 공개 때 레디스 장애 처리와 캐시 다시 정하기.
+
 ## 앱 푸시 기기 토큰과 알림 발송 (IKA-149, 2026-12-12)
 
 - 상태: 구현, 로컬 `spotlessCheck test` 통과. PR까지(머지는 사용자 확인). DB는 마이그레이션 077(`app_push_device` 새 테이블, 076은 IKA-150).
