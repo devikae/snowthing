@@ -11,7 +11,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import com.ikae.snowthing.point.account.AccrualRequest;
 import com.ikae.snowthing.point.account.CommentAccrual;
+import com.ikae.snowthing.point.account.LoginAccrual;
 
 /** 메시지 형식(설계 8장) 해석. 처리할 수 없는 메시지는 이유 코드와 함께 거절한다. */
 class PointEventParserTest {
@@ -108,5 +110,61 @@ class PointEventParserTest {
                         e ->
                                 assertThat(((UnprocessableMessageException) e).eventId())
                                         .isEqualTo(EVENT_ID));
+    }
+
+    // IKA-232 하루 첫 로그인. eventId는 DAILY_LOGIN:{memberId}:{KST 날짜}의 이름 기반 UUID다.
+    private static final String LOGIN_EVENT_ID = "f2b1744a-21ad-3b7b-b6c0-aac926e7b185";
+
+    private static String login(String eventId, String occurredAt) {
+        return "{\"version\":1,\"eventId\":\""
+                + eventId
+                + "\",\"type\":\"DAILY_LOGIN\",\"memberId\":132,\"occurredAt\":\""
+                + occurredAt
+                + "\"}";
+    }
+
+    @Test
+    @DisplayName("DAILY_LOGIN은 commentId 없이 출석 요청이 된다")
+    void parsesDailyLogin() {
+        AccrualRequest request =
+                PointEventParser.parseEvent(login(LOGIN_EVENT_ID, "2026-12-15T09:00:00+09:00"));
+
+        assertThat(request).isInstanceOf(LoginAccrual.class);
+        assertThat(request.memberId()).isEqualTo(132);
+        assertThat(((LoginAccrual) request).loginDate()).hasToString("2026-12-15");
+    }
+
+    @Test
+    @DisplayName("DAILY_LOGIN의 eventId가 회원과 날짜에서 정해진 값이 아니면 처리 불가다")
+    void rejectsLoginWithForeignEventId() {
+        // 같은 ID라도 날짜가 다르면(KST 다음 날) 맞지 않는다.
+        assertThatThrownBy(
+                        () ->
+                                PointEventParser.parseEvent(
+                                        login(LOGIN_EVENT_ID, "2026-12-16T00:00:00+09:00")))
+                .isInstanceOf(UnprocessableMessageException.class)
+                .satisfies(
+                        e ->
+                                assertThat(((UnprocessableMessageException) e).reason())
+                                        .isEqualTo("INVALID_EVENT_ID"));
+        assertThatThrownBy(
+                        () ->
+                                PointEventParser.parseEvent(
+                                        login(EVENT_ID, "2026-12-15T09:00:00+09:00")))
+                .isInstanceOf(UnprocessableMessageException.class);
+    }
+
+    @Test
+    @DisplayName("댓글 전용 parse는 DAILY_LOGIN을 받지 않는다")
+    void commentOnlyParseRejectsLogin() {
+        assertThatThrownBy(
+                        () ->
+                                PointEventParser.parse(
+                                        login(LOGIN_EVENT_ID, "2026-12-15T09:00:00+09:00")))
+                .isInstanceOf(UnprocessableMessageException.class)
+                .satisfies(
+                        e ->
+                                assertThat(((UnprocessableMessageException) e).reason())
+                                        .isEqualTo("UNSUPPORTED_TYPE"));
     }
 }

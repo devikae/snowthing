@@ -21,6 +21,7 @@ import org.springframework.web.servlet.HandlerMapping;
 public class ServiceTokenInterceptor implements HandlerInterceptor {
 
     private static final String BEARER = "Bearer ";
+    private static final String RANKINGS_PATH = "/internal/rankings/";
 
     private final ServiceTokenVerifier verifier;
 
@@ -36,16 +37,30 @@ public class ServiceTokenInterceptor implements HandlerInterceptor {
                 authorization != null && authorization.startsWith(BEARER)
                         ? authorization.substring(BEARER.length())
                         : null;
-        if (verifier.allows(token, pathMemberId(request))) {
+        // 랭킹은 특정 회원 경로가 아니라서 회원 번호 대신 랭킹 전용 scope와 sub를 본다(IKA-232).
+        // 요청 주소 글자가 아니라 스프링이 실제로 고른 경로 패턴을 본다. "/internal/rankings/../points/1"처럼 주소 글자만 랭킹으로
+        // 시작하고 실제로는 잔액 API로 가는 요청이 랭킹 토큰으로 통과하지 않게 한다.
+        boolean allowed =
+                matchedPattern(request).startsWith(RANKINGS_PATH)
+                        ? verifier.allowsRankings(token)
+                        : verifier.allows(token, pathMemberId(request));
+        if (allowed) {
             return true;
         }
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         return false;
     }
 
+    private static String matchedPattern(HttpServletRequest request) {
+        return request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE)
+                        instanceof String pattern
+                ? pattern
+                : "";
+    }
+
     private static String pathMemberId(HttpServletRequest request) {
         Object variables = request.getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE);
-        // 경로에 memberId가 없는 내부 API는 아직 없다. 생기면 그 API에 맞는 검사를 따로 정한다. 그 전까지는 거절한다.
+        // 경로에 memberId가 없는 내부 API는 랭킹뿐이고 위에서 따로 본다. 그 밖의 경로는 거절한다.
         return variables instanceof Map<?, ?> map && map.get("memberId") instanceof String id
                 ? id
                 : null;

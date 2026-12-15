@@ -12,8 +12,8 @@ import java.util.UUID;
  * @param commentId 메인 DB comment_id
  * @param occurredAt 사건 시각. 하루 상한의 날짜는 이 시각의 KST 날짜로 정한다
  */
-public record CommentAccrual(
-        UUID eventId, long memberId, long commentId, OffsetDateTime occurredAt) {
+public record CommentAccrual(UUID eventId, long memberId, long commentId, OffsetDateTime occurredAt)
+        implements AccrualRequest {
 
     public CommentAccrual {
         Objects.requireNonNull(eventId, "eventId");
