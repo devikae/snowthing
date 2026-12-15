@@ -37,6 +37,9 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>30분 이상이거나 없음: 요청 스레드에서 수집. 같은 리조트 동시 요청은 한 번만 수집
  *   <li>수집이 모두 실패하면 5분 동안 다시 시도하지 않는다
  * </ul>
+ *
+ * 캐시가 레디스면 서버 간 잠금으로 한 서버만 수집한다(IKA-231, ADR-4604). 잠금을 기다린 뒤에는 그새 다른 서버가 받아 둔 값이 있는지 다시 보고, 있으면 다시
+ * 받지 않는다.
  */
 @Slf4j
 @Service
@@ -92,18 +95,35 @@ public class ResortWeatherService {
         if (isUsable(snapshot, now)) {
             boolean aging = !now.isBefore(snapshot.fetchedAt().plus(FRESH_FOR));
             if (aging && !recentlyFailed(snapshot, now)) {
-                coordinator.refreshInBackground(key, () -> collect(resortCode, sources, key));
+                coordinator.refreshInBackground(
+                        key, () -> collectUnlessDone(resortCode, sources, key, true));
             }
             return Optional.of(ResortWeatherResponse.of(resortCode, snapshot));
         }
         if (recentlyFailed(snapshot, now)) {
             return Optional.empty();
         }
-        WeatherSnapshot loaded = coordinator.loadNow(key, () -> collect(resortCode, sources, key));
+        WeatherSnapshot loaded =
+                coordinator.loadNow(key, () -> collectUnlessDone(resortCode, sources, key, false));
         if (!isUsable(loaded, clock.instant())) {
             return Optional.empty();
         }
         return Optional.of(ResortWeatherResponse.of(resortCode, loaded));
+    }
+
+    /**
+     * 잠금을 잡은 뒤 부른다. 기다리는 동안 다른 서버가 받아 두었으면(미리 갱신은 8분 미만의 값, 요청 수집은 쓸 수 있는 값) 그 값을 돌려주고 외부를 부르지 않는다.
+     * 그새 실패가 기록됐어도 5분 동안은 다시 부르지 않는다.
+     */
+    private WeatherSnapshot collectUnlessDone(
+            String resortCode, List<ResortWeatherSource> sources, String key, boolean background) {
+        WeatherSnapshot latest = store.get(key);
+        Instant now = clock.instant();
+        boolean done = background ? isFresh(latest, now) : isUsable(latest, now);
+        if (done || recentlyFailed(latest, now)) {
+            return latest;
+        }
+        return collect(resortCode, sources, key);
     }
 
     private WeatherSnapshot collect(
@@ -151,6 +171,10 @@ public class ResortWeatherService {
         return snapshot != null
                 && snapshot.reading() != null
                 && now.isBefore(snapshot.fetchedAt().plus(USABLE_FOR));
+    }
+
+    private static boolean isFresh(WeatherSnapshot snapshot, Instant now) {
+        return isUsable(snapshot, now) && now.isBefore(snapshot.fetchedAt().plus(FRESH_FOR));
     }
 
     private static boolean recentlyFailed(WeatherSnapshot snapshot, Instant now) {

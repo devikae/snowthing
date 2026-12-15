@@ -43,7 +43,7 @@ public interface GlobalCache {
         LOCAL,
         REDIS;
 
-        static Store parse(String value) {
+        public static Store parse(String value) {
             try {
                 return valueOf(value.trim().toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException | NullPointerException exception) {

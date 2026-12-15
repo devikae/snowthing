@@ -25,6 +25,7 @@ import com.ikae.snowthing.domain.resortweather.source.ResortLocations;
 import com.ikae.snowthing.domain.resortweather.source.WeatherFetchException;
 import com.ikae.snowthing.global.cache.GlobalCache;
 import com.ikae.snowthing.global.cache.TieredGlobalCache;
+import com.ikae.snowthing.global.lock.DistributedLock;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -39,7 +40,8 @@ import lombok.extern.slf4j.Slf4j;
  * </ul>
  *
  * 값은 전역 캐시({@link GlobalCache}, IKA-231)에 키 하나로 둔다. 캐시가 레디스면 서버가 여러 대여도 한 서버가 받은 예보를 다른 서버가 그대로 쓴다.
- * 동시 요청을 한 번만 받게 하는 잠금은 아직 서버 안에서만 건다.
+ * 동시 요청은 서버 안 잠금으로 한 번만 받고, 캐시가 레디스면 서버 간 잠금 {@code lock:weekly-weather:v1}로 서버 사이에서도 한 번만 받는다
+ * (ADR-4604). 잠금을 기다린 뒤에는 그새 다른 서버가 받아 둔 값이 있는지 다시 본다.
  */
 @Slf4j
 @Service
@@ -50,6 +52,15 @@ public class WeeklyWeatherService {
     static final Duration FAILURE_BACKOFF = Duration.ofMinutes(5);
     static final int DAYS = 7;
     static final String CACHE_KEY = "weekly-weather:v1";
+
+    /**
+     * Open-Meteo 한 번(연결 1초 + 읽기 2초)과 리조트 조회를 합쳐도 3초 남짓이다. 기다리는 쪽 한도 7초보다 길게 10초로 둔다. 리조트 기온 잠금과 같은
+     * 값이다(ADR-4604).
+     */
+    static final Duration LOCK_TTL = Duration.ofSeconds(10);
+
+    /** 다른 서버가 받는 동안 요청이 기다리는 한도. 리조트 기온 요청 수집과 같다. */
+    static final Duration WAIT_FOR_OTHER_SERVER = Duration.ofSeconds(7);
 
     /** 쓸 수 있는 기간에 실패 대기를 더한 만큼 둔다. 그보다 오래된 값은 어차피 쓰지 않는다. */
     static final Duration RETENTION = USABLE_FOR.plus(FAILURE_BACKOFF);
@@ -63,14 +74,16 @@ public class WeeklyWeatherService {
     private final ReentrantLock loadLock = new ReentrantLock();
     private final AtomicBoolean refreshing = new AtomicBoolean();
     private final GlobalCache cache;
+    private final DistributedLock lock;
 
     @Autowired
     public WeeklyWeatherService(
             ResortRepository resortRepository,
             OpenMeteoForecastClient client,
             @Qualifier(ResortWeatherConfig.REFRESH_EXECUTOR) Executor executor,
-            GlobalCache cache) {
-        this(resortRepository, client, executor, Clock.systemUTC(), cache);
+            GlobalCache cache,
+            DistributedLock lock) {
+        this(resortRepository, client, executor, Clock.systemUTC(), cache, lock);
     }
 
     /** 테스트용. 서버 메모리 캐시를 쓴다. */
@@ -88,11 +101,22 @@ public class WeeklyWeatherService {
             Executor executor,
             Clock clock,
             GlobalCache cache) {
+        this(resortRepository, client, executor, clock, cache, DistributedLock.NONE);
+    }
+
+    WeeklyWeatherService(
+            ResortRepository resortRepository,
+            OpenMeteoForecastClient client,
+            Executor executor,
+            Clock clock,
+            GlobalCache cache,
+            DistributedLock lock) {
         this.resortRepository = resortRepository;
         this.client = client;
         this.executor = executor;
         this.clock = clock;
         this.cache = cache;
+        this.lock = lock;
     }
 
     /** 보여 줄 값이 없으면 빈 값. */
@@ -111,10 +135,17 @@ public class WeeklyWeatherService {
         }
         loadLock.lock();
         try {
-            // 기다리는 동안 앞선 요청이 받아 두었으면 다시 받지 않는다.
+            // 기다리는 동안 앞선 요청이 받아 두었으면 서버 간 잠금도 잡지 않는다.
             current = snapshot();
             if (!isUsable(current, now) && !recentlyFailed(current, now)) {
-                current = collect();
+                // 다른 서버가 받고 있으면 끝날 때까지 기다린다. 끝내 못 잡으면 지금 캐시에 있는 값으로 답한다.
+                current =
+                        lock.callExclusively(
+                                CACHE_KEY,
+                                LOCK_TTL,
+                                WAIT_FOR_OTHER_SERVER,
+                                () -> collectUnlessDone(false),
+                                this::snapshot);
             }
         } finally {
             loadLock.unlock();
@@ -132,7 +163,13 @@ public class WeeklyWeatherService {
                     () -> {
                         loadLock.lock();
                         try {
-                            collect();
+                            // 다른 서버가 받고 있으면 건너뛴다. 받은 값은 전역 캐시로 온다.
+                            lock.callExclusively(
+                                    CACHE_KEY,
+                                    LOCK_TTL,
+                                    Duration.ZERO,
+                                    () -> collectUnlessDone(true),
+                                    () -> null);
                         } finally {
                             loadLock.unlock();
                             refreshing.set(false);
@@ -144,7 +181,20 @@ public class WeeklyWeatherService {
         }
     }
 
-    /** 잠금을 잡은 스레드만 부른다. */
+    /**
+     * 두 잠금을 모두 잡은 스레드만 부른다. 기다리는 동안 앞선 요청(다른 서버 포함)이 받아 두었으면(미리 갱신은 1시간 미만의 값, 요청 수집은 쓸 수 있는 값) 다시
+     * 받지 않는다. 그새 실패가 기록됐어도 5분 동안은 다시 받지 않는다.
+     */
+    private Snapshot collectUnlessDone(boolean background) {
+        Snapshot current = snapshot();
+        Instant now = clock.instant();
+        boolean done = background ? isFresh(current, now) : isUsable(current, now);
+        if (done || recentlyFailed(current, now)) {
+            return current;
+        }
+        return collect();
+    }
+
     private Snapshot collect() {
         Instant now = clock.instant();
         Snapshot next;
@@ -208,6 +258,10 @@ public class WeeklyWeatherService {
         return current != null
                 && current.resorts() != null
                 && now.isBefore(current.fetchedAt().plus(USABLE_FOR));
+    }
+
+    private static boolean isFresh(Snapshot current, Instant now) {
+        return isUsable(current, now) && now.isBefore(current.fetchedAt().plus(FRESH_FOR));
     }
 
     private static boolean recentlyFailed(Snapshot current, Instant now) {
