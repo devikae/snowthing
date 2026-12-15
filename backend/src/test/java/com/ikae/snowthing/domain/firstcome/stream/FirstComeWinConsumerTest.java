@@ -147,7 +147,8 @@ class FirstComeWinConsumerTest {
     void storageFailureDoesNotMoveEntryToDeadStreamBeforeDeadAfter() throws Exception {
         // 전달 2번이면 격리 대상이지만, 생긴 지 1시간이 안 됐으면 DB 장애가 길어도 남겨 둔다.
         FirstComeWinConsumer consumer =
-                consumer("a", Duration.ofMillis(50), 2, 50, FirstComeWinConsumer.DEFAULT_DEAD_AFTER);
+                consumer(
+                        "a", Duration.ofMillis(50), 2, 50, FirstComeWinConsumer.DEFAULT_DEAD_AFTER);
         consumer.ensureGroup();
         addWin(5, 500, 1);
         writer.failing.set(true);

@@ -38,8 +38,8 @@ import com.ikae.snowthing.domain.firstcome.service.FirstComeKeys;
  * <p>한 번 돌 때 하는 일:
  *
  * <ol>
- *   <li>오래 ACK되지 않은 항목(다른 서버가 읽고 죽었거나, 적다가 DB가 실패한 것)을 XPENDING으로 찾아 XCLAIM으로 가져온다. 여러 번 전달했고
- *       생긴 지 {@link #DEFAULT_DEAD_AFTER}가 지나도 안 되면 격리 스트림으로 옮긴다. DB가 몇 분 죽은 것만으로 정상 당첨을 격리하지 않게 하려는 것이다.
+ *   <li>오래 ACK되지 않은 항목(다른 서버가 읽고 죽었거나, 적다가 DB가 실패한 것)을 XPENDING으로 찾아 XCLAIM으로 가져온다. 여러 번 전달했고 생긴 지
+ *       {@link #DEFAULT_DEAD_AFTER}가 지나도 안 되면 격리 스트림으로 옮긴다. DB가 몇 분 죽은 것만으로 정상 당첨을 격리하지 않게 하려는 것이다.
  *   <li>새 항목을 XREADGROUP으로 읽는다. 막고 기다리지 않는다(레디스 시간 초과가 200ms라서). 대신 1초마다 돈다.
  *   <li>적고 나면 XACK, XDEL. 적은 항목은 스트림에서 지운다. 스트림 길이를 MAXLEN으로 자르지 않는 것은 ACK 전 항목까지 잘릴 수 있어서다.
  * </ol>
@@ -57,6 +57,7 @@ public class FirstComeWinConsumer {
     static final int MAX_ROUNDS_PER_TICK = 20;
 
     private static final Logger log = LoggerFactory.getLogger(FirstComeWinConsumer.class);
+
     /** 전달 횟수를 넘겨도 생긴 지 이만큼 지나야 격리한다. 파싱 실패와 순번 충돌은 바로 격리한다. */
     static final Duration DEFAULT_DEAD_AFTER = Duration.ofHours(1);
 
