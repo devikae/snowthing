@@ -23,6 +23,9 @@ import com.ikae.snowthing.domain.resortweather.config.ResortWeatherConfig;
 import com.ikae.snowthing.domain.resortweather.source.ResortLocation;
 import com.ikae.snowthing.domain.resortweather.source.ResortLocations;
 import com.ikae.snowthing.domain.resortweather.source.WeatherFetchException;
+import com.ikae.snowthing.global.cache.GlobalCache;
+import com.ikae.snowthing.global.cache.TieredGlobalCache;
+import com.ikae.snowthing.global.lock.DistributedLock;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -36,7 +39,9 @@ import lombok.extern.slf4j.Slf4j;
  *   <li>받기에 실패하면 5분 동안 다시 시도하지 않는다
  * </ul>
  *
- * 값이 하나뿐이고 서버도 한 대라 저장소 인터페이스 없이 필드에 둔다. 서버가 늘면 기온 캐시처럼 Redis 저장소로 뺀다.
+ * 값은 전역 캐시({@link GlobalCache}, IKA-231)에 키 하나로 둔다. 캐시가 레디스면 서버가 여러 대여도 한 서버가 받은 예보를 다른 서버가 그대로 쓴다.
+ * 동시 요청은 서버 안 잠금으로 한 번만 받고, 캐시가 레디스면 서버 간 잠금 {@code lock:weekly-weather:v1}로 서버 사이에서도 한 번만 받는다
+ * (ADR-4604). 잠금을 기다린 뒤에는 그새 다른 서버가 받아 둔 값이 있는지 다시 본다.
  */
 @Slf4j
 @Service
@@ -46,6 +51,20 @@ public class WeeklyWeatherService {
     static final Duration USABLE_FOR = Duration.ofHours(6);
     static final Duration FAILURE_BACKOFF = Duration.ofMinutes(5);
     static final int DAYS = 7;
+    static final String CACHE_KEY = "weekly-weather:v1";
+
+    /**
+     * Open-Meteo 한 번(연결 1초 + 읽기 2초)과 리조트 조회를 합쳐도 3초 남짓이다. 기다리는 쪽 한도 7초보다 길게 10초로 둔다. 리조트 기온 잠금과 같은
+     * 값이다(ADR-4604).
+     */
+    static final Duration LOCK_TTL = Duration.ofSeconds(10);
+
+    /** 다른 서버가 받는 동안 요청이 기다리는 한도. 리조트 기온 요청 수집과 같다. */
+    static final Duration WAIT_FOR_OTHER_SERVER = Duration.ofSeconds(7);
+
+    /** 쓸 수 있는 기간에 실패 대기를 더한 만큼 둔다. 그보다 오래된 값은 어차피 쓰지 않는다. */
+    static final Duration RETENTION = USABLE_FOR.plus(FAILURE_BACKOFF);
+
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
     private final ResortRepository resortRepository;
@@ -54,31 +73,56 @@ public class WeeklyWeatherService {
     private final Clock clock;
     private final ReentrantLock loadLock = new ReentrantLock();
     private final AtomicBoolean refreshing = new AtomicBoolean();
-    private volatile Snapshot snapshot;
+    private final GlobalCache cache;
+    private final DistributedLock lock;
 
     @Autowired
     public WeeklyWeatherService(
             ResortRepository resortRepository,
             OpenMeteoForecastClient client,
-            @Qualifier(ResortWeatherConfig.REFRESH_EXECUTOR) Executor executor) {
-        this(resortRepository, client, executor, Clock.systemUTC());
+            @Qualifier(ResortWeatherConfig.REFRESH_EXECUTOR) Executor executor,
+            GlobalCache cache,
+            DistributedLock lock) {
+        this(resortRepository, client, executor, Clock.systemUTC(), cache, lock);
+    }
+
+    /** 테스트용. 서버 메모리 캐시를 쓴다. */
+    WeeklyWeatherService(
+            ResortRepository resortRepository,
+            OpenMeteoForecastClient client,
+            Executor executor,
+            Clock clock) {
+        this(resortRepository, client, executor, clock, TieredGlobalCache.localOnly());
     }
 
     WeeklyWeatherService(
             ResortRepository resortRepository,
             OpenMeteoForecastClient client,
             Executor executor,
-            Clock clock) {
+            Clock clock,
+            GlobalCache cache) {
+        this(resortRepository, client, executor, clock, cache, DistributedLock.NONE);
+    }
+
+    WeeklyWeatherService(
+            ResortRepository resortRepository,
+            OpenMeteoForecastClient client,
+            Executor executor,
+            Clock clock,
+            GlobalCache cache,
+            DistributedLock lock) {
         this.resortRepository = resortRepository;
         this.client = client;
         this.executor = executor;
         this.clock = clock;
+        this.cache = cache;
+        this.lock = lock;
     }
 
     /** 보여 줄 값이 없으면 빈 값. */
     public Optional<WeeklyWeatherResponse> getWeeklyWeather() {
         Instant now = clock.instant();
-        Snapshot current = snapshot;
+        Snapshot current = snapshot();
         if (isUsable(current, now)) {
             boolean aging = !now.isBefore(current.fetchedAt().plus(FRESH_FOR));
             if (aging && !recentlyFailed(current, now)) {
@@ -91,10 +135,17 @@ public class WeeklyWeatherService {
         }
         loadLock.lock();
         try {
-            // 기다리는 동안 앞선 요청이 받아 두었으면 다시 받지 않는다.
-            current = snapshot;
+            // 기다리는 동안 앞선 요청이 받아 두었으면 서버 간 잠금도 잡지 않는다.
+            current = snapshot();
             if (!isUsable(current, now) && !recentlyFailed(current, now)) {
-                current = collect();
+                // 다른 서버가 받고 있으면 끝날 때까지 기다린다. 끝내 못 잡으면 지금 캐시에 있는 값으로 답한다.
+                current =
+                        lock.callExclusively(
+                                CACHE_KEY,
+                                LOCK_TTL,
+                                WAIT_FOR_OTHER_SERVER,
+                                () -> collectUnlessDone(false),
+                                this::snapshot);
             }
         } finally {
             loadLock.unlock();
@@ -112,7 +163,13 @@ public class WeeklyWeatherService {
                     () -> {
                         loadLock.lock();
                         try {
-                            collect();
+                            // 다른 서버가 받고 있으면 건너뛴다. 받은 값은 전역 캐시로 온다.
+                            lock.callExclusively(
+                                    CACHE_KEY,
+                                    LOCK_TTL,
+                                    Duration.ZERO,
+                                    () -> collectUnlessDone(true),
+                                    () -> null);
                         } finally {
                             loadLock.unlock();
                             refreshing.set(false);
@@ -124,7 +181,20 @@ public class WeeklyWeatherService {
         }
     }
 
-    /** 잠금을 잡은 스레드만 부른다. */
+    /**
+     * 두 잠금을 모두 잡은 스레드만 부른다. 기다리는 동안 앞선 요청(다른 서버 포함)이 받아 두었으면(미리 갱신은 1시간 미만의 값, 요청 수집은 쓸 수 있는 값) 다시
+     * 받지 않는다. 그새 실패가 기록됐어도 5분 동안은 다시 받지 않는다.
+     */
+    private Snapshot collectUnlessDone(boolean background) {
+        Snapshot current = snapshot();
+        Instant now = clock.instant();
+        boolean done = background ? isFresh(current, now) : isUsable(current, now);
+        if (done || recentlyFailed(current, now)) {
+            return current;
+        }
+        return collect();
+    }
+
     private Snapshot collect() {
         Instant now = clock.instant();
         Snapshot next;
@@ -151,14 +221,18 @@ public class WeeklyWeatherService {
                     exception instanceof WeatherFetchException
                             ? exception.getMessage()
                             : exception.getClass().getSimpleName());
-            Snapshot previous = snapshot;
+            Snapshot previous = snapshot();
             next =
                     previous == null
                             ? new Snapshot(null, null, now)
                             : new Snapshot(previous.resorts(), previous.fetchedAt(), now);
         }
-        snapshot = next;
+        cache.put(CACHE_KEY, next, RETENTION);
         return next;
+    }
+
+    private Snapshot snapshot() {
+        return cache.get(CACHE_KEY, Snapshot.class);
     }
 
     private static ResortForecast forecast(Resort resort, LocationForecast fetched) {
@@ -186,6 +260,10 @@ public class WeeklyWeatherService {
                 && now.isBefore(current.fetchedAt().plus(USABLE_FOR));
     }
 
+    private static boolean isFresh(Snapshot current, Instant now) {
+        return isUsable(current, now) && now.isBefore(current.fetchedAt().plus(FRESH_FOR));
+    }
+
     private static boolean recentlyFailed(Snapshot current, Instant now) {
         return current != null
                 && current.failedAt() != null
@@ -196,5 +274,5 @@ public class WeeklyWeatherService {
      * @param resorts 마지막으로 성공한 값. 한 번도 성공하지 못했으면 null
      * @param failedAt 마지막 실패 시각. 성공하면 null
      */
-    private record Snapshot(List<ResortForecast> resorts, Instant fetchedAt, Instant failedAt) {}
+    record Snapshot(List<ResortForecast> resorts, Instant fetchedAt, Instant failedAt) {}
 }

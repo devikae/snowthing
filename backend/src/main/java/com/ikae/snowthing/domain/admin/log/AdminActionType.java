@@ -35,5 +35,6 @@ public enum AdminActionType {
     BOARD_STATUS,
     BOARD_MOVE,
     BOARD_DELETE,
-    BOARD_RESTORE
+    BOARD_RESTORE,
+    FIRST_COME_EVENT_CREATE
 }
