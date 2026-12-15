@@ -131,6 +131,10 @@ snowthing:
   # 릴레이(SQS 전송)는 P7에서 따로 켠다. 설계: docs/conception/040_msa_transition/01_point_sqs.md 10장
   point:
     enqueue-enabled: ${SNOWTHING_POINT_ENQUEUE_ENABLED:false}
+    # IKA-232 하루 첫 로그인 10포인트. 켜면 로그인한 회원의 그날 첫 API 요청에서 point_outbox에 DAILY_LOGIN을 쓴다.
+    # point-service를 DAILY_LOGIN을 아는 버전으로 먼저 배포한 뒤 켠다. 설계: docs/conception/047_point_ranking/ADR-4702-daily-login-points.md
+    attendance:
+      enabled: ${SNOWTHING_POINT_ATTENDANCE_ENABLED:false}
     # IKA-132 내 포인트 조회. 주소나 비밀값(32바이트 이상, point-service와 같은 값)이 비어 있으면 조회만 끄고
     # GET /api/v1/members/me/points가 { balance: null, available: false }를 돌려준다. 설계 01_point_sqs.md 4장
     lookup:

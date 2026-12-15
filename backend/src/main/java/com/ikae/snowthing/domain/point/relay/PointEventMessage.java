@@ -25,12 +25,15 @@ public record PointEventMessage(
         LocalDateTime occurredAt,
         int version) {
 
+    private static final String DAILY_LOGIN = "DAILY_LOGIN";
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /**
      * 예: {@code
      * {"version":1,"eventId":"...","type":"COMMENT_CREATED","memberId":1,"commentId":2,"occurredAt":"2026-12-04T10:00:00.123456+09:00"}}
+     * 출석 적립은 commentId가 없다: {@code
+     * {"version":1,"eventId":"...","type":"DAILY_LOGIN","memberId":1,"occurredAt":"2026-12-15T09:00:00.123456+09:00"}}
      */
     public String body() {
         Map<String, Object> body = new LinkedHashMap<>();
@@ -38,7 +41,10 @@ public record PointEventMessage(
         body.put("eventId", eventId);
         body.put("type", type);
         body.put("memberId", memberId);
-        body.put("commentId", commentId);
+        // 출석 적립(IKA-232)은 근거 댓글이 없다. point_outbox.comment_id에는 0이 들어 있고 본문에는 넣지 않는다.
+        if (!DAILY_LOGIN.equals(type)) {
+            body.put("commentId", commentId);
+        }
         body.put(
                 "occurredAt",
                 occurredAt.atZone(KST).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME));

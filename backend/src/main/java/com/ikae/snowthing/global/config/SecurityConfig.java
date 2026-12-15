@@ -423,7 +423,9 @@ public class SecurityConfig {
                                         .requestMatchers(
                                                 HttpMethod.GET,
                                                 "/api/v1/admin/search/evidence",
-                                                "/api/v1/admin/search/evidence/*")
+                                                "/api/v1/admin/search/evidence/*",
+                                                // IKA-232 주간 포인트 랭킹. 공개 전이라 관리자와 READ 토큰만 읽는다.
+                                                "/api/v1/admin/points/rankings/weekly")
                                         .hasAnyAuthority(
                                                 Role.ROLE_ADMIN.getKey(),
                                                 ApiTokenScope.READ.getAuthority())

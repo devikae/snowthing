@@ -49,6 +49,11 @@ public class PointBalanceClient {
             this.restClient = null;
             return;
         }
+        this.restClient = restClient(baseUrl);
+    }
+
+    /** 주간 랭킹 조회(PointRankingClient)도 같은 시간 제한과 HTTP 설정을 쓴다. */
+    static RestClient restClient(URI baseUrl) {
         // HTTP/1.1로 고정한다. 기본값(HTTP/2)은 평문 주소에서 업그레이드 협상을 먼저 시도한다.
         HttpClient httpClient =
                 HttpClient.newBuilder()
@@ -58,11 +63,10 @@ public class PointBalanceClient {
                         .build();
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(READ_TIMEOUT);
-        this.restClient =
-                RestClient.builder()
-                        .baseUrl(baseUrl.toString())
-                        .requestFactory(requestFactory)
-                        .build();
+        return RestClient.builder()
+                .baseUrl(baseUrl.toString())
+                .requestFactory(requestFactory)
+                .build();
     }
 
     public MyPointResponse fetch(long memberId) {
@@ -108,7 +112,7 @@ public class PointBalanceClient {
                 Duration.ofNanos(System.nanoTime() - started).toMillis());
     }
 
-    private static URI parseBaseUrl(String value) {
+    static URI parseBaseUrl(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }
