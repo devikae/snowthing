@@ -1,6 +1,8 @@
 package com.ikae.snowthing.point.ranking;
 
 import java.time.Clock;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -26,6 +28,8 @@ import com.ikae.snowthing.point.ranking.WeeklyRanking.Source;
  * <p>플래그가 꺼져 있으면 레디스를 한 번도 부르지 않는다.
  */
 public class WeeklyRankingService {
+
+    static final Duration PREVIOUS_WEEK_WINDOW = Duration.ofHours(1);
 
     private static final Logger log = LoggerFactory.getLogger(WeeklyRankingService.class);
 
@@ -80,6 +84,19 @@ public class WeeklyRankingService {
                         week.start(),
                         failure.getClass().getSimpleName());
             }
+        }
+    }
+
+    /**
+     * 정기 재구성. 이번 주를 다시 만들고, 주가 바뀐 뒤 첫 한 시간 안이면 지난 주도 한 번 더 만든다. 지난 주의 마지막 재구성은 일요일 23시 50분쯤이라, 그 뒤에
+     * 반영을 놓친 적립(레디스 순간 장애, 늦게 처리된 메시지)은 이렇게 하지 않으면 지난 주 키에 끝까지 빠진다.
+     */
+    public void rebuildRecentWeeks() {
+        RankingWeek current = currentWeek();
+        rebuild(current);
+        LocalDateTime now = LocalDateTime.ofInstant(clock.instant(), RankingWeek.KST);
+        if (now.isBefore(current.startAt().plus(PREVIOUS_WEEK_WINDOW))) {
+            rebuild(current.previous());
         }
     }
 

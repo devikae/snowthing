@@ -3,6 +3,7 @@ package com.ikae.snowthing.point.ranking;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -195,6 +196,34 @@ class WeeklyRankingIntegrationTest {
         assertThat(readRedis(10, null).entries())
                 .containsExactly(new RankedMember(1L, 40, 10), new RankedMember(2L, 41, 10));
         assertThat(redis.getExpire(store.key(WEEK))).isPositive();
+    }
+
+    @Test
+    @DisplayName("정기 재구성은 월요일 0시부터 한 시간 동안만 지난 주도 다시 만든다")
+    void rebuildRecentWeeksCoversPreviousWeekOnlyRightAfterMonday() {
+        RankingWeek next = new RankingWeek(WEEK.start().plusWeeks(1));
+        // 일요일 23시 59분에 쓴 댓글. 지난 주의 마지막 재구성 뒤라 지난 주 키에 반영을 놓친 상황이다.
+        RankingTestSupport.insertHistory(jdbc, 60, 10, WEEK.endExclusive().minusMinutes(1));
+        RankingProperties enabled =
+                new RankingProperties(
+                        true, RankingTestSupport.PREFIX, null, null, 0, Duration.ofSeconds(30));
+
+        service(enabled, next.startAt().plusMinutes(70)).rebuildRecentWeeks();
+        assertThat(store.built(WEEK)).isFalse();
+        assertThat(store.built(next)).isTrue();
+
+        service(enabled, next.startAt().plusMinutes(5)).rebuildRecentWeeks();
+        assertThat(store.built(WEEK)).isTrue();
+        assertThat(readRedis(10, null).entries()).containsExactly(new RankedMember(1L, 60, 10));
+    }
+
+    private WeeklyRankingService service(RankingProperties properties, LocalDateTime kstNow) {
+        return new WeeklyRankingService(
+                properties,
+                store,
+                new WeeklyRankingRepository(jdbc),
+                java.time.Clock.fixed(
+                        kstNow.atZone(RankingWeek.KST).toInstant(), java.time.ZoneOffset.UTC));
     }
 
     @Test
