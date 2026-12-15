@@ -1,6 +1,8 @@
 -- IKA-231 레디스 선착순 이벤트.
 -- first_come_event: 관리자가 만든 선착순 이벤트. 정원(capacity)과 신청 받는 시간(opens_at ~ closes_at, KST)을 둔다.
 --   만든 뒤에는 바꾸지 않는다. 신청 중에 정원이 바뀌면 레디스의 당첨 수와 어긋나기 때문이다.
+-- joined_before: 이 시각 전에 가입한 회원만 신청한다. 관리자가 정하지 않으면 이벤트를 만든(공지한) 시각이다.
+--   공지를 보고 계정을 새로 만들어 자리를 더 가져가는 것을 막는다. 관리자가 정할 때는 시작 시각보다 늦을 수 없다.
 -- first_come_winner: 당첨 기록. 신청은 레디스 Lua 스크립트가 정원과 중복을 한 번에 확인하고 레디스 스트림(first-come:wins)에 당첨을 쌓는다.
 --   소비자 그룹이 스트림을 읽어 이 표에 쓴다. 같은 당첨이 두 번 전달돼도 (이벤트, 회원) 유니크가 한 행만 남긴다.
 --   (이벤트, 순번) 유니크는 레디스가 순번을 다시 내준 이상한 경우(데이터 유실 뒤 재시작)를 표에서 막는다.
@@ -16,6 +18,7 @@ CREATE TABLE IF NOT EXISTS first_come_event (
     capacity INT NOT NULL COMMENT '정원(당첨 인원)',
     opens_at DATETIME(6) NOT NULL COMMENT '신청 시작 시각(이 시각부터)',
     closes_at DATETIME(6) NOT NULL COMMENT '신청 마감 시각(이 시각 전까지)',
+    joined_before DATETIME(6) NOT NULL COMMENT '이 시각 전에 가입한 회원만 신청(공지 뒤 새로 만든 계정 막기)',
     created_by_member_id BIGINT NULL COMMENT '만든 관리자',
     created_at DATETIME(6) NOT NULL,
     updated_at DATETIME(6) NOT NULL,

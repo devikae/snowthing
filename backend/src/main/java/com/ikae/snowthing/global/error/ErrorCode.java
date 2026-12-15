@@ -393,7 +393,11 @@ public enum ErrorCode {
             "FIRST_COME_004",
             "지금은 선착순 신청을 받을 수 없습니다. 잠시 후 다시 시도해 주세요."),
     FIRST_COME_INVALID(
-            HttpStatus.BAD_REQUEST, "FIRST_COME_005", "정원은 1~10000명, 시작 시각은 마감 시각보다 앞서야 합니다."),
+            HttpStatus.BAD_REQUEST,
+            "FIRST_COME_005",
+            "정원은 1~10000명, 시작은 마감보다 앞서고, 가입 기준 시각은 시작보다 늦을 수 없습니다."),
+    FIRST_COME_NOT_ELIGIBLE(
+            HttpStatus.FORBIDDEN, "FIRST_COME_006", "이벤트 공지 뒤에 가입한 계정은 신청할 수 없습니다."),
 
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "SERVER_001", "서버 내부 오류가 발생했습니다.");
 

@@ -47,6 +47,10 @@ public class FirstComeEvent {
     @Column(name = "closes_at", nullable = false)
     private LocalDateTime closesAt;
 
+    /** 이 시각 전에 가입한 회원만 신청한다. 공지 뒤 새로 만든 계정을 막는다. */
+    @Column(name = "joined_before", nullable = false)
+    private LocalDateTime joinedBefore;
+
     @Column(name = "created_by_member_id")
     private Long createdByMemberId;
 
@@ -61,12 +65,14 @@ public class FirstComeEvent {
             int capacity,
             LocalDateTime opensAt,
             LocalDateTime closesAt,
+            LocalDateTime joinedBefore,
             Long createdByMemberId,
             LocalDateTime now) {
         this.title = title;
         this.capacity = capacity;
         this.opensAt = opensAt;
         this.closesAt = closesAt;
+        this.joinedBefore = joinedBefore;
         this.createdByMemberId = createdByMemberId;
         this.createdAt = now;
         this.updatedAt = now;

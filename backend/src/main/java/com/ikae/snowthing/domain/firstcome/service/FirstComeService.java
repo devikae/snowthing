@@ -13,6 +13,7 @@ import com.ikae.snowthing.domain.firstcome.dto.FirstComeEntryResponse;
 import com.ikae.snowthing.domain.firstcome.dto.FirstComeEventResponse;
 import com.ikae.snowthing.domain.firstcome.dto.FirstComeMyResultResponse;
 import com.ikae.snowthing.domain.firstcome.repository.FirstComeWinnerRepository;
+import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
 
@@ -34,6 +35,7 @@ public class FirstComeService {
     private final FirstComeEventLookup lookup;
     private final FirstComeRedisStore store;
     private final FirstComeWinnerRepository winnerRepository;
+    private final MemberRepository memberRepository;
     private final Clock clock;
 
     public FirstComeService(
@@ -41,11 +43,13 @@ public class FirstComeService {
             FirstComeEventLookup lookup,
             FirstComeRedisStore store,
             FirstComeWinnerRepository winnerRepository,
+            MemberRepository memberRepository,
             Clock clock) {
         this.properties = properties;
         this.lookup = lookup;
         this.store = store;
         this.winnerRepository = winnerRepository;
+        this.memberRepository = memberRepository;
         this.clock = clock;
     }
 
@@ -60,6 +64,15 @@ public class FirstComeService {
         }
         if (!now.isBefore(event.closesAt())) {
             throw new CustomException(ErrorCode.FIRST_COME_CLOSED);
+        }
+        // 공지 뒤 새로 만든 계정은 받지 않는다(운영 정책 02). 회원 PK 한 번 읽기라 레디스 앞에 둬도 된다.
+        boolean eligible =
+                memberRepository
+                        .findCreatedAtById(memberId)
+                        .map(joinedAt -> joinedAt.isBefore(event.joinedBefore()))
+                        .orElse(false);
+        if (!eligible) {
+            throw new CustomException(ErrorCode.FIRST_COME_NOT_ELIGIBLE);
         }
         FirstComeEntryOutcome outcome;
         try {
@@ -98,6 +111,7 @@ public class FirstComeService {
                 remaining,
                 event.opensAt(),
                 event.closesAt(),
+                event.joinedBefore(),
                 status);
     }
 

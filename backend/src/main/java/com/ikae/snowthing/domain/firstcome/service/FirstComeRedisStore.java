@@ -2,6 +2,7 @@ package com.ikae.snowthing.domain.firstcome.service;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
@@ -45,9 +46,17 @@ public class FirstComeRedisStore {
     private static final RedisScript<List> ENTER = RedisScript.of(ENTER_SCRIPT, List.class);
 
     private final StringRedisTemplate redis;
+    private final String winStream;
 
+    @Autowired
     public FirstComeRedisStore(StringRedisTemplate redis) {
+        this(redis, FirstComeKeys.WIN_STREAM);
+    }
+
+    /** 테스트용. 앱의 소비자가 읽는 스트림과 섞이지 않게 다른 스트림을 쓴다. */
+    FirstComeRedisStore(StringRedisTemplate redis, String winStream) {
         this.redis = redis;
+        this.winStream = winStream;
     }
 
     public FirstComeEntryOutcome enter(
@@ -55,7 +64,7 @@ public class FirstComeRedisStore {
         List<?> result =
                 redis.execute(
                         ENTER,
-                        List.of(FirstComeKeys.entrants(eventId), FirstComeKeys.WIN_STREAM),
+                        List.of(FirstComeKeys.entrants(eventId), winStream),
                         Long.toString(memberId),
                         Integer.toString(capacity),
                         Long.toString(eventId),

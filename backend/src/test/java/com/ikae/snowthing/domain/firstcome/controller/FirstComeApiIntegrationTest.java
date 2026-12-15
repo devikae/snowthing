@@ -136,6 +136,48 @@ class FirstComeApiIntegrationTest {
     }
 
     @Test
+    void accountMadeAfterTheJoinCutoffCannotEnter() throws Exception {
+        Member admin = member(Role.ROLE_ADMIN);
+        Member veteran = member(Role.ROLE_USER);
+        Member newcomer = member(Role.ROLE_USER);
+        LocalDateTime now = LocalDateTime.now(KST);
+        // 가입 기준을 이틀 전으로 둔다. 오래된 회원은 가입 시각을 사흘 전으로 옮긴다.
+        jdbc.update(
+                "UPDATE member SET created_at = ? WHERE member_id = ?",
+                now.minusDays(3),
+                veteran.getId());
+        long eventId = create(admin, 5, now.minusMinutes(1), now.plusHours(1), now.minusDays(2));
+
+        mockMvc.perform(get("/api/v1/first-come-events/" + eventId))
+                .andExpect(jsonPath("$.joinedBefore").exists());
+        enter(eventId, newcomer)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FIRST_COME_006"));
+        enter(eventId, veteran)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result").value("WON"));
+    }
+
+    @Test
+    void joinCutoffAfterOpeningIsRejected() throws Exception {
+        Member admin = member(Role.ROLE_ADMIN);
+        LocalDateTime now = LocalDateTime.now(KST);
+        mockMvc.perform(
+                        post("/api/v1/admin/first-come-events")
+                                .with(user(new CustomUserDetails(admin)))
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        body(
+                                                3,
+                                                now.plusHours(1),
+                                                now.plusHours(2),
+                                                now.plusHours(1).plusMinutes(5))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("FIRST_COME_005"));
+    }
+
+    @Test
     void entryNeedsLoginAndCreateNeedsAdmin() throws Exception {
         Member someone = member(Role.ROLE_USER);
         mockMvc.perform(post("/api/v1/first-come-events/1/entries").with(csrf()))
@@ -170,13 +212,23 @@ class FirstComeApiIntegrationTest {
 
     private long create(Member admin, int capacity, LocalDateTime opensAt, LocalDateTime closesAt)
             throws Exception {
+        return create(admin, capacity, opensAt, closesAt, null);
+    }
+
+    private long create(
+            Member admin,
+            int capacity,
+            LocalDateTime opensAt,
+            LocalDateTime closesAt,
+            LocalDateTime joinedBefore)
+            throws Exception {
         MvcResult result =
                 mockMvc.perform(
                                 post("/api/v1/admin/first-come-events")
                                         .with(user(new CustomUserDetails(admin)))
                                         .with(csrf())
                                         .contentType(MediaType.APPLICATION_JSON)
-                                        .content(body(capacity, opensAt, closesAt)))
+                                        .content(body(capacity, opensAt, closesAt, joinedBefore)))
                         .andExpect(status().isCreated())
                         .andReturn();
         String location = result.getResponse().getHeader("Location");
@@ -186,13 +238,27 @@ class FirstComeApiIntegrationTest {
     }
 
     private static String body(int capacity, LocalDateTime opensAt, LocalDateTime closesAt) {
+        return body(capacity, opensAt, closesAt, null);
+    }
+
+    private static String body(
+            int capacity,
+            LocalDateTime opensAt,
+            LocalDateTime closesAt,
+            LocalDateTime joinedBefore) {
+        String cutoff =
+                joinedBefore == null
+                        ? ""
+                        : ",\"joinedBefore\":\"" + joinedBefore.withNano(0).format(ISO) + "\"";
         return "{\"title\":\"시즌권 할인 선착순\",\"capacity\":"
                 + capacity
                 + ",\"opensAt\":\""
                 + opensAt.withNano(0).format(ISO)
                 + "\",\"closesAt\":\""
                 + closesAt.withNano(0).format(ISO)
-                + "\"}";
+                + "\""
+                + cutoff
+                + "}";
     }
 
     private org.springframework.test.web.servlet.ResultActions enter(long eventId, Member member)

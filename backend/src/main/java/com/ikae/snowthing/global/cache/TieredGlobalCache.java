@@ -2,8 +2,12 @@ package com.ikae.snowthing.global.cache;
 
 import java.time.Duration;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -41,6 +45,10 @@ public class TieredGlobalCache implements GlobalCache {
     private final AtomicLong nextWarnAt;
     private final AtomicLong suppressedFailures = new AtomicLong();
 
+    /** 키마다 지금 원본을 부르고 있는 작업. 같은 서버 안의 동시 요청은 이 작업 하나를 기다린다. */
+    private final ConcurrentHashMap<String, CompletableFuture<Object>> loading =
+            new ConcurrentHashMap<>();
+
     @Autowired
     public TieredGlobalCache(
             RedisCacheStore redis, @Value("${snowthing.cache.store:local}") String store) {
@@ -66,6 +74,46 @@ public class TieredGlobalCache implements GlobalCache {
 
     public Store store() {
         return store;
+    }
+
+    /**
+     * 빈 키를 여러 요청이 동시에 읽으면 원본을 한 번만 부른다(서버 안에서만). 캐시가 막 비었을 때 외부 API를 동시에 수십 번 부르지 않게 한다. 서버끼리는 묶지
+     * 않으므로 서버 수만큼 부를 수 있다(ADR-4603).
+     */
+    @Override
+    public <T> T getOrLoad(String key, Class<T> type, Duration ttl, Supplier<T> loader) {
+        T cached = get(key, type);
+        if (cached != null) {
+            return cached;
+        }
+        CompletableFuture<Object> mine = new CompletableFuture<>();
+        CompletableFuture<Object> running = loading.putIfAbsent(key, mine);
+        if (running != null) {
+            try {
+                return type.cast(running.join());
+            } catch (CompletionException failed) {
+                // 먼저 부른 쪽이 실패했으면 이 요청이 직접 부른다.
+                return loadAndPut(key, ttl, loader);
+            }
+        }
+        try {
+            T loaded = loadAndPut(key, ttl, loader);
+            mine.complete(loaded);
+            return loaded;
+        } catch (RuntimeException exception) {
+            mine.completeExceptionally(exception);
+            throw exception;
+        } finally {
+            loading.remove(key, mine);
+        }
+    }
+
+    private <T> T loadAndPut(String key, Duration ttl, Supplier<T> loader) {
+        T loaded = loader.get();
+        if (loaded != null) {
+            put(key, loaded, ttl);
+        }
+        return loaded;
     }
 
     @Override

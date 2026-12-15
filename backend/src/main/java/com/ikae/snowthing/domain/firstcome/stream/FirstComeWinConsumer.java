@@ -51,6 +51,9 @@ import com.ikae.snowthing.domain.firstcome.service.FirstComeKeys;
 @Component
 public class FirstComeWinConsumer {
 
+    /** 스케줄 한 번에 연달아 읽는 최대 회차. batch-size 50이면 한 번에 1,000건까지 기록한다. */
+    static final int MAX_ROUNDS_PER_TICK = 20;
+
     private static final Logger log = LoggerFactory.getLogger(FirstComeWinConsumer.class);
     private static final long WARN_INTERVAL_MILLIS = 60_000;
 
@@ -117,7 +120,12 @@ public class FirstComeWinConsumer {
             return;
         }
         try {
-            poll();
+            // 한 번에 batch-size만큼만 읽으므로, 꽉 찬 회차가 나오면 쉬지 않고 더 읽는다. 정원이 커도 기록이 초 단위로 밀리지 않게 한다.
+            // 한 회차에 최대 MAX_ROUNDS_PER_TICK번까지만 돌아 스케줄러 스레드를 오래 잡지 않는다.
+            int rounds = 0;
+            while (poll() >= properties.batchSize() && ++rounds < MAX_ROUNDS_PER_TICK) {
+                // 계속 읽는다
+            }
         } catch (RuntimeException exception) {
             if (isNoGroup(exception)) {
                 groupReady = false;

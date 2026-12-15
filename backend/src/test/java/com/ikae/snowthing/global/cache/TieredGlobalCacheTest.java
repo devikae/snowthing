@@ -47,6 +47,49 @@ class TieredGlobalCacheTest {
     }
 
     @Test
+    void concurrentMissesOnOneServerCallTheOriginOnce() throws Exception {
+        TieredGlobalCache cache = TieredGlobalCache.localOnly();
+        java.util.concurrent.atomic.AtomicInteger calls =
+                new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+        List<Thread> threads = new java.util.ArrayList<>();
+        java.util.Set<String> seen = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        for (int i = 0; i < 32; i++) {
+            threads.add(
+                    Thread.ofVirtual()
+                            .start(
+                                    () -> {
+                                        try {
+                                            go.await();
+                                        } catch (InterruptedException e) {
+                                            return;
+                                        }
+                                        seen.add(
+                                                cache.getOrLoad(
+                                                        "same",
+                                                        String.class,
+                                                        Duration.ofMinutes(1),
+                                                        () -> {
+                                                            calls.incrementAndGet();
+                                                            try {
+                                                                Thread.sleep(100);
+                                                            } catch (InterruptedException e) {
+                                                                Thread.currentThread().interrupt();
+                                                            }
+                                                            return "loaded";
+                                                        }));
+                                    }));
+        }
+        go.countDown();
+        for (Thread t : threads) {
+            t.join();
+        }
+
+        assertThat(calls.get()).isEqualTo(1);
+        assertThat(seen).containsExactly("loaded");
+    }
+
+    @Test
     void localModeKeepsValuesInMemoryUntilTtl() {
         AtomicLong nanos = new AtomicLong();
         FakeTicker ticker = new FakeTicker(nanos);

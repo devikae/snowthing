@@ -67,6 +67,23 @@ class FirstComeWinConsumerTest {
     }
 
     @Test
+    void oneScheduledTickKeepsReadingWhileBatchesAreFull() {
+        // batch 5, 한 회차 최대 20번 = 100건. 120건을 넣으면 한 번에 100건, 다음 회차에 20건.
+        FirstComeWinConsumer consumer = consumer("a", Duration.ofSeconds(30), 5, 5);
+        consumer.ensureGroup();
+        for (int i = 1; i <= 120; i++) {
+            addWin(4, 400 + i, i);
+        }
+
+        consumer.scheduledPoll();
+        assertThat(writer.recorded).hasSize(5 * FirstComeWinConsumer.MAX_ROUNDS_PER_TICK);
+
+        consumer.scheduledPoll();
+        assertThat(writer.recorded).hasSize(120);
+        assertThat(redis.template().opsForStream().size(stream)).isZero();
+    }
+
+    @Test
     void anotherConsumerClaimsEntriesLeftByAFailedOne() throws Exception {
         FirstComeWinConsumer crashed = consumer("crashed", Duration.ofMillis(100), 5);
         crashed.ensureGroup();
@@ -148,10 +165,15 @@ class FirstComeWinConsumerTest {
     }
 
     private FirstComeWinConsumer consumer(String name, Duration idle, int maxDeliveries) {
+        return consumer(name, idle, maxDeliveries, 50);
+    }
+
+    private FirstComeWinConsumer consumer(
+            String name, Duration idle, int maxDeliveries, int batchSize) {
         return new FirstComeWinConsumer(
                 redis.template(),
                 writer,
-                new FirstComeProperties(true, idle, maxDeliveries, 50),
+                new FirstComeProperties(true, idle, maxDeliveries, batchSize),
                 stream,
                 dead,
                 group,

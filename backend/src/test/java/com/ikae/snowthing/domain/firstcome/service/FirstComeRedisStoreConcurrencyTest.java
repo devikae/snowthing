@@ -26,9 +26,12 @@ import com.ikae.snowthing.support.StandaloneRedis;
 /**
  * 가상 스레드 수백 개가 동시에 신청해도 정원만큼만 당첨되고, 순번이 겹치지 않고, 당첨마다 스트림 항목이 하나씩 생기는지 본다 (IKA-231).
  *
- * <p>이벤트 번호를 테스트마다 무작위로 써서 다른 테스트와 키가 겹치지 않게 한다. 공용 당첨 스트림에는 다른 테스트의 항목이 있을 수 있어 이벤트 번호로 걸러 센다.
+ * <p>이벤트 번호를 테스트마다 무작위로 써서 다른 테스트와 키가 겹치지 않게 한다. 스트림도 앱 공용 스트림이 아닌 테스트 전용 키를 쓴다. 같은 JVM에 떠 있는 다른 통합
+ * 테스트의 소비자가 공용 스트림을 읽고 지우기 때문이다.
  */
 class FirstComeRedisStoreConcurrencyTest {
+
+    private static final String STREAM = "first-come:wins:store-test";
 
     private StandaloneRedis redis;
     private FirstComeRedisStore store;
@@ -37,7 +40,7 @@ class FirstComeRedisStoreConcurrencyTest {
     @BeforeEach
     void setUp() {
         redis = StandaloneRedis.open();
-        store = new FirstComeRedisStore(redis.template());
+        store = new FirstComeRedisStore(redis.template(), STREAM);
         eventId = 9_000_000_000L + ThreadLocalRandom.current().nextLong(1_000_000_000L);
     }
 
@@ -45,12 +48,7 @@ class FirstComeRedisStoreConcurrencyTest {
     void tearDown() {
         try {
             redis.template().delete(FirstComeKeys.entrants(eventId));
-            List<MapRecord<String, Object, Object>> mine = winsOfThisEvent();
-            mine.forEach(
-                    r ->
-                            redis.template()
-                                    .opsForStream()
-                                    .delete(FirstComeKeys.WIN_STREAM, r.getId()));
+            redis.template().delete(STREAM);
         } finally {
             redis.close();
         }
@@ -135,9 +133,7 @@ class FirstComeRedisStoreConcurrencyTest {
 
     private List<MapRecord<String, Object, Object>> winsOfThisEvent() {
         List<MapRecord<String, Object, Object>> all =
-                redis.template()
-                        .opsForStream()
-                        .read(StreamOffset.fromStart(FirstComeKeys.WIN_STREAM));
+                redis.template().opsForStream().read(StreamOffset.fromStart(STREAM));
         if (all == null) {
             return List.of();
         }

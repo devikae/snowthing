@@ -2,6 +2,10 @@
 
 12-09 멘토링에서 나온 레디스 활용 세 가지를 눈팅 백엔드에 넣는다. 셋 다 기능 플래그 기본 꺼짐(캐시는 local)이라, 머지만으로는 운영 동작이 바뀌지 않는다.
 
+- 결정 기록: [ADR-4601 선착순](ADR-4601-first-come-redis-lua.md), [ADR-4602 당첨 기록 스트림](ADR-4602-win-record-redis-stream.md), [ADR-4603 글로벌 캐시](ADR-4603-global-cache-redis.md). 각 ADR에 대안 비교와 같은 조건의 측정이 있다.
+- 운영 정책(상품, 정원, 여는 시각, 자격, 지급): [02_operation_policy.md](02_operation_policy.md)
+- 측정 원본: `evidence/`
+
 ```mermaid
 flowchart LR
   App[앱/웹] -->|POST entries| API[FirstComeService]
@@ -19,6 +23,7 @@ flowchart LR
 - 신청: Lua 스크립트 하나가 `HGET`(이미 당첨) → `HLEN`(정원) → `HSET`(순번 = 당첨 수 + 1) → `XADD`(당첨 스트림)를 한 번에 한다. 스크립트는 다른 명령과 섞이지 않아 잠금 없이 정원을 넘지 않고, 같은 회원이 두 번 당첨되지 않는다. 당첨과 스트림 추가가 같은 스크립트라 "당첨은 됐는데 기록할 사건이 없는" 경우가 없다.
 - 당첨 시각은 레디스 `TIME`으로 적는다. 서버가 여러 대여도 같은 시계다.
 - 당첨 해시는 마감 하루 뒤 만료(`PEXPIREAT`). 그 뒤 내 결과와 남은 자리는 MySQL 기록으로 답한다.
+- 자격: 이벤트의 `joined_before`(비우면 만든 시각) 전에 가입한 회원만 신청한다. 늦게 가입했으면 403(`FIRST_COME_006`). 공지 뒤 만든 계정을 막는다.
 - 시작, 마감 검사는 자바에서 한다. 이벤트 정보는 글로벌 캐시(10분)에서 읽어 신청이 몰려도 MySQL은 이벤트당 한 번만 읽는다.
 - 레디스 실패: 신청은 503(`FIRST_COME_004`). MySQL로 넘기지 않는다. 두 저장소가 따로 세면 정원을 넘을 수 있어서다. 읽기(남은 자리, 내 결과)는 MySQL 기록으로 답한다.
 - API
@@ -27,7 +32,7 @@ flowchart LR
   - `GET /api/v1/first-come-events/{id}` 남은 자리, 상태 UPCOMING/OPEN/SOLD_OUT/CLOSED(공개)
   - `POST /api/v1/first-come-events/{id}/entries` 신청(회원). 결과 WON/ALREADY_WON/SOLD_OUT과 순번을 200으로 준다. 시작 전 409(`FIRST_COME_002`), 마감 뒤 409(`FIRST_COME_003`)
   - `GET /api/v1/first-come-events/{id}/me` 내 당첨 여부(회원)
-- 보상(포인트 지급)은 넣지 않았다. 포인트 아웃박스가 댓글 전용(`comment_id NOT NULL`, 포인트 서비스가 `COMMENT_CREATED`만 읽음)이라 따로 설계가 필요하다. 후속 티켓.
+- 보상(포인트 지급)은 넣지 않았다. 포인트 아웃박스가 댓글 전용(`comment_id NOT NULL`, 포인트 서비스가 `COMMENT_CREATED`만 읽음)이라 따로 설계가 필요하다. 설계안은 02 운영 정책 6장. 후속 티켓.
 
 ## 2. 레디스 스트림: 당첨 기록
 

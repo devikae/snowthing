@@ -47,9 +47,14 @@ public class FirstComeAdminService {
 
     @Transactional
     public Long create(FirstComeEventCreateRequest request, Long adminMemberId) {
+        LocalDateTime now = LocalDateTime.ofInstant(clock.instant(), KST);
+        // 기준을 비우면 만든(공지한) 시각이다. 직접 정할 때 시작 뒤로 두면 신청 중에 만든 계정이 들어오므로 막는다.
+        LocalDateTime joinedBefore = request.joinedBefore() != null ? request.joinedBefore() : now;
         if (request.capacity() < 1
                 || request.capacity() > 10_000
-                || !request.opensAt().isBefore(request.closesAt())) {
+                || !request.opensAt().isBefore(request.closesAt())
+                || (request.joinedBefore() != null
+                        && request.joinedBefore().isAfter(request.opensAt()))) {
             throw new CustomException(ErrorCode.FIRST_COME_INVALID);
         }
         FirstComeEvent event =
@@ -59,8 +64,9 @@ public class FirstComeAdminService {
                                 request.capacity(),
                                 request.opensAt(),
                                 request.closesAt(),
+                                joinedBefore,
                                 adminMemberId,
-                                LocalDateTime.ofInstant(clock.instant(), KST)));
+                                now));
         actionLogger.record(
                 AdminActionType.FIRST_COME_EVENT_CREATE,
                 AdminTargetType.FIRST_COME_EVENT,
