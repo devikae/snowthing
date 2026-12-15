@@ -38,13 +38,15 @@ import com.ikae.snowthing.domain.firstcome.service.FirstComeKeys;
  * <p>한 번 돌 때 하는 일:
  *
  * <ol>
- *   <li>오래 ACK되지 않은 항목(다른 서버가 읽고 죽었거나, 적다가 DB가 실패한 것)을 XPENDING으로 찾아 XCLAIM으로 가져온다. 여러 번 전달해도 안 되면
- *       격리 스트림으로 옮긴다.
+ *   <li>오래 ACK되지 않은 항목(다른 서버가 읽고 죽었거나, 적다가 DB가 실패한 것)을 XPENDING으로 찾아 XCLAIM으로 가져온다. 여러 번 전달했고
+ *       생긴 지 {@link #DEFAULT_DEAD_AFTER}가 지나도 안 되면 격리 스트림으로 옮긴다. DB가 몇 분 죽은 것만으로 정상 당첨을 격리하지 않게 하려는 것이다.
  *   <li>새 항목을 XREADGROUP으로 읽는다. 막고 기다리지 않는다(레디스 시간 초과가 200ms라서). 대신 1초마다 돈다.
  *   <li>적고 나면 XACK, XDEL. 적은 항목은 스트림에서 지운다. 스트림 길이를 MAXLEN으로 자르지 않는 것은 ACK 전 항목까지 잘릴 수 있어서다.
  * </ol>
  *
  * <p>서버가 여러 대면 서버마다 소비자 이름이 다르고, 같은 그룹이라 한 항목은 한 서버만 받는다.
+ *
+ * <p>저장소(DB)가 실패하면 그 자리에서 이번 회차를 멈춘다. 건마다 커넥션 대기 시간(30초)을 기다리며 공용 스케줄러 스레드를 오래 잡지 않게 하려는 것이다.
  *
  * <p>레디스가 실패하면 이번 회차를 건너뛰고 1분에 한 번만 WARN을 남긴다. 항목은 레디스에 남아 있으니 회복되면 이어서 처리한다.
  */
@@ -55,6 +57,9 @@ public class FirstComeWinConsumer {
     static final int MAX_ROUNDS_PER_TICK = 20;
 
     private static final Logger log = LoggerFactory.getLogger(FirstComeWinConsumer.class);
+    /** 전달 횟수를 넘겨도 생긴 지 이만큼 지나야 격리한다. 파싱 실패와 순번 충돌은 바로 격리한다. */
+    static final Duration DEFAULT_DEAD_AFTER = Duration.ofHours(1);
+
     private static final long WARN_INTERVAL_MILLIS = 60_000;
 
     private final StringRedisTemplate redis;
@@ -64,6 +69,7 @@ public class FirstComeWinConsumer {
     private final String deadKey;
     private final String group;
     private final String consumerName;
+    private final Duration deadAfter;
 
     private volatile boolean groupReady;
     private final AtomicLong lastWarnAt = new AtomicLong();
@@ -79,7 +85,8 @@ public class FirstComeWinConsumer {
                 FirstComeKeys.WIN_STREAM,
                 FirstComeKeys.DEAD_STREAM,
                 FirstComeKeys.RECORDER_GROUP,
-                defaultConsumerName());
+                defaultConsumerName(),
+                DEFAULT_DEAD_AFTER);
     }
 
     /** 테스트에서 키와 소비자 이름을 바꿔 쓴다. */
@@ -90,7 +97,8 @@ public class FirstComeWinConsumer {
             String streamKey,
             String deadKey,
             String group,
-            String consumerName) {
+            String consumerName,
+            Duration deadAfter) {
         this.redis = redis;
         this.writer = writer;
         this.properties = properties;
@@ -98,6 +106,7 @@ public class FirstComeWinConsumer {
         this.deadKey = deadKey;
         this.group = group;
         this.consumerName = consumerName;
+        this.deadAfter = deadAfter;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -134,7 +143,7 @@ public class FirstComeWinConsumer {
         }
     }
 
-    /** 한 회차. 처리한 항목 수(격리 포함)를 돌려준다. 레디스 오류는 그대로 던진다. */
+    /** 한 회차. 처리한 항목 수(격리 포함)를 돌려준다. 레디스 오류와 저장소 오류는 그대로 던진다. 저장소 오류가 나면 남은 항목은 다음 회차에 다시 본다. */
     public int poll() {
         if (!groupReady) {
             ensureGroup();
@@ -191,10 +200,12 @@ public class FirstComeWinConsumer {
         int handled = 0;
         for (MapRecord<String, Object, Object> record : claimed) {
             long delivered = deliveries.getOrDefault(record.getId().getValue(), 0L);
-            if (delivered >= properties.maxDeliveries()) {
+            long ageMillis = System.currentTimeMillis() - record.getId().getTimestamp();
+            if (delivered >= properties.maxDeliveries() && ageMillis >= deadAfter.toMillis()) {
                 deadLetter(record, "max deliveries " + delivered);
                 handled++;
-            } else if (handle(record)) {
+            } else {
+                handle(record);
                 handled++;
             }
         }
@@ -214,37 +225,28 @@ public class FirstComeWinConsumer {
         }
         int handled = 0;
         for (MapRecord<String, Object, Object> record : records) {
-            if (handle(record)) {
-                handled++;
-            }
+            handle(record);
+            handled++;
         }
         return handled;
     }
 
-    /** 끝낸 항목이면 true. 저장소 오류로 남겨 둔 항목이면 false. */
-    private boolean handle(MapRecord<String, Object, Object> record) {
+    /** 항목 하나를 끝낸다. 저장소 오류는 ACK하지 않고 그대로 던져 이번 회차를 멈춘다. claimIdle 뒤에 다시 가져와 처리한다. */
+    private void handle(MapRecord<String, Object, Object> record) {
         String id = record.getId().getValue();
         FirstComeWin win;
         try {
             win = FirstComeWin.parse(id, record.getValue());
         } catch (IllegalArgumentException exception) {
             deadLetter(record, "parse " + exception.getMessage());
-            return true;
+            return;
         }
-        FirstComeWinWriter.Result result;
-        try {
-            result = writer.write(win);
-        } catch (RuntimeException exception) {
-            // ACK하지 않는다. claimIdle 뒤에 다시 가져와 처리한다.
-            warn("record entry " + id, exception);
-            return false;
-        }
+        FirstComeWinWriter.Result result = writer.write(win);
         if (result == FirstComeWinWriter.Result.CONFLICT) {
             deadLetter(record, "conflict");
         } else {
             done(record.getId());
         }
-        return true;
     }
 
     private void deadLetter(MapRecord<String, Object, Object> record, String reason) {

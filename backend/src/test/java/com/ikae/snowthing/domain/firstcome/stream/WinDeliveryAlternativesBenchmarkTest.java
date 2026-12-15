@@ -297,7 +297,8 @@ class WinDeliveryAlternativesBenchmarkTest {
                         STREAM,
                         DEAD,
                         GROUP,
-                        "bench-a");
+                        "bench-a",
+                        FirstComeWinConsumer.DEFAULT_DEAD_AFTER);
         private Ticker ticker;
 
         @Override
