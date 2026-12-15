@@ -54,6 +54,16 @@ snowthing:
   # 설계: docs/conception/041_redis_rate_limit/01_design.md
   rate-limit:
     store: ${SNOWTHING_RATE_LIMIT_STORE:mysql}
+  # IKA-231 글로벌 캐시를 두는 곳. local(서버 메모리) | redis. redis에서 실패하면 30초 동안 서버 메모리로 넘어간다.
+  # 대상: 주간 날씨, 리조트 날씨 스냅샷, 리조트 캠 목록, 선착순 이벤트 정보. 설계: docs/conception/046_redis_first_come/01_design.md
+  cache:
+    store: ${SNOWTHING_CACHE_STORE:local}
+  # IKA-231 선착순 이벤트. 기본 꺼짐이고, 꺼져 있으면 신청은 503, 당첨 기록 소비자는 쉰다. 켜려면 레디스가 있어야 한다.
+  first-come:
+    enabled: ${SNOWTHING_FIRST_COME_ENABLED:false}
+    claim-idle: 30s
+    max-deliveries: 5
+    batch-size: 50
   # 로그인 유지 쿠키(30일). 키를 비우면 이메일 인증 비밀값에 용도 접두사를 붙여 쓴다. 운영도 새 비밀값 없이 동작한다.
   remember-me:
     key: ${SNOWTHING_REMEMBER_ME_KEY:}

@@ -89,6 +89,9 @@ services:
       # IKA-133 속도 제한 저장소. 기본 mysql(지금과 같음). redis로 바꾸면 Redis가 실패한 호출만 MySQL로 간다.
       # Redis는 아래 redis 서비스(컴포즈 네트워크 안, 호스트 포트 없음)다. 비밀번호가 비면 redis 컨테이너가 뜨지 않고, 백엔드는 mysql로 그대로 돈다.
       - SNOWTHING_RATE_LIMIT_STORE=${SNOWTHING_RATE_LIMIT_STORE:-mysql}
+      # IKA-231 글로벌 캐시 저장소(local|redis)와 선착순. 둘 다 기본값이면 지금 동작 그대로다.
+      - SNOWTHING_CACHE_STORE=${SNOWTHING_CACHE_STORE:-local}
+      - SNOWTHING_FIRST_COME_ENABLED=${SNOWTHING_FIRST_COME_ENABLED:-false}
       - SNOWTHING_REDIS_HOST=${SNOWTHING_REDIS_HOST:-redis}
       - SNOWTHING_REDIS_PORT=${SNOWTHING_REDIS_PORT:-6379}
       - SNOWTHING_REDIS_PASSWORD=${SNOWTHING_REDIS_PASSWORD:-}
