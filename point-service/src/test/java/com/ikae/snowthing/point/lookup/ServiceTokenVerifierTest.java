@@ -169,4 +169,79 @@ class ServiceTokenVerifierTest {
                                 .allows(TestTokens.valid("132", NOW), "132"))
                 .isFalse();
     }
+
+    @Nested
+    @DisplayName("주간 랭킹 토큰 (IKA-232)")
+    class Rankings {
+
+        // 백엔드 PointServiceTokenIssuerTest.rankingContract가 같은 비밀값, 시각, jti로 만든 토큰과 글자 하나까지 같다.
+        static final String RANKING_CONTRACT_TOKEN =
+                "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9"
+                        + ".eyJpc3MiOiJzbm93dGhpbmctYmFja2VuZCIsImF1ZCI6InNub3d0aGluZy1wb2ludCIsInN1YiI6InJhbmtpbmdzIiwiaWF0IjoxNzk2MzQyNDAwLCJleHAiOjE3OTYzNDI0NjAsImp0aSI6IjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDIzMiIsInNjb3BlcyI6WyJyYW5raW5nczpyZWFkIl19"
+                        + ".c9irL7lTHlqLyS2SP6VmpPbMRaDYNG2awh1nUDi0ryY";
+
+        @Test
+        @DisplayName("백엔드가 발급한 랭킹 토큰을 통과시키고, 그 토큰으로는 잔액을 읽지 못한다")
+        void acceptsBackendRankingToken() {
+            ServiceTokenVerifier verifier =
+                    new ServiceTokenVerifier(
+                            Contract.CONTRACT_SECRET,
+                            Clock.fixed(Instant.ofEpochSecond(NOW + 30), ZoneOffset.UTC));
+
+            assertThat(verifier.allowsRankings(RANKING_CONTRACT_TOKEN)).isTrue();
+            assertThat(verifier.allows(RANKING_CONTRACT_TOKEN, "132")).isFalse();
+            assertThat(verifier.allows(RANKING_CONTRACT_TOKEN, "rankings")).isFalse();
+            // 반대로 잔액 토큰으로는 랭킹을 읽지 못한다.
+            assertThat(verifier.allowsRankings(Contract.CONTRACT_TOKEN)).isFalse();
+        }
+
+        @Test
+        @DisplayName("scope와 sub가 둘 다 맞아야 한다. 하나만 맞으면 거절한다")
+        void scopeAndSubjectBothRequired() {
+            ServiceTokenVerifier verifier = verifierAt(NOW);
+            assertThat(verifier.allowsRankings(TestTokens.validRankings(NOW))).isTrue();
+
+            Map<String, Object> wrongSubject = TestTokens.rankingClaims(NOW);
+            wrongSubject.put("sub", "132");
+            assertThat(
+                            verifier.allowsRankings(
+                                    TestTokens.sign(
+                                            TestTokens.SECRET, TestTokens.header(), wrongSubject)))
+                    .isFalse();
+
+            Map<String, Object> pointScope = TestTokens.rankingClaims(NOW);
+            pointScope.put("scopes", List.of("points:read"));
+            assertThat(
+                            verifier.allowsRankings(
+                                    TestTokens.sign(
+                                            TestTokens.SECRET, TestTokens.header(), pointScope)))
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("서명, 만료, 대상 검사는 잔액 토큰과 같다")
+        void sameBaseChecks() {
+            assertThat(verifierAt(NOW + 60).allowsRankings(TestTokens.validRankings(NOW)))
+                    .isFalse();
+            Map<String, Object> otherAudience = TestTokens.rankingClaims(NOW);
+            otherAudience.put("aud", "snowthing-mcp");
+            assertThat(
+                            verifierAt(NOW)
+                                    .allowsRankings(
+                                            TestTokens.sign(
+                                                    TestTokens.SECRET,
+                                                    TestTokens.header(),
+                                                    otherAudience)))
+                    .isFalse();
+            assertThat(
+                            verifierAt(NOW)
+                                    .allowsRankings(
+                                            TestTokens.sign(
+                                                    "another-secret-0123456789abcdef-xyz",
+                                                    TestTokens.header(),
+                                                    TestTokens.rankingClaims(NOW))))
+                    .isFalse();
+            assertThat(verifierAt(NOW).allowsRankings(null)).isFalse();
+        }
+    }
 }

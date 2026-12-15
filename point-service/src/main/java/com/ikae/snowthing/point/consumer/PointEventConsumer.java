@@ -11,7 +11,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
 
 import com.ikae.snowthing.point.account.AccrualOutcome;
+import com.ikae.snowthing.point.account.AccrualRequest;
 import com.ikae.snowthing.point.account.CommentAccrual;
+import com.ikae.snowthing.point.account.LoginAccrual;
 import com.ikae.snowthing.point.account.PointLedger;
 import com.ikae.snowthing.point.consumer.PointConsumerMetrics.Outcome;
 
@@ -25,8 +27,9 @@ import software.amazon.awssdk.services.sqs.model.MessageSystemAttributeName;
  * 적립 큐 소비자 (IKA-131, 설계 01_point_sqs.md 7장). 전용 스레드 하나가 롱 폴링으로 받고, 메시지마다 적립 트랜잭션을 커밋한 뒤 모아서 지운다.
  *
  * <ul>
- *   <li>적립({@link PointLedger#accrueComment})은 메시지마다 자기 트랜잭션으로 커밋된다. 지우기는 반드시 그 뒤다. 지우고 나서 적립 중에
- *       죽으면 메시지가 사라진다. 커밋 뒤 지우기 전에 죽으면 같은 메시지가 다시 오지만 event_id UNIQUE가 막아 DUPLICATE로 끝난다.
+ *   <li>적립({@link PointLedger#accrueComment}, 출석은 {@link PointLedger#accrueDailyLogin})은 메시지마다 자기
+ *       트랜잭션으로 커밋된다. 지우기는 반드시 그 뒤다. 지우고 나서 적립 중에 죽으면 메시지가 사라진다. 커밋 뒤 지우기 전에 죽으면 같은 메시지가 다시 오지만
+ *       event_id UNIQUE가 막아 DUPLICATE로 끝난다.
  *   <li>ACCRUED, DUPLICATE, CAPPED는 모두 정상 처리라 지운다.
  *   <li>형식이 깨진 메시지와 적립 중 예외는 지우지 않는다. 가시성 제한 시간 뒤 다시 오고, 받은 횟수가 5를 넘으면 SQS가 DLQ로 옮긴다.
  *   <li>종료: 새로 받지 않고, 지금 처리 중인 메시지까지만 끝낸다. 롱 폴링으로 기다리는 중이면 클라이언트를 닫아 바로 끝낸다. 못 끝낸 메시지는 지워지지 않았으므로
@@ -198,9 +201,9 @@ public class PointEventConsumer implements SmartLifecycle {
     private Outcome handle(Message message) {
         String receiveCount =
                 message.attributes().get(MessageSystemAttributeName.APPROXIMATE_RECEIVE_COUNT);
-        CommentAccrual request;
+        AccrualRequest request;
         try {
-            request = PointEventParser.parse(message.body());
+            request = PointEventParser.parseEvent(message.body());
         } catch (UnprocessableMessageException unprocessable) {
             log.warn(
                     "point consumer unprocessable message, leaving it for DLQ: messageId={},"
@@ -213,11 +216,16 @@ public class PointEventConsumer implements SmartLifecycle {
             return Outcome.UNPROCESSABLE;
         }
         try {
-            AccrualOutcome accrued = ledger.accrueComment(request);
+            AccrualOutcome accrued =
+                    switch (request) {
+                        case CommentAccrual comment -> ledger.accrueComment(comment);
+                        case LoginAccrual login -> ledger.accrueDailyLogin(login);
+                    };
             log.info(
-                    "point accrual processed: eventId={}, memberId={}, outcome={}, receiveCount={},"
-                            + " lagMs={}",
+                    "point accrual processed: eventId={}, type={}, memberId={}, outcome={},"
+                            + " receiveCount={}, lagMs={}",
                     request.eventId(),
+                    request instanceof LoginAccrual ? LoginAccrual.TYPE : "COMMENT_CREATED",
                     request.memberId(),
                     accrued,
                     receiveCount,
