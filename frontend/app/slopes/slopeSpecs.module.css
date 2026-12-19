@@ -274,7 +274,7 @@
   bottom: 12px;
   margin: 0;
   color: var(--snow-muted, #64748b);
-  font-size: 11px;
+  font-size: 12px;
   pointer-events: none;
 }
 
@@ -312,13 +312,13 @@
 
 .terrainLabels span[data-kind="lift"] {
   color: var(--snow-muted, #64748b);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
 .terrainLabels span[data-kind="facility"] {
   color: var(--slope-facility);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -439,7 +439,7 @@
 .attribution {
   padding: 6px 10px;
   color: var(--snow-muted, #64748b);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .mapEmpty {
