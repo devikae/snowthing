@@ -531,7 +531,7 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
                         <ReportButton
                           targetType="CHAT_MESSAGE"
                           targetId={msg.messageId}
-                          className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 hover:bg-slate-200"
+                          className="ml-1 inline-flex min-h-6 items-center rounded bg-slate-100 px-2 text-xs font-bold text-slate-600 hover:bg-slate-200"
                           blockTarget={currentMember && isMemberSender(msg.sender) ? { publicId: msg.sender.publicId, nickname: msg.sender.nickname } : undefined}
                           onBlocked={() => {
                             // 차단하면 이 메시지와 함께 신고 창도 사라지므로 결과는 알림으로 보여 준다.
@@ -546,7 +546,7 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
                           onClick={() => void hideMessage(msg)}
                           disabled={hidingId === msg.messageId}
                           title="이 메시지만 모든 화면에서 지웁니다. 보낸 사람은 막지 않습니다."
-                          className="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 hover:bg-slate-200 disabled:opacity-60"
+                          className="ml-1 inline-flex min-h-6 items-center rounded bg-slate-100 px-2 text-xs font-bold text-slate-600 hover:bg-slate-200 disabled:opacity-60"
                         >
                           {hidingId === msg.messageId ? "가리는 중" : "가리기"}
                         </button>
@@ -557,7 +557,7 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
                           onClick={() => (banTargetId === msg.messageId ? closeBanPanel() : openBanPanel(msg))}
                           title="이 사용자 IP 차단 및 최근 메시지 삭제"
                           aria-expanded={banTargetId === msg.messageId}
-                          className="ml-1 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-600 hover:bg-rose-100"
+                          className="ml-1 inline-flex min-h-6 items-center rounded bg-rose-50 px-2 text-xs font-bold text-rose-600 hover:bg-rose-100"
                         >
                           차단
                         </button>
@@ -712,7 +712,7 @@ function ChatBanPanel({
     >
       <p className="font-bold">{nickname}의 IP를 차단하고 최근 메시지를 지웁니다.</p>
       <fieldset className="flex flex-wrap gap-3">
-        <legend className="mb-1 text-[11px] text-slate-500">차단 기간</legend>
+        <legend className="mb-1 text-xs text-slate-500">차단 기간</legend>
         {BAN_DAY_OPTIONS.map((option) => (
           <label key={option} className="inline-flex items-center gap-1">
             <input

@@ -671,19 +671,19 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
                   // 공개 미리보기는 제목까지 준다(IKA-153). 제목이 없으면 링크마다 이름이 달라지게 순서를 넣는다.
                   const title = item.title?.trim();
                   return (
-                    <Link href={href} key={item.publicId} className="lookbook-item" aria-label={title ? `${title} 매물 보기` : `중고장터 최신 판매글 ${index + 1}번째 보기`}>
-                      <div className="lookbook-media">
-                        {item.thumbnailImageUrl ? (
+                    // 사진이 없으면 빈 회색 칸 대신 제목만 있는 카드로 보인다.
+                    <Link
+                      href={href}
+                      key={item.publicId}
+                      className={`lookbook-item${item.thumbnailImageUrl ? "" : " is-text"}`}
+                      aria-label={title ? `${title} 매물 보기` : `중고장터 최신 판매글 ${index + 1}번째 보기`}
+                    >
+                      {item.thumbnailImageUrl && (
+                        <div className="lookbook-media">
                           <Image src={item.thumbnailImageUrl} alt="" width={240} height={192} unoptimized />
-                        ) : (
-                          <span data-nosnippet className="market-image-placeholder material-symbols-outlined" aria-hidden="true">inventory_2</span>
-                        )}
-                        <div className="lookbook-glass">
-                          <span>매물 보기</span>
-                          <i aria-hidden="true">→</i>
                         </div>
-                      </div>
-                      {title && <p className="lookbook-title">{title}</p>}
+                      )}
+                      <p className="lookbook-title">{title || "사진 없는 매물"}</p>
                     </Link>
                   );
                 })}
