@@ -1,9 +1,9 @@
 package com.ikae.snowthing.domain.auth.apple;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-
 import java.util.ArrayList;
 import java.util.List;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * Sign in with Apple 설정(IKA-150). 키는 환경변수로만 넣는다. 하나라도 비면 Apple 로그인은 꺼진 채로 백엔드가 뜬다.

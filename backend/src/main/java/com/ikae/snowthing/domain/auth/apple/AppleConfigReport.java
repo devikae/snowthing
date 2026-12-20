@@ -1,14 +1,14 @@
 package com.ikae.snowthing.domain.auth.apple;
 
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * 뜰 때 Apple 로그인이 켜졌는지 로그로 남긴다. 키를 일부만 넣으면 Apple 로그인이 조용히 꺼진 채로 떠서, 빠진 환경변수 이름을 알려 준다. 값은 남기지 않는다.
