@@ -791,8 +791,9 @@ html[data-theme="dark"] .resort-report-board article { border-color: var(--snow-
 .live-chat-message.mine { align-items: flex-end; margin-left: auto; }
 .live-chat-message.other { align-items: flex-start; margin-right: auto; }
 .live-chat-avatar { width: 24px; height: 24px; flex: none; border-radius: 50%; object-fit: cover; background: #e2e8f0; color: #94a3b8; }
-.live-chat-message-meta { display: flex; max-width: 100%; align-items: center; gap: 6px; color: #64748b; font-size: 12px; line-height: 18px; }
-.live-chat-message-meta strong { overflow: hidden; max-width: 150px; color: #334155; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+.live-chat-message-meta { display: flex; max-width: 100%; flex-wrap: wrap; align-items: center; gap: 2px 6px; color: #64748b; font-size: 12px; line-height: 18px; }
+/* 글자 배율을 키우면 한 줄에 다 안 들어가 닉네임이 몇 글자만 남았다. 메타 줄은 줄바꿈하고 닉네임은 줄 전체 폭까지 쓴다. */
+.live-chat-message-meta strong { overflow: hidden; min-width: 0; max-width: 100%; color: #334155; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
 .live-chat-message-meta time { flex: none; color: #64748b; font-variant-numeric: tabular-nums; }
 .live-chat-message-tag { display: inline-flex; height: 20px; flex: none; align-items: center; gap: 5px; border: 1px solid #dbe3ed; border-radius: 5px; background: white; padding: 0 7px; color: #475569; font-size: 12px; font-weight: 650; }
 .live-chat-message-tag i { width: 7px; height: 7px; flex: none; }
@@ -839,7 +840,6 @@ html[data-theme="dark"] .home-live-chat .live-chat-card > div:first-child > div:
 @media (max-width: 640px) {
   .live-chat-feed { height: 180px; min-height: 0; padding: 10px 8px; }
   .live-chat-message { max-width: 86%; }
-  .live-chat-message-meta strong { max-width: 90px; }
   .live-chat-compose { grid-template-columns: 78px minmax(0,1fr) 38px; gap: 5px; }
   .live-chat-compose-select { width: 78px; padding-inline: 6px; }
   .live-chat-compose-submit { width: 38px; padding: 0; }
@@ -2719,7 +2719,10 @@ html[data-theme="dark"] .board-notices {
 .board-notices article .m-cat.notice,
 html[data-theme="dark"] .board-notices article .m-cat.notice {
   display: inline-flex;
-  width: 52px;
+  /* 글자 배율을 키우면 52px보다 넓어져 제목과 겹친다. 최소 폭만 두고 글자에 맞춰 늘어나게 한다. */
+  width: auto;
+  min-width: 52px;
+  white-space: nowrap;
   flex: none;
   align-items: center;
   background: transparent;
