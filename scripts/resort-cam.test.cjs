@@ -100,7 +100,9 @@ test('verified official camera changes update old sources without replacing cust
   const custom={...camera,sourceUrl:'https://custom.example/camera.m3u8'};
   assert.equal(updateOfficialCameraSource('PHOENIX',custom),custom);
   const alpensia=updateOfficialCameraSource('ALPENSIA',{...camera,sourceType:'YOUTUBE',sourceUrl:'https://www.youtube.com/embed/I3azd8f2HhM'});
-  assert.equal(alpensia.sourceUrl,'https://www.youtube.com/embed/kE62d_yM-t8');
+  assert.equal(alpensia.sourceUrl,'https://www.youtube.com/embed/mNElgJ0XYTU');
+  const alpensia2=updateOfficialCameraSource('ALPENSIA',{...camera,sourceType:'YOUTUBE',sourceUrl:'https://www.youtube.com/embed/kE62d_yM-t8'});
+  assert.equal(alpensia2.sourceUrl,'https://www.youtube.com/embed/mNElgJ0XYTU');
   for (const [before,after] of [['2kTsKt35/','nKGZGiRD/'],['ry9aTdQh','dh6R7d4k/']]) {
     const result=updateOfficialCameraSource('EDEN_VALLEY',{...camera,sourceType:'IFRAME',sourceUrl:'https://rtsp.me/embed/'+before});
     assert.equal(result.sourceUrl,'https://rtsp.ru/embed/'+after);
