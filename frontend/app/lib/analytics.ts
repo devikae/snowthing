@@ -1,12 +1,7 @@
-import policyManifest from "../../../shared/registration-policies/current.json";
-
 // GA4 이벤트 전송. 측정 ID가 없거나(로컬), 관리자라 GA를 불러오지 않았으면 아무 일도 하지 않는다.
 // 개인정보(글 내용, 닉네임, 이메일, 검색어)는 보내지 않는다. 종류와 방식 같은 분류 값만 붙인다.
-
-// GA 안내가 들어간 처리방침이 시행되기 전(upcomingVersion이 남아 있는 동안)에는 측정 ID가 있어도 켜지 않는다.
-// 시행일에 current.json에서 upcomingVersion을 지우면 함께 켜진다.
-const policyPending = Boolean((policyManifest as { upcomingVersion?: string }).upcomingVersion);
-export const GA_ID = policyPending ? "" : (process.env.NEXT_PUBLIC_GA_ID ?? "");
+// GA 안내는 2026-12-11 시행된 처리방침 v3부터 들어 있다. 다음 개정 예고(upcomingVersion)와는 상관없이 켠다.
+export const GA_ID = process.env.NEXT_PUBLIC_GA_ID ?? "";
 
 type EventName =
   | "sign_up"
