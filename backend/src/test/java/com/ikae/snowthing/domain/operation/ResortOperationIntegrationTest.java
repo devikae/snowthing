@@ -235,7 +235,7 @@ class ResortOperationIntegrationTest {
                                         change("SLOPE", slopeA.getId(), "CLOSED", null))
                                 .session(adminSession))
                 .andExpect(status().isBadRequest());
-        mockMvc.perform(save(change("LIFT", slopeA.getId(), "OPEN", null)).session(adminSession))
+        mockMvc.perform(save(change("LIFT", Long.MAX_VALUE, "OPEN", null)).session(adminSession))
                 .andExpect(status().isBadRequest());
         assertThat(count("facility_operation")).isZero();
     }

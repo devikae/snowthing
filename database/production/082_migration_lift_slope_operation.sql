@@ -57,18 +57,25 @@ CREATE TABLE IF NOT EXISTS `facility_operation_history` (
 
 -- 국내 리조트 리프트: slope.lift_name을 ", "로 쪼갠다. 표시 순서는 그 리프트가 처음 나온 슬로프 순서, 같은 슬로프 안에서는 적힌 순서다.
 INSERT IGNORE INTO `lift` (`resort_id`, `name`, `display_order`, `created_at`, `updated_at`)
-SELECT ranked.`resort_id`, ranked.`name`,
-       ROW_NUMBER() OVER (PARTITION BY ranked.`resort_id` ORDER BY ranked.`first_slope_order`, ranked.`first_position`, ranked.`name`),
+SELECT firsts.`resort_id`, firsts.`name`,
+       ROW_NUMBER() OVER (PARTITION BY firsts.`resort_id` ORDER BY firsts.`slope_order`, firsts.`position`, firsts.`name`),
        NOW(6), NOW(6)
 FROM (
-    SELECT s.`resort_id`, TRIM(j.`name`) AS `name`,
-           MIN(s.`display_order`) AS `first_slope_order`, MIN(j.`position`) AS `first_position`
-    FROM `slope` s
-    JOIN `resort` r ON r.`resort_id` = s.`resort_id` AND r.`country` = 'KR'
-    JOIN JSON_TABLE(
-        CONCAT('["', REPLACE(REPLACE(s.`lift_name`, '"', ''), ',', '","'), '"]'),
-        '$[*]' COLUMNS (`position` FOR ORDINALITY, `name` VARCHAR(100) PATH '$')
-    ) j
-    WHERE s.`lift_name` IS NOT NULL AND TRIM(s.`lift_name`) <> '' AND TRIM(j.`name`) <> ''
-    GROUP BY s.`resort_id`, TRIM(j.`name`)
-) ranked;
+    -- 리프트마다 처음 나온 (슬로프 순서, 적힌 순서) 한 쌍을 고른다. 두 값을 따로 MIN하면 다른 슬로프의 값이 섞인다.
+    SELECT occurrences.*,
+           ROW_NUMBER() OVER (
+               PARTITION BY occurrences.`resort_id`, occurrences.`name`
+               ORDER BY occurrences.`slope_order`, occurrences.`slope_id`, occurrences.`position`
+           ) AS `occurrence_rank`
+    FROM (
+        SELECT s.`resort_id`, s.`slope_id`, s.`display_order` AS `slope_order`, j.`position`, TRIM(j.`name`) AS `name`
+        FROM `slope` s
+        JOIN `resort` r ON r.`resort_id` = s.`resort_id` AND r.`country` = 'KR'
+        JOIN JSON_TABLE(
+            CONCAT('["', REPLACE(REPLACE(s.`lift_name`, '"', ''), ',', '","'), '"]'),
+            '$[*]' COLUMNS (`position` FOR ORDINALITY, `name` VARCHAR(100) PATH '$')
+        ) j
+        WHERE s.`lift_name` IS NOT NULL AND TRIM(s.`lift_name`) <> '' AND TRIM(j.`name`) <> ''
+    ) occurrences
+) firsts
+WHERE firsts.`occurrence_rank` = 1;
