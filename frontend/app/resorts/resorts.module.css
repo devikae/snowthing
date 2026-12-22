@@ -482,3 +482,85 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* IKA-233 오늘 운행. 열림은 초록 글자와 굵기로만 구분한다. */
+.staleNote {
+  margin: 0;
+  border-radius: 8px;
+  background: var(--snow-surface-low);
+  padding: 10px 12px;
+  color: var(--snow-error);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.opColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+}
+
+.opTitle {
+  margin: 0 0 4px;
+  color: var(--snow-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.opList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.opList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--snow-line);
+  padding: 7px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.opList li:first-child {
+  border-top: 0;
+}
+
+.opName {
+  min-width: 0;
+  color: var(--snow-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.opStatus {
+  flex: none;
+  color: var(--snow-ink-soft);
+  font-weight: 600;
+  text-align: right;
+}
+
+.opStatus[data-open="true"] {
+  color: var(--snow-success);
+  font-weight: 800;
+}
+
+.opStatus[data-unknown="true"] {
+  color: var(--snow-muted);
+  font-weight: 500;
+}
+
+.opStatus small {
+  display: block;
+  color: var(--snow-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .opColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

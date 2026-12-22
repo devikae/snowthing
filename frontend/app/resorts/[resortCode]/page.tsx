@@ -8,9 +8,10 @@ import { SEASON_PASS_PRICE_CHECKED_AT, currentPass } from "../../lib/seasonPassP
 import { SITE_URL, publicPageMetadata } from "../../lib/siteMetadata";
 import { cameraSlug, resortSlug } from "../../resort-cam/types";
 import { formatGradient, formatLength } from "../../slopes/specs";
-import { findResort, getOpenCarpools, getOpenings, getSlopeSpecs, getTodayReports, getWeather } from "../data";
+import { findResort, getOpenCarpools, getOpenings, getOperations, getSlopeSpecs, getTodayReports, getWeather } from "../data";
 import { formatKstTime, formatOpeningDate, openingSummary, openingView, passPriceFor, won } from "../format";
 import { JoinPrompt } from "../JoinPrompt";
+import { OperationCard } from "../OperationCard";
 import styles from "../resorts.module.css";
 
 // 요청마다 그린다. 오늘 날짜(D-DAY)가 빌드나 예전 렌더에 굳지 않게 하고, 데이터는 data.ts가 잠깐씩 보관한다.
@@ -42,12 +43,13 @@ export default async function ResortLandingPage({ params }: Params) {
   const { resort, resorts } = await findResort((await params).resortCode);
   if (!resort) notFound();
 
-  const [openings, weather, specs, reports, carpools] = await Promise.all([
+  const [openings, weather, specs, reports, carpools, operations] = await Promise.all([
     getOpenings(),
     getWeather(resort.code),
     getSlopeSpecs(),
     getTodayReports(),
     getOpenCarpools(),
+    getOperations(),
   ]);
 
   const now = new Date();
@@ -109,6 +111,11 @@ export default async function ResortLandingPage({ params }: Params) {
         </header>
 
         <div className={styles.grid}>
+          <OperationCard
+            resortName={resort.name}
+            operation={operations ? operations.resorts.find((item) => item.resortCode === resort.code) : null}
+          />
+
           <section className={styles.card} aria-labelledby="opening-title">
             <h2 id="opening-title">개장일</h2>
             {opening.kind === "none" ? (

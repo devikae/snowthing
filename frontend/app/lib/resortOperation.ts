@@ -62,3 +62,16 @@ export function formatUpdatedAt(value: string | null, now: Date = new Date()): s
   const clock = KST_TIME.format(time);
   return KST_DATE.format(time) === KST_DATE.format(now) ? `오늘 ${clock}` : `${KST_MONTH_DAY.format(time)} ${clock}`;
 }
+
+/** 사용자 화면 한 줄 상태. 야간을 넣었으면 "주간 운행, 야간 운휴"처럼 둘 다 적는다. */
+export function statusText(facility: FacilityOperation): string {
+  if (facility.nightStatus === "UNKNOWN") return STATUS_LABELS[facility.dayStatus];
+  return `주간 ${STATUS_LABELS[facility.dayStatus]}, 야간 ${STATUS_LABELS[facility.nightStatus]}`;
+}
+
+/** 전국 목록 한 줄 요약. 넣은 적 없으면 null. */
+export function operationSummary(resort: ResortOperation | undefined): string | null {
+  if (!resort || !resort.lastUpdatedAt || resort.totalSlopeCount + resort.totalLiftCount === 0) return null;
+  const counts = `슬로프 ${resort.openSlopeCount}/${resort.totalSlopeCount}, 리프트 ${resort.openLiftCount}/${resort.totalLiftCount} 운행`;
+  return resort.stale ? `${counts} (오늘 정보 아님)` : counts;
+}
