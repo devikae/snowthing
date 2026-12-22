@@ -912,3 +912,75 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* 리프트, 슬로프 운행 상태 (IKA-233). 상태는 색과 굵기로만 구분한다. */
+.admin-op-resort {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.admin-op-stale {
+  color: var(--snow-error);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-op-bulk {
+  display: flex;
+  gap: 6px;
+}
+
+.admin-op-row {
+  grid-template-columns: minmax(8em, 1fr) auto;
+}
+
+.admin-op-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.admin-op-buttons {
+  align-items: center;
+}
+
+.admin-op-label {
+  color: var(--snow-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-op-buttons .admin-op-open[aria-pressed="true"] {
+  border-color: var(--snow-success);
+  background: var(--snow-success);
+  color: #ffffff;
+}
+
+.admin-op-buttons .admin-op-closed[aria-pressed="true"] {
+  border-color: var(--snow-error);
+  background: var(--snow-error);
+  color: #ffffff;
+}
+
+.admin-op-reason {
+  width: 12em;
+  min-height: 32px;
+  border: 1px solid var(--snow-border-strong);
+  border-radius: 6px;
+  background: var(--snow-canvas);
+  padding: 0 8px;
+  color: var(--snow-ink);
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .admin-op-resort,
+  .admin-op-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-op-fields {
+    justify-content: flex-start;
+  }
+}

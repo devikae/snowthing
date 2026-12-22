@@ -39,6 +39,7 @@ const ADMIN_MENU: { title: string; items: { href: string; label: string }[] }[] 
       { href: "/admin/boards", label: "게시판" },
       { href: "/admin/banners", label: "배너" },
       { href: "/admin/season-openings", label: "개장일" },
+      { href: "/admin/resort-operations", label: "리프트, 슬로프 운행" },
     ],
   },
   {

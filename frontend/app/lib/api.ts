@@ -193,6 +193,8 @@ export const API_ENDPOINTS = {
     banners: `${API_V1_URL}/admin/banners`,
     bannerDetail: (id: number) => `${API_V1_URL}/admin/banners/${id}`,
     seasonOpenings: `${API_V1_URL}/admin/season-openings`,
+    resortOperations: `${API_V1_URL}/admin/resort-operations`,
+    resortOperation: (code: string) => `${API_V1_URL}/admin/resort-operations/${encodeURIComponent(code)}`,
     boards: `${API_V1_URL}/admin/boards`,
     board: (code: string) => `${API_V1_URL}/admin/boards/${encodeURIComponent(code)}`,
     boardStatus: (code: string, status: "OPEN" | "HIDDEN") => `${API_V1_URL}/admin/boards/${encodeURIComponent(code)}/status?status=${status}`,
@@ -213,6 +215,7 @@ export const API_ENDPOINTS = {
     configs: `${API_V1_URL}/public/configs`,
     banners: `${API_V1_URL}/public/banners`,
     seasonOpenings: `${API_V1_URL}/public/season-openings`,
+    resortOperations: `${API_V1_URL}/public/resort-operations`,
     weeklyWeather: `${API_V1_URL}/public/weekly-weather`,
   },
 } as const;
