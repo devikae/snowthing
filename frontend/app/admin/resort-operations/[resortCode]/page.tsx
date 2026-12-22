@@ -176,7 +176,7 @@ function StatusButtons({
         </button>
       ))}
       {allowEmpty && (
-        <button type="button" aria-pressed={value === "UNKNOWN"} disabled={disabled} onClick={() => value !== "UNKNOWN" && onPick(null)}>
+        <button type="button" className="admin-op-none" aria-pressed={value === "UNKNOWN"} disabled={disabled} onClick={() => value !== "UNKNOWN" && onPick(null)}>
           없음
         </button>
       )}

@@ -963,6 +963,12 @@
   color: #ffffff;
 }
 
+.admin-op-buttons .admin-op-none[aria-pressed="true"] {
+  border-color: var(--snow-border-strong);
+  background: var(--snow-surface-mid);
+  color: var(--snow-ink-soft);
+}
+
 .admin-op-reason {
   width: 12em;
   min-height: 32px;
