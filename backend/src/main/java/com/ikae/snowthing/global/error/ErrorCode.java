@@ -74,6 +74,12 @@ public enum ErrorCode {
     PARTNER_CODE_INVALID(HttpStatus.BAD_REQUEST, "AUTH_035", "연결 코드가 만료되었거나 이미 사용되었습니다."),
     PARTNER_CONNECTION_NOT_FOUND(HttpStatus.NOT_FOUND, "AUTH_036", "연결된 앱이 아닙니다."),
     PARTNER_RATE_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "AUTH_037", "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."),
+    // IKA-234 파트너가 회원 대신 쓰는 API. 연결이 없거나 끊겼거나 탈퇴, 정지한 회원이다. 이유를 나누지 않는다.
+    PARTNER_MEMBER_NOT_CONNECTED(
+            HttpStatus.FORBIDDEN, "AUTH_038", "눈팅 계정이 연결되어 있지 않습니다. 앱에서 눈팅 계정을 연결해 주세요."),
+    // 연결은 있지만 이 기능 동의 전에 연결했다. 다시 연결하면 새 동의 항목으로 바뀐다.
+    PARTNER_SCOPE_REQUIRED(
+            HttpStatus.FORBIDDEN, "AUTH_039", "눈팅 계정 연결을 다시 해 주세요. 설질 제보 올리기 동의가 필요합니다."),
     MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER_001", "존재하지 않는 회원입니다."),
     MEMBER_SELF_SUSPEND_NOT_ALLOWED(HttpStatus.FORBIDDEN, "MEMBER_010", "자신의 계정은 정지할 수 없습니다."),
     MEMBER_ADMIN_SUSPEND_NOT_ALLOWED(HttpStatus.FORBIDDEN, "MEMBER_011", "관리자 계정은 정지할 수 없습니다."),

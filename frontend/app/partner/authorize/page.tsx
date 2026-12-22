@@ -75,10 +75,11 @@ export default function PartnerAuthorizePage() {
             {errorMsg && <div role="alert" className="rounded border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-700">{errorMsg}</div>}
             {screen ? (
               <>
-                <h2 className="text-lg font-bold text-[var(--snow-ink)]">{name}가 닉네임과 회원 식별자를 받습니다</h2>
+                <h2 className="text-lg font-bold text-[var(--snow-ink)]">{name}에 아래 항목을 허용합니다</h2>
                 <ul className="grid gap-2 text-sm text-[var(--snow-ink-soft)]">
                   <li>눈팅 닉네임: {name}에서 처음 이름으로 씁니다. 이후 따로 바꿀 수 있습니다.</li>
                   <li>회원 식별자: {name} 전용 번호입니다. 눈팅 회원 번호, 이메일, 글은 넘어가지 않습니다.</li>
+                  <li>설질 제보 올리기: {name}에서 남긴 오늘의 설질을 내 닉네임으로 눈팅에 올립니다. 올린 제보는 눈팅에서 지울 수 있습니다.</li>
                 </ul>
                 <p className="text-sm text-[var(--snow-muted)]">
                   {screen.alreadyConnected ? "이미 연결된 앱입니다. 다시 연결해도 같은 계정으로 이어집니다. " : ""}

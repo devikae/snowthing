@@ -38,6 +38,9 @@ public final class SlopeResponses {
             Integer widthM,
             String liftName,
             List<Long> osmWayIds,
+            List<String> aliases,
+            BigDecimal centerLat,
+            BigDecimal centerLon,
             String sourceUrl,
             LocalDate checkedAt) {
         public static SlopeItem from(Slope slope) {
@@ -53,6 +56,9 @@ public final class SlopeResponses {
                     slope.getWidthM(),
                     slope.getLiftName(),
                     slope.osmWayIdList(),
+                    slope.osmAliasList(),
+                    slope.getCenterLat(),
+                    slope.getCenterLon(),
                     slope.getSourceUrl(),
                     slope.getCheckedAt());
         }

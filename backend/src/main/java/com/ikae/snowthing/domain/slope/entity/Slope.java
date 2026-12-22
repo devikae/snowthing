@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -83,6 +84,17 @@ public class Slope extends BaseTimeEntity {
     @Column(name = "osm_way_ids", length = 300)
     private String osmWayIds;
 
+    /** 대표 좌표(WGS84). 가장 긴 선의 길이 중간 지점이다. 선이 없으면 null (083). */
+    @Column(name = "center_lat", precision = 9, scale = 6)
+    private BigDecimal centerLat;
+
+    @Column(name = "center_lon", precision = 9, scale = 6)
+    private BigDecimal centerLon;
+
+    /** OSM 선의 이름 태그 가운데 눈팅 이름과 다른 값. " | "로 구분한다 (083). */
+    @Column(name = "osm_aliases", length = 300)
+    private String osmAliases;
+
     @Column(name = "source_url", nullable = false, length = 500)
     private String sourceUrl;
 
@@ -105,6 +117,9 @@ public class Slope extends BaseTimeEntity {
             Integer widthM,
             String liftName,
             String osmWayIds,
+            BigDecimal centerLat,
+            BigDecimal centerLon,
+            String osmAliases,
             String sourceUrl,
             LocalDate checkedAt,
             int displayOrder) {
@@ -119,9 +134,22 @@ public class Slope extends BaseTimeEntity {
         this.widthM = widthM;
         this.liftName = liftName;
         this.osmWayIds = osmWayIds;
+        this.centerLat = centerLat;
+        this.centerLon = centerLon;
+        this.osmAliases = osmAliases;
         this.sourceUrl = sourceUrl;
         this.checkedAt = checkedAt;
         this.displayOrder = displayOrder;
+    }
+
+    public List<String> osmAliasList() {
+        if (osmAliases == null || osmAliases.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(osmAliases.split(Pattern.quote("|")))
+                .map(String::trim)
+                .filter(value -> !value.isEmpty())
+                .toList();
     }
 
     public List<Long> osmWayIdList() {

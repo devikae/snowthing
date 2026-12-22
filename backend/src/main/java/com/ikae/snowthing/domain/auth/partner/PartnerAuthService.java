@@ -42,8 +42,11 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PartnerAuthService {
 
+    /** 파트너 앱에서 쓴 설질 제보를 회원 이름으로 올린다(IKA-234). 이 항목 전에 연결한 회원은 다시 연결해야 한다. */
+    public static final String SCOPE_RESORT_REPORT = "resort_report";
+
     /** 동의 화면이 보여 주는 항목. 바꾸면 동의 화면 문구와 함께 바꾼다. */
-    static final String SCOPE = "nickname member_id";
+    static final String SCOPE = "nickname member_id " + SCOPE_RESORT_REPORT;
 
     public static final String EVENT_MEMBER_DELETED = "MEMBER_DELETED";
     public static final String EVENT_CONNECTION_REVOKED = "CONNECTION_REVOKED";
@@ -166,13 +169,7 @@ public class PartnerAuthService {
     @Transactional(readOnly = true)
     public PartnerIdentity exchange(
             String clientId, String clientSecret, String code, String codeVerifier) {
-        PartnerAuthProperties.Client client =
-                properties
-                        .client(clientId)
-                        .orElseThrow(() -> new CustomException(ErrorCode.PARTNER_CLIENT_INVALID));
-        if (!secretMatches(client.clientSecret(), clientSecret)) {
-            throw new CustomException(ErrorCode.PARTNER_CLIENT_INVALID);
-        }
+        requireClientSecret(clientId, clientSecret);
         // 클라이언트 전체 한도는 비밀값을 확인한 뒤에 센다. 비밀값 없이 보낸 요청으로 파트너의 한도를 바닥내지 못하게 한다.
         requestLimiter.checkClient(clientId);
         IssuedCode issued =
@@ -193,6 +190,44 @@ public class PartnerAuthService {
                         .orElseThrow(() -> new CustomException(ErrorCode.PARTNER_CODE_INVALID));
         return new PartnerIdentity(
                 connection.subject(), member.getNickname(), epochMillis(connection.consentedAt()));
+    }
+
+    /** 서버끼리 부르는 요청의 클라이언트 ID와 비밀값을 확인한다. 어느 쪽이 틀렸는지 나누지 않는다. */
+    public void requireClientSecret(String clientId, String clientSecret) {
+        PartnerAuthProperties.Client client =
+                properties
+                        .client(clientId)
+                        .orElseThrow(() -> new CustomException(ErrorCode.PARTNER_CLIENT_INVALID));
+        if (!secretMatches(client.clientSecret(), clientSecret)) {
+            throw new CustomException(ErrorCode.PARTNER_CLIENT_INVALID);
+        }
+    }
+
+    /**
+     * 파트너가 회원 대신 쓰는 요청의 회원(IKA-234). 클라이언트를 확인한 뒤에 부른다. 연결 중이고 활성 회원이며 그 항목에 동의했어야 한다.
+     *
+     * @param item 동의 항목. 예: {@link #SCOPE_RESORT_REPORT}
+     */
+    @Transactional(readOnly = true)
+    public Member requireConnectedMember(String clientId, String subject, String item) {
+        if (subject == null || subject.isBlank() || subject.length() > 64) {
+            throw new CustomException(ErrorCode.PARTNER_MEMBER_NOT_CONNECTED);
+        }
+        PartnerConnectionRepository.SubjectConnection connection =
+                connections
+                        .findActiveBySubject(clientId, subject)
+                        .orElseThrow(
+                                () -> new CustomException(ErrorCode.PARTNER_MEMBER_NOT_CONNECTED));
+        Member member =
+                memberRepository
+                        .findById(connection.memberId())
+                        .filter(found -> found.getStatus() == MemberStatus.ACTIVE)
+                        .orElseThrow(
+                                () -> new CustomException(ErrorCode.PARTNER_MEMBER_NOT_CONNECTED));
+        if (!connection.allows(item)) {
+            throw new CustomException(ErrorCode.PARTNER_SCOPE_REQUIRED);
+        }
+        return member;
     }
 
     /** 마이페이지의 연결된 앱 목록. */

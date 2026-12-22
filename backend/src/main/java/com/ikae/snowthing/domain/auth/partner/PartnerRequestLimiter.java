@@ -28,6 +28,8 @@ public class PartnerRequestLimiter {
     static final int PER_MEMBER = 20;
     static final int TOKEN_PER_IP = 60;
     static final int TOKEN_PER_CLIENT = 300;
+    static final int WRITE_PER_CLIENT = 120;
+    static final int WRITE_PER_SUBJECT = 6;
     static final Duration WINDOW = Duration.ofMinutes(1);
 
     private final SharedRequestLimiter sharedLimiter;
@@ -62,6 +64,19 @@ public class PartnerRequestLimiter {
     /** 비밀값을 확인한 클라이언트의 교환 한도. */
     public void checkClient(String clientId) {
         acquire(List.of(limit("partner-token:client:" + clientId, TOKEN_PER_CLIENT)));
+    }
+
+    /**
+     * 파트너가 회원 대신 쓰는 요청(IKA-234). 비밀값을 확인한 뒤에 부른다. 회원 한 명이 분당 6회, 파트너 전체가 분당 120회다. 회원별 하루 한도와 웹과 같은
+     * 쓰기 한도는 각 기능 서비스가 따로 센다.
+     */
+    public void checkWrite(String clientId, String subject) {
+        acquire(
+                List.of(
+                        limit("partner-write:client:" + clientId, WRITE_PER_CLIENT),
+                        limit(
+                                "partner-write:subject:" + clientId + ":" + subject,
+                                WRITE_PER_SUBJECT)));
     }
 
     private void acquire(List<SharedRequestLimiter.Limit> limits) {
