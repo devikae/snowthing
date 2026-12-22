@@ -1,3 +1,15 @@
+## 리프트와 슬로프 운행 상태 관리자 입력과 공개 API (IKA-233, 2026-12-22)
+
+- 상태: PR 1(백엔드) 구현과 테스트. PR 2(관리자 화면), PR 3(사용자 화면)이 뒤따른다. 머지와 운영 적용은 사용자 확인. DB는 마이그레이션 082(`lift`, `facility_operation`, `facility_operation_history` 새 테이블, 078과 080은 열린 PR).
+- 계획: 설계 `docs/conception/047_lift_slope_operation/01_design.md`. 주인 결정(12-22)으로 국내만, 사람이 넣는 값, 파우더스 서버가 공개 API로 받아 쓴다.
+- 완료
+  - 리프트 표: 국내 `slope.lift_name`을 JSON_TABLE로 쪼개 채운다. 로컬 복사본 기준 11개 리조트 73개, 두 번 실행해도 그대로.
+  - 상태: 시설마다 주간, 야간(OPEN, PREPARING, CLOSED), 사유, 수정 시각과 관리자. 바뀔 때만 이력 한 줄과 관리자 조치 기록.
+  - API: 관리자 `GET/PUT /api/v1/admin/resort-operations/{resortCode}`, 공개 `GET /api/v1/public/resort-operations[/{resortCode}]`(Cache-Control 60초, stale 표시).
+- 결정: 자동 수집 현황판(046)과 섞지 않고 새 표로 둠. 공개 읽기(서비스 키 없음), 관리자 닉네임은 공개 응답에 없음. 저장은 리조트 줄 잠금으로 줄 세움. stale은 KST 오늘 수정 여부.
+- 검증: 새 통합 테스트 8개 통과. 전체 `spotlessCheck test`는 PR 본문에 결과.
+- 남은 것: 관리자 화면, 사용자 화면, 운영 082 적용(사용자 확인). 비발디파크는 슬로프 제원이 없어 리프트와 슬로프가 비어 있다.
+
 ## README 재구성 (티켓 없음, 2026-12-20)
 
 - 상태: 작성 완료, PR까지(머지는 사용자 확인). 코드와 DB 변경 없음.
