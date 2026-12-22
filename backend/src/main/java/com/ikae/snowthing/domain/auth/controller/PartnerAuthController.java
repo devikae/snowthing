@@ -100,12 +100,17 @@ public class PartnerAuthController {
     @PostMapping("/requests/{requestId}/approve")
     public ResponseEntity<RedirectResponse> approve(
             @PathVariable String requestId,
+            @RequestBody(required = false) ApproveRequest request,
             @AuthenticationPrincipal CustomUserDetails user,
             HttpServletRequest httpRequest) {
         CustomUserDetails member = requireMember(user);
         requestLimiter.checkBrowser(clientIpResolver.resolve(httpRequest), member.getPublicId());
         return noStore(
-                new RedirectResponse(partnerAuthService.approve(requestId, member.getMember())));
+                new RedirectResponse(
+                        partnerAuthService.approve(
+                                requestId,
+                                member.getMember(),
+                                request == null ? null : request.scope())));
     }
 
     @PostMapping("/requests/{requestId}/deny")
@@ -190,6 +195,11 @@ public class PartnerAuthController {
             @JsonProperty("code_verifier") String codeVerifier) {}
 
     public record RedirectResponse(String redirectUrl) {}
+
+    /**
+     * @param scope 동의 화면이 보여 준 항목. IKA-234 전 화면은 보내지 않는다
+     */
+    public record ApproveRequest(String scope) {}
 
     public record ConnectedAppResponse(String clientId, String name, LocalDateTime connectedAt) {}
 }

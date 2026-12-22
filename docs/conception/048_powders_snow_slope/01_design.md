@@ -27,7 +27,7 @@
 | 별칭과 좌표 출처 | 빌드 스크립트가 저장소의 OSM 응답에서 뽑아 마이그레이션(083)으로 넣는다 | 애플리케이션이 시작할 때 계산(백엔드가 스크립트 파일을 읽어야 함) |
 | 설질 조회 | `/api/v1/public/resorts/{resortCode}/snow-reports`, 60초 공개 캐시 | 기존 `/resort-reports/today` 재사용(리조트 ID를 알아야 하고 `canDelete`가 섞임) |
 | 쓰기 인증 | 서버끼리. HTTP Basic(클라이언트 ID와 비밀값) + 몸통의 가명 ID | 눈팅 토큰을 파우더스에 발급(토큰 보관과 갱신이 파우더스에 생기고, 연결 설계의 "토큰을 주지 않는다"를 깸) |
-| 동의 | 동의 항목에 `resort_report`를 더하고 동의 화면에 한 줄 더한다. 이 항목 없이 연결한 회원은 403 `AUTH_039`로 다시 연결하게 한다 | 기존 동의로 바로 허용(회원이 동의하지 않은 쓰기가 생김) |
+| 동의 | 동의 항목에 `resort_report`를 더하고 동의 화면에 한 줄 더한다. 동의 요청은 화면이 보여 준 항목을 함께 보내고, 새 항목이 없으면(배포 전에 연 탭) 예전 항목만 남긴다. 이 항목 없이 연결한 회원은 403 `AUTH_039`로 다시 연결하게 한다 | 기존 동의로 바로 허용(회원이 동의하지 않은 쓰기가 생김) |
 | 연결 안 한 사용자 | 눈팅에 쓰지 않는다. 파우더스에만 남기고, "눈팅에도 올리기"를 누르면 연결을 권하거나 눈팅 웹을 앱 안 브라우저로 연다(눈팅에 올리기와 같은 방식) | 익명 글(비회원 쓰기를 열지 않는다는 결정과 어긋남), 파우더스 공용 계정(누가 썼는지 사라지고 남용을 막기 어려움) |
 | 남용 방지 | 웹과 같은 회원 예산(하루 5건, 쓰기 연타 한도)에 더해 파트너 한도: 회원 분당 6회, 파트너 전체 분당 120회 | 파트너 한도만(웹과 앱을 오가며 한도를 두 배로 쓸 수 있음) |
 | 재전송 | `Idempotency-Key`(UUID)를 받으면 같은 키는 처음 응답을 돌려준다(웹과 같은 처리기) | 재전송 금지(네트워크가 끊기면 쓰였는지 알 수 없음) |
@@ -48,7 +48,7 @@
 `GET /api/v1/public/resorts/{resortCode}/snow-reports?limit=5`
 
 - 인증 없음. `Cache-Control: max-age=60, public, stale-while-revalidate=60`.
-- `limit` 1~20(기본 5). 범위 밖은 400 `REPORT_006`. 국내 서비스 대상이 아닌 리조트는 404 `RESORT_001`.
+- `limit` 1~20(기본 5). 범위 밖은 400 `REPORT_007`. 국내 서비스 대상이 아닌 리조트는 404 `RESORT_001`.
 - 오늘은 KST 날짜. 숨김과 삭제된 제보는 빠진다. 최신순, 같은 시각이면 ID 큰 순.
 
 ```json
@@ -68,7 +68,7 @@
 
 `POST /api/v1/partner/resort-reports`
 
-- 헤더: `Authorization: Basic base64(client_id:client_secret)`, `Content-Type: application/json`, 선택 `Idempotency-Key: <UUID>`.
+- 헤더: `Authorization: Basic base64(client_id:client_secret)`(스킴은 대소문자 무관, ID와 비밀값은 RFC 6749 2.3.1대로 폼 인코딩해도 된다), `Content-Type: application/json`, 선택 `Idempotency-Key: <UUID>`.
 - 몸통: `snowthingUserId`(계정 연결 때 받은 가명 ID), `resortCode`, `content`(1~100자, 앞뒤 공백은 지움).
 - 성공 201. 웹 제보와 같은 모양이다.
 
@@ -109,7 +109,7 @@
 ## 데이터 (083)
 
 - `slope.center_lat`, `slope.center_lon`(DECIMAL(9,6)), `slope.osm_aliases`(VARCHAR(300), " | "로 구분). 모두 NULL 허용이라 이전 애플리케이션과 호환된다.
-- 값은 `scripts/slope-data/build_slope_geo.py`가 만든다. 입력은 운영과 같은 마이그레이션을 적용한 DB의 슬로프 목록이다. 502개 가운데 478개에 값이 들어간다(좌표 477, 별칭 278). 나머지 24개는 OSM 선이 없다.
+- 값은 `scripts/slope-data/build_slope_geo.py`가 만든다. 입력은 운영과 같은 마이그레이션을 적용한 DB의 슬로프 목록이다. 502개 가운데 478개에 값이 들어간다(좌표 478, 별칭 279). 나머지 24개는 OSM 선이 없다.
 - UPDATE는 (리조트 코드, 슬로프 이름)으로 찾는다. 두 번 실행해도 같다.
 
 ## 보안

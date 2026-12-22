@@ -52,7 +52,10 @@ export default function PartnerAuthorizePage() {
     setErrorMsg("");
     try {
       const url = approve ? API_ENDPOINTS.auth.partnerApprove(requestId) : API_ENDPOINTS.auth.partnerDeny(requestId);
-      const response = await csrfFetch(url, { method: "POST" });
+      // 동의는 이 화면이 보여 준 항목으로 남는다. 배포 전에 연 화면이 새 항목을 허용하지 않게 한다.
+      const response = approve
+        ? await csrfFetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scope: screen?.scope }) })
+        : await csrfFetch(url, { method: "POST" });
       if (!response.ok) throw new Error(await readErrorMessage(response, "요청을 처리하지 못했습니다."));
       const body = await response.json();
       // 서버가 허용 목록에서 고른 앱 주소다. 앱이 열리면 시스템 브라우저가 닫힌다.

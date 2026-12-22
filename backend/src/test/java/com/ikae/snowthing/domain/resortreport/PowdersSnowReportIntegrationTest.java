@@ -172,7 +172,8 @@ class PowdersSnowReportIntegrationTest {
         mockMvc.perform(get(publicPath(resort.getCode())).param("limit", "0"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(get(publicPath(resort.getCode())).param("limit", "21"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("REPORT_007"));
     }
 
     @Test
@@ -189,6 +190,27 @@ class PowdersSnowReportIntegrationTest {
         write("Bearer " + CLIENT_SECRET, subject, resort.getCode(), "Bearer")
                 .andExpect(status().isUnauthorized());
         assertNoReports();
+    }
+
+    @Test
+    @DisplayName("Basic 스킴은 대소문자를 가리지 않고, 폼 인코딩한 ID와 비밀값도 받는다(RFC 6749 2.3.1)")
+    void basicSchemeAndFormEncoding() throws Exception {
+        String lower =
+                "basic "
+                        + Base64.getEncoder()
+                                .encodeToString(
+                                        ("powders:" + CLIENT_SECRET)
+                                                .getBytes(StandardCharsets.UTF_8));
+        write(lower, subject, resort.getCode(), "소문자 스킴").andExpect(status().isCreated());
+        // 하이픈(-)을 %2D로 인코딩해 보낸 클라이언트도 같은 비밀값으로 본다.
+        write(
+                        basic("powders", CLIENT_SECRET.replace("-", "%2D")),
+                        subject,
+                        resort.getCode(),
+                        "폼 인코딩")
+                .andExpect(status().isCreated());
+        write(basic("powders", "%zz"), subject, resort.getCode(), "깨진 인코딩")
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

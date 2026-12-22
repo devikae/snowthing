@@ -1,7 +1,11 @@
 package com.ikae.snowthing.domain.auth.partner;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -74,9 +78,19 @@ public class PartnerRequestLimiter {
         acquire(
                 List.of(
                         limit("partner-write:client:" + clientId, WRITE_PER_CLIENT),
-                        limit(
-                                "partner-write:subject:" + clientId + ":" + subject,
-                                WRITE_PER_SUBJECT)));
+                        limit(subjectBudgetKey(clientId, subject), WRITE_PER_SUBJECT)));
+    }
+
+    /** budget_key는 VARCHAR(100)이다. 클라이언트 ID(50자)와 가명 ID(64자)를 그대로 붙이면 넘칠 수 있어 해시한다. */
+    static String subjectBudgetKey(String clientId, String subject) {
+        try {
+            byte[] digest =
+                    MessageDigest.getInstance("SHA-256")
+                            .digest((clientId + ":" + subject).getBytes(StandardCharsets.UTF_8));
+            return "partner-write:subject:" + HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is not available", e);
+        }
     }
 
     private void acquire(List<SharedRequestLimiter.Limit> limits) {

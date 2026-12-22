@@ -48,6 +48,9 @@ public class PartnerAuthService {
     /** 동의 화면이 보여 주는 항목. 바꾸면 동의 화면 문구와 함께 바꾼다. */
     static final String SCOPE = "nickname member_id " + SCOPE_RESORT_REPORT;
 
+    /** IKA-234 전 동의 화면이 보여 주던 항목. 새 항목을 보지 못한 화면(배포 전에 연 탭 등)의 동의는 이것만 남긴다. */
+    static final String LEGACY_SCOPE = "nickname member_id";
+
     public static final String EVENT_MEMBER_DELETED = "MEMBER_DELETED";
     public static final String EVENT_CONNECTION_REVOKED = "CONNECTION_REVOKED";
     static final String REVOKE_USER = "USER";
@@ -113,7 +116,7 @@ public class PartnerAuthService {
 
     /** 동의를 남기고 1회용 코드를 붙인 반환 주소를 준다. 요청은 한 번만 쓴다. */
     @Transactional
-    public String approve(String requestId, Member sessionMember) {
+    public String approve(String requestId, Member sessionMember, String displayedScope) {
         // 탈퇴와 같은 회원 행 잠금을 잡는다. 탈퇴가 먼저면 여기서 탈퇴 상태를 보고 거절하고, 동의가 먼저면 탈퇴가 이 연결까지 끊는다.
         Member member =
                 memberRepository
@@ -129,7 +132,7 @@ public class PartnerAuthService {
                 request.clientId(),
                 PartnerSubjects.subject(
                         properties.pairwiseSecret(), member.getId(), request.clientId()),
-                SCOPE,
+                SCOPE.equals(displayedScope) ? SCOPE : LEGACY_SCOPE,
                 now);
         // 다시 연결하면 아직 못 보낸 이전 해제 알림을 취소한다. 늦게 도착해 새 연결을 끊지 않게 한다.
         connections

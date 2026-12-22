@@ -274,6 +274,8 @@ public enum ErrorCode {
             HttpStatus.FORBIDDEN, "REPORT_004", "설질 제보는 10월부터 다음 해 4월까지만 작성할 수 있습니다."),
     RESORT_REPORT_PAGE_LIMIT_EXCEEDED(
             HttpStatus.BAD_REQUEST, "REPORT_005", "설질 제보는 최대 100페이지까지 조회할 수 있습니다."),
+    RESORT_REPORT_INVALID_PUBLIC_LIMIT(
+            HttpStatus.BAD_REQUEST, "REPORT_007", "설질 제보 공개 조회 개수는 1 이상 20 이하이어야 합니다."),
     RESORT_REPORT_INVALID_PAGE_SIZE(
             HttpStatus.BAD_REQUEST, "REPORT_006", "설질 제보 페이지 크기는 1 이상 100 이하이어야 합니다."),
     SEARCH_INVALID_REQUEST(

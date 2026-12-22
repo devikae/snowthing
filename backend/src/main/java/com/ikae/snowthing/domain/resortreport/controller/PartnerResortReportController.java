@@ -1,5 +1,6 @@
 package com.ikae.snowthing.domain.resortreport.controller;
 
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
@@ -85,7 +86,9 @@ public class PartnerResortReportController {
 
     /** {@code Basic base64(client_id:client_secret)}. 형식이 틀리면 클라이언트 인증 실패와 같은 401이다. */
     static String[] basicCredentials(String authorization) {
-        if (authorization == null || !authorization.startsWith(BASIC)) {
+        // 인증 스킴 이름은 대소문자를 구분하지 않는다(RFC 9110 11.1).
+        if (authorization == null
+                || !authorization.regionMatches(true, 0, BASIC, 0, BASIC.length())) {
             throw new CustomException(ErrorCode.PARTNER_CLIENT_INVALID);
         }
         String decoded;
@@ -102,6 +105,14 @@ public class PartnerResortReportController {
         if (colon <= 0) {
             throw new CustomException(ErrorCode.PARTNER_CLIENT_INVALID);
         }
-        return new String[] {decoded.substring(0, colon), decoded.substring(colon + 1)};
+        // client_secret_basic은 ID와 비밀값을 각각 폼 인코딩한 뒤 붙인다(RFC 6749 2.3.1).
+        try {
+            return new String[] {
+                URLDecoder.decode(decoded.substring(0, colon), StandardCharsets.UTF_8),
+                URLDecoder.decode(decoded.substring(colon + 1), StandardCharsets.UTF_8)
+            };
+        } catch (IllegalArgumentException e) {
+            throw new CustomException(ErrorCode.PARTNER_CLIENT_INVALID);
+        }
     }
 }

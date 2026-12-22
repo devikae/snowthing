@@ -54,7 +54,8 @@ def midpoint(points):
 
 
 def main():
-    rows = list(csv.reader(open(sys.argv[1], encoding="utf-8"), delimiter="\t"))
+    # mysql -N 출력은 CSV 따옴표 규칙을 쓰지 않는다. "S" Ji처럼 이름 안의 큰따옴표를 지키려면 따옴표 처리를 끈다.
+    rows = list(csv.reader(open(sys.argv[1], encoding="utf-8"), delimiter="\t", quoting=csv.QUOTE_NONE))
     osm_cache: dict[str, dict[int, dict]] = {}
     drawn_cache: dict[str, dict[int, list]] = {}
     out = []

@@ -136,7 +136,7 @@ public class ResortReportService {
     /** 파우더스 같은 다른 앱이 보는 리조트별 오늘 제보(IKA-234). 국내 서비스 대상 리조트만 준다. */
     public PublicSnowReportResponse getPublicTodayReports(String resortCode, int limit) {
         if (limit < 1 || limit > PUBLIC_MAX_LIMIT) {
-            throw new CustomException(ErrorCode.RESORT_REPORT_INVALID_PAGE_SIZE);
+            throw new CustomException(ErrorCode.RESORT_REPORT_INVALID_PUBLIC_LIMIT);
         }
         Resort resort =
                 resortRepository
