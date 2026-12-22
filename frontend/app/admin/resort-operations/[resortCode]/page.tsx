@@ -54,7 +54,8 @@ export default function AdminResortOperationPage() {
   const [saved, setSaved] = useState<ResortOperation | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const resort = saved ?? loaded.data;
+  // 저장 응답은 그 리조트 것만 쓴다. 같은 화면 안에서 다른 리조트로 옮겨 가도 이전 리조트 값이 남지 않게 한다.
+  const resort = (saved?.resortCode === code ? saved : null) ?? loaded.data;
 
   async function save(changes: Change[]) {
     if (!code || changes.length === 0) return;
