@@ -15,5 +15,6 @@ public enum AdminTargetType {
     BANNED_WORD,
     CONTENT_MODERATION,
     BOARD,
-    FIRST_COME_EVENT
+    FIRST_COME_EVENT,
+    RESORT_OPERATION
 }

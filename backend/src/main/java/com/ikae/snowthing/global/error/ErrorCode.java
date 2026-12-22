@@ -384,6 +384,12 @@ public enum ErrorCode {
     BOARD_RULE_INVALID(HttpStatus.BAD_REQUEST, "ADMIN_016", "비회원도 쓰는 게시판은 항상 익명이어야 합니다."),
     BOARD_NOT_MANAGED(HttpStatus.NOT_FOUND, "ADMIN_017", "관리할 수 없는 게시판입니다."),
 
+    // 리프트와 슬로프 운행 상태 (082, IKA-233)
+    RESORT_OPERATION_TARGET_INVALID(
+            HttpStatus.BAD_REQUEST,
+            "ADMIN_018",
+            "이 리조트에 없는 리프트나 슬로프가 있거나 같은 대상이 두 번 들어 있습니다. 새로고침한 뒤 다시 저장해 주세요."),
+
     // 선착순 이벤트 (IKA-231)
     FIRST_COME_EVENT_NOT_FOUND(HttpStatus.NOT_FOUND, "FIRST_COME_001", "존재하지 않는 선착순 이벤트입니다."),
     FIRST_COME_NOT_OPEN(HttpStatus.CONFLICT, "FIRST_COME_002", "아직 신청을 받지 않는 이벤트입니다."),
