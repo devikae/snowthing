@@ -51,6 +51,13 @@ public class ContentModeration {
     @Column(name = "writer_ip", length = 45)
     private String writerIp;
 
+    /** 회원이 없는 파트너 사용자 제보의 작성자(출처:키, IKA-234 후속). 중복 규칙이 같은 사용자를 묶는 데 쓴다. */
+    @Column(
+            name = "partner_author_key",
+            length = 90,
+            columnDefinition = "VARCHAR(90) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin")
+    private String partnerAuthorKey;
+
     @Column(name = "content_hash", nullable = false, length = 64, columnDefinition = "CHAR(64)")
     private String contentHash;
 

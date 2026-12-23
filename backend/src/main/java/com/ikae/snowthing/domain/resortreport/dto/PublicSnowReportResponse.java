@@ -5,7 +5,6 @@ import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
 
-import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.entity.Resort;
 import com.ikae.snowthing.domain.resortreport.entity.ResortReport;
 
@@ -38,16 +37,24 @@ public record PublicSnowReportResponse(
                 items);
     }
 
-    /** 제보 하나. 사진은 눈팅 설질 제보에 없어 내려 주지 않는다. */
+    /**
+     * 제보 하나. 사진은 눈팅 설질 제보에 없어 내려 주지 않는다.
+     *
+     * @param authorNickname 회원 닉네임. 파우더스 미연결 사용자는 "파우더스 사용자"
+     * @param source SNOWTHING(눈팅 회원) 또는 POWDERS(파우더스 미연결 사용자)
+     */
     public record Item(
-            Long reportId, String content, String authorNickname, OffsetDateTime createdAt) {
+            Long reportId,
+            String content,
+            String authorNickname,
+            String source,
+            OffsetDateTime createdAt) {
         static Item from(ResortReport report) {
             return new Item(
                     report.getId(),
                     report.getContent(),
-                    report.getAuthor().isWithdrawn()
-                            ? Member.WITHDRAWN_NICKNAME
-                            : report.getAuthor().getNickname(),
+                    report.authorDisplayName(),
+                    report.getSource().name(),
                     report.getCreatedAt().atZone(KST).toOffsetDateTime());
         }
     }

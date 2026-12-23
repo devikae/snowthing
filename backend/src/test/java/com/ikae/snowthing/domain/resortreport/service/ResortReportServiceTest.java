@@ -38,6 +38,7 @@ import com.ikae.snowthing.domain.resortreport.dto.ResortReportCreateRequest;
 import com.ikae.snowthing.domain.resortreport.dto.ResortReportResponse;
 import com.ikae.snowthing.domain.resortreport.entity.ResortReport;
 import com.ikae.snowthing.domain.resortreport.entity.ResortReportStatus;
+import com.ikae.snowthing.domain.resortreport.repository.ResortReportGuestQuotaRepository;
 import com.ikae.snowthing.domain.resortreport.repository.ResortReportRepository;
 import com.ikae.snowthing.global.common.dto.CursorPageResponse;
 import com.ikae.snowthing.global.error.ErrorCode;
@@ -63,6 +64,7 @@ class ResortReportServiceTest {
         resortReportService =
                 new ResortReportService(
                         resortReportRepository,
+                        mock(ResortReportGuestQuotaRepository.class),
                         resortRepository,
                         memberRepository,
                         WINTER_CLOCK,
@@ -120,6 +122,7 @@ class ResortReportServiceTest {
         ResortReportService summerService =
                 new ResortReportService(
                         resortReportRepository,
+                        mock(ResortReportGuestQuotaRepository.class),
                         resortRepository,
                         memberRepository,
                         Clock.fixed(Instant.parse("2026-07-01T00:00:00Z"), KST),
@@ -138,6 +141,7 @@ class ResortReportServiceTest {
         ResortReportService octoberService =
                 new ResortReportService(
                         resortReportRepository,
+                        mock(ResortReportGuestQuotaRepository.class),
                         resortRepository,
                         memberRepository,
                         Clock.fixed(Instant.parse("2026-10-06T15:30:00Z"), KST),
