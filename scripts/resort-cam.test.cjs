@@ -70,6 +70,8 @@ test('cameras still on air keep their player, including streams fixed by the pro
     ['VIVALDI','IFRAME','/vivaldi.html?channel=1&serial=TW0014A15451&autoplay=true'],
     ['VIVALDI','IFRAME','/vivaldi.html?channel=8&serial=XU0121A37904&autoplay=true'],
     ['VIVALDI','IFRAME','/vivaldi.html?channel=10&serial=TD0314A17496&autoplay=true'],
+    ['VIVALDI','IFRAME','/vivaldi.html?channel=1&serial=XU0121A37907&autoplay=true'],
+    ['VIVALDI','IFRAME','/vivaldi.html?channel=2&serial=XU0121A37907&autoplay=true'],
   ]){
     const input={code:'CAM_01',name:'camera',sourceType,sourceUrl,externalPageUrl:null,displayOrder:1};
     assert.equal(updateOfficialCameraSource(resort,input),input,sourceUrl);

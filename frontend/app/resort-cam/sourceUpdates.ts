@@ -71,7 +71,8 @@ const offAirSources: Record<string, RegExp> = {
   OAK_VALLEY: /^https:\/\/cctv-oak9\.ktcdn\.co\.kr\/cctv\/ch\d+\.stream\/(chunklist|playlist)\.m3u8$/,
   // 원본 재생 목록이 404. (지산 1, 4, 5번과 웰리힐리 cam05는 12-11에 송출이 돌아와 뺐다)
   MUJU: /^\/stream-proxy\/muju\/08\//,
-  // 영상 서버가 이 채널은 어떤 형식으로 요청해도 영상을 보내지 않는다.
+  // 영상 서버가 이 채널은 어떤 형식으로 요청해도 영상을 보내지 않는다. (2026-12-24 다시 확인)
+  // 8번(옛 슬로프 전경)은 087이 공식 스키장 전경 채널로 바꾸므로, 적용 전에만 걸린다.
   VIVALDI: /^\/vivaldi\.html\?channel=(8|10|5|9)&serial=TW0014A15451(&|$)/,
 };
 
