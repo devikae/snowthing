@@ -25,6 +25,7 @@ import com.ikae.snowthing.domain.resortreport.dto.PublicSnowReportResponse;
 import com.ikae.snowthing.domain.resortreport.dto.ResortReportCreateRequest;
 import com.ikae.snowthing.domain.resortreport.dto.ResortReportResponse;
 import com.ikae.snowthing.domain.resortreport.entity.ResortReport;
+import com.ikae.snowthing.domain.resortreport.entity.ResortReportSource;
 import com.ikae.snowthing.domain.resortreport.entity.ResortReportStatus;
 import com.ikae.snowthing.domain.resortreport.repository.ResortReportRepository;
 import com.ikae.snowthing.global.common.dto.CursorPageResponse;
@@ -134,6 +135,36 @@ public class ResortReportService {
     }
 
     /** 파우더스 같은 다른 앱이 보는 리조트별 오늘 제보(IKA-234). 국내 서비스 대상 리조트만 준다. */
+    /**
+     * 파트너 앱에서 눈팅 계정을 연결하지 않은 사용자의 제보(IKA-234 후속). 회원 제보와 같은 시즌, 내용, 자동 검수 규칙을 쓰고 하루 5건은 파트너 사용자 키로
+     * 센다.
+     */
+    @Transactional
+    public ResortReportResponse createPartnerGuestReport(
+            ResortReportSource source, String partnerUserKey, ResortReportCreateRequest request) {
+        LocalDateTime now = LocalDateTime.now(clock.withZone(KST_ZONE));
+        validateSeason(now.toLocalDate());
+        LocalDateTime todayStart = now.toLocalDate().atStartOfDay();
+        long todayCount =
+                resortReportRepository
+                        .countByPartnerUserKeyAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
+                                partnerUserKey, todayStart, todayStart.plusDays(1));
+        if (todayCount >= DAILY_REPORT_LIMIT) {
+            throw new CustomException(ErrorCode.RESORT_REPORT_DAILY_LIMIT_EXCEEDED);
+        }
+        Resort resort =
+                resortRepository
+                        .findById(request.getResortId())
+                        .filter(Resort::isServiceTarget)
+                        .orElseThrow(() -> new CustomException(ErrorCode.RESORT_NOT_FOUND));
+        ResortReport saved =
+                resortReportRepository.save(
+                        ResortReport.partnerGuest(
+                                resort, source, partnerUserKey, request.getContent(), now));
+        moderation.resortReportWritten(saved);
+        return ResortReportResponse.from(saved, false);
+    }
+
     public PublicSnowReportResponse getPublicTodayReports(String resortCode, int limit) {
         if (limit < 1 || limit > PUBLIC_MAX_LIMIT) {
             throw new CustomException(ErrorCode.RESORT_REPORT_INVALID_PUBLIC_LIMIT);
@@ -172,7 +203,7 @@ public class ResortReportService {
                         .findByIdWithAuthor(reportId)
                         .filter(candidate -> !candidate.isDeleted())
                         .orElseThrow(() -> new CustomException(ErrorCode.RESORT_REPORT_NOT_FOUND));
-        if (!report.getAuthor().getId().equals(member.getId()) && !isAdmin(userDetails)) {
+        if (!report.isWrittenBy(member.getId()) && !isAdmin(userDetails)) {
             throw new CustomException(ErrorCode.ACCESS_DENIED);
         }
         report.softDelete(LocalDateTime.now(clock.withZone(KST_ZONE)));
@@ -235,7 +266,7 @@ public class ResortReportService {
             return false;
         }
         Member member = userDetails.getMember();
-        return report.getAuthor().getId().equals(member.getId()) || isAdmin(userDetails);
+        return report.isWrittenBy(member.getId()) || isAdmin(userDetails);
     }
 
     private boolean isAdmin(CustomUserDetails userDetails) {

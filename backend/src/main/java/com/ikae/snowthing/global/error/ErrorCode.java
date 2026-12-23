@@ -78,6 +78,11 @@ public enum ErrorCode {
     PARTNER_MEMBER_NOT_CONNECTED(
             HttpStatus.FORBIDDEN, "AUTH_038", "눈팅 계정이 연결되어 있지 않습니다. 앱에서 눈팅 계정을 연결해 주세요."),
     // 연결은 있지만 이 기능 동의 전에 연결했다. 다시 연결하면 새 동의 항목으로 바뀐다.
+    // IKA-234 후속. 작성자를 가명 ID와 파트너 사용자 키 중 하나만 주지 않았다.
+    PARTNER_AUTHOR_INVALID(
+            HttpStatus.BAD_REQUEST, "AUTH_040", "snowthingUserId와 partnerUserKey 중 하나만 보내 주세요."),
+    // 미연결 사용자 제보를 받지 않는 파트너다(지금은 파우더스만 받는다).
+    PARTNER_GUEST_NOT_ALLOWED(HttpStatus.FORBIDDEN, "AUTH_041", "이 앱은 계정을 연결한 사용자만 올릴 수 있습니다."),
     PARTNER_SCOPE_REQUIRED(
             HttpStatus.FORBIDDEN, "AUTH_039", "눈팅 계정 연결을 다시 해 주세요. 설질 제보 올리기 동의가 필요합니다."),
     MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER_001", "존재하지 않는 회원입니다."),

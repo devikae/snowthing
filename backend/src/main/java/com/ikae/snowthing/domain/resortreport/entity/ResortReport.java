@@ -26,7 +26,10 @@ import lombok.NoArgsConstructor;
                     columnList = "resort_id, status, created_at DESC, report_id DESC"),
             @Index(
                     name = "idx_resort_report_member_created",
-                    columnList = "member_id, created_at DESC")
+                    columnList = "member_id, created_at DESC"),
+            @Index(
+                    name = "idx_resort_report_partner_key_created",
+                    columnList = "partner_user_key, created_at")
         })
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -42,8 +45,16 @@ public class ResortReport {
     private Resort resort;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "member_id", nullable = false)
+    @JoinColumn(name = "member_id")
     private Member author;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "source", nullable = false, length = 20)
+    private ResortReportSource source;
+
+    /** 파트너 미연결 사용자의 키(파트너 쪽 사용자 ID의 해시). 회원 제보는 null. */
+    @Column(name = "partner_user_key", length = 64)
+    private String partnerUserKey;
 
     @Column(name = "content", nullable = false, length = 100)
     private String content;
@@ -58,19 +69,61 @@ public class ResortReport {
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
+    /** 눈팅 회원의 제보. */
     @Builder
     public ResortReport(Resort resort, Member author, String content, LocalDateTime createdAt) {
+        this(resort, author, ResortReportSource.SNOWTHING, null, content, createdAt);
         if (author == null) {
             throw new CustomException(ErrorCode.MEMBER_NOT_FOUND);
         }
+    }
+
+    private ResortReport(
+            Resort resort,
+            Member author,
+            ResortReportSource source,
+            String partnerUserKey,
+            String content,
+            LocalDateTime createdAt) {
         if (resort == null || !resort.isActive()) {
             throw new CustomException(ErrorCode.RESORT_NOT_FOUND);
         }
         this.resort = resort;
         this.author = author;
+        this.source = source;
+        this.partnerUserKey = partnerUserKey;
         this.content = validateAndNormalizeContent(content);
         this.createdAt = createdAt != null ? createdAt : LocalDateTime.now();
         this.status = ResortReportStatus.NORMAL;
+    }
+
+    /** 파트너 앱에서 눈팅 계정을 연결하지 않은 사용자의 제보(IKA-234 후속). 회원이 없고 파트너 사용자 키가 있다. */
+    public static ResortReport partnerGuest(
+            Resort resort,
+            ResortReportSource source,
+            String partnerUserKey,
+            String content,
+            LocalDateTime createdAt) {
+        if (source == null
+                || !source.isPartner()
+                || partnerUserKey == null
+                || partnerUserKey.isBlank()) {
+            throw new CustomException(ErrorCode.INVALID_INPUT);
+        }
+        return new ResortReport(resort, null, source, partnerUserKey, content, createdAt);
+    }
+
+    /** 화면에 보일 작성자. 파트너 미연결 사용자는 출처 이름, 탈퇴 회원은 탈퇴 표시. */
+    public String authorDisplayName() {
+        if (author == null) {
+            return source.getAuthorName();
+        }
+        return author.isWithdrawn() ? Member.WITHDRAWN_NICKNAME : author.getNickname();
+    }
+
+    /** 이 회원이 쓴 제보인지. 파트너 미연결 사용자의 제보는 어떤 회원의 것도 아니다. */
+    public boolean isWrittenBy(Long memberId) {
+        return author != null && memberId != null && memberId.equals(author.getId());
     }
 
     public void softDelete(LocalDateTime deletedAt) {

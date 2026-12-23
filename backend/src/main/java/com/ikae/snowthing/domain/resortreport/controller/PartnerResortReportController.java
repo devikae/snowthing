@@ -19,6 +19,7 @@ import com.ikae.snowthing.domain.auth.partner.PartnerRequestLimiter;
 import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.resortreport.dto.PartnerResortReportRequest;
 import com.ikae.snowthing.domain.resortreport.dto.ResortReportCreateRequest;
+import com.ikae.snowthing.domain.resortreport.entity.ResortReportSource;
 import com.ikae.snowthing.domain.resortreport.service.ResortReportService;
 import com.ikae.snowthing.global.error.ErrorCode;
 import com.ikae.snowthing.global.exception.CustomException;
@@ -59,6 +60,14 @@ public class PartnerResortReportController {
         String[] credentials = basicCredentials(authorization);
         String clientId = credentials[0];
         partnerAuthService.requireClientSecret(clientId, credentials[1]);
+        boolean hasMember = !request.isGuest();
+        boolean hasGuestKey = request.partnerUserKey() != null;
+        if (hasMember == hasGuestKey) {
+            throw new CustomException(ErrorCode.PARTNER_AUTHOR_INVALID);
+        }
+        if (!hasMember) {
+            return createGuest(clientId, idempotencyKey, request);
+        }
         requestLimiter.checkWrite(clientId, request.snowthingUserId());
         Member member =
                 partnerAuthService.requireConnectedMember(
@@ -82,6 +91,39 @@ public class PartnerResortReportController {
                         contentWriteRateLimiter.check(
                                 author, null, ContentWriteRateLimiter.Action.RESORT_REPORT),
                 () -> resortReportService.createReport(member.getId(), create));
+    }
+
+    /**
+     * 눈팅 계정을 연결하지 않은 파트너 사용자의 제보(IKA-234 후속). 회원이 없으므로 쓰기 연타 한도 대신 파트너 한도(키별 분당 6회, 파트너 전체 분당
+     * 120회)를 쓰고, 하루 5건은 서비스가 키로 센다. 재전송 처리는 (클라이언트, 키)를 작성자로 본다.
+     */
+    private ResponseEntity<Object> createGuest(
+            String clientId, String idempotencyKey, PartnerResortReportRequest request) {
+        ResortReportSource source = guestSource(clientId);
+        String key = request.partnerUserKey();
+        requestLimiter.checkWrite(clientId, "guest:" + key);
+        Long resortId = resortReportService.requireServiceResortId(request.resortCode());
+        ResortReportCreateRequest create =
+                ResortReportCreateRequest.builder()
+                        .resortId(resortId)
+                        .content(request.content())
+                        .build();
+        return idempotentCreateHandler.create(
+                IdempotencyTarget.RESORT_REPORT,
+                idempotencyKey,
+                null,
+                "partner-guest:" + clientId + ":" + key,
+                create,
+                () -> {},
+                () -> resortReportService.createPartnerGuestReport(source, key, create));
+    }
+
+    /** 미연결 사용자 제보를 받는 파트너와 그 출처. 지금은 파우더스만이다. */
+    static ResortReportSource guestSource(String clientId) {
+        if ("powders".equals(clientId)) {
+            return ResortReportSource.POWDERS;
+        }
+        throw new CustomException(ErrorCode.PARTNER_GUEST_NOT_ALLOWED);
     }
 
     /** {@code Basic base64(client_id:client_secret)}. 형식이 틀리면 클라이언트 인증 실패와 같은 401이다. */
