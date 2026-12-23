@@ -433,7 +433,7 @@ export const FALLBACK_RESORTS: ResortCameraGroup[] = [
     cameras: [
       {
         code: "CAM_01",
-        name: "하이원탑 (제우스1 입구)",
+        name: "하이원탑 (제우스2 입구)",
         sourceType: "HLS",
         sourceUrl: "/stream-proxy/high1/1/playlist.m3u8",
         externalPageUrl: "https://www.high1.com/webcam/pop_webcam.do?ch=1",
