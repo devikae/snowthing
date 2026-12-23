@@ -395,7 +395,7 @@ export const FALLBACK_RESORTS: ResortCameraGroup[] = [
         code: "CAM_01",
         name: "알펜시아 스키장 실시간 캠",
         sourceType: "YOUTUBE",
-        sourceUrl: "https://www.youtube.com/embed/kE62d_yM-t8",
+        sourceUrl: "https://www.youtube.com/embed/mNElgJ0XYTU",
         externalPageUrl: "https://www.alpensia.com/guide/web-cam.do",
         displayOrder: 1,
       },

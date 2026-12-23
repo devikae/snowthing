@@ -11,6 +11,11 @@ const phoenixUpdates: Record<string, { sourceUrl: string; name: string }> = {
   "mb_03.m3u8": { sourceUrl: "mb_03_02.m3u8", name: "몽블랑" },
 };
 
+const alpensiaOldSources = new Set([
+  "https://www.youtube.com/embed/I3azd8f2HhM",
+  "https://www.youtube.com/embed/kE62d_yM-t8",
+]);
+
 export function updateOfficialCameraSource(resortCode: string, camera: ResortCameraItem): ResortCameraItem {
   const phoenixPrefix = "https://streaming.phoenixhnr.co.kr/hls/";
   if (resortCode === "PHOENIX" && camera.sourceUrl.startsWith(phoenixPrefix)) {
@@ -24,8 +29,9 @@ export function updateOfficialCameraSource(resortCode: string, camera: ResortCam
       sourceIssue: "not-published", availabilityCheckedAt: "2026-11-01",
     };
   }
-  if (resortCode === "ALPENSIA" && camera.sourceUrl === "https://www.youtube.com/embed/I3azd8f2HhM") {
-    return { ...camera, sourceUrl: "https://www.youtube.com/embed/kE62d_yM-t8" };
+  // 알펜시아 공식 유튜브 라이브 영상 ID가 바뀌었다. (2026-12-21 확인, 옛 ID 두 개는 모두 재생 불가)
+  if (resortCode === "ALPENSIA" && alpensiaOldSources.has(camera.sourceUrl)) {
+    return { ...camera, sourceUrl: "https://www.youtube.com/embed/mNElgJ0XYTU" };
   }
   if (resortCode === "EDEN_VALLEY") {
     const url = camera.sourceUrl.replace(/\/$/, "");
