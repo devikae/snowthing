@@ -53,7 +53,10 @@ public class ResortReport {
     private ResortReportSource source;
 
     /** 파트너 미연결 사용자의 키(파트너 쪽 사용자 ID의 해시). 회원 제보는 null. */
-    @Column(name = "partner_user_key", length = 64)
+    @Column(
+            name = "partner_user_key",
+            length = 64,
+            columnDefinition = "VARCHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin")
     private String partnerUserKey;
 
     @Column(name = "content", nullable = false, length = 100)

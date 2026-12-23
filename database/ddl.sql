@@ -804,7 +804,7 @@ CREATE TABLE `resort_report` (
   `deleted_at` datetime(6) DEFAULT NULL,
   `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   `source` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'SNOWTHING' COMMENT '제보 출처 (SNOWTHING, POWDERS)',
-  `partner_user_key` varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '파트너 사용자 키(파트너 쪽 사용자 ID의 해시). source가 POWDERS일 때만',
+  `partner_user_key` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT '파트너 사용자 키(파트너 쪽 사용자 ID의 해시). source가 POWDERS일 때만',
   PRIMARY KEY (`report_id`),
   KEY `idx_resort_report_status_created` (`status`,`created_at` DESC,`report_id` DESC),
   KEY `idx_resort_report_resort_status_created` (`resort_id`,`status`,`created_at` DESC,`report_id` DESC),
@@ -814,6 +814,13 @@ CREATE TABLE `resort_report` (
   CONSTRAINT `fk_resort_report_resort` FOREIGN KEY (`resort_id`) REFERENCES `resort` (`resort_id`) ON DELETE CASCADE,
   CONSTRAINT `chk_resort_report_partner_key` CHECK ((((`source` = _utf8mb4'SNOWTHING') and (`partner_user_key` is null)) or ((`source` = _utf8mb4'POWDERS') and (`partner_user_key` is not null))))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `resort_report_guest_quota` (
+  `source` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '제보 출처 (POWDERS)',
+  `partner_user_key` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '파트너 사용자 키',
+  `quota_date` date NOT NULL COMMENT 'KST 날짜',
+  `report_count` int NOT NULL COMMENT '그날 잡은 제보 수',
+  PRIMARY KEY (`source`,`partner_user_key`,`quota_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='파트너 미연결 사용자 하루 제보 수';
 CREATE TABLE `resort_slope_status` (
   `resort_slope_status_id` bigint NOT NULL AUTO_INCREMENT,
   `resort_id` bigint NOT NULL,

@@ -63,9 +63,6 @@ public interface ResortReportRepository extends JpaRepository<ResortReport, Long
     long countByAuthorIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
             Long memberId, LocalDateTime start, LocalDateTime end);
 
-    long countByPartnerUserKeyAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
-            String partnerUserKey, LocalDateTime start, LocalDateTime end);
-
     @Query("SELECT r FROM ResortReport r LEFT JOIN FETCH r.author WHERE r.id = :reportId")
     java.util.Optional<ResortReport> findByIdWithAuthor(@Param("reportId") Long reportId);
 

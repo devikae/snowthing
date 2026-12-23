@@ -21,6 +21,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,6 +54,13 @@ import com.ikae.snowthing.domain.member.entity.ResortCountry;
 import com.ikae.snowthing.domain.member.entity.Role;
 import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.domain.member.repository.ResortRepository;
+import com.ikae.snowthing.domain.moderation.entity.ModerationStatus;
+import com.ikae.snowthing.domain.moderation.entity.ModerationTargetType;
+import com.ikae.snowthing.domain.moderation.repository.ContentModerationRepository;
+import com.ikae.snowthing.domain.resortreport.dto.ResortReportCreateRequest;
+import com.ikae.snowthing.domain.resortreport.entity.ResortReportSource;
+import com.ikae.snowthing.domain.resortreport.service.ResortReportService;
+import com.ikae.snowthing.global.exception.CustomException;
 import com.ikae.snowthing.global.security.CustomUserDetails;
 
 /**
@@ -94,6 +106,8 @@ class PowdersGuestSnowReportIntegrationTest {
     @Autowired private MemberRepository members;
     @Autowired private ResortRepository resorts;
     @Autowired private PartnerConnectionRepository connections;
+    @Autowired private ResortReportService service;
+    @Autowired private ContentModerationRepository moderationRows;
 
     private final List<Long> memberIds = new ArrayList<>();
     private final List<Long> resortIds = new ArrayList<>();
@@ -108,7 +122,16 @@ class PowdersGuestSnowReportIntegrationTest {
 
     @AfterEach
     void tearDown() {
+        jdbc.update("DELETE FROM resort_report_guest_quota WHERE partner_user_key = ?", guestKey);
         for (Long resortId : resortIds) {
+            jdbc.update(
+                    "DELETE FROM resort_report_guest_quota WHERE partner_user_key IN (SELECT"
+                            + " partner_user_key FROM resort_report WHERE resort_id = ?)",
+                    resortId);
+            jdbc.update(
+                    "DELETE FROM content_moderation WHERE target_type = 'RESORT_REPORT' AND"
+                            + " target_id IN (SELECT report_id FROM resort_report WHERE resort_id = ?)",
+                    resortId);
             jdbc.update("DELETE FROM resort_report WHERE resort_id = ?", resortId);
             jdbc.update("DELETE FROM resort WHERE resort_id = ?", resortId);
         }
@@ -268,6 +291,114 @@ class PowdersGuestSnowReportIntegrationTest {
                                 String.class,
                                 reportId))
                 .isEqualTo("DELETED");
+    }
+
+    @Test
+    @DisplayName("키는 대소문자를 구분한다. 대소문자만 다른 키는 다른 사용자로 따로 센다")
+    void keysAreCaseSensitive() throws Exception {
+        String upper = "A".repeat(64);
+        String mixed = "a" + "A".repeat(63);
+        for (int i = 1; i <= 5; i++) {
+            write(guest(upper, resort.getCode(), "대문자 " + i)).andExpect(status().isCreated());
+        }
+        write(guest(mixed, resort.getCode(), "다른 키")).andExpect(status().isCreated());
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM resort_report WHERE partner_user_key = ?",
+                                Long.class,
+                                mixed))
+                .isEqualTo(1L);
+        jdbc.update(
+                "DELETE FROM resort_report_guest_quota WHERE partner_user_key IN (?, ?)",
+                upper,
+                mixed);
+    }
+
+    @Test
+    @DisplayName("같은 키로 동시에 10번 써도 하루 5건까지만 남는다")
+    void dailyLimitHoldsUnderConcurrency() throws Exception {
+        ResortReportCreateRequest create =
+                ResortReportCreateRequest.builder()
+                        .resortId(resort.getId())
+                        .content("동시 제보")
+                        .build();
+        ExecutorService pool = Executors.newFixedThreadPool(10);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<Boolean>> results = new ArrayList<>();
+        for (int i = 0; i < 10; i++) {
+            results.add(
+                    pool.submit(
+                            () -> {
+                                start.await();
+                                try {
+                                    service.createPartnerGuestReport(
+                                            ResortReportSource.POWDERS, guestKey, create);
+                                    return true;
+                                } catch (CustomException e) {
+                                    return false;
+                                }
+                            }));
+        }
+        start.countDown();
+        int created = 0;
+        for (Future<Boolean> result : results) {
+            created += result.get(30, TimeUnit.SECONDS) ? 1 : 0;
+        }
+        pool.shutdown();
+        assertThat(created).isEqualTo(5);
+        assertThat(count()).isEqualTo(5L);
+    }
+
+    @Test
+    @DisplayName("자동 검수는 회원이 없는 제보도 출처와 키로 묶어 같은 사용자의 같은 내용을 중복으로 센다")
+    void moderationGroupsByPartnerKey() throws Exception {
+        write(guest(guestKey, resort.getCode(), "똑같은 내용")).andExpect(status().isCreated());
+        long second =
+                objectMapper
+                        .readTree(body(write(guest(guestKey, resort.getCode(), "똑같은 내용"))))
+                        .get("reportId")
+                        .asLong();
+        write(guest(newKey(), resort.getCode(), "똑같은 내용")).andExpect(status().isCreated());
+
+        Long moderationId =
+                jdbc.queryForObject(
+                        "SELECT content_moderation_id FROM content_moderation"
+                                + " WHERE target_type = 'RESORT_REPORT' AND target_id = ?",
+                        Long.class,
+                        second);
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT partner_author_key FROM content_moderation"
+                                        + " WHERE content_moderation_id = ?",
+                                String.class,
+                                moderationId))
+                .isEqualTo("POWDERS:" + guestKey);
+        Map<String, Object> stored =
+                jdbc.queryForMap(
+                        "SELECT content_hash, created_at FROM content_moderation"
+                                + " WHERE content_moderation_id = ?",
+                        moderationId);
+        LocalDateTime createdAt = (LocalDateTime) stored.get("created_at");
+        ContentModerationRepository.Row row =
+                new ContentModerationRepository.Row(
+                        moderationId,
+                        ModerationTargetType.RESORT_REPORT,
+                        second,
+                        null,
+                        null,
+                        "POWDERS:" + guestKey,
+                        (String) stored.get("content_hash"),
+                        ModerationStatus.PENDING,
+                        null,
+                        null,
+                        null,
+                        0,
+                        createdAt,
+                        null,
+                        null);
+        // 같은 키의 첫 제보만 센다. 다른 키(다른 사용자)의 같은 내용은 세지 않는다.
+        assertThat(moderationRows.countDuplicateTargets(row, createdAt.minusMinutes(10)))
+                .isEqualTo(1);
     }
 
     private ResultActions write(Map<String, String> body) throws Exception {
