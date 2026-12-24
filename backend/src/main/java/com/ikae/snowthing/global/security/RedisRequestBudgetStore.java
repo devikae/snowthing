@@ -1,71 +1,52 @@
 package com.ikae.snowthing.global.security;
 
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.stereotype.Component;
 
 import com.ikae.snowthing.global.security.SharedRequestLimiter.Decision;
 import com.ikae.snowthing.global.security.SharedRequestLimiter.Limit;
 
+import io.lettuce.core.ExpireArgs;
+import io.lettuce.core.LettuceFutures;
+import io.lettuce.core.RedisFuture;
+import io.lettuce.core.api.async.RedisAsyncCommands;
+import lombok.extern.slf4j.Slf4j;
+
 /**
- * 속도 제한 창을 Redis 키 하나로 둔다(IKA-133). 값은 쓴 횟수, 키의 만료(PTTL)가 창의 끝이다.
+ * 처리량 제한 창을 Redis 키 하나로 둔다(IKA-133). 값은 쓴 횟수, 키의 만료(PTTL)가 창의 끝이다. 만료는 Redis 서버 시계로 잰다.
  *
- * <p>만료는 Redis 서버 시계로 잰다. 앱 서버가 여러 대여도 같은 시계를 보고, 다 쓴 창은 Redis가 지우므로 MySQL처럼 정리 작업이 필요 없다. 여러 상한을
- * 확인하고 쓰는 일은 Lua 스크립트 하나로 한다. Redis는 스크립트를 다른 명령과 섞지 않고 한 번에 실행하므로 행 잠금 없이도 동시 요청이 상한을 넘지 못한다.
+ * <p>먼저 INCR로 올리고, 돌려받은 값이 상한을 넘으면 거절한다. INCR은 명령 하나라 원자적이고 올린 뒤의 값을 돌려주므로, 동시에 온 요청은 서로 다른 번호를
+ * 받는다. 상한 이하의 번호를 받은 요청만 통과하니 Lua나 잠금 없이도 상한을 넘지 못한다.
+ *
+ * <p>상한이 여러 개면 모두 올려 보고, 하나라도 넘었으면 올린 만큼 DECR로 되돌린다. 올리고 되돌리는 짧은 사이에는 값이 실제보다 커서, 상한 직전의 다른 요청이 거절될
+ * 수 있다.
  *
  * <p>연결 실패, 시간 초과, 메모리 부족(noeviction)은 예외로 그대로 던진다. MySQL 전환은 {@link SharedRequestLimiter}가 한다.
  */
+@Slf4j
 @Component
 public class RedisRequestBudgetStore implements RequestBudgetStore {
-    /** Redis 안에서 속도 제한 키를 다른 용도(리프레시 토큰 등)와 나눈다. */
+    /** Redis 안에서 처리량 제한 키를 다른 용도(리프레시 토큰 등)와 나눈다. */
     static final String KEY_PREFIX = "rate-limit:";
 
-    // KEYS[i]: 창 키. ARGV[3i-2..3i]: 상한, 창 길이(ms), sliding(1/0).
-    // 1단계에서 하나라도 차 있으면 아무것도 쓰지 않고 {0, 다시 시도까지 초, 거절한 키 번호}를 돌려준다.
-    // 거절 키는 MySQL 구현처럼 키 순서로 처음 찬 것, 다만 :global: 키가 있으면 그것을 고른다.
-    // PTTL이 0 이하(-2 없음, -1 만료 없음)면 만료된 창으로 보고 1부터 다시 센다.
-    private static final String ACQUIRE_SCRIPT =
-            """
-            local retry, denied = 0, 0
-            for i, key in ipairs(KEYS) do
-              local ttl = redis.call('PTTL', key)
-              if ttl > 0 then
-                local used = tonumber(redis.call('GET', key) or '0')
-                if used >= tonumber(ARGV[i * 3 - 2]) then
-                  local seconds = math.max(1, math.floor((ttl + 999) / 1000))
-                  if seconds > retry then retry = seconds end
-                  if denied == 0 or string.find(key, ':global:', 1, true) then denied = i end
-                end
-              end
-            end
-            if retry > 0 then return {0, retry, denied} end
-            for i, key in ipairs(KEYS) do
-              local millis = ARGV[i * 3 - 1]
-              if redis.call('PTTL', key) <= 0 then
-                redis.call('SET', key, 1, 'PX', millis)
-              else
-                redis.call('INCR', key)
-                if ARGV[i * 3] == '1' then redis.call('PEXPIRE', key, millis) end
-              end
-            end
-            return {1, 0, 0}
-            """;
+    /**
+     * 남은 시간이 이보다 짧은 창은 되돌리지 않는다. 되돌리는 DECR이 도착하기 전에 창이 끝나면 새로 열린 창의 횟수를 깎아 상한을 하나 넘길 수 있다. 곧 사라질
+     * 창이라 그대로 둬도 된다. 명령 시간 제한(200ms)보다 길게 잡았다.
+     */
+    static final Duration ROLLBACK_MARGIN = Duration.ofMillis(500);
 
-    // DECR는 만료를 바꾸지 않는다. 없는 키나 0인 키는 그대로 둔다.
-    private static final String REFUND_SCRIPT =
-            """
-            local used = tonumber(redis.call('GET', KEYS[1]) or '0')
-            if used > 0 then redis.call('DECR', KEYS[1]) end
-            return 0
-            """;
+    /** 되돌릴 창이 이미 사라져 0으로 다시 만들어진 키를 이만큼 뒤에 지운다. */
+    private static final long EMPTY_KEY_MILLIS = 1_000;
 
-    @SuppressWarnings("rawtypes")
-    private static final RedisScript<List> ACQUIRE = RedisScript.of(ACQUIRE_SCRIPT, List.class);
-
-    private static final RedisScript<Long> REFUND = RedisScript.of(REFUND_SCRIPT, Long.class);
+    private static final int COMMANDS_PER_LIMIT = 3;
+    private static final ExpireArgs IF_NO_EXPIRY = ExpireArgs.Builder.nx();
 
     private final StringRedisTemplate redis;
 
@@ -77,26 +58,70 @@ public class RedisRequestBudgetStore implements RequestBudgetStore {
         return KEY_PREFIX + key;
     }
 
+    private static byte[] rawKey(String key) {
+        return redisKey(key).getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static long windowMillis(Limit limit) {
+        return Math.max(1, limit.duration().toMillis());
+    }
+
     @Override
     public Decision acquire(List<Limit> limits) {
-        var keys = new ArrayList<String>(limits.size());
-        var args = new ArrayList<String>(limits.size() * 3);
-        for (var limit : limits) {
-            keys.add(redisKey(limit.key()));
-            args.add(Integer.toString(limit.count()));
-            args.add(Long.toString(Math.max(1, limit.duration().toMillis())));
-            args.add(limit.sliding() ? "1" : "0");
+        // 상한마다 세 명령을 한 번에 보낸다. PEXPIRE NX는 만료가 없는 키에만 만료를 건다. 새 창이면 INCR이 만든 키에 걸리고, INCR 직후 연결이 끊겨
+        // 만료 없이 남은 키도 다음 요청이 고친다.
+        List<Object> replies =
+                pipeline(
+                        (commands, sent) -> {
+                            for (var limit : limits) {
+                                byte[] key = rawKey(limit.key());
+                                sent.add(commands.incr(key));
+                                sent.add(commands.pexpire(key, windowMillis(limit), IF_NO_EXPIRY));
+                                sent.add(commands.pttl(key));
+                            }
+                        });
+        if (replies.size() != limits.size() * COMMANDS_PER_LIMIT) {
+            throw new IllegalStateException("rate limit pipeline returned " + replies.size());
         }
-        List<?> result = redis.execute(ACQUIRE, keys, args.toArray());
-        if (result == null || result.size() < 3) {
-            throw new IllegalStateException("rate limit script returned no decision");
+
+        long retry = 0;
+        String deniedKey = null;
+        var rollback = new ArrayList<String>(limits.size());
+        for (int i = 0; i < limits.size(); i++) {
+            var limit = limits.get(i);
+            long used = number(replies.get(i * COMMANDS_PER_LIMIT));
+            long ttl = number(replies.get(i * COMMANDS_PER_LIMIT + 2));
+            if (ttl > ROLLBACK_MARGIN.toMillis()) rollback.add(limit.key());
+            if (used > limit.count()) {
+                // 거절 키는 MySQL 구현처럼 키 순서로 처음 찬 것, 다만 :global: 키가 있으면 그것을 고른다.
+                if (deniedKey == null || limit.key().contains(":global:")) deniedKey = limit.key();
+                retry = Math.max(retry, Math.max(1, (ttl + 999) / 1000));
+            }
         }
-        if (((Number) result.get(0)).longValue() == 1) {
+
+        if (deniedKey == null) {
+            extendSliding(limits);
             return new Decision(true, 0);
         }
-        long retry = ((Number) result.get(1)).longValue();
-        int denied = ((Number) result.get(2)).intValue();
-        return new Decision(true, retry, limits.get(denied - 1).key());
+        try {
+            giveBack(rollback);
+        } catch (RuntimeException exception) {
+            // 이미 거절로 정해졌다. 예외를 던지면 MySQL이 다시 판단해 통과시킬 수 있다. 못 되돌린 횟수는 창이 끝나면 사라진다.
+            log.debug("rate limit rollback failed: {}", exception.getClass().getSimpleName());
+        }
+        return new Decision(true, retry, deniedKey);
+    }
+
+    /** 허용이 정해진 뒤에만 만료를 미룬다. INCR과 함께 보내면 거절된 요청도 창을 늘려 잠금이 끝없이 길어진다. */
+    private void extendSliding(List<Limit> limits) {
+        var sliding = limits.stream().filter(Limit::sliding).toList();
+        if (sliding.isEmpty()) return;
+        pipeline(
+                (commands, sent) -> {
+                    for (var limit : sliding) {
+                        sent.add(commands.pexpire(rawKey(limit.key()), windowMillis(limit)));
+                    }
+                });
     }
 
     @Override
@@ -106,6 +131,69 @@ public class RedisRequestBudgetStore implements RequestBudgetStore {
 
     @Override
     public void refund(String key) {
-        redis.execute(REFUND, List.of(redisKey(key)));
+        giveBack(List.of(key));
+    }
+
+    /**
+     * 횟수 하나를 되돌린다. acquire처럼 먼저 DECR하고 돌려받은 값을 본다. 0보다 작으면 없는 키나 0인 키를 깎은 것이라 다시 올린다. DECR은 만료를 바꾸지
+     * 않아 창의 끝은 그대로다.
+     */
+    private void giveBack(List<String> keys) {
+        if (keys.isEmpty()) return;
+        List<Object> replies =
+                pipeline(
+                        (commands, sent) -> {
+                            for (var key : keys) sent.add(commands.decr(rawKey(key)));
+                        });
+        var belowZero = new ArrayList<String>();
+        for (int i = 0; i < keys.size(); i++) {
+            if (number(replies.get(i)) < 0) belowZero.add(keys.get(i));
+        }
+        if (belowZero.isEmpty()) return;
+        pipeline(
+                (commands, sent) -> {
+                    for (var key : belowZero) {
+                        sent.add(commands.incr(rawKey(key)));
+                        // 없던 키면 DECR이 만료 없이 만들었다. 그대로 두면 지워지지 않는다.
+                        sent.add(commands.pexpire(rawKey(key), EMPTY_KEY_MILLIS, IF_NO_EXPIRY));
+                    }
+                });
+    }
+
+    private interface Commands {
+        void send(RedisAsyncCommands<byte[], byte[]> commands, List<RedisFuture<?>> replies);
+    }
+
+    /**
+     * 명령을 기다리지 않고 이어 보낸 뒤 보낸 순서대로 답을 받는다. 하나라도 실패하거나 시간 제한을 넘으면 예외다.
+     *
+     * <p>{@code executePipelined}는 부를 때마다 전용 연결을 새로 맺어 Lua보다 몇 배 느렸다. 그래서 이미 맺은 공유 연결의 비동기 명령을 바로
+     * 쓴다.
+     */
+    private List<Object> pipeline(Commands commands) {
+        return redis.execute(
+                (RedisCallback<List<Object>>)
+                        connection -> {
+                            @SuppressWarnings("unchecked")
+                            var async =
+                                    (RedisAsyncCommands<byte[], byte[]>)
+                                            connection.getNativeConnection();
+                            var futures = new ArrayList<RedisFuture<?>>();
+                            commands.send(async, futures);
+                            long timeout = async.getStatefulConnection().getTimeout().toNanos();
+                            long deadline = System.nanoTime() + timeout;
+                            var replies = new ArrayList<Object>(futures.size());
+                            for (var future : futures) {
+                                long left = Math.max(1, deadline - System.nanoTime());
+                                replies.add(
+                                        LettuceFutures.awaitOrCancel(
+                                                future, left, TimeUnit.NANOSECONDS));
+                            }
+                            return replies;
+                        });
+    }
+
+    private static long number(Object reply) {
+        return ((Number) reply).longValue();
     }
 }

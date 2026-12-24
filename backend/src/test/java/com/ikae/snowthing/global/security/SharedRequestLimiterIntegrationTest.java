@@ -237,6 +237,61 @@ class SharedRequestLimiterIntegrationTest {
         assertThat(limiter.acquire(cap).allowed()).isTrue();
     }
 
+    @ParameterizedTest
+    @EnumSource(Store.class)
+    void concurrentRejectionsGiveBackEveryWindowTheyTouched(Store store) throws Exception {
+        var limiter = limiter(store);
+        var small = new Limit(prefix + ":a-small", 1, Duration.ofHours(1));
+        var large = new Limit(prefix + ":b-large", 1_000, Duration.ofHours(1));
+        assertThat(limiter.acquire(List.of(small)).allowed()).isTrue();
+
+        assertThat(concurrent(limiter, List.of(small, large), 200)).isZero();
+
+        assertThat(used(store, small.key())).isEqualTo(1);
+        assertThat(used(store, large.key())).isZero();
+    }
+
+    @ParameterizedTest
+    @EnumSource(Store.class)
+    void rejectedAttemptsDoNotExtendASlidingWindow(Store store) throws Exception {
+        var limiter = limiter(store);
+        var sliding = List.of(new Limit(prefix + ":locked", 1, Duration.ofMillis(1_500), true));
+        assertThat(limiter.acquire(sliding).allowed()).isTrue();
+        Thread.sleep(800);
+        assertThat(limiter.acquire(sliding).allowed()).isFalse();
+        Thread.sleep(900);
+        // 거절이 창을 늘렸다면 아직 600ms가 남아 있다.
+        assertThat(limiter.acquire(sliding).allowed()).isTrue();
+    }
+
+    /** INCR 직후 연결이 끊겨 만료 없이 남은 키가 사용자를 영원히 막지 않아야 한다. */
+    @Test
+    void redisKeyLeftWithoutExpiryGetsOneFromTheNextRequest() {
+        var limiter = limiter(Store.REDIS);
+        var key = prefix + ":no-ttl";
+        var redisKey = RedisRequestBudgetStore.redisKey(key);
+        redis.opsForValue().set(redisKey, "5");
+        assertThat(redis.getExpire(redisKey)).isEqualTo(-1);
+
+        var denied = limiter.acquire(List.of(new Limit(key, 5, Duration.ofMinutes(10))));
+
+        assertThat(denied.allowed()).isFalse();
+        assertThat(denied.retryAfterSeconds()).isBetween(599L, 600L);
+        assertThat(redis.getExpire(redisKey, TimeUnit.MILLISECONDS)).isBetween(590_000L, 600_000L);
+        assertThat(used(Store.REDIS, key)).isEqualTo(5);
+    }
+
+    @Test
+    void redisRefundOfAMissingWindowLeavesNoNegativeOrPermanentKey() {
+        var limiter = limiter(Store.REDIS);
+        var key = prefix + ":gone";
+
+        limiter.refund(key);
+
+        assertThat(used(Store.REDIS, key)).isZero();
+        assertThat(redis.getExpire(RedisRequestBudgetStore.redisKey(key))).isNotEqualTo(-1);
+    }
+
     @Test
     void redisKeysUsePrefixAndExpireOnTheirOwn() {
         var limiter = limiter(Store.REDIS);
