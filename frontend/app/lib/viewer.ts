@@ -17,8 +17,13 @@ let cache: { at: number; promise: Promise<Viewer | null>; value?: Viewer | null 
 export function fetchViewer(): Promise<Viewer | null> {
   if (cache && Date.now() - cache.at < VIEWER_CACHE_MS) return cache.promise;
   const entry: NonNullable<typeof cache> = { at: Date.now(), promise: Promise.resolve(null) };
-  entry.promise = apiFetch(API_ENDPOINTS.members.me, { credentials: "include" })
+  entry.promise = hasSessionHint()
+    .then((signedIn) => (signedIn ? apiFetch(API_ENDPOINTS.members.me, { credentials: "include" }) : null))
     .then(async (response) => {
+      if (!response) {
+        entry.value = null;
+        return null;
+      }
       if (!response.ok && response.status !== 401 && response.status !== 403) throw new Error(`members/me ${response.status}`);
       const value = response.ok ? ((await response.json()) as Viewer) : null;
       entry.value = value;
@@ -31,6 +36,14 @@ export function fetchViewer(): Promise<Viewer | null> {
     });
   cache = entry;
   return entry.promise;
+}
+
+// 로그인 쿠키가 없으면 /members/me를 부르지 않는다(비로그인 401 콘솔 오류). 확인이 실패하면 예전처럼 바로 묻는다.
+function hasSessionHint(): Promise<boolean> {
+  return fetch("/session-hint", { cache: "no-store" })
+    .then((response) => (response.ok ? (response.json() as Promise<{ signedIn?: boolean }>) : { signedIn: true }))
+    .then((body) => body.signedIn !== false)
+    .catch(() => true);
 }
 
 // 이미 받은 값이 있으면 바로 돌려준다. 아직 모르면 undefined. 화면 이동 직후 헤더를 비우지 않고 그리는 데 쓴다.

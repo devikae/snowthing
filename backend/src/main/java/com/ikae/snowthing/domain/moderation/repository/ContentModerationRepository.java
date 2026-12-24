@@ -24,7 +24,8 @@ import com.ikae.snowthing.domain.moderation.entity.ModerationVerdict;
 public class ContentModerationRepository {
 
     private static final String COLUMNS =
-            "content_moderation_id, target_type, target_id, member_id, writer_ip, content_hash,"
+            "content_moderation_id, target_type, target_id, member_id, writer_ip,"
+                    + " partner_author_key, content_hash,"
                     + " status, stage, verdict, reasons, attempt_count, created_at, processed_at,"
                     + " review_result";
 
@@ -42,16 +43,19 @@ public class ContentModerationRepository {
             long targetId,
             Long memberId,
             String writerIp,
+            String partnerAuthorKey,
             String contentHash,
             LocalDateTime now) {
         jdbc.update(
                 "INSERT INTO content_moderation (target_type, target_id, member_id, writer_ip,"
-                        + " content_hash, status, attempt_count, next_attempt_at, created_at,"
-                        + " updated_at) VALUES (?, ?, ?, ?, ?, 'PENDING', 0, ?, ?, ?)",
+                        + " partner_author_key, content_hash, status, attempt_count,"
+                        + " next_attempt_at, created_at, updated_at)"
+                        + " VALUES (?, ?, ?, ?, ?, ?, 'PENDING', 0, ?, ?, ?)",
                 type.name(),
                 targetId,
                 memberId,
                 writerIp,
+                partnerAuthorKey,
                 contentHash,
                 now,
                 now,
@@ -176,9 +180,12 @@ public class ContentModerationRepository {
         return found != null;
     }
 
-    /** 같은 작성자 또는 같은 IP가 같은 내용을 쓴 다른 대상 수. 이 줄의 작성 시각 앞쪽 {@code since}부터 본다. 같은 대상의 수정본은 세지 않는다. */
+    /**
+     * 같은 작성자(회원, IP, 파트너 사용자 키) 중 하나라도 같은 내용을 쓴 다른 대상 수. 이 줄의 작성 시각 앞쪽 {@code since}부터 본다. 같은 대상의
+     * 수정본은 세지 않는다.
+     */
     public int countDuplicateTargets(Row row, LocalDateTime since) {
-        if (row.memberId() == null && row.writerIp() == null) {
+        if (row.memberId() == null && row.writerIp() == null && row.partnerAuthorKey() == null) {
             return 0;
         }
         Integer count =
@@ -186,7 +193,7 @@ public class ContentModerationRepository {
                         "SELECT COUNT(DISTINCT target_type, target_id) FROM content_moderation"
                                 + " WHERE content_hash = ? AND created_at >= ? AND created_at <= ?"
                                 + " AND NOT (target_type = ? AND target_id = ?)"
-                                + " AND (member_id = ? OR writer_ip = ?)",
+                                + " AND (member_id = ? OR writer_ip = ? OR partner_author_key = ?)",
                         Integer.class,
                         row.contentHash(),
                         since,
@@ -194,7 +201,8 @@ public class ContentModerationRepository {
                         row.targetType().name(),
                         row.targetId(),
                         row.memberId(),
-                        row.writerIp());
+                        row.writerIp(),
+                        row.partnerAuthorKey());
         return count == null ? 0 : count;
     }
 
@@ -277,6 +285,7 @@ public class ContentModerationRepository {
                 rs.getLong("target_id"),
                 rs.getObject("member_id", Long.class),
                 rs.getString("writer_ip"),
+                rs.getString("partner_author_key"),
                 rs.getString("content_hash"),
                 ModerationStatus.valueOf(rs.getString("status")),
                 stage == null ? null : ModerationStage.valueOf(stage),
@@ -297,6 +306,7 @@ public class ContentModerationRepository {
             long targetId,
             Long memberId,
             String writerIp,
+            String partnerAuthorKey,
             String contentHash,
             ModerationStatus status,
             ModerationStage stage,

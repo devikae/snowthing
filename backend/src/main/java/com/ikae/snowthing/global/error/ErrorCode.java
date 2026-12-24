@@ -74,6 +74,17 @@ public enum ErrorCode {
     PARTNER_CODE_INVALID(HttpStatus.BAD_REQUEST, "AUTH_035", "연결 코드가 만료되었거나 이미 사용되었습니다."),
     PARTNER_CONNECTION_NOT_FOUND(HttpStatus.NOT_FOUND, "AUTH_036", "연결된 앱이 아닙니다."),
     PARTNER_RATE_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "AUTH_037", "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요."),
+    // IKA-234 파트너가 회원 대신 쓰는 API. 연결이 없거나 끊겼거나 탈퇴, 정지한 회원이다. 이유를 나누지 않는다.
+    PARTNER_MEMBER_NOT_CONNECTED(
+            HttpStatus.FORBIDDEN, "AUTH_038", "눈팅 계정이 연결되어 있지 않습니다. 앱에서 눈팅 계정을 연결해 주세요."),
+    // 연결은 있지만 이 기능 동의 전에 연결했다. 다시 연결하면 새 동의 항목으로 바뀐다.
+    // IKA-234 후속. 작성자를 가명 ID와 파트너 사용자 키 중 하나만 주지 않았다.
+    PARTNER_AUTHOR_INVALID(
+            HttpStatus.BAD_REQUEST, "AUTH_040", "snowthingUserId와 partnerUserKey 중 하나만 보내 주세요."),
+    // 미연결 사용자 제보를 받지 않는 파트너다(지금은 파우더스만 받는다).
+    PARTNER_GUEST_NOT_ALLOWED(HttpStatus.FORBIDDEN, "AUTH_041", "이 앱은 계정을 연결한 사용자만 올릴 수 있습니다."),
+    PARTNER_SCOPE_REQUIRED(
+            HttpStatus.FORBIDDEN, "AUTH_039", "눈팅 계정 연결을 다시 해 주세요. 설질 제보 올리기 동의가 필요합니다."),
     MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "MEMBER_001", "존재하지 않는 회원입니다."),
     MEMBER_SELF_SUSPEND_NOT_ALLOWED(HttpStatus.FORBIDDEN, "MEMBER_010", "자신의 계정은 정지할 수 없습니다."),
     MEMBER_ADMIN_SUSPEND_NOT_ALLOWED(HttpStatus.FORBIDDEN, "MEMBER_011", "관리자 계정은 정지할 수 없습니다."),
@@ -268,6 +279,8 @@ public enum ErrorCode {
             HttpStatus.FORBIDDEN, "REPORT_004", "설질 제보는 10월부터 다음 해 4월까지만 작성할 수 있습니다."),
     RESORT_REPORT_PAGE_LIMIT_EXCEEDED(
             HttpStatus.BAD_REQUEST, "REPORT_005", "설질 제보는 최대 100페이지까지 조회할 수 있습니다."),
+    RESORT_REPORT_INVALID_PUBLIC_LIMIT(
+            HttpStatus.BAD_REQUEST, "REPORT_007", "설질 제보 공개 조회 개수는 1 이상 20 이하이어야 합니다."),
     RESORT_REPORT_INVALID_PAGE_SIZE(
             HttpStatus.BAD_REQUEST, "REPORT_006", "설질 제보 페이지 크기는 1 이상 100 이하이어야 합니다."),
     SEARCH_INVALID_REQUEST(
@@ -387,6 +400,27 @@ public enum ErrorCode {
     AVATAR_ITEM_INVALID(HttpStatus.BAD_REQUEST, "AVATAR_001", "선택할 수 없는 아바타 아이템이 있습니다."),
     AVATAR_ITEM_LOCKED(HttpStatus.BAD_REQUEST, "AVATAR_002", "아직 해금하지 않은 아바타 아이템이 있습니다."),
     AVATAR_NOT_FOUND(HttpStatus.NOT_FOUND, "AVATAR_003", "저장된 아바타가 없습니다."),
+
+    // 리프트와 슬로프 운행 상태 (082, IKA-233)
+    RESORT_OPERATION_TARGET_INVALID(
+            HttpStatus.BAD_REQUEST,
+            "ADMIN_018",
+            "이 리조트에 없는 리프트나 슬로프가 있거나 같은 대상이 두 번 들어 있습니다. 새로고침한 뒤 다시 저장해 주세요."),
+
+    // 선착순 이벤트 (IKA-231)
+    FIRST_COME_EVENT_NOT_FOUND(HttpStatus.NOT_FOUND, "FIRST_COME_001", "존재하지 않는 선착순 이벤트입니다."),
+    FIRST_COME_NOT_OPEN(HttpStatus.CONFLICT, "FIRST_COME_002", "아직 신청을 받지 않는 이벤트입니다."),
+    FIRST_COME_CLOSED(HttpStatus.CONFLICT, "FIRST_COME_003", "신청이 끝난 이벤트입니다."),
+    FIRST_COME_UNAVAILABLE(
+            HttpStatus.SERVICE_UNAVAILABLE,
+            "FIRST_COME_004",
+            "지금은 선착순 신청을 받을 수 없습니다. 잠시 후 다시 시도해 주세요."),
+    FIRST_COME_INVALID(
+            HttpStatus.BAD_REQUEST,
+            "FIRST_COME_005",
+            "정원은 1~10000명, 시작은 마감보다 앞서고, 가입 기준 시각은 시작보다 늦을 수 없습니다."),
+    FIRST_COME_NOT_ELIGIBLE(
+            HttpStatus.FORBIDDEN, "FIRST_COME_006", "이벤트 공지 뒤에 가입한 계정은 신청할 수 없습니다."),
 
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "SERVER_001", "서버 내부 오류가 발생했습니다.");
 

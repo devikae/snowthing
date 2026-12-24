@@ -15,7 +15,7 @@
     "@stomp/stompjs": "^7.3.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@toast-ui/editor": "^3.2.2",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.2",
     "hls.js": "^1.6.15",
     "jsdom": "^26.1.0",
     "next": "16.4.6",
@@ -34,5 +34,10 @@
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
     "typescript": "6.0.3"
+  },
+  "overrides": {
+    "@toast-ui/editor": {
+      "dompurify": "$dompurify"
+    }
   }
 }

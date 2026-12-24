@@ -21,6 +21,7 @@
 | `grid_overlay.py` | 공식 슬로프맵 위에 좌표 격자를 겹친 그림 |
 | `verify_map.py` | 만들어진 코스 맵을 슬로프 이름과 함께 그린 확인용 그림 |
 | `terrain.py` | 고도 자료로 등고선과 3D 높이 격자를 만든다 (IKA-143) |
+| `build_slope_geo.py` | 슬로프 대표 좌표와 OSM 별칭 마이그레이션(083)을 만든다. 파우더스 같은 OSM 앱과 짝을 맞출 때 쓴다 (IKA-234) |
 | `facilities.py` | 맵 안 시설 위치. 일본은 OSM, 국내는 `manual`의 `_facilities` (IKA-143) |
 | `osm/facilities/{RESORT_CODE}.json` | 시설용 Overpass 응답. 없으면 빌드가 한 번 받는다 |
 | `dem/` | 고도 자료 캐시와 `--only` 확인용 맵. 커밋하지 않는다 |
@@ -149,3 +150,13 @@ python -X utf8 scripts/slope-data/verify_map.py KONJIAM /tmp/verify.png
 4. 스크립트를 돌리고 `OSM 연결` 수를 본다. 빠진 슬로프는 `render_osm.py`와 공식 맵으로 `manual/`에 짝을 적고, 선이 없으면 그린다.
 5. `verify_map.py`로 공식 맵과 비교한다.
 6. 055가 운영에 적용된 뒤라면 바뀐 부분을 새 번호 마이그레이션으로 옮긴다.
+
+## 대표 좌표와 OSM 별칭 (IKA-234)
+
+```bash
+# 운영과 같은 마이그레이션을 적용한 DB에서 슬로프 목록을 TSV로 뽑는다(코드, 이름, 현지 이름, OSM way ID).
+mysql -N --default-character-set=utf8mb4 -e "SELECT r.code, s.name, COALESCE(s.name_local,''), COALESCE(s.osm_way_ids,'') FROM slope s JOIN resort r ON r.resort_id = s.resort_id ORDER BY r.code, s.display_order, s.slope_id" DB이름 > slopes.tsv
+python -X utf8 scripts/slope-data/build_slope_geo.py slopes.tsv > database/production/083_migration_slope_geo.sql
+```
+
+- 083이 운영에 적용된 뒤에 슬로프를 더하거나 OSM 응답을 바꾸면 같은 방법으로 새 번호 마이그레이션을 만든다(083은 고치지 않는다).

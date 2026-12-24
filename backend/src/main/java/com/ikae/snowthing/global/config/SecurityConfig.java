@@ -199,7 +199,10 @@ public class SecurityConfig {
                                                 // IKA-150 몸통의 identity token만 본다. 쿠키를 만들지 않는다.
                                                 "/api/v1/auth/apple/native",
                                                 // 파트너 서버끼리 코드 교환. 몸통의 클라이언트 비밀값만 보고 쿠키를 만들지 않는다.
-                                                "/api/v1/auth/partner/token")
+                                                "/api/v1/auth/partner/token",
+                                                // IKA-234 파트너 서버가 회원 대신 쓰는 설질 제보. Basic 헤더의 클라이언트
+                                                // 비밀값만 보고 쿠키로 인증하지 않는다.
+                                                "/api/v1/partner/resort-reports")
                                         // IKA-150 Apple form_post 콜백은 다른 사이트 POST다. 상태를 바꾸지 않고 GET
                                         // 콜백으로 넘기기만 한다.
                                         .ignoringRequestMatchers(
@@ -367,6 +370,10 @@ public class SecurityConfig {
                                         // IKA-64 공유를 켠 시즌 결산만 공개한다. 내 기록 API는 아래 인증 규칙을 따른다.
                                         .requestMatchers(HttpMethod.GET, "/api/v1/season-shares/*")
                                         .permitAll()
+                                        // IKA-231 선착순 이벤트의 남은 자리는 공개한다. 신청과 내 결과는 아래 인증 규칙을 따른다.
+                                        .requestMatchers(
+                                                HttpMethod.GET, "/api/v1/first-come-events/*")
+                                        .permitAll()
                                         // IKA-98 슬로프 제원 비교는 읽기 전용 공개 API다.
                                         .requestMatchers(HttpMethod.GET, "/api/v1/slopes/**")
                                         .permitAll()
@@ -380,6 +387,10 @@ public class SecurityConfig {
                                         .permitAll()
                                         .requestMatchers(
                                                 HttpMethod.POST, "/api/v1/auth/partner/token")
+                                        .permitAll()
+                                        // IKA-234 컨트롤러가 클라이언트 비밀값과 연결 회원을 확인한다.
+                                        .requestMatchers(
+                                                HttpMethod.POST, "/api/v1/partner/resort-reports")
                                         .permitAll()
                                         // 소셜 계정 연결은 로그인한 회원만 시작한다. 아래 oauth2 전체 허용보다 먼저 둔다.
                                         .requestMatchers("/api/v1/auth/oauth2/link/**")

@@ -77,7 +77,9 @@ public class ModerationTargetQueryRepository {
         }
         return jdbc
                 .query(
-                        "SELECT r.content, r.status, m.nickname FROM resort_report r"
+                        "SELECT r.content, r.status, COALESCE(m.nickname, CASE r.source WHEN"
+                                + " 'POWDERS' THEN '파우더스 사용자' END) AS nickname"
+                                + " FROM resort_report r"
                                 + " LEFT JOIN member m ON m.member_id = r.member_id"
                                 + " WHERE r.report_id = ?",
                         (rs, row) ->
