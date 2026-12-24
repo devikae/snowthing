@@ -104,7 +104,8 @@ flowchart LR
 | Transactional Outbox | 쪽지 메일, 포인트 적립, 검색 색인 | DB 커밋과 외부 호출은 한 트랜잭션으로 묶을 수 없다 |
 | SQS + DLQ | backend에서 point-service로 가는 적립 이벤트 | 받는 쪽이 죽어 있어도 메시지가 남는다 |
 | `event_id` 유니크 제약 | point-service 적립 | 큐는 최소 한 번 전달이라 같은 메시지가 두 번 올 수 있다 |
-| Redis + Lua | 속도 제한 13곳, 선착순 당첨 | 확인과 쓰기 사이에 다른 요청이 끼어들지 못하게 한 번에 실행한다 |
+| Redis `INCR` | 처리량 제한 13곳 | 먼저 올리고 돌려받은 값으로 판단한다. 명령 하나라 동시 요청도 서로 다른 번호를 받는다 |
+| Redis + Lua | 선착순 당첨 | 확인과 쓰기 사이에 다른 요청이 끼어들지 못하게 한 번에 실행한다 |
 | ES256 JWT + Redis 리프레시 토큰 | 로그인, point-service의 사용자 확인 | 공개키만으로 다른 서비스가 사용자를 확인한다 |
 | Spring Security | CSRF(Double Submit Cookie), OAuth2 소셜 로그인, BCrypt | |
 | WebSocket (STOMP, SimpleBroker) | 라이브톡 | 서버 한 대에서는 외부 브로커 없이 충분하다 |
@@ -163,7 +164,7 @@ flowchart LR
 ### 6. 속도 제한 저장소를 Redis로
 
 - **문제**: 속도 제한 13곳이 요청마다 DB 트랜잭션을 열고 행을 잠갔다. 막아야 할 요청이 몰릴수록 운영 DB에 쓰기와 잠금이 늘어나는 구조였다.
-- **선택**: 여러 상한을 Lua 스크립트 하나로 확인하고 쓴다. 플래그로 저장소를 고르고, Redis가 실패한 호출만 MySQL로 넘긴다.
+- **선택**: 상한마다 `INCR`로 먼저 올리고, 돌려받은 값이 상한을 넘으면 거절하고 되돌린다. 처음에는 Lua 스크립트로 확인과 쓰기를 묶었지만, 순서를 바꾸니 스크립트가 필요 없었다. 플래그로 저장소를 고르고, Redis가 실패한 호출만 MySQL로 넘긴다.
 - **대가**: 서버 메모리 160MB. 2GB 서버에서는 못 올렸고, 서버를 4GB로 올리고 APM을 걷어 낸 뒤에 넣었다.
 - 문서: [Redis 도입 설계](docs/conception/041_redis_rate_limit/01_design.md)
 
