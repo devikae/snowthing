@@ -21,6 +21,7 @@
 | `grid_overlay.py` | 공식 슬로프맵 위에 좌표 격자를 겹친 그림 |
 | `verify_map.py` | 만들어진 코스 맵을 슬로프 이름과 함께 그린 확인용 그림 |
 | `terrain.py` | 고도 자료로 등고선과 3D 높이 격자를 만든다 (IKA-143) |
+| `export_geo.py` | 국내 리조트 코스 맵을 위도, 경도로 내보낸다(`frontend/public/slope-maps/geo/{resort-code}.json`). 공식 이름이 있는 리프트와 공식 슬로프 선(직접 그린 선 포함). 파우더스 서버가 OSM 지도에 공식 리프트 이름과 OSM에 없는 슬로프를 붙일 때 쓴다 |
 | `build_slope_geo.py` | 슬로프 대표 좌표와 OSM 별칭 마이그레이션(083)을 만든다. 파우더스 같은 OSM 앱과 짝을 맞출 때 쓴다 (IKA-234) |
 | `facilities.py` | 맵 안 시설 위치. 일본은 OSM, 국내는 `manual`의 `_facilities` (IKA-143) |
 | `osm/facilities/{RESORT_CODE}.json` | 시설용 Overpass 응답. 없으면 빌드가 한 번 받는다 |
@@ -39,6 +40,16 @@ python -X utf8 scripts/slope-data/build_slope_data.py
 - 모든 리조트를 다 만든 뒤에만 파일을 쓴다. 중간에 실패하면 기존 맵과 SQL은 그대로 남는다.
 - 맵을 만들지 못한 리조트의 예전 맵 파일은 지운다.
 - 055가 운영에 적용된 뒤에는 이 파일을 고칠 수 없다(마이그레이션 실행기가 파일 체크섬을 기록한다). 그 뒤에 데이터를 바꾸려면 새 번호 마이그레이션을 만든다.
+
+## 위도, 경도 내보내기
+
+```bash
+python -X utf8 scripts/slope-data/export_geo.py
+```
+
+- `manual`, `osm`, `specs`를 고친 뒤 맵을 다시 만들 때 함께 돌린다. 고도 자료는 받지 않는다.
+- 결과 `frontend/public/slope-maps/geo/{resort-code}.json`: `lifts`(OSM way ID, 공식 이름, 아래에서 위 방향 선), `slopes`(공식 슬로프 이름, 위에서 아래 방향 선, 직접 그린 선은 `drawn: true`). 좌표는 GeoJSON 순서 `[경도, 위도]`.
+- 운행하지 않아 `_lifts`에서 null로 뺀 리프트는 없다.
 
 ## 제원(specs) 규칙
 
