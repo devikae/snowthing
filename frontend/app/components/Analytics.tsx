@@ -31,8 +31,11 @@ export function Analytics() {
           // eslint-disable-next-line prefer-rest-params
           win.dataLayer!.push(arguments);
         };
-        win.gtag("js", new Date());
         // 자동 page_view는 화면 제목(글 제목, 닉네임)과 쿼리(검색어)를 그대로 싣는다. 끄고 trackPageView로 직접 보낸다.
+        // Google 태그는 "js" 명령을 처리할 때 자동 page_view를 보낸다. config의 send_page_view만으로는 늦어서
+        // 첫 화면에 page_view가 두 번 나갔다(2026-12-21 확인). 그래서 "js"보다 먼저 set으로 끈다.
+        win.gtag("set", { send_page_view: false });
+        win.gtag("js", new Date());
         win.gtag("config", GA_ID, { send_page_view: false });
       }
       setEnabled(true);
