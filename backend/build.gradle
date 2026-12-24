@@ -124,6 +124,7 @@ tasks.register('resolveDependencies') {
 
 tasks.named('processResources') {
     from('../shared/registration-policies') { into 'registration-policies' }
+    from('../shared/avatar') { into 'avatar' }
 }
 
 spotless {
