@@ -418,6 +418,16 @@ public enum ErrorCode {
     FIRST_COME_NOT_ELIGIBLE(
             HttpStatus.FORBIDDEN, "FIRST_COME_006", "이벤트 공지 뒤에 가입한 계정은 신청할 수 없습니다."),
 
+    // AI 답변 (IKA-236)
+    AI_ANSWER_INVALID_REQUEST(
+            HttpStatus.BAD_REQUEST,
+            "AI_ANSWER_001",
+            "질문은 2자 이상 100자 이하, 범위는 PUBLIC 또는 MINE이어야 합니다."),
+    AI_ANSWER_FORBIDDEN(HttpStatus.FORBIDDEN, "AI_ANSWER_002", "지금은 AI 답변을 쓸 수 없는 계정입니다."),
+    AI_ANSWER_LIMIT_EXCEEDED(
+            HttpStatus.TOO_MANY_REQUESTS, "AI_ANSWER_003", "오늘 쓸 수 있는 AI 질문을 모두 썼습니다."),
+    AI_ANSWER_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "AI_ANSWER_004", "지금은 AI 답변을 쓸 수 없습니다."),
+
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "SERVER_001", "서버 내부 오류가 발생했습니다.");
 
     private final HttpStatus status;

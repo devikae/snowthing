@@ -76,6 +76,18 @@ public class EvidenceService {
                 rows.stream().map(EvidenceService::toItem).toList());
     }
 
+    /** 회원이 쓴 글과 스크랩한 글에서만 찾는다. memberId는 인증 정보에서 가져온 값이어야 한다. */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public List<EvidenceSearchItemResponse> searchOwned(String query, long memberId, int size) {
+        return searchDocuments.searchOwned(query, memberId, size).stream()
+                .map(EvidenceService::toItem)
+                .toList();
+    }
+
+    public boolean isOwned(String postPublicId, long memberId) {
+        return sources.isOwnedPost(postPublicId, memberId);
+    }
+
     private List<EvidenceSearchRow> keywordRows(EvidenceSearchCondition condition, int limit) {
         return searchDocuments.search(
                 condition.query(),

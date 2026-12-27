@@ -193,6 +193,12 @@ snowthing:
       max-attempts: 5
       retry-base-delay-ms: 1000
       retry-max-delay-ms: 600000
+      # IKA-236 색인 이벤트 전달 방식. db(폴링 처리기가 바로 색인) | sqs(릴레이가 큐로 보내고 소비자가 색인).
+      transport: ${SNOWTHING_SEARCH_INDEXER_TRANSPORT:db}
+    # transport=sqs일 때만 쓴다. endpoint는 로컬 ElasticMQ용이고 운영은 비운다.
+    queue:
+      queue-url: ${SNOWTHING_SEARCH_QUEUE_URL:}
+      sqs-endpoint: ${SNOWTHING_SEARCH_SQS_ENDPOINT:}
     reconcile:
       enabled: ${SNOWTHING_SEARCH_RECONCILE_ENABLED:true}
       cron: "0 30 4 * * *"
@@ -220,6 +226,40 @@ snowthing:
         api-key: ${SNOWTHING_SEARCH_EMBEDDING_API_KEY:}
         connect-timeout-millis: 2000
         read-timeout-millis: 10000
+  # IKA-236 AI 답변. 기본 꺼짐이고 켜도 관리자만 쓴다. 제공자는 OpenAI 호환 주소면 되고, 키가 빈 제공자는 건너뛴다.
+  # 예산 단위는 100만분의 1달러, 가격은 토큰 100만 개당 100만분의 1달러(0.30달러면 300000)다. 가격은 2026-12-28에 확인했다.
+  # Gemini 무료 등급은 입력이 제품 개선에 쓰인다. 실제 회원 글은 유료 등급으로만 보낸다.
+  # 설계: docs/conception/049_ai_answer/01_design.md
+  ai-answer:
+    enabled: ${SNOWTHING_AI_ANSWER_ENABLED:false}
+    admin-only: ${SNOWTHING_AI_ANSWER_ADMIN_ONLY:true}
+    member-daily-limit: 10
+    admin-daily-limit: 50
+    daily-budget-micro-usd: ${SNOWTHING_AI_ANSWER_DAILY_BUDGET_MICRO_USD:500000}
+    total-timeout: 8s
+    pool-size: 8
+    queue-capacity: 16
+    cache-ttl: 10m
+    max-evidence: 5
+    max-evidence-chars: 600
+    max-output-tokens: 400
+    primary:
+      base-url: ${SNOWTHING_AI_ANSWER_PRIMARY_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
+      model: ${SNOWTHING_AI_ANSWER_PRIMARY_MODEL:gemini-3.5-flash-lite}
+      api-key: ${SNOWTHING_AI_ANSWER_PRIMARY_API_KEY:}
+      timeout: 5s
+      reasoning-effort: ${SNOWTHING_AI_ANSWER_PRIMARY_REASONING_EFFORT:minimal}
+      input-micro-usd-per-million: 300000
+      output-micro-usd-per-million: 2500000
+    secondary:
+      base-url: ${SNOWTHING_AI_ANSWER_SECONDARY_BASE_URL:https://api.deepseek.com}
+      model: ${SNOWTHING_AI_ANSWER_SECONDARY_MODEL:deepseek-flash}
+      api-key: ${SNOWTHING_AI_ANSWER_SECONDARY_API_KEY:}
+      timeout: 5s
+      disable-thinking: true
+      # 피크 시간 가격이다. 그 밖의 시간은 절반이라 예산을 적게 잡는 일은 없다.
+      input-micro-usd-per-million: 300000
+      output-micro-usd-per-million: 1200000
   # IKA-80 AI 자동 검열. 기본 꺼짐. 켜면 글, 댓글, 장터, 카풀, 설질 제보를 쓰고 고칠 때 대기열에 넣고 1분마다 판정한다.
   # 2단계(OpenAI Moderation API)는 따로 켠다. 이용자 글이 국외(미국)로 가므로 개인정보처리방침을 고친 뒤 켠다. 키가 비어 있으면 규칙만 돈다.
   # IKA-122 비회원과 이 시간 안의 새 회원이 쓴 글, 댓글에 연락처가 있으면 금칙어처럼 보류한다.
