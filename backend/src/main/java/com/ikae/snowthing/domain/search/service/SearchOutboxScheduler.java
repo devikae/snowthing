@@ -18,6 +18,10 @@ import lombok.extern.slf4j.Slf4j;
         name = "snowthing.search.indexer.enabled",
         havingValue = "true",
         matchIfMissing = true)
+@ConditionalOnProperty(
+        name = "snowthing.search.indexer.transport",
+        havingValue = "db",
+        matchIfMissing = true)
 public class SearchOutboxScheduler {
 
     /** 한 번 깨어났을 때 연속으로 처리할 최대 배치 수. 밀린 이벤트를 비우되 스케줄러 스레드를 오래 잡지 않게 한다. */
