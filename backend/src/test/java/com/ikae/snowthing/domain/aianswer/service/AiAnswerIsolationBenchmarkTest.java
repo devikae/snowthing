@@ -56,6 +56,9 @@ import tools.jackson.databind.json.JsonMapper;
             "spring.datasource.hikari.maximum-pool-size=20",
             "snowthing.ai-answer.enabled=true",
             "snowthing.ai-answer.admin-only=false",
+            // 의미 검색 경로도 함께 돈다. 벡터는 외부 호출 없는 해시 제공자가 만든다.
+            "snowthing.search.semantic.enabled=true",
+            "snowthing.search.semantic.provider=hashing",
             "snowthing.ai-answer.member-daily-limit=100000",
             "snowthing.ai-answer.daily-budget-micro-usd=1000000000"
         })
@@ -167,6 +170,7 @@ class AiAnswerIsolationBenchmarkTest extends AiAnswerTestBase {
 
         assertThat(after.board().failed()).isZero();
         assertThat(after.board().max()).isLessThan(2_000);
+        assertThat(after.ai().failed()).isZero();
         assertThat(after.ai().max()).isLessThan(10_000);
         assertThat(before.board().max()).isGreaterThan(5_000);
     }
@@ -201,6 +205,7 @@ class AiAnswerIsolationBenchmarkTest extends AiAnswerTestBase {
         List<Long> aiMillis = Collections.synchronizedList(new ArrayList<>());
         Map<String, Integer> outcomes = Collections.synchronizedMap(new java.util.TreeMap<>());
         List<CompletableFuture<Void>> calls = new ArrayList<>();
+        AtomicInteger aiFailures = new AtomicInteger();
         for (int i = 0; i < AI_REQUESTS; i++) {
             long startedAt = System.nanoTime();
             calls.add(
@@ -208,6 +213,9 @@ class AiAnswerIsolationBenchmarkTest extends AiAnswerTestBase {
                             .thenAccept(
                                     response -> {
                                         aiMillis.add(millisSince(startedAt));
+                                        if (response.statusCode() != 200) {
+                                            aiFailures.incrementAndGet();
+                                        }
                                         String reason =
                                                 JSON.readTree(response.body())
                                                         .path("reason")
@@ -222,7 +230,8 @@ class AiAnswerIsolationBenchmarkTest extends AiAnswerTestBase {
         List<Long> board = measureBoard(Duration.ofSeconds(9), READERS);
         int boardFailures = failures.getAndSet(0);
         CompletableFuture.allOf(calls.toArray(CompletableFuture[]::new)).join();
-        return new Phase(Stat.of(board, boardFailures), Stat.of(aiMillis, 0), outcomes);
+        return new Phase(
+                Stat.of(board, boardFailures), Stat.of(aiMillis, aiFailures.get()), outcomes);
     }
 
     private final AtomicInteger failures = new AtomicInteger();

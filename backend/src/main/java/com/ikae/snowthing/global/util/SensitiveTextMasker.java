@@ -1,9 +1,9 @@
-package com.ikae.snowthing.domain.aianswer.service;
+package com.ikae.snowthing.global.util;
 
 import java.util.regex.Pattern;
 
-/** 외부 LLM으로 보내기 전에 이메일, 전화번호, 토큰 모양의 문자열을 가린다. 이름이나 주소 같은 자유로운 표현은 가리지 못한다. */
-final class SensitiveTextMasker {
+/** 외부 LLM이나 임베딩 서비스로 보내기 전에 이메일, 전화번호, 토큰 모양의 문자열을 가린다. 이름이나 주소 같은 자유로운 표현은 가리지 못한다. */
+public final class SensitiveTextMasker {
 
     private static final Pattern EMAIL =
             Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
@@ -17,7 +17,7 @@ final class SensitiveTextMasker {
 
     private SensitiveTextMasker() {}
 
-    static String mask(String text) {
+    public static String mask(String text) {
         String masked = JWT.matcher(text).replaceAll("[토큰]");
         masked = SECRET.matcher(masked).replaceAll("[토큰]");
         masked = EMAIL.matcher(masked).replaceAll("[이메일]");

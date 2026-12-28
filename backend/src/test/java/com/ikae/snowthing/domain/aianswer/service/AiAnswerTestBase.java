@@ -208,6 +208,8 @@ abstract class AiAnswerTestBase {
         jdbc.update("DELETE FROM search_document");
         // create-drop이라 회원 번호가 실행마다 다시 시작한다. 이전 실행의 한도 기록이 새 회원에게 붙지 않게 지운다.
         jdbc.update("DELETE FROM request_budget_window WHERE budget_key LIKE '%{ai-answer:%'");
+        jdbc.update("DELETE FROM search_embedding");
         redis.delete(redis.keys("snowthing:ai-answer:*"));
+        redis.delete(redis.keys("snowthing:query-embedding:*"));
     }
 }

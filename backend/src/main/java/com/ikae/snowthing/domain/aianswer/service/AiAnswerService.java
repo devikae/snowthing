@@ -45,7 +45,10 @@ import lombok.extern.slf4j.Slf4j;
 /**
  * 질문에 눈팅 글을 근거로 답한다. 설계: docs/conception/049_ai_answer/01_design.md
  *
- * <p>한도, 캐시, 검색은 요청 스레드에서 끝낸다. 그래서 LLM을 부르기 전에 돌려줄 검색 결과가 이미 있고, 전용 풀이 가득 차거나 LLM이 실패해도 그 결과로 답한다.
+ * <p>한도, 캐시, 키워드 검색은 요청 스레드에서 끝낸다. 그래서 외부를 부르기 전에 돌려줄 검색 결과가 이미 있고, 전용 풀이 가득 차거나 외부가 실패해도 그 결과로
+ * 답한다.
+ *
+ * <p>의미 검색은 질문을 외부 임베딩 서비스로 보내므로 LLM 호출과 함께 전용 풀에서 한다.
  */
 @Slf4j
 @Service
@@ -122,26 +125,29 @@ public class AiAnswerService {
         }
 
         List<AnswerEvidence> evidence = retriever.retrieve(question, scope, memberId);
-        if (evidence.isEmpty()) {
-            return CompletableFuture.completedFuture(
-                    new AiAnswerResponse(
-                            Status.NO_EVIDENCE,
-                            CANNOT_CONFIRM,
-                            List.of(),
-                            Reason.NO_RESULT,
-                            false,
-                            null));
+        // 의미 검색이 켜져 있으면 글자가 하나도 안 겹쳐도 찾을 수 있으므로 여기서 끝내지 않는다.
+        if (evidence.isEmpty() && !retriever.hybridEnabled()) {
+            return CompletableFuture.completedFuture(noResult(null));
         }
-        if (!shareable) {
-            return submit(question, evidence, null, new CompletableFuture<>());
-        }
-        return submitOnce(question, evidence, cacheKey);
+        Query query = new Query(question, scope, memberId, evidence, cacheKey);
+        return shareable ? submitOnce(query) : submit(query, new CompletableFuture<>());
     }
 
-    private CompletableFuture<AiAnswerResponse> submitOnce(
-            String question, List<AnswerEvidence> evidence, String cacheKey) {
-        StringBuilder key = new StringBuilder(cacheKey);
-        evidence.forEach(e -> key.append('|').append(e.evidenceId()).append('@').append(e.hash()));
+    /**
+     * @param keyword 요청 스레드에서 찾은 키워드 결과. 외부가 실패하면 이것으로 답한다
+     * @param cacheKey 공개 범위가 아니면 null이고 저장하지 않는다
+     */
+    private record Query(
+            String question,
+            AiAnswerScope scope,
+            long memberId,
+            List<AnswerEvidence> keyword,
+            String cacheKey) {}
+
+    private CompletableFuture<AiAnswerResponse> submitOnce(Query query) {
+        StringBuilder key = new StringBuilder(query.cacheKey());
+        query.keyword()
+                .forEach(e -> key.append('|').append(e.evidenceId()).append('@').append(e.hash()));
         String flightKey = key.toString();
         CompletableFuture<AiAnswerResponse> created = new CompletableFuture<>();
         CompletableFuture<AiAnswerResponse> running = inFlight.putIfAbsent(flightKey, created);
@@ -149,51 +155,57 @@ public class AiAnswerService {
             return running;
         }
         created.whenComplete((result, error) -> inFlight.remove(flightKey, created));
-        return submit(question, evidence, cacheKey, created);
+        return submit(query, created);
     }
 
     private CompletableFuture<AiAnswerResponse> submit(
-            String question,
-            List<AnswerEvidence> evidence,
-            String cacheKey,
-            CompletableFuture<AiAnswerResponse> result) {
+            Query query, CompletableFuture<AiAnswerResponse> result) {
         long deadline = System.nanoTime() + properties.totalTimeout().toNanos();
         result.completeOnTimeout(
-                searchOnly(evidence, Reason.TIMEOUT, null),
+                searchOnly(query.keyword(), Reason.TIMEOUT, null),
                 properties.totalTimeout().toMillis(),
                 TimeUnit.MILLISECONDS);
         try {
             executor.execute(
                     () -> {
                         try {
-                            result.complete(
-                                    generate(question, evidence, cacheKey, deadline, result));
+                            result.complete(generate(query, deadline, result));
                         } catch (RuntimeException e) {
                             log.warn("ai answer failed: error={}", e.getClass().getSimpleName());
-                            result.complete(searchOnly(evidence, Reason.PROVIDER_FAILED, null));
+                            result.complete(
+                                    searchOnly(query.keyword(), Reason.PROVIDER_FAILED, null));
                         }
                     });
         } catch (RejectedExecutionException full) {
             log.warn("ai answer pool is full");
-            result.complete(searchOnly(evidence, Reason.BUSY, null));
+            result.complete(searchOnly(query.keyword(), Reason.BUSY, null));
         }
         return result;
     }
 
     /** 전용 풀에서 돈다. 제공자를 순서대로 시도하고, 모두 실패하면 검색 결과로 답한다. */
     private AiAnswerResponse generate(
-            String question,
-            List<AnswerEvidence> evidence,
-            String cacheKey,
-            long deadline,
-            CompletableFuture<AiAnswerResponse> result) {
-        LlmRequest llmRequest =
-                AnswerPrompt.build(question, evidence, properties.maxOutputTokens());
+            Query query, long deadline, CompletableFuture<AiAnswerResponse> result) {
+        if (result.isDone()) {
+            // 기다리는 동안 시간이 다 됐다. 받을 사람이 없으니 외부를 부르지 않는다.
+            return searchOnly(query.keyword(), Reason.TIMEOUT, null);
+        }
+        List<AnswerEvidence> evidence = currentEvidence(query);
         Reason reason = Reason.PROVIDER_FAILED;
         Usage spent = null;
+        boolean first = true;
         for (LlmClient client : clients.ordered()) {
-            Duration remaining = Duration.ofNanos(deadline - System.nanoTime());
-            if (result.isDone() || remaining.compareTo(MIN_CALL_TIME) < 0) {
+            if (!first) {
+                // 앞 제공자를 기다린 몇 초 사이에 지우거나 숨긴 글을 뺀다.
+                evidence = retriever.recheck(evidence);
+            }
+            first = false;
+            if (evidence.isEmpty()) {
+                return noResult(spent);
+            }
+            LlmRequest llmRequest =
+                    AnswerPrompt.build(query.question(), evidence, properties.maxOutputTokens());
+            if (result.isDone() || remaining(deadline).compareTo(MIN_CALL_TIME) < 0) {
                 return searchOnly(evidence, Reason.TIMEOUT, spent);
             }
             Reservation reservation = budget.reserve(client.maxCostMicroUsd(llmRequest));
@@ -204,6 +216,12 @@ public class AiAnswerService {
                                 ? Reason.BUDGET_EXCEEDED
                                 : Reason.BUDGET_UNAVAILABLE,
                         spent);
+            }
+            // 예산을 예약하는 동안 쓴 시간을 뺀 값으로 다시 본다.
+            Duration remaining = remaining(deadline);
+            if (remaining.compareTo(MIN_CALL_TIME) < 0) {
+                budget.settle(reservation, 0);
+                return searchOnly(evidence, Reason.TIMEOUT, spent);
             }
             long startedAt = System.nanoTime();
             LlmResult llm;
@@ -247,18 +265,43 @@ public class AiAnswerService {
                         false,
                         spent);
             }
-            if (cacheKey != null) {
-                cache.put(cacheKey, parsed.answer(), parsed.citations(), evidence);
+            if (query.cacheKey() != null) {
+                cache.put(query.cacheKey(), parsed.answer(), parsed.citations(), evidence);
             }
             return new AiAnswerResponse(
                     Status.ANSWERED,
                     parsed.answer(),
-                    toSources(parsed.citations().stream().map(evidence::get).toList()),
+                    toSources(citedBy(parsed, evidence)),
                     null,
                     false,
                     spent);
         }
         return searchOnly(evidence, reason, spent);
+    }
+
+    /** LLM을 부르기 직전의 근거. 의미 검색이 켜져 있으면 둘을 합쳐 새로 찾고, 실패하거나 꺼져 있으면 키워드 결과 중 아직 그대로인 것만 쓴다. */
+    private List<AnswerEvidence> currentEvidence(Query query) {
+        if (retriever.hybridEnabled()) {
+            try {
+                return retriever.retrieveHybrid(query.question(), query.scope(), query.memberId());
+            } catch (CustomException e) {
+                log.warn("ai answer hybrid search failed, using keyword: {}", e.getErrorCode());
+            }
+        }
+        return retriever.recheck(query.keyword());
+    }
+
+    private static List<AnswerEvidence> citedBy(Parsed parsed, List<AnswerEvidence> evidence) {
+        return parsed.citations().stream().map(evidence::get).toList();
+    }
+
+    private static Duration remaining(long deadline) {
+        return Duration.ofNanos(deadline - System.nanoTime());
+    }
+
+    private static AiAnswerResponse noResult(Usage spent) {
+        return new AiAnswerResponse(
+                Status.NO_EVIDENCE, CANNOT_CONFIRM, List.of(), Reason.NO_RESULT, false, spent);
     }
 
     private void acquireDailyQuota(long memberId, boolean admin) {

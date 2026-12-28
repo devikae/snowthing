@@ -169,13 +169,47 @@ class AiAnswerIntegrationTest extends AiAnswerTestBase {
         edit(writer, publicId, TITLE, "바인딩 각도는 전경 18도로 바꿨습니다.");
         assertThat(ask(other, QUESTION, "PUBLIC").cached()).isFalse();
         assertThat(PRIMARY.calls()).isEqualTo(2);
+
+        // 제목도 LLM에 가므로 제목만 고쳐도 새로 답한다.
+        edit(writer, publicId, "덕스탠스 바인딩 각도 추천 수정", "바인딩 각도는 전경 18도로 바꿨습니다.");
+        assertThat(ask(other, QUESTION, "PUBLIC").cached()).isFalse();
+        assertThat(PRIMARY.calls()).isEqualTo(3);
         assertThat(ask(admin, QUESTION, "PUBLIC").cached()).isTrue();
 
         hide(publicId);
         AiAnswerResponse afterHide = ask(admin, QUESTION, "PUBLIC");
         assertThat(afterHide.cached()).isFalse();
         assertThat(afterHide.reason()).isEqualTo(Reason.NO_RESULT);
-        assertThat(PRIMARY.calls()).isEqualTo(2);
+        assertThat(PRIMARY.calls()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("관리자가 먼저 물어 저장된 답에도 숨긴 글은 없고, 일반 회원에게 그대로 줘도 안전하다")
+    void adminAnswerIsSafeForMembers() {
+        indexedPost(writer, TITLE, BODY);
+        hide(indexedPost(writer, TITLE, "바인딩 각도 숨긴내용222"));
+
+        AiAnswerResponse byAdmin = ask(admin, QUESTION, "PUBLIC");
+        AiAnswerResponse byMember = ask(other, QUESTION, "PUBLIC");
+
+        assertThat(PRIMARY.sentText()).doesNotContain("222");
+        assertThat(byAdmin.sources()).hasSize(1);
+        assertThat(byMember.cached()).isTrue();
+        assertThat(byMember.sources()).isEqualTo(byAdmin.sources());
+    }
+
+    @Test
+    @DisplayName("1차 제공자를 기다리는 사이 지운 글은 2차 제공자에게 가지 않는다")
+    void deletedWhileWaitingIsNotSentToSecondary() throws Exception {
+        String publicId = indexedPost(writer, TITLE, BODY);
+        PRIMARY.delay(Duration.ofSeconds(4));
+
+        var waiting = service.answer(new AiAnswerRequest(QUESTION, null), details(other));
+        Thread.sleep(200);
+        delete(writer, publicId);
+
+        assertThat(waiting.join().status()).isEqualTo(Status.NO_EVIDENCE);
+        assertThat(SECONDARY.calls()).isZero();
     }
 
     @Test

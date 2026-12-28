@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import com.ikae.snowthing.domain.aianswer.llm.LlmRequest;
+import com.ikae.snowthing.global.util.SensitiveTextMasker;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;

@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -16,7 +17,9 @@ import com.ikae.snowthing.domain.search.dto.EvidenceDetailResponse;
 import com.ikae.snowthing.domain.search.dto.EvidenceSearchCondition;
 import com.ikae.snowthing.domain.search.dto.EvidenceSearchItemResponse;
 import com.ikae.snowthing.domain.search.entity.SearchSourceType;
+import com.ikae.snowthing.domain.search.semantic.SemanticSearchSupport;
 import com.ikae.snowthing.domain.search.service.EvidenceService;
+import com.ikae.snowthing.domain.search.service.EvidenceService.HybridItems;
 import com.ikae.snowthing.global.exception.CustomException;
 
 import lombok.RequiredArgsConstructor;
@@ -33,19 +36,26 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AnswerEvidenceRetriever {
 
-    /** 질문 글자 조각 중 근거에 있어야 하는 최소 비율. ngram 검색은 두 글자만 겹쳐도 결과를 주므로 무관한 글을 여기서 뺀다. */
+    /**
+     * 질문 글자 조각 중 근거에 있어야 하는 최소 비율. ngram 검색은 두 글자만 겹쳐도 결과를 주므로 무관한 글을 여기서 뺀다. 뜻이 충분히 가까우면({@code
+     * min-similarity}) 글자가 겹치지 않아도 남긴다.
+     */
     static final double MIN_OVERLAP = 0.25;
 
     private static final int CANDIDATES_PER_EVIDENCE = 3;
 
     private final EvidenceService evidenceService;
     private final AiAnswerProperties properties;
+    private final SemanticSearchSupport semantic;
 
+    /** 의미 검색이 켜져 있어 {@link #retrieveHybrid}를 쓸 수 있는지. */
+    boolean hybridEnabled() {
+        return semantic.enabled();
+    }
+
+    /** 키워드 검색. DB만 쓰므로 요청 스레드에서 불러도 된다. */
     List<AnswerEvidence> retrieve(String question, AiAnswerScope scope, long memberId) {
-        int candidates =
-                Math.min(
-                        EvidenceSearchCondition.MAX_SIZE,
-                        properties.maxEvidence() * CANDIDATES_PER_EVIDENCE);
+        int candidates = candidates();
         List<EvidenceSearchItemResponse> items =
                 scope == AiAnswerScope.MINE
                         ? evidenceService.searchOwned(question, memberId, candidates)
@@ -54,6 +64,40 @@ public class AnswerEvidenceRetriever {
                                         new EvidenceSearchCondition(
                                                 question, candidates, null, null, null))
                                 .items();
+        return select(items, Map.of(), question, scope, memberId);
+    }
+
+    /**
+     * 키워드와 의미 검색을 합친다. 외부 임베딩 서비스를 기다리므로 AI 전용 스레드에서만 부른다.
+     *
+     * @throws CustomException 임베딩 서비스가 실패했거나 벡터가 너무 많다. 호출한 쪽이 키워드 결과로 답한다
+     */
+    List<AnswerEvidence> retrieveHybrid(String question, AiAnswerScope scope, long memberId) {
+        HybridItems found =
+                evidenceService.searchHybrid(
+                        question, scope == AiAnswerScope.MINE ? memberId : null, candidates());
+        return select(found.items(), found.similarities(), question, scope, memberId);
+    }
+
+    /** LLM을 부르기 직전에 다시 본다. 찾은 뒤 기다리는 사이에 수정, 삭제, 숨김된 근거를 뺀다. */
+    List<AnswerEvidence> recheck(List<AnswerEvidence> evidence) {
+        return evidence.stream()
+                .filter(e -> findUnchanged(e.evidenceId(), e.hash()).isPresent())
+                .toList();
+    }
+
+    private int candidates() {
+        return Math.min(
+                EvidenceSearchCondition.MAX_SIZE,
+                properties.maxEvidence() * CANDIDATES_PER_EVIDENCE);
+    }
+
+    private List<AnswerEvidence> select(
+            List<EvidenceSearchItemResponse> items,
+            Map<String, Double> similarities,
+            String question,
+            AiAnswerScope scope,
+            long memberId) {
         Set<String> questionGrams = bigrams(question);
         Set<String> seen = new HashSet<>();
         List<AnswerEvidence> result = new ArrayList<>();
@@ -67,7 +111,11 @@ public class AnswerEvidenceRetriever {
             }
             readCurrent(item)
                     .filter(evidence -> seen.add(evidence.evidenceId()))
-                    .filter(evidence -> overlap(questionGrams, evidence) >= MIN_OVERLAP)
+                    .filter(
+                            evidence ->
+                                    similarities.getOrDefault(item.evidenceId(), 0.0)
+                                                    >= properties.minSimilarity()
+                                            || overlap(questionGrams, evidence) >= MIN_OVERLAP)
                     .ifPresent(result::add);
         }
         return result;
@@ -76,7 +124,10 @@ public class AnswerEvidenceRetriever {
     /** 근거 원문이 저장할 때와 같으면 현재 내용을 돌려준다. 수정, 삭제, 숨김이면 비어 있다. */
     Optional<AnswerEvidence> findUnchanged(String evidenceId, String hash) {
         try {
-            return Optional.of(toEvidence(evidenceService.getEvidence(evidenceId, hash)));
+            AnswerEvidence current = toEvidence(evidenceService.getEvidence(evidenceId, null));
+            return hash == null || hash.equals(current.hash())
+                    ? Optional.of(current)
+                    : Optional.empty();
         } catch (CustomException changedOrGone) {
             return Optional.empty();
         }
@@ -98,10 +149,15 @@ public class AnswerEvidenceRetriever {
     private AnswerEvidence toEvidence(EvidenceDetailResponse detail) {
         return new AnswerEvidence(
                 detail.evidenceId(),
-                detail.chunkHash(),
+                hash(detail),
                 detail.title(),
                 detail.url(),
                 cut(detail.text(), properties.maxEvidenceChars()));
+    }
+
+    /** 제목도 LLM에 가므로 제목만 바뀌어도 다른 근거로 본다. 본문 해시는 제목을 담지 않는다. */
+    private static String hash(EvidenceDetailResponse detail) {
+        return detail.chunkHash() + ":" + detail.title();
     }
 
     static String cut(String text, int maxChars) {

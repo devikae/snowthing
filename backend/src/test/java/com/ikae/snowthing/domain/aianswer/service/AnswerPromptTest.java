@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.ikae.snowthing.domain.aianswer.llm.LlmRequest;
 import com.ikae.snowthing.domain.aianswer.service.AnswerPrompt.Parsed;
+import com.ikae.snowthing.global.util.SensitiveTextMasker;
 
 class AnswerPromptTest {
 

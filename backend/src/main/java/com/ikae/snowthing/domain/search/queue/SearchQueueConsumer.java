@@ -91,6 +91,9 @@ public class SearchQueueConsumer implements SmartLifecycle {
                 receiving = false;
             }
             for (Message message : messages) {
+                if (!running) {
+                    break; // 남은 메시지는 지우지 않았으므로 다시 온다.
+                }
                 handleSafely(message);
             }
         }

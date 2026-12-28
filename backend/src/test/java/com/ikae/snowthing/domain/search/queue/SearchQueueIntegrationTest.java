@@ -29,6 +29,7 @@ import com.ikae.snowthing.domain.post.entity.PostCategory;
 import com.ikae.snowthing.domain.post.repository.PostCategoryRepository;
 import com.ikae.snowthing.domain.post.service.PostService;
 import com.ikae.snowthing.domain.search.repository.SearchOutboxRepository;
+import com.ikae.snowthing.domain.search.service.SearchEmbeddingIndexer;
 import com.ikae.snowthing.domain.search.service.SearchOutboxProcessor;
 import com.ikae.snowthing.domain.search.service.SearchOutboxScheduler;
 import com.ikae.snowthing.global.security.CustomUserDetails;
@@ -56,6 +57,7 @@ class SearchQueueIntegrationTest {
     @Autowired private PostService postService;
     @Autowired private SearchOutboxRepository outbox;
     @Autowired private SearchOutboxProcessor processor;
+    @Autowired private SearchEmbeddingIndexer embeddingIndexer;
 
     private SearchQueueProperties properties;
     private SqsClient sqs;
@@ -282,16 +284,20 @@ class SearchQueueIntegrationTest {
                         properties,
                         processor);
         running.start();
-        relay.relayBatch();
-        for (int i = 0; i < 50 && !statuses().equals(List.of("DONE")); i++) {
-            Thread.sleep(100);
-        }
-        assertThat(statuses()).containsExactly("DONE");
+        try {
+            relay.relayBatch();
+            for (int i = 0; i < 50 && !statuses().equals(List.of("DONE")); i++) {
+                Thread.sleep(100);
+            }
+            assertThat(statuses()).containsExactly("DONE");
 
-        long startedAt = System.nanoTime();
-        running.stop();
-        assertThat(Duration.ofNanos(System.nanoTime() - startedAt))
-                .isLessThan(Duration.ofSeconds(5));
+            long startedAt = System.nanoTime();
+            running.stop();
+            assertThat(Duration.ofNanos(System.nanoTime() - startedAt))
+                    .isLessThan(Duration.ofSeconds(5));
+        } finally {
+            running.stop();
+        }
     }
 
     @Test
@@ -301,6 +307,7 @@ class SearchQueueIntegrationTest {
                 new ApplicationContextRunner()
                         .withBean(SearchOutboxRepository.class, () -> outbox)
                         .withBean(SearchOutboxProcessor.class, () -> processor)
+                        .withBean(SearchEmbeddingIndexer.class, () -> embeddingIndexer)
                         .withBean(Clock.class, Clock::systemDefaultZone)
                         .withBean(PlatformTransactionManager.class, () -> transactionManager)
                         .withUserConfiguration(
@@ -321,7 +328,17 @@ class SearchQueueIntegrationTest {
                                 assertThat(context)
                                         .doesNotHaveBean(SearchOutboxScheduler.class)
                                         .hasSingleBean(SearchQueueRelay.class)
-                                        .hasSingleBean(SearchQueueConsumer.class));
+                                        .hasSingleBean(SearchQueueConsumer.class)
+                                        .hasSingleBean(SearchEmbeddingRefresher.class));
+        runner.withPropertyValues(
+                        "snowthing.search.indexer.transport=sqs",
+                        "snowthing.search.indexer.enabled=false")
+                .run(
+                        context ->
+                                assertThat(context)
+                                        .hasNotFailed()
+                                        .doesNotHaveBean(SearchQueueRelay.class)
+                                        .doesNotHaveBean(SearchQueueConsumer.class));
         runner.withPropertyValues("snowthing.search.indexer.transport=sqs")
                 .run(context -> assertThat(context).hasFailed());
     }

@@ -55,13 +55,17 @@ public record SemanticSearchProperties(
     }
 
     public Http httpOrEmpty() {
-        return http != null ? http : new Http(null, null, 0, null, 0, 0);
+        return http != null ? http : new Http(null, null, 0, null, 0, 0, 0, null, null, 0);
     }
 
     /**
      * OpenAI 호환 {@code POST {baseUrl}/embeddings}.
      *
      * @param apiKey 환경 변수 {@code SNOWTHING_SEARCH_EMBEDDING_API_KEY}로만 넣는다. 로그와 toString에 나오지 않는다
+     * @param queryTimeoutMillis 질문 하나를 바꿀 때의 제한 시간. 사용자가 기다리므로 색인보다 짧다. 0 이하면 1500
+     * @param queryPrefix 질문 앞에 붙일 말. 질문과 글을 구분해 받는 모델에만 쓴다(gemini-embedding-2)
+     * @param documentPrefix 글 앞에 붙일 말
+     * @param inputsPerCall 한 번에 보낼 문장 수. 0 이하면 묶음 그대로. 여러 문장을 벡터 하나로 합치는 모델은 1로 둔다
      */
     public record Http(
             String baseUrl,
@@ -69,7 +73,11 @@ public record SemanticSearchProperties(
             int dimension,
             String apiKey,
             int connectTimeoutMillis,
-            int readTimeoutMillis) {
+            int readTimeoutMillis,
+            int queryTimeoutMillis,
+            String queryPrefix,
+            String documentPrefix,
+            int inputsPerCall) {
 
         public boolean hasApiKey() {
             return apiKey != null && !apiKey.isBlank();
@@ -81,6 +89,10 @@ public record SemanticSearchProperties(
 
         public int effectiveReadTimeoutMillis() {
             return readTimeoutMillis > 0 ? readTimeoutMillis : 10000;
+        }
+
+        public int effectiveQueryTimeoutMillis() {
+            return queryTimeoutMillis > 0 ? queryTimeoutMillis : 1500;
         }
 
         @Override

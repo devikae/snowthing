@@ -1,13 +1,7 @@
 package com.ikae.snowthing.domain.aianswer.service;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.text.Normalizer;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -15,6 +9,7 @@ import org.springframework.stereotype.Component;
 
 import com.ikae.snowthing.domain.aianswer.config.AiAnswerProperties;
 import com.ikae.snowthing.domain.aianswer.dto.AiAnswerScope;
+import com.ikae.snowthing.domain.search.semantic.QueryNormalizer;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -48,7 +43,7 @@ public class AiAnswerCache {
                 + ":"
                 + scope
                 + ":"
-                + sha256(question);
+                + QueryNormalizer.sha256(question);
     }
 
     Optional<Hit> find(String key) {
@@ -87,26 +82,6 @@ public class AiAnswerCache {
                             properties.cacheTtl());
         } catch (RuntimeException e) {
             log.warn("ai answer cache write failed: error={}", e.getClass().getSimpleName());
-        }
-    }
-
-    /** 띄어쓰기 수, 대소문자, 끝의 문장 부호만 다른 질문을 같은 질문으로 본다. 뜻이 비슷한 질문은 묶지 않는다. */
-    private static String normalize(String question) {
-        return Normalizer.normalize(question, Normalizer.Form.NFC)
-                .toLowerCase(Locale.ROOT)
-                .replaceAll("\\s+", " ")
-                .replaceAll("[?!.~\\s]+$", "")
-                .strip();
-    }
-
-    private static String sha256(String question) {
-        try {
-            return HexFormat.of()
-                    .formatHex(
-                            MessageDigest.getInstance("SHA-256")
-                                    .digest(normalize(question).getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
         }
     }
 }

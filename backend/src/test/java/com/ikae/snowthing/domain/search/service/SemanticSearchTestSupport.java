@@ -12,6 +12,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
@@ -47,6 +48,7 @@ abstract class SemanticSearchTestSupport {
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
     @Autowired JdbcTemplate jdbc;
+    @Autowired StringRedisTemplate redis;
     @Autowired TransactionTemplate transactions;
     @Autowired MemberRepository members;
     @Autowired PostCategoryRepository categories;
@@ -68,6 +70,7 @@ abstract class SemanticSearchTestSupport {
     void prepareBase() {
         SearchDocumentFullTextIndex.ensure(jdbc);
         clearSearchTables();
+        redis.delete(redis.keys("snowthing:query-embedding:*"));
         provider.reset();
         resumeEmbeddingRefresh();
         categoryCode =

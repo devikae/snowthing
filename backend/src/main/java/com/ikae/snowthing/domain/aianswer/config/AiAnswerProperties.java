@@ -18,6 +18,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param cacheTtl 공개 답변 보관 시간
  * @param maxEvidence LLM에 넘길 근거 수
  * @param maxEvidenceChars 근거 하나의 최대 글자 수
+ * @param minSimilarity 질문과 뜻이 이만큼 가까우면 글자가 겹치지 않아도 근거로 쓴다(코사인 유사도). 모델마다 값의 범위가 달라 모델을 바꾸면 다시 정해야
+ *     한다
  * @param maxOutputTokens LLM 출력 토큰 상한
  * @param primary 1차 제공자
  * @param secondary 2차 제공자
@@ -35,6 +37,7 @@ public record AiAnswerProperties(
         Duration cacheTtl,
         int maxEvidence,
         int maxEvidenceChars,
+        double minSimilarity,
         int maxOutputTokens,
         Provider primary,
         Provider secondary) {
@@ -48,6 +51,7 @@ public record AiAnswerProperties(
         cacheTtl = cacheTtl != null ? cacheTtl : Duration.ofMinutes(10);
         maxEvidence = maxEvidence > 0 ? maxEvidence : 5;
         maxEvidenceChars = maxEvidenceChars > 0 ? maxEvidenceChars : 600;
+        minSimilarity = minSimilarity > 0 ? minSimilarity : 0.5;
         maxOutputTokens = maxOutputTokens > 0 ? maxOutputTokens : 400;
     }
 

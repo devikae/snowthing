@@ -67,6 +67,7 @@ class AiAnswerGateTest {
             when(cache.find(anyString())).thenReturn(Optional.empty());
             when(retriever.retrieve(anyString(), any(), anyLong()))
                     .thenReturn(List.of(new AnswerEvidence("P:1:1", "h", "제목", "/u", "본문")));
+            when(retriever.recheck(anyList())).thenAnswer(call -> call.getArgument(0));
             AiAnswerProperties properties = properties(true, true);
             AiAnswerService service =
                     service(
@@ -104,7 +105,7 @@ class AiAnswerGateTest {
 
     private static AiAnswerProperties properties(boolean enabled, boolean adminOnly) {
         return new AiAnswerProperties(
-                enabled, adminOnly, 0, 0, 500_000, null, 0, 0, null, 0, 0, 0, null, null);
+                enabled, adminOnly, 0, 0, 500_000, null, 0, 0, null, 0, 0, 0, 0, null, null);
     }
 
     private static CustomUserDetails user(Role role) {

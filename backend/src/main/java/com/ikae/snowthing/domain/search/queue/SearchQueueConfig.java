@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import com.ikae.snowthing.domain.search.repository.SearchOutboxRepository;
+import com.ikae.snowthing.domain.search.service.SearchEmbeddingIndexer;
 import com.ikae.snowthing.domain.search.service.SearchOutboxProcessor;
 
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
@@ -19,9 +20,16 @@ import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.SqsClientBuilder;
 
-/** transport가 sqs일 때만 릴레이와 소비자를 만든다. 기본값 db에서는 빈이 하나도 생기지 않고 지금 폴링 처리기가 돈다. */
+/**
+ * transport가 sqs일 때만 릴레이와 소비자를 만든다. 기본값 db에서는 빈이 하나도 생기지 않고 지금 폴링 처리기가 돈다. 색인을 끈 서버({@code
+ * indexer.enabled=false})에서는 transport와 관계없이 만들지 않는다.
+ */
 @Configuration
 @EnableConfigurationProperties(SearchQueueProperties.class)
+@ConditionalOnProperty(
+        name = "snowthing.search.indexer.enabled",
+        havingValue = "true",
+        matchIfMissing = true)
 @ConditionalOnProperty(name = "snowthing.search.indexer.transport", havingValue = "sqs")
 public class SearchQueueConfig {
 
@@ -49,6 +57,11 @@ public class SearchQueueConfig {
             SearchQueueProperties properties, SearchOutboxProcessor processor) {
         return new SearchQueueConsumer(
                 createClient(properties, RECEIVE_TIMEOUT), properties, processor);
+    }
+
+    @Bean
+    public SearchEmbeddingRefresher searchEmbeddingRefresher(SearchEmbeddingIndexer indexer) {
+        return new SearchEmbeddingRefresher(indexer);
     }
 
     static SqsClient createClient(SearchQueueProperties properties, Duration timeout) {

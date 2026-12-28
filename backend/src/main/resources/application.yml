@@ -226,6 +226,13 @@ snowthing:
         api-key: ${SNOWTHING_SEARCH_EMBEDDING_API_KEY:}
         connect-timeout-millis: 2000
         read-timeout-millis: 10000
+        # IKA-236 질문 하나를 바꾸는 시간. 사용자가 기다리므로 짧게 둔다. 넘으면 키워드 결과만 쓴다.
+        query-timeout-millis: 1500
+        # 질문과 글을 구분해 받는 모델에만 쓴다. gemini-embedding-2: "task: search result | query:", "title: none | text:"
+        query-prefix: ${SNOWTHING_SEARCH_EMBEDDING_QUERY_PREFIX:}
+        document-prefix: ${SNOWTHING_SEARCH_EMBEDDING_DOCUMENT_PREFIX:}
+        # 여러 문장을 벡터 하나로 합치는 모델(gemini-embedding-2)은 1로 둔다. 0이면 묶어서 보낸다.
+        inputs-per-call: ${SNOWTHING_SEARCH_EMBEDDING_INPUTS_PER_CALL:0}
   # IKA-236 AI 답변. 기본 꺼짐이고 켜도 관리자만 쓴다. 제공자는 OpenAI 호환 주소면 되고, 키가 빈 제공자는 건너뛴다.
   # 예산 단위는 100만분의 1달러, 가격은 토큰 100만 개당 100만분의 1달러(0.30달러면 300000)다. 가격은 2026-12-28에 확인했다.
   # Gemini 무료 등급은 입력이 제품 개선에 쓰인다. 실제 회원 글은 유료 등급으로만 보낸다.
@@ -242,6 +249,8 @@ snowthing:
     cache-ttl: 10m
     max-evidence: 5
     max-evidence-chars: 600
+    # 의미 검색이 켜져 있을 때만 쓴다. 모델마다 범위가 달라 실제 모델로 잰 뒤 다시 정한다.
+    min-similarity: ${SNOWTHING_AI_ANSWER_MIN_SIMILARITY:0.5}
     max-output-tokens: 400
     primary:
       base-url: ${SNOWTHING_AI_ANSWER_PRIMARY_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
