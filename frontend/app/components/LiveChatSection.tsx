@@ -59,6 +59,8 @@ const SEND_INTERVAL_MILLIS = 1000;
 const RECONNECT_BASE_DELAY_MILLIS = 1000;
 const RECONNECT_MAX_DELAY_MILLIS = 30000;
 const RECONNECT_JITTER_MILLIS = 1000;
+// 서버는 회원마다 채팅 연결을 하나만 둔다. 같은 계정이 다른 창에서 붙으면 먼저 붙은 연결을 이 코드로 끊는다(백엔드 ChatConnectionRegistry).
+const CLOSE_CODE_MEMBER_REPLACED = 4001;
 
 function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
   const messagesById = new Map<string, ChatMessage>();
@@ -114,6 +116,8 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
     }
   });
   const [isConnected, setIsConnected] = useState(false);
+  // 같은 계정의 다른 창에 밀려 연결을 멈춘 상태.
+  const [isReplaced, setIsReplaced] = useState(false);
   const [toastError, setToastError] = useState<string | null>(null);
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [localHelp, setLocalHelp] = useState<LocalChatCommand | null>(null);
@@ -154,6 +158,7 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
 
   const stompClientRef = useRef<Client | null>(null);
   const reconnectAttemptRef = useRef(0);
+  const resumeChatRef = useRef<(() => void) | null>(null);
   const lastSentAtRef = useRef(0);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const isAtBottomRef = useRef<boolean>(true);
@@ -225,6 +230,18 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
 
   useEffect(() => {
     const wsUrl = API_BASE_URL.replace(/^http/, "ws") + "/ws-chat";
+
+    // 다른 창에 밀리면 바로 다시 붙지 않는다. 두 창이 서로를 끊으며 연결과 토큰 재발급을 끝없이 되풀이하기 때문이다.
+    // 사용자가 이 창으로 돌아오면(포커스, 탭 전환) 그때 다시 붙는다.
+    let replaced = false;
+    // 로그인 확인이 끝나면 이 effect가 새 연결로 바뀐다. 서버는 이때도 옛 연결을 같은 코드로 끊으므로, 정리된 연결의 종료는 무시한다.
+    let disposed = false;
+    const resumeIfReplaced = () => {
+      if (!replaced || document.visibilityState !== "visible") return;
+      replaced = false;
+      setIsReplaced(false);
+      client.activate();
+    };
 
     const client = new Client({
       brokerURL: wsUrl,
@@ -333,9 +350,16 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
       onStompError: () => {
         setIsConnected(false);
       },
-      onWebSocketClose: () => {
+      onWebSocketClose: (event: CloseEvent) => {
+        if (disposed) return;
         setIsConnected(false);
         reconnectAttemptRef.current += 1;
+        if (event.code === CLOSE_CODE_MEMBER_REPLACED) {
+          replaced = true;
+          setIsReplaced(true);
+          void client.deactivate();
+          return;
+        }
         const exponentialDelay =
           RECONNECT_BASE_DELAY_MILLIS * 2 ** Math.min(reconnectAttemptRef.current, 5);
         const jitter = Math.floor(Math.random() * RECONNECT_JITTER_MILLIS);
@@ -345,8 +369,16 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
 
     client.activate();
     stompClientRef.current = client;
+    resumeChatRef.current = resumeIfReplaced;
+    window.addEventListener("focus", resumeIfReplaced);
+    document.addEventListener("visibilitychange", resumeIfReplaced);
 
     return () => {
+      disposed = true;
+      window.removeEventListener("focus", resumeIfReplaced);
+      document.removeEventListener("visibilitychange", resumeIfReplaced);
+      resumeChatRef.current = null;
+      setIsReplaced(false);
       client.deactivate();
       stompClientRef.current = null;
     };
@@ -607,6 +639,15 @@ export default function LiveChatSection({ currentMember }: LiveChatSectionProps)
         {!chatEnabled && (
           <p role="status" className="mx-3 mb-1 rounded-lg bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800">
             {isAdmin ? "라이브톡이 닫혀 있습니다. 관리자만 메시지를 보낼 수 있습니다." : "라이브톡이 잠시 닫혀 있어요. 잠시 후 다시 와 주세요."}
+          </p>
+        )}
+
+        {isReplaced && (
+          <p role="status" className="mx-3 mb-1 flex items-center justify-between gap-2 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
+            <span>다른 창에서 라이브톡을 열어 이 창은 멈췄어요.</span>
+            <button type="button" onClick={() => resumeChatRef.current?.()} className="min-h-6 shrink-0 font-bold underline">
+              여기서 보기
+            </button>
           </p>
         )}
 
