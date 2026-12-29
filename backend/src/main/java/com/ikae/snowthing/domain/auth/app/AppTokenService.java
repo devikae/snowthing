@@ -47,7 +47,7 @@ public class AppTokenService {
     private final Clock clock;
 
     public boolean isAvailable() {
-        return tokenCookieIssuer.isEnabled();
+        return tokenProperties.enabled();
     }
 
     /** 소셜 로그인을 방금 마친 회원에게 토큰 교환 코드를 만든다. */
@@ -185,13 +185,10 @@ public class AppTokenService {
     private record AppGrant(AccessTokenClaims claims, Member member) {}
 
     /**
-     * 웹 로그인 쿠키로 앱 코드를 받을 때(/code) 쓴다. 액세스 토큰으로 인증된 요청이면 그 묶음이 살아 있어야 한다. 세션으로 인증된 요청은 로그아웃이 세션을
-     * 지우므로 따로 확인하지 않는다(sessionId가 null).
+     * 웹 로그인 쿠키로 앱 코드를 받을 때(/code) 쓴다. 액세스 토큰의 sid가 가리키는 로그인 묶음이 이 회원 것으로 살아 있어야 한다. 로그아웃이나 강제
+     * 로그아웃으로 지워졌으면 액세스가 아직 남아 있어도 거부한다.
      */
     public void requireLiveFamily(String sessionId, String publicId) {
-        if (sessionId == null) {
-            return;
-        }
         liveFamily(sessionId, publicId);
     }
 

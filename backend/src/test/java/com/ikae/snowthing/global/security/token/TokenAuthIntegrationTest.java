@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -49,7 +50,6 @@ import com.ikae.snowthing.domain.member.service.MemberService;
 import com.ikae.snowthing.global.security.ApiTokenAuthenticationFilter;
 import com.ikae.snowthing.global.security.BotDelegationAuthenticationFilter;
 import com.ikae.snowthing.global.security.RecentAuthentication;
-import com.ikae.snowthing.global.security.SnowthingRememberMeServices;
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -79,6 +79,8 @@ class TokenAuthIntegrationTest {
     private static final String ACCESS = "SNOWTHING_ACCESS";
     private static final String REFRESH = "SNOWTHING_REFRESH";
     private static final String REFRESH_PATH = "/api/v1/auth/refresh";
+    private static final String LEGACY_REMEMBER_ME = "SNOWTHING_REMEMBER_ME";
+    private static final String EXPIRED_HEADER = "X-Snowthing-Token-Expired";
 
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
@@ -139,10 +141,10 @@ class TokenAuthIntegrationTest {
         assertThat(refresh.getPath()).isEqualTo(REFRESH_PATH);
         assertThat(refresh.getMaxAge()).isEqualTo((int) Duration.ofDays(30).toSeconds());
         assertThat(refresh.getAttribute("SameSite")).isEqualTo("Lax");
-        // 세션 로그인과 로그인 유지 쿠키도 그대로다.
-        assertThat(result.getRequest().getSession(false)).isNotNull();
-        assertThat(result.getResponse().getCookie(SnowthingRememberMeServices.COOKIE_NAME))
-                .isNotNull();
+        // IKA-139 서버 세션과 로그인 유지 쿠키는 더 이상 만들지 않는다.
+        assertThat(result.getRequest().getSession(false)).isNull();
+        assertThat(result.getResponse().getCookie(LEGACY_REMEMBER_ME)).isNull();
+        assertThat(result.getResponse().getCookie("JSESSIONID")).isNull();
     }
 
     @Test
@@ -239,131 +241,172 @@ class TokenAuthIntegrationTest {
                 .noneMatch(header -> header.startsWith("JSESSIONID"))
                 .noneMatch(header -> header.startsWith(ACCESS))
                 .noneMatch(header -> header.startsWith(REFRESH))
-                .noneMatch(header -> header.startsWith(SnowthingRememberMeServices.COOKIE_NAME));
+                .noneMatch(header -> header.startsWith(LEGACY_REMEMBER_ME));
     }
 
     @Test
-    @DisplayName("로그인 유지 쿠키가 함께 와도 액세스 토큰으로 인증되면 자동 로그인으로 세션을 만들지 않는다")
-    void tokenWithRememberMe_DoesNotCreateSession() throws Exception {
+    @DisplayName("IKA-139 세션 쿠키만으로는 인증되지 않는다(로그인해도 서버 세션이 없다)")
+    void sessionCookieAlone_Unauthorized() throws Exception {
+        MvcResult login = login(EMAIL);
+        assertThat(login.getRequest().getSession(false)).isNull();
+
+        mockMvc.perform(get(ME).session(new MockHttpSession()))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get(ME).cookie(new Cookie("JSESSIONID", "old-session-id")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("IKA-139 옛 로그인 유지 쿠키만으로는 인증되지 않는다")
+    void legacyRememberMeCookieAlone_Unauthorized() throws Exception {
+        mockMvc.perform(get(ME).cookie(new Cookie(LEGACY_REMEMBER_ME, "c2VyaWVzOnRva2Vu")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_020"));
+    }
+
+    @Test
+    @DisplayName("IKA-139 로그인, 보호 API, 401, 공개 API, 로그아웃 어느 응답에도 JSESSIONID가 없다")
+    void noJsessionidAnywhere() throws Exception {
         MvcResult login = login(EMAIL);
         Cookie access = login.getResponse().getCookie(ACCESS);
-        Cookie rememberMe = login.getResponse().getCookie(SnowthingRememberMeServices.COOKIE_NAME);
-
-        MvcResult result =
-                mockMvc.perform(get(ME).cookie(access, rememberMe))
-                        .andExpect(status().isOk())
-                        .andReturn();
-
-        assertThat(result.getRequest().getSession(false)).isNull();
+        List<MvcResult> results =
+                List.of(
+                        login,
+                        mockMvc.perform(get(ME).cookie(access)).andReturn(),
+                        mockMvc.perform(get(ME)).andReturn(),
+                        mockMvc.perform(get(PUBLIC_API)).andReturn(),
+                        mockMvc.perform(get(ADMIN_API).cookie(access)).andReturn(),
+                        mockMvc.perform(post("/api/v1/auth/logout").with(csrf()).cookie(access))
+                                .andReturn());
+        for (MvcResult result : results) {
+            assertThat(result.getRequest().getSession(false)).isNull();
+            assertThat(result.getResponse().getHeaders(HttpHeaders.SET_COOKIE))
+                    .noneMatch(h -> h.startsWith("JSESSIONID=") && !h.contains("Max-Age=0"));
+        }
     }
 
     @Test
-    @DisplayName("세션만 있는 요청은 그대로 인증되고, 강제 로그아웃 없이 액세스, 리프레시 쿠키를 한 번만 받는다")
-    void sessionOnly_WorksAndIsUpgradedOnce() throws Exception {
-        // 로그인 응답의 쿠키를 버려 이 기능 배포 전에 로그인한 세션을 흉내 낸다.
-        MockHttpSession session = (MockHttpSession) login(EMAIL).getRequest().getSession(false);
-        deleteRefreshKeys();
-
-        MvcResult first =
-                mockMvc.perform(get(ME).session(session)).andExpect(status().isOk()).andReturn();
-        Cookie access = first.getResponse().getCookie(ACCESS);
-        Cookie refresh = first.getResponse().getCookie(REFRESH);
-        assertThat(access).isNotNull();
-        assertThat(refresh).isNotNull();
-        AccessTokenClaims claims = accessTokenService.verify(access.getValue()).orElseThrow();
-        assertThat(redis.hasKey("auth:rt:fam:" + claims.sessionId())).isTrue();
-        // 세션에 로그인 시각이 있으므로 auth_time은 그 시각이다.
-        assertThat(claims.authTime()).isAfter(Instant.now().minus(Duration.ofMinutes(1)));
-
-        // 받은 토큰만으로도 인증된다.
-        mockMvc.perform(get(ME).cookie(access)).andExpect(status().isOk());
-
-        // 받은 쿠키와 함께 오면 다시 내려주지 않는다.
-        MvcResult second =
-                mockMvc.perform(get(ME).session(session).cookie(access))
-                        .andExpect(status().isOk())
-                        .andReturn();
-        assertThat(second.getResponse().getCookie(ACCESS)).isNull();
-        assertThat(second.getResponse().getCookie(REFRESH)).isNull();
-
-        // JWT가 만료된 쿠키여도 서명이 맞으면 이미 받은 것으로 본다(재발급은 T4).
+    @DisplayName("IKA-139 만료된 액세스 쿠키로 공개 API를 부르면 200과 함께 만료 표시 헤더가 붙는다. 유효한 쿠키나 쿠키 없음에는 붙지 않는다")
+    void expiredTokenOnPublicApi_HasExpiredHeader() throws Exception {
         Member member = memberRepository.findByEmail(EMAIL).orElseThrow();
         String expired =
                 accessTokenService.issueAt(
                         member.getPublicId(),
-                        claims.sessionId(),
+                        "family-x",
                         Instant.now(),
                         Instant.now().minus(Duration.ofMinutes(20)));
-        MvcResult third =
-                mockMvc.perform(get(ME).session(session).cookie(new Cookie(ACCESS, expired)))
-                        .andExpect(status().isOk())
-                        .andReturn();
-        assertThat(third.getResponse().getCookie(ACCESS)).isNull();
-        assertThat(redis.keys("auth:rt:fam:*")).hasSize(1);
+        Cookie access = login(EMAIL).getResponse().getCookie(ACCESS);
+
+        mockMvc.perform(get(PUBLIC_API).cookie(new Cookie(ACCESS, expired)))
+                .andExpect(status().isOk())
+                .andExpect(header().string(EXPIRED_HEADER, "1"));
+        mockMvc.perform(get(ME).cookie(new Cookie(ACCESS, expired)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(EXPIRED_HEADER, "1"))
+                .andExpect(jsonPath("$.code").value("AUTH_022"));
+        mockMvc.perform(get(PUBLIC_API).cookie(access))
+                .andExpect(header().doesNotExist(EXPIRED_HEADER));
+        mockMvc.perform(get(PUBLIC_API)).andExpect(header().doesNotExist(EXPIRED_HEADER));
+        // 위조 토큰은 만료 표시를 받지 못한다(재발급해도 소용없다).
+        mockMvc.perform(get(PUBLIC_API).cookie(new Cookie(ACCESS, expired + "x")))
+                .andExpect(header().doesNotExist(EXPIRED_HEADER));
     }
 
     @Test
-    @DisplayName("로그인 유지 쿠키로 다시 만든 세션은 로그인 시각이 없어 auth_time을 최근 로그인 아님(0)으로 둔다")
-    void rememberMeSession_AuthTimeIsNotRecent() throws Exception {
-        Cookie rememberMe =
-                login(EMAIL).getResponse().getCookie(SnowthingRememberMeServices.COOKIE_NAME);
-        MockHttpSession autoLoginSession =
-                (MockHttpSession)
-                        mockMvc.perform(get(ME).cookie(rememberMe))
-                                .andExpect(status().isOk())
-                                .andReturn()
-                                .getRequest()
-                                .getSession(false);
+    @DisplayName(
+            "IKA-139 공개 캐시 API(public, max-age)도 만료 토큰 응답은 no-store로 고정해 캐시되지 않는다. 유효 토큰 응답은 원래 캐시 헤더 그대로")
+    void expiredTokenResponseIsNotCached() throws Exception {
+        String expired = expiredToken();
+        Cookie access = login(EMAIL).getResponse().getCookie(ACCESS);
 
-        MvcResult upgraded =
-                mockMvc.perform(get(ME).session(autoLoginSession))
+        MvcResult expiredResult =
+                mockMvc.perform(
+                                get("/api/v1/market-listings/preview")
+                                        .cookie(new Cookie(ACCESS, expired)))
                         .andExpect(status().isOk())
+                        .andExpect(header().string(EXPIRED_HEADER, "1"))
                         .andReturn();
+        assertThat(expiredResult.getResponse().getHeaders(HttpHeaders.CACHE_CONTROL))
+                .containsExactly("no-store");
 
-        Cookie access = upgraded.getResponse().getCookie(ACCESS);
-        assertThat(access).isNotNull();
-        assertThat(accessTokenService.verify(access.getValue()).orElseThrow().authTime())
-                .isEqualTo(Instant.EPOCH);
-        MvcResult tokenOnly =
-                mockMvc.perform(get(ME).cookie(access)).andExpect(status().isOk()).andReturn();
-        assertThat(
-                        RecentAuthentication.isWithin(
-                                tokenOnly.getRequest(), Instant.now(), Duration.ofMinutes(10)))
-                .isFalse();
+        mockMvc.perform(get("/api/v1/market-listings/preview").cookie(access))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "max-age=30, public"));
     }
 
     @Test
-    @DisplayName("세션과 맞는 액세스 쿠키가 함께 오면 인증되고 쿠키를 다시 내려주지 않는다")
-    void sessionAndToken_Works() throws Exception {
-        MvcResult login = login(EMAIL);
-        MockHttpSession session = (MockHttpSession) login.getRequest().getSession(false);
-        Cookie access = login.getResponse().getCookie(ACCESS);
+    @DisplayName("IKA-139 만료 토큰으로 온 쓰기는 비회원으로 처리하지 않고 401 AUTH_022로 끊는다(공개 쓰기 포함)")
+    void expiredTokenWrite_Unauthorized() throws Exception {
+        String expired = expiredToken();
 
-        MvcResult result =
-                mockMvc.perform(get(ME).session(session).cookie(access))
-                        .andExpect(status().isOk())
+        mockMvc.perform(
+                        post("/api/v1/reports")
+                                .with(csrf())
+                                .cookie(new Cookie(ACCESS, expired))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(EXPIRED_HEADER, "1"))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(jsonPath("$.code").value("AUTH_022"));
+        // CSRF 필터가 앞이라 CSRF 없는 쓰기는 지금처럼 403이다.
+        mockMvc.perform(
+                        post("/api/v1/reports")
+                                .cookie(new Cookie(ACCESS, expired))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{}"))
+                .andExpect(status().isForbidden());
+        // 위조 토큰은 만료가 아니므로 끊지 않고 비회원으로 넘긴다(검증 단계로 감).
+        MvcResult forged =
+                mockMvc.perform(
+                                post("/api/v1/reports")
+                                        .with(csrf())
+                                        .cookie(new Cookie(ACCESS, expired + "x"))
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content("{}"))
                         .andReturn();
-
-        assertThat(result.getResponse().getCookie(ACCESS)).isNull();
-        assertThat(result.getResponse().getCookie(REFRESH)).isNull();
+        assertThat(forged.getResponse().getStatus()).isNotEqualTo(401);
     }
 
     @Test
-    @DisplayName("세션이 있으면 세션이 우선이다. 다른 회원의 액세스 쿠키가 와도 세션 회원으로 인증되고 세션 회원 토큰으로 바꿔 준다")
-    void sessionWinsOverOtherMembersToken() throws Exception {
-        MockHttpSession session = (MockHttpSession) login(EMAIL).getRequest().getSession(false);
-        Cookie otherAccess = login(OTHER_EMAIL).getResponse().getCookie(ACCESS);
+    @DisplayName("IKA-139 로그인, 재발급, 로그아웃 같은 인증 주소와 Bearer 요청은 만료 토큰이 실려 와도 끊지 않는다")
+    void expiredTokenWrite_AuthEndpointsAndBearerPass() throws Exception {
+        String expired = expiredToken();
+        Cookie expiredCookie = new Cookie(ACCESS, expired);
+
+        mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .with(csrf())
+                                .cookie(expiredCookie)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                MemberLoginRequest.builder()
+                                                        .email(EMAIL)
+                                                        .password(PASSWORD)
+                                                        .build())))
+                .andExpect(status().isOk());
+        Cookie refresh = login(EMAIL).getResponse().getCookie(REFRESH);
+        mockMvc.perform(post(REFRESH_PATH).with(csrf()).cookie(expiredCookie, refresh))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/v1/auth/logout").with(csrf()).cookie(expiredCookie))
+                .andExpect(status().isOk());
+        // Bearer 요청은 헤더 필터의 몫이라 쿠키의 만료 토큰을 보지 않는다(토큰이 틀려 401 AUTH_020이지 AUTH_022가 아님).
+        mockMvc.perform(
+                        post("/api/v1/posts")
+                                .header(HttpHeaders.AUTHORIZATION, "Bearer snt_not-a-real-token")
+                                .cookie(expiredCookie)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{}"))
+                .andExpect(header().doesNotExist(EXPIRED_HEADER));
+    }
+
+    private String expiredToken() {
         Member member = memberRepository.findByEmail(EMAIL).orElseThrow();
-
-        MvcResult result =
-                mockMvc.perform(get(ME).session(session).cookie(otherAccess))
-                        .andExpect(status().isOk())
-                        .andReturn();
-
-        Cookie replaced = result.getResponse().getCookie(ACCESS);
-        assertThat(replaced).isNotNull();
-        assertThat(accessTokenService.verify(replaced.getValue()).orElseThrow().publicId())
-                .isEqualTo(member.getPublicId());
+        return accessTokenService.issueAt(
+                member.getPublicId(),
+                "family-x",
+                Instant.now(),
+                Instant.now().minus(Duration.ofMinutes(20)));
     }
 
     @Test
@@ -519,7 +562,7 @@ class TokenAuthIntegrationTest {
     }
 
     @Test
-    @DisplayName("필터 순서: CSRF, 로그아웃, API 토큰, 봇 위임 다음에 액세스 토큰, 그다음 로그인 유지")
+    @DisplayName("필터 순서: CSRF, 로그아웃, API 토큰, 봇 위임 다음에 액세스 토큰. 로그인 유지 필터는 없다(IKA-139)")
     void filterOrderIsLocked() {
         List<Object> order =
                 filterChainProxy.getFilterChains().get(0).getFilters().stream()
@@ -530,11 +573,9 @@ class TokenAuthIntegrationTest {
         int apiToken = order.indexOf(ApiTokenAuthenticationFilter.class);
         int bot = order.indexOf(BotDelegationAuthenticationFilter.class);
         int accessToken = order.indexOf(AccessTokenAuthenticationFilter.class);
-        int rememberMe = order.indexOf(RememberMeAuthenticationFilter.class);
 
-        assertThat(List.of(csrf, logout, apiToken, bot, accessToken, rememberMe))
-                .doesNotContain(-1)
-                .isSorted();
+        assertThat(List.of(csrf, logout, apiToken, bot, accessToken)).doesNotContain(-1).isSorted();
+        assertThat(order).doesNotContain(RememberMeAuthenticationFilter.class);
     }
 
     @Test
@@ -601,6 +642,10 @@ class TokenAuthIntegrationTest {
         assertThat(redis.hasKey("auth:rt:fam:" + sid)).isFalse();
         assertThat(redis.opsForSet().members("auth:rt:member:" + member.getPublicId()))
                 .doesNotContain(sid);
+        // IKA-139 브라우저에 남은 옛 세션, 로그인 유지 쿠키도 지운다.
+        assertThat(result.getResponse().getHeaders(HttpHeaders.SET_COOKIE))
+                .anyMatch(h -> h.startsWith("JSESSIONID=") && h.contains("Max-Age=0"))
+                .anyMatch(h -> h.startsWith(LEGACY_REMEMBER_ME + "=") && h.contains("Max-Age=0"));
     }
 
     private String sign(ECKey key, JWTClaimsSet claims) throws Exception {

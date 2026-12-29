@@ -78,12 +78,14 @@ public class AppAuthController {
             throw new CustomException(ErrorCode.APP_WEBVIEW_REQUIRED);
         }
         requestLimiter.check(clientIpResolver.resolve(httpRequest), user.getPublicId());
-        // 액세스 토큰 쿠키로 인증된 요청이면(토큰 필터가 auth_time을 남김) 그 로그인 묶음이 로그아웃되지 않았는지 본다.
-        if (httpRequest.getAttribute(RecentAuthentication.TOKEN_AUTH_TIME_ATTRIBUTE) != null) {
-            appTokenService.requireLiveFamily(
-                    tokenCookieIssuer.readSessionId(httpRequest).orElse(""), user.getPublicId());
-        }
-        Instant authTime = RecentAuthentication.authenticatedAt(httpRequest).orElse(Instant.EPOCH);
+        // IKA-139 웹 로그인은 액세스 토큰 쿠키뿐이다. 토큰 필터가 auth_time을 남기지 않은 인증이면 확인할 로그인 묶음이 없어
+        // 거부한다(fail-closed).
+        Instant authTime =
+                RecentAuthentication.authenticatedAt(httpRequest)
+                        .orElseThrow(() -> new CustomException(ErrorCode.LOGIN_REQUIRED));
+        // 그 로그인 묶음이 로그아웃되지 않았는지 본다.
+        appTokenService.requireLiveFamily(
+                tokenCookieIssuer.readSessionId(httpRequest).orElse(""), user.getPublicId());
         return noStore(
                 new CodeResponse(
                         appTokenService.issueExchangeCode(

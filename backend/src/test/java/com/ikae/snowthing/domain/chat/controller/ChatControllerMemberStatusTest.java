@@ -153,7 +153,6 @@ class ChatControllerMemberStatusTest {
         SimpMessageHeaderAccessor accessor = SimpMessageHeaderAccessor.create();
         accessor.setSessionId(WS_SESSION_ID);
         Map<String, Object> attributes = new HashMap<>();
-        attributes.put(ChatHandshakeInterceptor.ATTR_HTTP_SESSION_ID, "http-session");
         attributes.put(ChatHandshakeInterceptor.ATTR_CLIENT_IP, "203.0.113.10");
         accessor.setSessionAttributes(attributes);
         return accessor;

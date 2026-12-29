@@ -21,6 +21,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -30,7 +32,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -87,6 +88,7 @@ class MemberWithdrawalIntegrationTest {
 
     @MockitoBean private ProfileActionRateLimiter rateLimiter;
 
+    @Autowired private org.springframework.data.redis.core.StringRedisTemplate redis;
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private MemberRepository memberRepository;
@@ -240,7 +242,7 @@ class MemberWithdrawalIntegrationTest {
                 otherPostId,
                 originalNickname);
 
-        MockHttpSession session = login(originalEmail, PASSWORD);
+        Cookie session = login(originalEmail, PASSWORD);
         mockMvc.perform(withdrawal(session, new MemberWithdrawalRequest(PASSWORD, null)))
                 .andExpect(status().isNoContent());
 
@@ -348,7 +350,7 @@ class MemberWithdrawalIntegrationTest {
         String market =
                 mockMvc.perform(
                                 get("/api/v1/market-listings/" + listingId)
-                                        .session(login(other.getEmail(), PASSWORD)))
+                                        .cookie(login(other.getEmail(), PASSWORD)))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.seller.nickname").value(Member.WITHDRAWN_NICKNAME))
                         .andExpect(jsonPath("$.seller.publicId").doesNotExist())
@@ -360,10 +362,10 @@ class MemberWithdrawalIntegrationTest {
     }
 
     @Test
-    @DisplayName("틀린 비밀번호는 거부하고 회원과 세션을 그대로 둔다")
+    @DisplayName("틀린 비밀번호는 거부하고 회원과 로그인을 그대로 둔다")
     void wrongPasswordChangesNothing() throws Exception {
         Member member = saveMember("wrong", PASSWORD, MemberStatus.ACTIVE, null);
-        MockHttpSession session = login(member.getEmail(), PASSWORD);
+        Cookie session = login(member.getEmail(), PASSWORD);
 
         mockMvc.perform(withdrawal(session, new MemberWithdrawalRequest("different1!", null)))
                 .andExpect(status().isBadRequest())
@@ -375,7 +377,9 @@ class MemberWithdrawalIntegrationTest {
         Member after = memberRepository.findById(member.getId()).orElseThrow();
         assertThat(after.getStatus()).isEqualTo(MemberStatus.ACTIVE);
         assertThat(after.getEmail()).isEqualTo(member.getEmail());
-        assertThat(session.isInvalid()).isFalse();
+        mockMvc.perform(get("/api/v1/members/me").cookie(session)).andExpect(status().isOk());
+        assertThat(redis.opsForSet().members("auth:rt:member:" + member.getPublicId()))
+                .isNotEmpty();
         assertThat(
                         withdrawnEmailRepository.existsById(
                                 hasher.digestWithdrawnEmail(after.getEmail())))
@@ -487,7 +491,7 @@ class MemberWithdrawalIntegrationTest {
     }
 
     @Test
-    @DisplayName("탈퇴하면 모든 기기의 세션이 끊기고 다시 로그인할 수 없으며 API 토큰도 폐기된다")
+    @DisplayName("탈퇴하면 모든 기기의 토큰이 지워지고 바로 막히며 다시 로그인할 수 없고 API 토큰도 폐기된다")
     void withdrawalInvalidatesEverySessionAndToken() throws Exception {
         Member member = saveMember("sess", PASSWORD, MemberStatus.ACTIVE, null);
         jdbc.update(
@@ -498,15 +502,18 @@ class MemberWithdrawalIntegrationTest {
                 member.getId(),
                 UUID.randomUUID().toString().replace("-", "")
                         + UUID.randomUUID().toString().replace("-", ""));
-        MockHttpSession first = login(member.getEmail(), PASSWORD);
-        MockHttpSession second = login(member.getEmail(), PASSWORD);
+        Cookie first = login(member.getEmail(), PASSWORD);
+        Cookie second = login(member.getEmail(), PASSWORD);
 
-        mockMvc.perform(get("/api/v1/members/me").session(second)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/members/me").cookie(second)).andExpect(status().isOk());
         mockMvc.perform(withdrawal(first, new MemberWithdrawalRequest(PASSWORD, null)))
                 .andExpect(status().isNoContent());
 
-        assertThat(first.isInvalid()).isTrue();
-        assertThat(second.isInvalid()).isTrue();
+        assertThat(redis.opsForSet().members("auth:rt:member:" + member.getPublicId()))
+                .isNullOrEmpty();
+        // 남은 액세스도 회원 상태(탈퇴)를 요청마다 읽어 바로 막힌다.
+        mockMvc.perform(get("/api/v1/members/me").cookie(second))
+                .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/v1/members/me")).andExpect(status().isUnauthorized());
         mockMvc.perform(
                         post("/api/v1/auth/login")
@@ -667,31 +674,26 @@ class MemberWithdrawalIntegrationTest {
     }
 
     private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder withdrawal(
-            MockHttpSession session, MemberWithdrawalRequest request) throws Exception {
+            Cookie session, MemberWithdrawalRequest request) throws Exception {
         return post(WITHDRAWAL_URL)
-                .session(session)
+                .cookie(session)
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request));
     }
 
-    private MockHttpSession login(String email, String password) throws Exception {
-        return (MockHttpSession)
-                mockMvc.perform(
-                                post("/api/v1/auth/login")
-                                        .with(csrf())
-                                        .contentType(MediaType.APPLICATION_JSON)
-                                        .content(
-                                                objectMapper.writeValueAsString(
-                                                        Map.of(
-                                                                "email",
-                                                                email,
-                                                                "password",
-                                                                password))))
-                        .andExpect(status().isOk())
-                        .andReturn()
-                        .getRequest()
-                        .getSession(false);
+    private Cookie login(String email, String password) throws Exception {
+        return mockMvc.perform(
+                        post("/api/v1/auth/login")
+                                .with(csrf())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        objectMapper.writeValueAsString(
+                                                Map.of("email", email, "password", password))))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getCookie("SNOWTHING_ACCESS");
     }
 
     private Member track(Member member) {

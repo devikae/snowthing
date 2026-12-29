@@ -46,10 +46,9 @@ services:
       # 첫 관리자 지정(IKA-12). 쉼표로 구분한 이메일. Spring 기본값도 빈 값이라 비워 두면 아무도 올리지 않는다.
       - SNOWTHING_ADMIN_BOOTSTRAP_EMAILS=${SNOWTHING_ADMIN_BOOTSTRAP_EMAILS:-}
       - SNOWTHING_EMAIL_VERIFICATION_SECRET=${SNOWTHING_EMAIL_VERIFICATION_SECRET:?SNOWTHING_EMAIL_VERIFICATION_SECRET must be set}
-      - SNOWTHING_REMEMBER_ME_KEY=${SNOWTHING_REMEMBER_ME_KEY:-}
-      # IKA-134 토큰 인증. 기본 꺼짐. 켜면 서명 키(비밀값, kid가 든 P-256 개인키 JWK)가 있어야 백엔드가 뜬다. Redis(리프레시 저장)도 함께 켠다.
+      # IKA-134 토큰 인증. IKA-139부터 유일한 로그인 수단이라 기본 켜짐이고 끄면 백엔드가 뜨지 않는다. 서명 키(비밀값, kid가 든 P-256 개인키 JWK)가 있어야 한다.
       # 키를 비워도 compose 검사는 통과해야 다른 서비스 배포가 막히지 않는다(:? 금지). 검증 키 목록은 키를 바꿀 때만 쓴다.
-      - SNOWTHING_TOKEN_AUTH_ENABLED=${SNOWTHING_TOKEN_AUTH_ENABLED:-false}
+      - SNOWTHING_TOKEN_AUTH_ENABLED=${SNOWTHING_TOKEN_AUTH_ENABLED:-true}
       - SNOWTHING_TOKEN_SIGNING_JWK=${SNOWTHING_TOKEN_SIGNING_JWK:-}
       - SNOWTHING_TOKEN_VERIFICATION_JWKS=${SNOWTHING_TOKEN_VERIFICATION_JWKS:-}
       # IKA-148 앱 소셜 로그인 뒤 1회용 코드를 보낼 수 있는 앱 주소(쉼표로 여럿).

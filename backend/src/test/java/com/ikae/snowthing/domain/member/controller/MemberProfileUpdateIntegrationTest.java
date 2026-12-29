@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 
+import jakarta.servlet.http.Cookie;
+
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,7 +22,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -44,6 +45,7 @@ class MemberProfileUpdateIntegrationTest {
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     private com.ikae.snowthing.global.security.SharedRequestLimiter sharedLimiter;
 
+    @Autowired private org.springframework.data.redis.core.StringRedisTemplate redis;
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private MemberService memberService;
@@ -142,7 +144,7 @@ class MemberProfileUpdateIntegrationTest {
         memberRepository.deleteAll();
     }
 
-    private MockHttpSession loginForSettings(String password) throws Exception {
+    private Cookie loginForSettings(String password) throws Exception {
         MvcResult result =
                 mockMvc.perform(
                                 post("/api/v1/auth/login")
@@ -157,14 +159,12 @@ class MemberProfileUpdateIntegrationTest {
                                                                 .build())))
                         .andExpect(status().isOk())
                         .andReturn();
-        return (MockHttpSession) result.getRequest().getSession(false);
+        return result.getResponse().getCookie("SNOWTHING_ACCESS");
     }
 
     @Test
     void settingsIncludeExistingPreferenceIdsWithoutPasswordHash() throws Exception {
-        mockMvc.perform(
-                        get("/api/v1/members/me/settings")
-                                .session(loginForSettings("Password123!")))
+        mockMvc.perform(get("/api/v1/members/me/settings").cookie(loginForSettings("Password123!")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.resorts[0].id").value(resortId1))
                 .andExpect(jsonPath("$.ridingStyles[0].id").value(styleId1))
@@ -175,7 +175,7 @@ class MemberProfileUpdateIntegrationTest {
 
     @Test
     void missingOrNullPreferenceListsCannotEraseSavedSelections() throws Exception {
-        MockHttpSession session = loginForSettings("Password123!");
+        Cookie session = loginForSettings("Password123!");
         for (String payload :
                 java.util.List.of(
                         "{\"nickname\":\"수정전닉네임\"}",
@@ -185,12 +185,12 @@ class MemberProfileUpdateIntegrationTest {
             mockMvc.perform(
                             put("/api/v1/members/me/settings")
                                     .with(csrf())
-                                    .session(session)
+                                    .cookie(session)
                                     .contentType(MediaType.APPLICATION_JSON)
                                     .content(payload))
                     .andExpect(status().isBadRequest());
         }
-        mockMvc.perform(get("/api/v1/members/me/settings").session(session))
+        mockMvc.perform(get("/api/v1/members/me/settings").cookie(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.resorts[0].id").value(resortId1))
                 .andExpect(jsonPath("$.ridingStyles[0].id").value(styleId1));
@@ -198,7 +198,7 @@ class MemberProfileUpdateIntegrationTest {
 
     @Test
     void settingsRejectUnknownMasterAndPreserveProfile() throws Exception {
-        MockHttpSession session = loginForSettings("Password123!");
+        Cookie session = loginForSettings("Password123!");
         var request =
                 MemberProfileUpdateRequest.builder()
                         .nickname("변경시도")
@@ -208,28 +208,34 @@ class MemberProfileUpdateIntegrationTest {
         mockMvc.perform(
                         put("/api/v1/members/me/settings")
                                 .with(csrf())
-                                .session(session)
+                                .cookie(session)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest());
-        mockMvc.perform(get("/api/v1/members/me/settings").session(session))
+        mockMvc.perform(get("/api/v1/members/me/settings").cookie(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nickname").value("수정전닉네임"))
                 .andExpect(jsonPath("$.resorts[0].id").value(resortId1));
     }
 
     @Test
-    void passwordChangeAcceptsDigitsAndInvalidatesSession() throws Exception {
-        MockHttpSession session = loginForSettings("Password123!");
+    void passwordChangeAcceptsDigitsAndRevokesTokens() throws Exception {
+        Cookie session = loginForSettings("Password123!");
         mockMvc.perform(
                         put("/api/v1/members/me/password")
                                 .with(csrf())
-                                .session(session)
+                                .cookie(session)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(
                                         "{\"currentPassword\":\"Password123!\",\"newPassword\":\"12345678\"}"))
                 .andExpect(status().isNoContent());
-        assertThat(session.isInvalid()).isTrue();
+        // IKA-139 다른 기기 토큰까지 모두 지워 재발급으로 다시 들어올 수 없다.
+        String publicId =
+                memberRepository
+                        .findByEmail("profileupdate@snowthing.com")
+                        .orElseThrow()
+                        .getPublicId();
+        assertThat(redis.opsForSet().members("auth:rt:member:" + publicId)).isNullOrEmpty();
         mockMvc.perform(
                         post("/api/v1/auth/login")
                                 .with(csrf())
@@ -245,10 +251,10 @@ class MemberProfileUpdateIntegrationTest {
         memberService.setMyProfileImage(
                 "profileupdate@snowthing.com",
                 "https://images.snowthing.org/public/profiles/test.jpg");
-        MockHttpSession session = loginForSettings("Password123!");
-        mockMvc.perform(delete("/api/v1/members/me/profile-image").with(csrf()).session(session))
+        Cookie session = loginForSettings("Password123!");
+        mockMvc.perform(delete("/api/v1/members/me/profile-image").with(csrf()).cookie(session))
                 .andExpect(status().isNoContent());
-        mockMvc.perform(get("/api/v1/members/me/settings").session(session))
+        mockMvc.perform(get("/api/v1/members/me/settings").cookie(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.profileImageUrl").isEmpty())
                 .andExpect(jsonPath("$.resorts[0].id").value(resortId1))
@@ -260,8 +266,6 @@ class MemberProfileUpdateIntegrationTest {
             "[프로필 수정 통합 테스트] 로그인한 유저가 PUT /api/members/me 로 닉네임과 N:M 스키장/성향을 변경 시 DB 중계 데이터가 갱신되고"
                     + " 조회가 반영되어야 한다")
     void updateMyProfile_Success_UpdatesProfileAndMiddleTables() throws Exception {
-        MockHttpSession beforeSession = new MockHttpSession();
-
         MemberLoginRequest loginRequest =
                 MemberLoginRequest.builder()
                         .email("profileupdate@snowthing.com")
@@ -272,13 +276,12 @@ class MemberProfileUpdateIntegrationTest {
                 mockMvc.perform(
                                 post("/api/v1/auth/login")
                                         .with(csrf())
-                                        .session(beforeSession)
                                         .contentType(MediaType.APPLICATION_JSON)
                                         .content(objectMapper.writeValueAsString(loginRequest)))
                         .andExpect(status().isOk())
                         .andReturn();
 
-        MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession();
+        Cookie session = loginResult.getResponse().getCookie("SNOWTHING_ACCESS");
 
         MemberProfileUpdateRequest updateRequest =
                 MemberProfileUpdateRequest.builder()
@@ -292,7 +295,7 @@ class MemberProfileUpdateIntegrationTest {
         mockMvc.perform(
                         put("/api/v1/members/me")
                                 .with(csrf())
-                                .session(session)
+                                .cookie(session)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isOk())
@@ -300,7 +303,7 @@ class MemberProfileUpdateIntegrationTest {
                 .andExpect(jsonPath("$.resortNames.length()").value(2))
                 .andExpect(jsonPath("$.ridingStyleNames.length()").value(2));
 
-        mockMvc.perform(get("/api/v1/members/me").session(session))
+        mockMvc.perform(get("/api/v1/members/me").cookie(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nickname").value("수정후닉네임"))
                 .andExpect(jsonPath("$.resortNames", Matchers.hasItems("휘닉스파크", "하이원리조트")));

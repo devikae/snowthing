@@ -497,6 +497,7 @@ public class OAuth2AuthController {
                 requestState.getBytes(StandardCharsets.UTF_8));
     }
 
+    /** IKA-139 세션 없이 액세스, 리프레시 쿠키만 내려준다. 비밀번호 로그인과 같은 순서다. */
     private void establishAuthenticatedSession(
             Member member, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         webLoginSession.establish(member, Instant.now(clock), httpRequest, httpResponse);

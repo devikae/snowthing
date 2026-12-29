@@ -16,7 +16,6 @@ import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.RedisConnectionFailureException;
-import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 import com.ikae.snowthing.domain.member.entity.Member;
@@ -41,7 +40,7 @@ class TokenCookieIssuerTest {
                         accessTokenService, refreshTokenStore, enabledProperties(), true);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        issuer.issueOnLogin(new MockHttpServletRequest(), response, member(), Instant.now());
+        issuer.issueOnLogin(response, member(), Instant.now());
 
         Cookie access = response.getCookie("SNOWTHING_ACCESS");
         assertThat(access).isNotNull();

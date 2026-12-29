@@ -6,14 +6,12 @@ import java.time.Instant;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.ikae.snowthing.domain.member.entity.Member;
 import com.ikae.snowthing.domain.member.entity.Role;
-import com.ikae.snowthing.global.security.RecentAuthentication;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -50,19 +48,11 @@ public class TokenCookieIssuer {
         this.secureCookies = secureCookies;
     }
 
-    public boolean isEnabled() {
-        return properties.enabled();
-    }
-
-    /** 비밀번호나 소셜 로그인 성공 직후. 세션 처리가 끝난 뒤 부른다. authTime은 이번 로그인 시각이다. */
-    public void issueOnLogin(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            Member member,
-            Instant authTime) {
-        if (!properties.enabled()) {
-            return;
-        }
+    /**
+     * 비밀번호나 소셜 로그인 성공 직후. IKA-139로 세션이 없어 이 쿠키 발급이 로그인 상태를 만드는 전부다. 부른 쪽이 이어서 정지 여부를 다시 확인한다.
+     * authTime은 본인이 로그인한 시각이다.
+     */
+    public void issueOnLogin(HttpServletResponse response, Member member, Instant authTime) {
         issueTokens(response, member.getPublicId(), member.getId(), member.getRole(), authTime);
     }
 
@@ -145,31 +135,10 @@ public class TokenCookieIssuer {
     public record TokenPair(String accessToken, String refreshToken, Duration refreshTtl) {}
 
     /**
-     * 세션으로만 인증된 요청에 토큰을 붙인다(강제 로그아웃 없는 전환, 02_token.md 12장). 로그인 유지 쿠키로 다시 만든 세션처럼 로그인 시각 기록이 없으면
-     * auth_time을 0(1970년)으로 둔다. 그래서 최근 로그인 확인이 늘 실패해 지금 세션 규칙("기록 없으면 오래된 로그인")과 같아진다.
-     */
-    public void upgradeSession(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            String publicId,
-            Long memberId,
-            Role role,
-            HttpSession session) {
-        if (!properties.enabled()) {
-            return;
-        }
-        Instant authTime = RecentAuthentication.authenticatedAt(session).orElse(Instant.EPOCH);
-        issueTokens(response, publicId, memberId, role, authTime);
-    }
-
-    /**
      * 로그아웃 때 두 쿠키를 지우고, 액세스 쿠키의 sid(만료됐어도 서명이 맞으면 읽는다)로 Redis family를 지운다. 리프레시 쿠키는 Path가 달라 로그아웃
      * 요청에 실리지 않으므로 sid로 찾는다. Redis 삭제가 실패해도 쿠키는 지운다. 그 family는 TTL까지 남지만 쿠키가 지워진 브라우저에서는 쓸 수 없다.
      */
     public void logout(HttpServletRequest request, HttpServletResponse response) {
-        if (!properties.enabled()) {
-            return;
-        }
         accessTokenService
                 .readIgnoringExpiry(readAccessCookie(request))
                 .map(AccessTokenClaims::sessionId)
@@ -214,9 +183,6 @@ public class TokenCookieIssuer {
 
     /** 액세스 쿠키의 sid(로그인 묶음 id). 만료됐어도 서명이 맞으면 읽는다. 로그아웃이 채팅 연결을 끊을 때 쓴다(IKA-138). */
     public java.util.Optional<String> readSessionId(HttpServletRequest request) {
-        if (!properties.enabled()) {
-            return java.util.Optional.empty();
-        }
         return accessTokenService
                 .readIgnoringExpiry(readAccessCookie(request))
                 .map(AccessTokenClaims::sessionId);
