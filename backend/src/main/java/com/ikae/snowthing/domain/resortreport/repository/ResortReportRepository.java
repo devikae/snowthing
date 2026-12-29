@@ -27,7 +27,7 @@ public interface ResortReportRepository extends JpaRepository<ResortReport, Long
             value =
                     "SELECT r FROM ResortReport r "
                             + "JOIN FETCH r.resort "
-                            + "JOIN FETCH r.author "
+                            + "LEFT JOIN FETCH r.author "
                             + "WHERE r.status = :status "
                             + "AND r.createdAt >= :start AND r.createdAt < :end "
                             + "ORDER BY r.createdAt DESC, r.id DESC",
@@ -45,7 +45,7 @@ public interface ResortReportRepository extends JpaRepository<ResortReport, Long
             value =
                     "SELECT r FROM ResortReport r "
                             + "JOIN FETCH r.resort "
-                            + "JOIN FETCH r.author "
+                            + "LEFT JOIN FETCH r.author "
                             + "WHERE r.resort.id = :resortId AND r.status = :status "
                             + "AND r.createdAt >= :start AND r.createdAt < :end "
                             + "ORDER BY r.createdAt DESC, r.id DESC",
@@ -63,7 +63,7 @@ public interface ResortReportRepository extends JpaRepository<ResortReport, Long
     long countByAuthorIdAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
             Long memberId, LocalDateTime start, LocalDateTime end);
 
-    @Query("SELECT r FROM ResortReport r JOIN FETCH r.author WHERE r.id = :reportId")
+    @Query("SELECT r FROM ResortReport r LEFT JOIN FETCH r.author WHERE r.id = :reportId")
     java.util.Optional<ResortReport> findByIdWithAuthor(@Param("reportId") Long reportId);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)

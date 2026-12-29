@@ -21,7 +21,8 @@ import lombok.extern.slf4j.Slf4j;
  * <p>메인 스레드에서 동기로 돈다. 그래서 Redis가 죽어 있으면 기동 완료(readiness)가 최대 약 5초 늦어진다. 지금 헬스 체크는 /actuator/health라
  * 영향이 없다. readiness 프로브를 쓰게 되면 별도 스레드로 옮긴다.
  *
- * <p>Redis를 쓰는 기능(토큰 또는 Redis 속도 제한)이 켜져 있을 때만 부른다. 실패해도 기동은 막지 않고 WARN만 남긴다. 다음 요청이 다시 연결한다.
+ * <p>Redis를 쓰는 기능(토큰, Redis 속도 제한, Redis 글로벌 캐시, 선착순)이 켜져 있을 때만 부른다. 실패해도 기동은 막지 않고 WARN만 남긴다. 다음
+ * 요청이 다시 연결한다.
  */
 @Slf4j
 @Component
@@ -38,8 +39,15 @@ public class RedisConnectionWarmup {
     public RedisConnectionWarmup(
             StringRedisTemplate redis,
             TokenAuthProperties tokenAuthProperties,
-            @Value("${snowthing.rate-limit.store:mysql}") String rateLimitStore) {
-        this(redis, tokenAuthProperties, rateLimitStore, RETRY_DELAY);
+            @Value("${snowthing.rate-limit.store:mysql}") String rateLimitStore,
+            @Value("${snowthing.cache.store:local}") String cacheStore,
+            @Value("${snowthing.first-come.enabled:false}") boolean firstComeEnabled) {
+        this(
+                redis,
+                tokenAuthProperties,
+                rateLimitStore,
+                RETRY_DELAY,
+                "redis".equalsIgnoreCase(cacheStore) || firstComeEnabled);
     }
 
     /** 테스트가 대기 없이 돌도록 간격을 받는다. */
@@ -48,8 +56,20 @@ public class RedisConnectionWarmup {
             TokenAuthProperties tokenAuthProperties,
             String rateLimitStore,
             Duration retryDelay) {
+        this(redis, tokenAuthProperties, rateLimitStore, retryDelay, false);
+    }
+
+    private RedisConnectionWarmup(
+            StringRedisTemplate redis,
+            TokenAuthProperties tokenAuthProperties,
+            String rateLimitStore,
+            Duration retryDelay,
+            boolean otherRedisFeature) {
         this.redis = redis;
-        this.needed = tokenAuthProperties.enabled() || "redis".equalsIgnoreCase(rateLimitStore);
+        this.needed =
+                tokenAuthProperties.enabled()
+                        || "redis".equalsIgnoreCase(rateLimitStore)
+                        || otherRedisFeature;
         this.retryDelay = retryDelay;
     }
 

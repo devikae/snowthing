@@ -23,5 +23,10 @@ final class SearchVisibilitySql {
 
     static final String COMMENT_VISIBLE = "cm.is_deleted = false";
 
+    /** 회원이 쓴 글이거나 스크랩한 글. 물음표 두 개에 같은 회원 ID를 넣는다. */
+    static final String POST_OWNED =
+            "(p.member_id = ? OR EXISTS (SELECT 1 FROM post_scrap ps"
+                    + " WHERE ps.post_id = p.post_id AND ps.member_id = ?))";
+
     private SearchVisibilitySql() {}
 }

@@ -66,6 +66,10 @@ public interface MemberRepository extends JpaRepository<Member, Long>, MemberRep
     @Query("SELECT m FROM Member m WHERE m.id IN :ids ORDER BY m.id")
     List<Member> findAllByIdInForUpdate(@Param("ids") List<Long> ids);
 
+    /** 선착순 신청 자격(가입 시각) 확인용. 회원 행 전체를 읽지 않는다. */
+    @Query("SELECT m.createdAt FROM Member m WHERE m.id = :memberId")
+    Optional<LocalDateTime> findCreatedAtById(@Param("memberId") Long memberId);
+
     /** 세션과 웹소켓에 든 회원 스냅샷 대신 현재 상태를 읽는다. */
     @Query("SELECT m.status FROM Member m WHERE m.id = :memberId")
     Optional<MemberStatus> findStatusById(@Param("memberId") Long memberId);

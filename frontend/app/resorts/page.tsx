@@ -5,7 +5,8 @@ import { kstDateKey } from "../lib/seasonOpening";
 import { publicPageMetadata } from "../lib/siteMetadata";
 import { getResortCameras } from "../resort-cam/data";
 import { resortSlug } from "../resort-cam/types";
-import { getOpenings } from "./data";
+import { operationSummary } from "../lib/resortOperation";
+import { getOpenings, getOperations } from "./data";
 import { openingSummary, openingView } from "./format";
 import styles from "./resorts.module.css";
 
@@ -19,7 +20,7 @@ export const metadata = publicPageMetadata(
 );
 
 export default async function ResortsPage() {
-  const [resorts, openings] = await Promise.all([getResortCameras(), getOpenings()]);
+  const [resorts, openings, operations] = await Promise.all([getResortCameras(), getOpenings(), getOperations()]);
   const today = kstDateKey(new Date());
 
   return (
@@ -51,6 +52,10 @@ export default async function ResortsPage() {
                       <dt>개장일</dt>
                       <dd>{openingSummary(opening) ?? "아직 정보가 없습니다"}</dd>
                     </div>
+                    <div>
+                      <dt>오늘 운행</dt>
+                      <dd>{operationSummary(operations?.resorts.find((item) => item.resortCode === resort.code)) ?? "아직 정보가 없습니다"}</dd>
+                    </div>
                   </dl>
                 </Link>
               </li>
@@ -58,7 +63,8 @@ export default async function ResortsPage() {
           })}
         </ul>
         <p className={styles.footnote}>
-          개장일은 리조트 발표를 기준으로 하고, 발표 전인 곳은 예상일로 표시합니다.
+          개장일은 리조트 발표를 기준으로 하고, 발표 전인 곳은 예상일로 표시합니다. 오늘 운행은 운영진이 리조트 공식 안내를 보고 넣은 값이며,
+          오늘 넣은 값이 아니면 따로 알립니다.
         </p>
       </main>
       <Footer />

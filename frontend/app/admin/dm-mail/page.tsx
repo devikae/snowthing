@@ -181,7 +181,7 @@ export default function AdminDmMailPage() {
               {counts.PROCESSING > 0 && <li>보내는 중: {counts.PROCESSING}건</li>}
               <li>가장 오래 기다린 요청: {formatDateTime(summary.data?.oldestOpenCreatedAt ?? null)}</li>
               <li>확인 시각: {formatDateTime(summary.data?.checkedAt ?? null)}</li>
-              <li>성공은 메일 서비스가 요청을 받았다는 뜻입니다. 확인 필요는 나갔는지 알 수 없어 다시 보내지 않은 요청입니다.</li>
+              <li>성공은 메일 서비스가 요청을 받았다는 뜻입니다. 확인 필요는 여러 번 다시 보냈지만 나갔는지 끝내 알 수 없는 요청입니다.</li>
             </ul>
           </>
         ) : (

@@ -77,7 +77,16 @@ class SemanticSearchUnitTest {
     void propertiesDefaultsAndMasking() {
         SemanticSearchProperties.Http http =
                 new SemanticSearchProperties.Http(
-                        "https://example.invalid/v1", "m", 8, "sk-secret-value", 0, 0);
+                        "https://example.invalid/v1",
+                        "m",
+                        8,
+                        "sk-secret-value",
+                        0,
+                        0,
+                        0,
+                        null,
+                        null,
+                        0);
         SemanticSearchProperties properties =
                 new SemanticSearchProperties(false, "none", 0, 999, 0, 0, 0, 0, http);
 

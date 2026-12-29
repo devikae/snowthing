@@ -11,6 +11,11 @@ const phoenixUpdates: Record<string, { sourceUrl: string; name: string }> = {
   "mb_03.m3u8": { sourceUrl: "mb_03_02.m3u8", name: "몽블랑" },
 };
 
+const alpensiaOldSources = new Set([
+  "https://www.youtube.com/embed/I3azd8f2HhM",
+  "https://www.youtube.com/embed/kE62d_yM-t8",
+]);
+
 export function updateOfficialCameraSource(resortCode: string, camera: ResortCameraItem): ResortCameraItem {
   const phoenixPrefix = "https://streaming.phoenixhnr.co.kr/hls/";
   if (resortCode === "PHOENIX" && camera.sourceUrl.startsWith(phoenixPrefix)) {
@@ -24,8 +29,9 @@ export function updateOfficialCameraSource(resortCode: string, camera: ResortCam
       sourceIssue: "not-published", availabilityCheckedAt: "2026-11-01",
     };
   }
-  if (resortCode === "ALPENSIA" && camera.sourceUrl === "https://www.youtube.com/embed/I3azd8f2HhM") {
-    return { ...camera, sourceUrl: "https://www.youtube.com/embed/kE62d_yM-t8" };
+  // 알펜시아 공식 유튜브 라이브 영상 ID가 바뀌었다. (2026-12-21 확인, 옛 ID 두 개는 모두 재생 불가)
+  if (resortCode === "ALPENSIA" && alpensiaOldSources.has(camera.sourceUrl)) {
+    return { ...camera, sourceUrl: "https://www.youtube.com/embed/mNElgJ0XYTU" };
   }
   if (resortCode === "EDEN_VALLEY") {
     const url = camera.sourceUrl.replace(/\/$/, "");
@@ -63,9 +69,9 @@ const offAirSources: Record<string, RegExp> = {
   // 공식 사이트 스크립트가 아직 쓰는 옛 /cctv/ 주소. 지금은 모든 채널이 404다.
   // 073 마이그레이션이 새 주소(/chN.stream/)로 바꾸므로, 적용 전에만 걸린다.
   OAK_VALLEY: /^https:\/\/cctv-oak9\.ktcdn\.co\.kr\/cctv\/ch\d+\.stream\/(chunklist|playlist)\.m3u8$/,
-  // 원본 재생 목록이 404. (지산 1, 4, 5번과 웰리힐리 cam05는 12-11에 송출이 돌아와 뺐다)
-  MUJU: /^\/stream-proxy\/muju\/08\//,
-  // 영상 서버가 이 채널은 어떤 형식으로 요청해도 영상을 보내지 않는다.
+  // (지산 1, 4, 5번과 웰리힐리 cam05는 12-11에, 무주 08은 12-24에 송출이 돌아와 뺐다)
+  // 영상 서버가 이 채널은 어떤 형식으로 요청해도 영상을 보내지 않는다. (2026-12-24 다시 확인)
+  // 8번(옛 슬로프 전경)은 087이 공식 스키장 전경 채널로 바꾸므로, 적용 전에만 걸린다.
   VIVALDI: /^\/vivaldi\.html\?channel=(8|10|5|9)&serial=TW0014A15451(&|$)/,
 };
 

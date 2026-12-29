@@ -55,7 +55,7 @@
 .ct-map :is(.ct-map-name, .ct-map-score) { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
 .ct-map .ct-map-ring-label rect { fill: rgba(255, 255, 255, .92); }
 .ct-map .ct-map-ring-label text { fill: #3d5a72; font-size: 9.5px; font-weight: 700; }
-.ct-map .ct-map-name { fill: #28384a; font-size: 10px; font-weight: 700; }
+.ct-map .ct-map-name { fill: #28384a; font-size: 12px; font-weight: 700; }
 .ct-map .ct-map-score { fill: #d2461f; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .ct-map image { image-rendering: pixelated; }
 .ct-map-line { stroke: #e2603f; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 4 4; }

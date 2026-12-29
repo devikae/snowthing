@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.ikae.snowthing.domain.resortcam.dto.ResortCameraListResponse;
-import com.ikae.snowthing.domain.resortcam.service.ResortCameraQueryService;
+import com.ikae.snowthing.domain.resortcam.service.ResortCameraCatalog;
 
 import lombok.RequiredArgsConstructor;
 
@@ -15,10 +15,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ResortCameraController {
 
-    private final ResortCameraQueryService resortCameraQueryService;
+    private final ResortCameraCatalog resortCameraCatalog;
 
     @GetMapping
     public ResponseEntity<ResortCameraListResponse> getResortCameras() {
-        return ResponseEntity.ok(resortCameraQueryService.getActiveResortCameras());
+        return ResponseEntity.ok(resortCameraCatalog.getActiveResortCameras());
     }
 }

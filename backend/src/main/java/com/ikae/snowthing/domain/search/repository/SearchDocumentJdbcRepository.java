@@ -154,6 +154,23 @@ public class SearchDocumentJdbcRepository {
         return jdbc.query(sql.toString(), SearchDocumentJdbcRepository::mapRow, args.toArray());
     }
 
+    /** 회원이 쓴 글과 스크랩한 글에서만 찾는다. 회원 조건을 후보 생성 쿼리에 넣어 다른 회원의 글은 후보가 되지 않는다. 공개 범위 조건도 그대로 건다. */
+    public List<EvidenceSearchRow> searchOwned(String query, long memberId, int size) {
+        return jdbc.query(
+                SEARCH_SQL_PREFIX
+                        + " AND d.source_type = 'POST' AND "
+                        + SearchVisibilitySql.POST_OWNED
+                        + " ORDER BY "
+                        + MATCH
+                        + " DESC, d.document_id ASC LIMIT ?",
+                SearchDocumentJdbcRepository::mapRow,
+                query,
+                memberId,
+                memberId,
+                query,
+                size);
+    }
+
     /** 카테고리와 평가용 조건. 키워드 검색과 의미 검색이 같은 조건을 쓴다. */
     static void appendFilters(
             StringBuilder sql,

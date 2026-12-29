@@ -33,12 +33,12 @@
 .season-log-months { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px; margin-top: 16px; }
 .season-log-month h3 { margin: 0 0 8px; font-size: 14px; }
 .season-log-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 3px; }
-.season-log-weekday { color: var(--snow-muted); font-size: 11px; text-align: center; }
+.season-log-weekday { color: var(--snow-muted); font-size: 12px; text-align: center; }
 .season-log-day { display: grid; place-items: center; min-height: 36px; border-radius: 6px; color: var(--snow-ink-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
 .season-log-day.today { outline: 1px solid var(--snow-border-strong); }
 .season-log .season-log-day.visited { min-height: 36px; padding: 2px; border: 0; background: var(--snow-accent); color: #fff; font-size: 12px; font-weight: 700; line-height: 1.1; }
 .season-log .season-log-day.visited:hover { background: var(--snow-accent); opacity: .85; }
-.season-log-day.visited small { color: #fff; font-size: 10px; font-weight: 600; white-space: nowrap; overflow: hidden; max-width: 100%; }
+.season-log-day.visited small { color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; max-width: 100%; }
 
 .season-share-page { max-width: 640px; margin-inline: auto; }
 .season-share-card { border-radius: 16px; background: var(--alpine-navy); color: #fff; padding: 32px; }

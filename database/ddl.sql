@@ -798,18 +798,29 @@ CREATE TABLE `resort_camera` (
 CREATE TABLE `resort_report` (
   `report_id` bigint NOT NULL AUTO_INCREMENT,
   `resort_id` bigint NOT NULL,
-  `member_id` bigint NOT NULL,
+  `member_id` bigint DEFAULT NULL COMMENT '작성 회원. 파트너 미연결 사용자(source가 POWDERS)면 NULL',
   `content` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `status` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'NORMAL',
   `deleted_at` datetime(6) DEFAULT NULL,
   `created_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `source` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'SNOWTHING' COMMENT '제보 출처 (SNOWTHING, POWDERS)',
+  `partner_user_key` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL COMMENT '파트너 사용자 키(파트너 쪽 사용자 ID의 해시). source가 POWDERS일 때만',
   PRIMARY KEY (`report_id`),
   KEY `idx_resort_report_status_created` (`status`,`created_at` DESC,`report_id` DESC),
   KEY `idx_resort_report_resort_status_created` (`resort_id`,`status`,`created_at` DESC,`report_id` DESC),
   KEY `idx_resort_report_member_created` (`member_id`,`created_at` DESC),
+  KEY `idx_resort_report_partner_key_created` (`partner_user_key`,`created_at`),
   CONSTRAINT `fk_resort_report_member` FOREIGN KEY (`member_id`) REFERENCES `member` (`member_id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_resort_report_resort` FOREIGN KEY (`resort_id`) REFERENCES `resort` (`resort_id`) ON DELETE CASCADE
+  CONSTRAINT `fk_resort_report_resort` FOREIGN KEY (`resort_id`) REFERENCES `resort` (`resort_id`) ON DELETE CASCADE,
+  CONSTRAINT `chk_resort_report_partner_key` CHECK ((((`source` = _utf8mb4'SNOWTHING') and (`partner_user_key` is null)) or ((`source` = _utf8mb4'POWDERS') and (`partner_user_key` is not null))))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE `resort_report_guest_quota` (
+  `source` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '제보 출처 (POWDERS)',
+  `partner_user_key` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '파트너 사용자 키',
+  `quota_date` date NOT NULL COMMENT 'KST 날짜',
+  `report_count` int NOT NULL COMMENT '그날 잡은 제보 수',
+  PRIMARY KEY (`source`,`partner_user_key`,`quota_date`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='파트너 미연결 사용자 하루 제보 수';
 CREATE TABLE `resort_slope_status` (
   `resort_slope_status_id` bigint NOT NULL AUTO_INCREMENT,
   `resort_id` bigint NOT NULL,
@@ -975,6 +986,9 @@ CREATE TABLE `slope` (
   `display_order` int NOT NULL COMMENT '리조트 안 표시 순서',
   `created_at` datetime(6) NOT NULL,
   `updated_at` datetime(6) NOT NULL,
+  `center_lat` decimal(9,6) DEFAULT NULL COMMENT '대표 좌표 위도(가장 긴 선의 중간)',
+  `center_lon` decimal(9,6) DEFAULT NULL COMMENT '대표 좌표 경도(가장 긴 선의 중간)',
+  `osm_aliases` varchar(300) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'OSM 이름 태그 별칭(세로 막대로 구분)',
   PRIMARY KEY (`slope_id`),
   UNIQUE KEY `uk_slope_resort_name` (`resort_id`,`name`),
   KEY `idx_slope_resort_order` (`resort_id`,`display_order`,`slope_id`),

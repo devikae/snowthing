@@ -68,7 +68,7 @@
 .countBadge {
   color: var(--snow-faint, #94a3b8);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -114,7 +114,7 @@
   background: var(--snow-surface-mid, #f1f5f9);
   padding: 3px 8px;
   color: var(--snow-ink-soft, #475569);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -123,7 +123,7 @@
   background: rgba(16, 185, 129, 0.14);
   padding: 3px 8px;
   color: var(--snow-success, #059669);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 750;
 }
 
@@ -132,7 +132,7 @@
   background: var(--community-accent-soft, #eff6ff);
   padding: 3px 8px;
   color: var(--community-accent, #2563eb);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 750;
 }
 
@@ -172,7 +172,7 @@
 }
 
 .ddayBadge small {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   opacity: 0.85;
 }
@@ -241,7 +241,7 @@
   display: block;
   margin-top: 2px;
   color: var(--snow-muted, #71717a);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -357,7 +357,7 @@
   background: var(--community-accent-soft, #e0f2fe);
   padding: 3px 6px;
   color: var(--community-accent, #0369a1);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.02em;
 }
@@ -368,7 +368,7 @@
   background: var(--snow-surface-mid, #f1f5f9);
   padding: 3px 6px;
   color: var(--snow-muted, #64748b);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 750;
 }
 
@@ -499,7 +499,7 @@
 }
 
 .playSubText {
-  font-size: 11px;
+  font-size: 12px;
   color: #94a3b8;
   font-weight: 500;
 }
@@ -610,7 +610,7 @@
 }
 
 .errorDesc {
-  font-size: 11px;
+  font-size: 12px;
   color: #94a3b8;
   max-width: 280px;
   line-height: 1.4;
@@ -631,7 +631,7 @@
   border: 0;
   border-radius: 6px;
   padding: 6px 12px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 750;
   cursor: pointer;
 }
@@ -707,7 +707,7 @@
 .sourceNotice {
   margin: 16px 4px 0;
   color: var(--snow-faint, #94a3b8);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -754,7 +754,7 @@
   .resortTab {
     min-height: 38px;
     padding: 4px 2px;
-    font-size: 11px;
+    font-size: 12px;
     gap: 3px;
   }
   .countBadge {

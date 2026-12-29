@@ -66,6 +66,19 @@ public class SearchSourceRepository {
                 .findFirst();
     }
 
+    /** 회원이 쓴 글이거나 스크랩한 글인지. */
+    public boolean isOwnedPost(String publicId, long memberId) {
+        Integer count =
+                jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM post p WHERE p.public_id = ? AND "
+                                + SearchVisibilitySql.POST_OWNED,
+                        Integer.class,
+                        publicId,
+                        memberId,
+                        memberId);
+        return count != null && count > 0;
+    }
+
     public List<CommentSource> findVisibleComments() {
         return jdbc.query(
                 COMMENT_COLUMNS

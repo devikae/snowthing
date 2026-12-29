@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import org.springframework.stereotype.Component;
@@ -22,6 +23,7 @@ import com.ikae.snowthing.domain.search.semantic.EmbeddingProviderException;
 import com.ikae.snowthing.domain.search.semantic.EmbeddingResult;
 import com.ikae.snowthing.domain.search.semantic.EvidenceReranker;
 import com.ikae.snowthing.domain.search.semantic.EvidenceReranker.RerankCandidate;
+import com.ikae.snowthing.domain.search.semantic.QueryEmbeddingCache;
 import com.ikae.snowthing.domain.search.semantic.ReciprocalRankFusion;
 import com.ikae.snowthing.domain.search.semantic.SemanticSearchSupport;
 import com.ikae.snowthing.domain.search.semantic.VectorMath;
@@ -50,8 +52,16 @@ public class HybridEvidenceSearch {
     private final SearchDocumentJdbcRepository documents;
     private final SearchEmbeddingJdbcRepository embeddings;
     private final SemanticSearchSupport semantic;
+    private final QueryEmbeddingCache queryCache;
 
     public Result search(EvidenceSearchCondition condition, SearchMode mode) {
+        return search(condition, mode, null);
+    }
+
+    /**
+     * @param ownerId 있으면 그 회원이 쓴 글과 스크랩한 글에서만 찾는다. 키워드와 벡터 두 쿼리에 모두 건다
+     */
+    public Result search(EvidenceSearchCondition condition, SearchMode mode, Long ownerId) {
         EmbeddingProvider provider = semantic.provider();
         EvidenceReranker reranker =
                 mode == SearchMode.HYBRID_RERANK
@@ -65,24 +75,16 @@ public class HybridEvidenceSearch {
         int maxScan = semantic.properties().effectiveMaxVectorScan();
 
         List<EvidenceSearchRow> keyword =
-                documents.search(
-                        condition.query(),
-                        condition.categoryCode(),
-                        condition.createdBefore(),
-                        condition.excludePostPublicId(),
-                        candidateK);
+                ownerId != null
+                        ? documents.searchOwned(condition.query(), ownerId, candidateK)
+                        : documents.search(
+                                condition.query(),
+                                condition.categoryCode(),
+                                condition.createdBefore(),
+                                condition.excludePostPublicId(),
+                                candidateK);
 
-        EmbeddingResult embedded;
-        try {
-            embedded = provider.embed(List.of(condition.query()));
-        } catch (EmbeddingProviderException e) {
-            throw new CustomException(ErrorCode.SEARCH_PROVIDER_FAILED);
-        }
-        if (embedded.vectors().size() != 1
-                || embedded.vectors().getFirst().length != provider.dimension()) {
-            throw new CustomException(ErrorCode.SEARCH_PROVIDER_FAILED);
-        }
-        float[] queryVector = embedded.vectors().getFirst();
+        QueryVector queryVector = queryVector(provider, condition.query());
 
         List<VectorCandidate> candidates =
                 embeddings.findVisibleVectors(
@@ -91,12 +93,16 @@ public class HybridEvidenceSearch {
                         condition.categoryCode(),
                         condition.createdBefore(),
                         condition.excludePostPublicId(),
+                        ownerId,
                         maxScan + 1);
         if (candidates.size() > maxScan) {
             // 전수 비교의 한계를 넘었다. 일부만 비교하면 결과가 조용히 틀어지므로 거절한다(08 문서 §2).
             throw new CustomException(ErrorCode.SEARCH_MODE_UNAVAILABLE);
         }
-        List<EvidenceSearchRow> vector = topByCosine(queryVector, candidates, candidateK);
+        List<Scored> scored = scoreByCosine(queryVector.vector(), candidates, candidateK);
+        List<EvidenceSearchRow> vector = scored.stream().map(Scored::row).toList();
+        Map<String, Double> similarities = new HashMap<>();
+        scored.forEach(item -> similarities.put(item.row().evidenceId(), item.score()));
 
         Map<String, EvidenceSearchRow> rows = new HashMap<>();
         keyword.forEach(row -> rows.putIfAbsent(row.evidenceId(), row));
@@ -123,16 +129,42 @@ public class HybridEvidenceSearch {
         SearchUsage usage =
                 new SearchUsage(
                         provider.modelId(),
-                        1,
-                        embedded.inputTokens(),
+                        queryVector.calls(),
+                        queryVector.inputTokens(),
                         rerankCalls,
                         keyword.size(),
                         candidates.size());
-        return new Result(result, usage);
+        return new Result(result, usage, similarities);
+    }
+
+    /** 같은 질문이면 보관해 둔 벡터를 쓴다. 이때 제공자 호출은 0이다. */
+    private QueryVector queryVector(EmbeddingProvider provider, String query) {
+        Optional<float[]> cached = queryCache.find(provider, query);
+        if (cached.isPresent()) {
+            return new QueryVector(cached.get(), 0, null);
+        }
+        EmbeddingResult embedded;
+        try {
+            embedded = provider.embedQuery(query);
+        } catch (EmbeddingProviderException e) {
+            throw new CustomException(ErrorCode.SEARCH_PROVIDER_FAILED);
+        }
+        if (embedded.vectors().size() != 1
+                || embedded.vectors().getFirst().length != provider.dimension()) {
+            throw new CustomException(ErrorCode.SEARCH_PROVIDER_FAILED);
+        }
+        float[] vector = embedded.vectors().getFirst();
+        queryCache.put(provider, query, vector);
+        return new QueryVector(vector, 1, embedded.inputTokens());
     }
 
     /** 코사인 유사도 내림차순, 같으면 document_id 오름차순. */
     static List<EvidenceSearchRow> topByCosine(
+            float[] query, List<VectorCandidate> candidates, int limit) {
+        return scoreByCosine(query, candidates, limit).stream().map(Scored::row).toList();
+    }
+
+    private static List<Scored> scoreByCosine(
             float[] query, List<VectorCandidate> candidates, int limit) {
         List<Scored> scored = new ArrayList<>(candidates.size());
         for (VectorCandidate candidate : candidates) {
@@ -145,7 +177,7 @@ public class HybridEvidenceSearch {
                 Comparator.comparingDouble(Scored::score)
                         .reversed()
                         .thenComparingLong(item -> item.row().documentId()));
-        return scored.stream().limit(limit).map(Scored::row).toList();
+        return scored.stream().limit(limit).toList();
     }
 
     /** 재정렬기가 돌려준 순서를 쓰되, 후보에 없는 ID는 버리고 빠진 후보는 원래 순서로 뒤에 붙인다. */
@@ -173,5 +205,11 @@ public class HybridEvidenceSearch {
 
     private record Scored(EvidenceSearchRow row, double score) {}
 
-    public record Result(List<EvidenceSearchRow> rows, SearchUsage usage) {}
+    private record QueryVector(float[] vector, int calls, Long inputTokens) {}
+
+    /**
+     * @param similarities 벡터 상위 K의 근거 ID별 코사인 유사도. 관련 없는 글을 거르는 데만 쓰고 응답에는 넣지 않는다
+     */
+    public record Result(
+            List<EvidenceSearchRow> rows, SearchUsage usage, Map<String, Double> similarities) {}
 }

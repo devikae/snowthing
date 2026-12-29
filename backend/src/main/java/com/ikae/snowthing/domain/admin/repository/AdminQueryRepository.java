@@ -176,7 +176,10 @@ public class AdminQueryRepository {
             params.addValue("status", status);
         }
         return jdbc.query(
-                "SELECT r.report_id, rs.name AS resort_name, r.content, m.nickname, r.status,"
+                // IKA-234 후속: 파우더스 미연결 사용자 제보는 회원이 없어 출처 이름을 보인다.
+                "SELECT r.report_id, rs.name AS resort_name, r.content,"
+                        + " COALESCE(m.nickname, CASE r.source WHEN 'POWDERS' THEN '파우더스 사용자'"
+                        + " END) AS nickname, r.status,"
                         + " r.created_at FROM resort_report r"
                         + " JOIN resort rs ON rs.resort_id = r.resort_id"
                         + " LEFT JOIN member m ON m.member_id = r.member_id"

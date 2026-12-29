@@ -3,7 +3,7 @@ import { API_V1_URL } from "./lib/api";
 import { fetchBoards } from "./lib/boards";
 import { SITE_URL } from "./lib/siteMetadata";
 import { getResortCameras } from "./resort-cam/data";
-import { resortSlug } from "./resort-cam/types";
+import { cameraSlug, resortSlug } from "./resort-cam/types";
 import { getCatalogIndex, isBook } from "./catalog/data";
 
 // 검색엔진이 사이트맵을 부를 때마다 백엔드 목록을 다시 읽지 않게 한 시간 동안 같은 결과를 쓴다.
@@ -108,6 +108,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // IKA-107 리조트 한눈에 보기. 슬로프캠과 같은 리조트 목록, 같은 주소 표기를 쓴다.
   const landingPaths = ["/resorts", ...resorts.map(resort => `/resorts/${resortSlug(resort.code)}`)];
   const boardPaths = (await fetchBoards()).map(board => `/posts?category=${encodeURIComponent(board.code)}`);
-  const paths = [...STATIC_PATHS, ...boardPaths, ...landingPaths, ...resorts.map(resort => `/resort-cam/${resortSlug(resort.code)}`), ...slopePaths, ...catalogPaths];
+  const paths = [...STATIC_PATHS, ...boardPaths, ...landingPaths, ...resorts.flatMap(resort => [`/resort-cam/${resortSlug(resort.code)}`, ...resort.cameras.map(camera => `/resort-cam/${resortSlug(resort.code)}/${cameraSlug(camera.code)}`)]), ...slopePaths, ...catalogPaths];
   return [...paths.map(path => ({ url: url(path) })), ...dynamic];
 }

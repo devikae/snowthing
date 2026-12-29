@@ -75,3 +75,8 @@ snowthing:
     # IKA-148 앱 로그인 API 한도도 같은 IP로 반복하므로 끈다. 한도 테스트만 클래스에서 켠다.
     app:
       rate-limit-enabled: false
+    # 파트너 계정 연결. 한도는 끄고, 알림 워커는 돌지 않게 한다(테스트가 처리기를 직접 부른다).
+    partner:
+      rate-limit-enabled: false
+      webhook:
+        enabled: false

@@ -59,13 +59,17 @@ public class DmMailOutboxRepository {
     }
 
     /**
-     * lease가 끝난 PROCESSING 행을 UNKNOWN으로 옮긴다. 워커가 SES를 부르기 전에 멈췄는지 후에 멈췄는지 알 수 없으므로 자동으로 다시 보내지 않는다.
+     * lease가 끝난 PROCESSING 행을 RETRY_WAIT로 되돌린다. 워커가 SES를 부르기 전에 멈췄는지 후에 멈췄는지 알 수 없지만, 최소 한 번 보내기 위해
+     * 다시 보낸다. 선점 때 적은 마지막 시도 시각이 남아 있어 쿨다운이 끝난 뒤에 나간다. 시도 횟수를 다 쓴 행은 UNKNOWN으로 남긴다.
      */
-    public int expireLeases(LocalDateTime now) {
+    public int expireLeases(LocalDateTime now, int maxAttempts) {
         return jdbc.update(
-                "UPDATE dm_mail_outbox SET status = 'UNKNOWN', lease_until = NULL,"
+                "UPDATE dm_mail_outbox SET status = IF(attempts >= ?, 'UNKNOWN', 'RETRY_WAIT'),"
+                        + " due_at = ?, lease_until = NULL,"
                         + " last_error_code = 'LEASE_EXPIRED', updated_at = ?"
                         + " WHERE status = 'PROCESSING' AND lease_until <= ?",
+                maxAttempts,
+                now,
                 now,
                 now);
     }
