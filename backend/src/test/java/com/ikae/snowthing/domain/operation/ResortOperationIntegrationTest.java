@@ -20,6 +20,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import jakarta.servlet.http.Cookie;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +31,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -76,8 +77,8 @@ class ResortOperationIntegrationTest {
     private Slope otherSlope;
     private Lift lift;
     private Member admin;
-    private MockHttpSession adminSession;
-    private MockHttpSession userSession;
+    private Cookie adminSession;
+    private Cookie userSession;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -132,14 +133,14 @@ class ResortOperationIntegrationTest {
     @Test
     @DisplayName("관리자 조회와 저장은 일반 회원 403, 비로그인 401이고 값이 바뀌지 않는다")
     void adminApisAreAdminOnly() throws Exception {
-        mockMvc.perform(get(ADMIN).session(userSession)).andExpect(status().isForbidden());
+        mockMvc.perform(get(ADMIN).cookie(userSession)).andExpect(status().isForbidden());
         mockMvc.perform(get(ADMIN)).andExpect(status().isUnauthorized());
-        mockMvc.perform(save(change("SLOPE", slopeA.getId(), "OPEN", null)).session(userSession))
+        mockMvc.perform(save(change("SLOPE", slopeA.getId(), "OPEN", null)).cookie(userSession))
                 .andExpect(status().isForbidden());
         mockMvc.perform(save(change("SLOPE", slopeA.getId(), "OPEN", null)))
                 .andExpect(status().isUnauthorized());
         assertThat(count("facility_operation")).isZero();
-        mockMvc.perform(get(ADMIN + "/" + resort.getCode()).session(adminSession))
+        mockMvc.perform(get(ADMIN + "/" + resort.getCode()).cookie(adminSession))
                 .andExpect(status().isOk());
     }
 
@@ -150,7 +151,7 @@ class ResortOperationIntegrationTest {
                         save(
                                         change("SLOPE", slopeA.getId(), "OPEN", "CLOSED"),
                                         change("LIFT", lift.getId(), "CLOSED", null, "강풍"))
-                                .session(adminSession))
+                                .cookie(adminSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.openSlopeCount").value(1))
                 .andExpect(jsonPath("$.stale").value(false))
@@ -191,14 +192,14 @@ class ResortOperationIntegrationTest {
     @Test
     @DisplayName("같은 값을 다시 보내면 이력이 늘지 않고, 값이 바뀌면 한 줄 더 쌓인다")
     void sameValueDoesNotAddHistory() throws Exception {
-        mockMvc.perform(save(change("SLOPE", slopeA.getId(), "OPEN", null)).session(adminSession))
+        mockMvc.perform(save(change("SLOPE", slopeA.getId(), "OPEN", null)).cookie(adminSession))
                 .andExpect(status().isOk());
-        mockMvc.perform(save(change("SLOPE", slopeA.getId(), "OPEN", null)).session(adminSession))
+        mockMvc.perform(save(change("SLOPE", slopeA.getId(), "OPEN", null)).cookie(adminSession))
                 .andExpect(status().isOk());
         assertThat(count("facility_operation_history")).isEqualTo(1);
         mockMvc.perform(
                         save(change("SLOPE", slopeA.getId(), "PREPARING", null))
-                                .session(adminSession))
+                                .cookie(adminSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.slopes[0].dayStatus").value("PREPARING"));
         assertThat(count("facility_operation_history")).isEqualTo(2);
@@ -213,7 +214,7 @@ class ResortOperationIntegrationTest {
                                         change("SLOPE", slopeA.getId(), "OPEN", null),
                                         change("SLOPE", slopeB.getId(), "OPEN", null),
                                         change("LIFT", lift.getId(), "OPEN", null))
-                                .session(adminSession))
+                                .cookie(adminSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.openSlopeCount").value(2))
                 .andExpect(jsonPath("$.openLiftCount").value(1));
@@ -226,16 +227,16 @@ class ResortOperationIntegrationTest {
                         save(
                                         change("SLOPE", slopeA.getId(), "OPEN", null),
                                         change("SLOPE", otherSlope.getId(), "OPEN", null))
-                                .session(adminSession))
+                                .cookie(adminSession))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("ADMIN_018"));
         mockMvc.perform(
                         save(
                                         change("SLOPE", slopeA.getId(), "OPEN", null),
                                         change("SLOPE", slopeA.getId(), "CLOSED", null))
-                                .session(adminSession))
+                                .cookie(adminSession))
                 .andExpect(status().isBadRequest());
-        mockMvc.perform(save(change("LIFT", Long.MAX_VALUE, "OPEN", null)).session(adminSession))
+        mockMvc.perform(save(change("LIFT", Long.MAX_VALUE, "OPEN", null)).cookie(adminSession))
                 .andExpect(status().isBadRequest());
         assertThat(count("facility_operation")).isZero();
     }
@@ -272,7 +273,7 @@ class ResortOperationIntegrationTest {
                 .andExpect(jsonPath("$.stale").value(true))
                 .andExpect(jsonPath("$.slopes[0].dayStatus").value("OPEN"))
                 .andExpect(jsonPath("$.slopes[0].stale").value(true));
-        mockMvc.perform(save(change("SLOPE", slopeB.getId(), "CLOSED", null)).session(adminSession))
+        mockMvc.perform(save(change("SLOPE", slopeB.getId(), "CLOSED", null)).cookie(adminSession))
                 .andExpect(status().isOk());
         mockMvc.perform(get(PUBLIC + "/" + resort.getCode()))
                 .andExpect(jsonPath("$.stale").value(false))
@@ -343,7 +344,7 @@ class ResortOperationIntegrationTest {
                         .build());
     }
 
-    private MockHttpSession login(Member member) throws Exception {
+    private Cookie login(Member member) throws Exception {
         MvcResult result =
                 mockMvc.perform(
                                 post("/api/v1/auth/login")
@@ -358,7 +359,7 @@ class ResortOperationIntegrationTest {
                                                                 PASSWORD))))
                         .andExpect(status().isOk())
                         .andReturn();
-        return (MockHttpSession) result.getRequest().getSession(false);
+        return result.getResponse().getCookie("SNOWTHING_ACCESS");
     }
 
     private Member member(String prefix, Role role) {

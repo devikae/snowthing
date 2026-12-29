@@ -321,7 +321,7 @@ class AiAnswerIsolationBenchmarkTest extends AiAnswerTestBase {
         String session =
                 login.headers().allValues("Set-Cookie").stream()
                         .map(value -> value.split(";")[0])
-                        .filter(value -> value.startsWith("JSESSIONID"))
+                        .filter(value -> value.startsWith("SNOWTHING_ACCESS="))
                         .findFirst()
                         .orElseThrow();
         HttpRequest refreshed =
