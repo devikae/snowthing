@@ -191,4 +191,4 @@ eventId는 `UUID.nameUUIDFromBytes("DAILY_LOGIN:{memberId}:{yyyy-MM-dd}")`다. �
 - point-service 로그 `point ranking rebuilt`: 10분마다 회원 수와 걸린 시간. 걸린 시간이 늘면 `point_history` 크기와 인덱스를 본다.
 - `point ranking update skipped`, `point ranking read fell back to database`: 레디스 문제.
 - 백엔드 로그 `daily login point not enqueued`: 큐가 찼거나 DB 쓰기 실패. 다음 요청에서 다시 시도한다.
-- point-service 메모리: 레디스 클라이언트(Lettuce)가 새로 들어갔다. 컨테이너 상한 384MB 안에서 재지 않았다(ADR-4701 알려진 한계).
+- point-service 메모리: 레디스 클라이언트(Lettuce)가 새로 들어갔다. 12-29 운영 최고 사용량이 310MB라 컨테이너 상한을 384MB에서 512MB로 올렸다. 켠 뒤 사용량은 아직 재지 않았다(ADR-4701 알려진 한계).
