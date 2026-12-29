@@ -103,19 +103,38 @@ class SharedRequestLimiterIntegrationTest {
         }
     }
 
+    /**
+     * 동시에 보내도 상한을 넘지 않고, 거절된 요청이 횟수를 쓰지 않아 남은 자리를 모두 쓸 수 있는지 본다.
+     *
+     * <p>Redis는 상한마다 먼저 올리고 거절되면 되돌린다. 되돌리기 전의 짧은 사이에 다른 요청이 더 거절될 수 있어, 동시 요청 중 통과한 수는 상한보다 적을 수
+     * 있다. 모두 끝난 뒤 하나씩 보내면 남은 자리만큼 정확히 통과해야 한다.
+     */
+    private void assertWindowAdmits(
+            Store store, SharedRequestLimiter limiter, int count, int expected) throws Exception {
+        long allowed = concurrent(limiter, limits(), count);
+        if (store == Store.MYSQL) {
+            assertThat(allowed).isEqualTo(expected);
+        }
+        assertThat(allowed).isLessThanOrEqualTo(expected);
+        for (long i = allowed; i < expected; i++) {
+            assertThat(limiter.acquire(limits()).allowed()).isTrue();
+        }
+        assertThat(limiter.acquire(limits()).allowed()).isFalse();
+    }
+
     @ParameterizedTest
     @EnumSource(Store.class)
     void concurrentNodesShareAtomicWindowsAndRejectsDoNotSpendDailyBudget(Store store)
             throws Exception {
         var limiter = limiter(store);
-        assertThat(concurrent(limiter, limits(), 20)).isEqualTo(5);
+        assertWindowAdmits(store, limiter, 20, 5);
         assertThat(used(store, prefix + ":day")).isEqualTo(5);
         var replacement = limiter(store);
         assertThat(replacement.acquire(limits()).retryAfterSeconds()).isPositive();
         expire(store, prefix + ":hour");
-        assertThat(concurrent(limiter, limits(), 10)).isEqualTo(5);
+        assertWindowAdmits(store, limiter, 10, 5);
         expire(store, prefix + ":hour");
-        assertThat(concurrent(limiter, limits(), 10)).isEqualTo(2);
+        assertWindowAdmits(store, limiter, 10, 2);
         assertThat(used(store, prefix + ":day")).isEqualTo(12);
     }
 

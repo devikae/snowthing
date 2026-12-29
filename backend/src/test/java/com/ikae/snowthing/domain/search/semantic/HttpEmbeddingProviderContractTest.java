@@ -41,7 +41,7 @@ class HttpEmbeddingProviderContractTest {
                         content()
                                 .json(
                                         "{\"model\":\"m-small\",\"input\":[\"첫 문장\",\"둘째\"],"
-                                                + "\"encoding_format\":\"float\"}"))
+                                                + "\"encoding_format\":\"float\",\"dimensions\":3}"))
                 .andRespond(
                         withSuccess(
                                 "{\"data\":[{\"index\":1,\"embedding\":[0.5,0.25,0]},"
@@ -85,13 +85,42 @@ class HttpEmbeddingProviderContractTest {
     }
 
     @Test
+    @DisplayName("질문과 글에 다른 말을 붙이고, 한 문장씩 보내며, 연락처는 가려서 보낸다")
+    void separatesQueryAndDocument() {
+        RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        for (String input : List.of("글: 첫 문장", "글: 문의 [전화번호]", "질문: 각도")) {
+            server.expect(once(), requestTo(BASE_URL + "/embeddings"))
+                    .andExpect(content().json("{\"input\":[\"" + input + "\"]}"))
+                    .andRespond(
+                            withSuccess(
+                                    "{\"data\":[{\"index\":0,\"embedding\":[1,0,0]}],"
+                                            + "\"usage\":{\"prompt_tokens\":2}}",
+                                    MediaType.APPLICATION_JSON));
+        }
+        HttpEmbeddingProvider provider =
+                new HttpEmbeddingProvider(
+                        new SemanticSearchProperties.Http(
+                                BASE_URL, "m-small", 3, KEY, 0, 0, 0, "질문:", "글:", 1),
+                        builder.build());
+
+        EmbeddingResult documents = provider.embed(List.of("첫 문장", "문의 010-0000-1234"));
+        provider.embedQuery("각도");
+
+        server.verify();
+        assertThat(documents.vectors()).hasSize(2);
+        assertThat(documents.inputTokens()).isEqualTo(4L);
+        assertThat(provider.modelId()).startsWith("http:m-small:d3:p");
+    }
+
+    @Test
     @DisplayName("주소, 모델, 차원, 키가 없거나 https가 아니면 빈을 만들지 못한다")
     void validatesConfiguration() {
         assertThatThrownBy(
                         () ->
                                 new HttpEmbeddingProvider(
                                         new SemanticSearchProperties.Http(
-                                                BASE_URL, "m", 3, "", 0, 0)))
+                                                BASE_URL, "m", 3, "", 0, 0, 0, null, null, 0)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageNotContaining(KEY);
         assertThatThrownBy(
@@ -103,6 +132,10 @@ class HttpEmbeddingProviderContractTest {
                                                 3,
                                                 KEY,
                                                 0,
+                                                0,
+                                                0,
+                                                null,
+                                                null,
                                                 0)))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageNotContaining(KEY);
@@ -110,11 +143,12 @@ class HttpEmbeddingProviderContractTest {
                         () ->
                                 new HttpEmbeddingProvider(
                                         new SemanticSearchProperties.Http(
-                                                BASE_URL, "m", 0, KEY, 0, 0)))
+                                                BASE_URL, "m", 0, KEY, 0, 0, 0, null, null, 0)))
                 .isInstanceOf(IllegalStateException.class);
     }
 
     private static SemanticSearchProperties.Http http(int dimension) {
-        return new SemanticSearchProperties.Http(BASE_URL, "m-small", dimension, KEY, 0, 0);
+        return new SemanticSearchProperties.Http(
+                BASE_URL, "m-small", dimension, KEY, 0, 0, 0, null, null, 0);
     }
 }

@@ -193,6 +193,12 @@ snowthing:
       max-attempts: 5
       retry-base-delay-ms: 1000
       retry-max-delay-ms: 600000
+      # IKA-236 색인 이벤트 전달 방식. sqs(릴레이가 큐로 보내고 소비자가 색인, 기본) | db(폴링 처리기가 바로 색인).
+      transport: ${SNOWTHING_SEARCH_INDEXER_TRANSPORT:sqs}
+    # transport=sqs일 때만 쓴다. 기본값은 로컬 ElasticMQ다. 운영은 compose.prod.yml이 큐 주소를 넣고 endpoint를 비운다(실제 SQS).
+    queue:
+      queue-url: ${SNOWTHING_SEARCH_QUEUE_URL:http://localhost:9324/000000000000/snowthing-search-index}
+      sqs-endpoint: ${SNOWTHING_SEARCH_SQS_ENDPOINT:http://localhost:9324}
     reconcile:
       enabled: ${SNOWTHING_SEARCH_RECONCILE_ENABLED:true}
       cron: "0 30 4 * * *"
@@ -220,6 +226,52 @@ snowthing:
         api-key: ${SNOWTHING_SEARCH_EMBEDDING_API_KEY:}
         connect-timeout-millis: 2000
         read-timeout-millis: 10000
+        # IKA-236 질문 하나를 바꾸는 시간. 사용자가 기다리므로 짧게 둔다. 넘으면 키워드 결과만 쓴다.
+        query-timeout-millis: 1500
+        # 질문과 글을 구분해 받는 모델에만 쓴다. gemini-embedding-2: "task: search result | query:", "title: none | text:"
+        query-prefix: ${SNOWTHING_SEARCH_EMBEDDING_QUERY_PREFIX:}
+        document-prefix: ${SNOWTHING_SEARCH_EMBEDDING_DOCUMENT_PREFIX:}
+        # 여러 문장을 벡터 하나로 합치는 모델(gemini-embedding-2)은 1로 둔다. 0이면 묶어서 보낸다.
+        inputs-per-call: ${SNOWTHING_SEARCH_EMBEDDING_INPUTS_PER_CALL:0}
+  # IKA-236 AI 답변. 기본 꺼짐이고 켜도 관리자만 쓴다. 제공자는 OpenAI 호환 주소면 되고, 키가 빈 제공자는 건너뛴다.
+  # 예산 단위는 100만분의 1달러, 가격은 토큰 100만 개당 100만분의 1달러(0.30달러면 300000)다. 가격은 2026-12-28에 확인했다.
+  # Gemini 무료 등급은 입력이 제품 개선에 쓰인다. 실제 회원 글은 유료 등급으로만 보낸다.
+  # 설계: docs/conception/049_ai_answer/01_design.md
+  ai-answer:
+    enabled: ${SNOWTHING_AI_ANSWER_ENABLED:false}
+    admin-only: ${SNOWTHING_AI_ANSWER_ADMIN_ONLY:true}
+    member-daily-limit: 10
+    admin-daily-limit: 50
+    # 입력과 출력 토큰 합계. 한 번에 쓸 수 있는 최대치를 먼저 예약하고, 끝나면 남은 만큼 돌려준다.
+    member-daily-tokens: 40000
+    admin-daily-tokens: 200000
+    daily-budget-micro-usd: ${SNOWTHING_AI_ANSWER_DAILY_BUDGET_MICRO_USD:500000}
+    total-timeout: 8s
+    pool-size: 8
+    queue-capacity: 16
+    cache-ttl: 10m
+    max-evidence: 5
+    max-evidence-chars: 600
+    # 의미 검색이 켜져 있을 때만 쓴다. 모델마다 범위가 달라 실제 모델로 잰 뒤 다시 정한다.
+    min-similarity: ${SNOWTHING_AI_ANSWER_MIN_SIMILARITY:0.5}
+    max-output-tokens: 400
+    primary:
+      base-url: ${SNOWTHING_AI_ANSWER_PRIMARY_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
+      model: ${SNOWTHING_AI_ANSWER_PRIMARY_MODEL:gemini-3.5-flash-lite}
+      api-key: ${SNOWTHING_AI_ANSWER_PRIMARY_API_KEY:}
+      timeout: 5s
+      reasoning-effort: ${SNOWTHING_AI_ANSWER_PRIMARY_REASONING_EFFORT:minimal}
+      input-micro-usd-per-million: ${SNOWTHING_AI_ANSWER_PRIMARY_INPUT_PRICE:300000}
+      output-micro-usd-per-million: ${SNOWTHING_AI_ANSWER_PRIMARY_OUTPUT_PRICE:2500000}
+    secondary:
+      base-url: ${SNOWTHING_AI_ANSWER_SECONDARY_BASE_URL:https://api.deepseek.com}
+      model: ${SNOWTHING_AI_ANSWER_SECONDARY_MODEL:deepseek-flash}
+      api-key: ${SNOWTHING_AI_ANSWER_SECONDARY_API_KEY:}
+      timeout: 5s
+      disable-thinking: true
+      # 피크 시간 가격이다. 그 밖의 시간은 절반이라 예산을 적게 잡는 일은 없다.
+      input-micro-usd-per-million: ${SNOWTHING_AI_ANSWER_SECONDARY_INPUT_PRICE:300000}
+      output-micro-usd-per-million: ${SNOWTHING_AI_ANSWER_SECONDARY_OUTPUT_PRICE:1200000}
   # IKA-80 AI 자동 검열. 기본 꺼짐. 켜면 글, 댓글, 장터, 카풀, 설질 제보를 쓰고 고칠 때 대기열에 넣고 1분마다 판정한다.
   # 2단계(OpenAI Moderation API)는 따로 켠다. 이용자 글이 국외(미국)로 가므로 개인정보처리방침을 고친 뒤 켠다. 키가 비어 있으면 규칙만 돈다.
   # IKA-122 비회원과 이 시간 안의 새 회원이 쓴 글, 댓글에 연락처가 있으면 금칙어처럼 보류한다.

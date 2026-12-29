@@ -50,6 +50,7 @@ import com.ikae.snowthing.global.security.CustomUserDetails;
 @SpringBootTest(
         properties = {
             "snowthing.search.indexer.enabled=true",
+            "snowthing.search.indexer.transport=db",
             "snowthing.search.indexer.initial-delay-ms=0",
             "snowthing.search.indexer.poll-interval-ms=${SEARCH_LATENCY_POLL_MS:1000}"
         })

@@ -3,6 +3,7 @@ package com.ikae.snowthing.domain.search.service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -74,6 +75,38 @@ public class EvidenceService {
                 SearchMode.KEYWORD,
                 SearchUsage.keyword(rows.size()),
                 rows.stream().map(EvidenceService::toItem).toList());
+    }
+
+    /** 회원이 쓴 글과 스크랩한 글에서만 찾는다. memberId는 인증 정보에서 가져온 값이어야 한다. */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public List<EvidenceSearchItemResponse> searchOwned(String query, long memberId, int size) {
+        return searchDocuments.searchOwned(query, memberId, size).stream()
+                .map(EvidenceService::toItem)
+                .toList();
+    }
+
+    /**
+     * 키워드와 의미 검색을 합친 결과. 외부 임베딩 서비스를 부를 수 있으므로 요청 스레드에서 부르지 않는다.
+     *
+     * @param ownerId 있으면 그 회원이 쓴 글과 스크랩한 글에서만 찾는다
+     */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public HybridItems searchHybrid(String query, Long ownerId, int size) {
+        HybridEvidenceSearch.Result result =
+                hybridSearch.search(
+                        new EvidenceSearchCondition(query, size, null, null, null),
+                        SearchMode.HYBRID,
+                        ownerId);
+        return new HybridItems(
+                result.rows().stream().map(EvidenceService::toItem).toList(),
+                result.similarities());
+    }
+
+    public record HybridItems(
+            List<EvidenceSearchItemResponse> items, Map<String, Double> similarities) {}
+
+    public boolean isOwned(String postPublicId, long memberId) {
+        return sources.isOwnedPost(postPublicId, memberId);
     }
 
     private List<EvidenceSearchRow> keywordRows(EvidenceSearchCondition condition, int limit) {
