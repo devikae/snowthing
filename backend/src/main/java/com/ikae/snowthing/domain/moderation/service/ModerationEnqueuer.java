@@ -80,11 +80,15 @@ public class ModerationEnqueuer {
         if (!properties.enabled() || isAdmin(report.getAuthor())) {
             return;
         }
+        // 회원이 없는 파트너 사용자 제보는 출처와 키로 작성자를 묶는다. 회원 제보는 그대로 회원으로 묶는다.
         insert(
                 ModerationTargetType.RESORT_REPORT,
                 report.getId(),
                 report.getAuthor(),
                 null,
+                report.getAuthor() == null
+                        ? report.getSource().name() + ":" + report.getPartnerUserKey()
+                        : null,
                 "",
                 report.getContent());
     }
@@ -111,11 +115,23 @@ public class ModerationEnqueuer {
             String writerIp,
             String title,
             String body) {
+        insert(type, targetId, member, writerIp, null, title, body);
+    }
+
+    private void insert(
+            ModerationTargetType type,
+            Long targetId,
+            Member member,
+            String writerIp,
+            String partnerAuthorKey,
+            String title,
+            String body) {
         repository.insert(
                 type,
                 targetId,
                 member == null ? null : member.getId(),
                 writerIp,
+                partnerAuthorKey,
                 ModerationTextRules.contentHash(title, body),
                 LocalDateTime.now(clock));
     }

@@ -21,10 +21,13 @@ import com.ikae.snowthing.domain.member.entity.Role;
 import com.ikae.snowthing.domain.member.repository.MemberRepository;
 import com.ikae.snowthing.domain.member.repository.ResortRepository;
 import com.ikae.snowthing.domain.moderation.service.ModerationEnqueuer;
+import com.ikae.snowthing.domain.resortreport.dto.PublicSnowReportResponse;
 import com.ikae.snowthing.domain.resortreport.dto.ResortReportCreateRequest;
 import com.ikae.snowthing.domain.resortreport.dto.ResortReportResponse;
 import com.ikae.snowthing.domain.resortreport.entity.ResortReport;
+import com.ikae.snowthing.domain.resortreport.entity.ResortReportSource;
 import com.ikae.snowthing.domain.resortreport.entity.ResortReportStatus;
+import com.ikae.snowthing.domain.resortreport.repository.ResortReportGuestQuotaRepository;
 import com.ikae.snowthing.domain.resortreport.repository.ResortReportRepository;
 import com.ikae.snowthing.global.common.dto.CursorPageResponse;
 import com.ikae.snowthing.global.common.dto.CursorPageResponse.PageInfo;
@@ -43,8 +46,10 @@ public class ResortReportService {
     private static final int MAX_PAGE = 100;
     private static final int MAX_PAGE_SIZE = 100;
     private static final int DAILY_REPORT_LIMIT = 5;
+    public static final int PUBLIC_MAX_LIMIT = 20;
 
     private final ResortReportRepository resortReportRepository;
+    private final ResortReportGuestQuotaRepository guestQuota;
     private final ResortRepository resortRepository;
     private final MemberRepository memberRepository;
     private final Clock clock;
@@ -131,6 +136,62 @@ public class ResortReportService {
                         size));
     }
 
+    /**
+     * 파트너 앱에서 눈팅 계정을 연결하지 않은 사용자의 제보(IKA-234 후속). 회원 제보와 같은 시즌, 내용, 자동 검수 규칙을 쓰고 하루 5건은 파트너 사용자 키로
+     * 센다. 한도 행을 같은 트랜잭션에서 잠가 같은 키의 동시 요청도 5건을 넘지 않는다.
+     */
+    @Transactional
+    public ResortReportResponse createPartnerGuestReport(
+            ResortReportSource source, String partnerUserKey, ResortReportCreateRequest request) {
+        LocalDateTime now = LocalDateTime.now(clock.withZone(KST_ZONE));
+        validateSeason(now.toLocalDate());
+        Resort resort =
+                resortRepository
+                        .findById(request.getResortId())
+                        .filter(Resort::isServiceTarget)
+                        .orElseThrow(() -> new CustomException(ErrorCode.RESORT_NOT_FOUND));
+        if (!guestQuota.reserve(source, partnerUserKey, now.toLocalDate(), DAILY_REPORT_LIMIT)) {
+            throw new CustomException(ErrorCode.RESORT_REPORT_DAILY_LIMIT_EXCEEDED);
+        }
+        ResortReport saved =
+                resortReportRepository.save(
+                        ResortReport.partnerGuest(
+                                resort, source, partnerUserKey, request.getContent(), now));
+        moderation.resortReportWritten(saved);
+        return ResortReportResponse.from(saved, false);
+    }
+
+    /** 파우더스 같은 다른 앱이 보는 리조트별 오늘 제보(IKA-234). 국내 서비스 대상 리조트만 준다. */
+    public PublicSnowReportResponse getPublicTodayReports(String resortCode, int limit) {
+        if (limit < 1 || limit > PUBLIC_MAX_LIMIT) {
+            throw new CustomException(ErrorCode.RESORT_REPORT_INVALID_PUBLIC_LIMIT);
+        }
+        Resort resort =
+                resortRepository
+                        .findByCode(resortCode)
+                        .filter(Resort::isServiceTarget)
+                        .orElseThrow(() -> new CustomException(ErrorCode.RESORT_NOT_FOUND));
+        LocalDate today = LocalDate.now(clock.withZone(KST_ZONE));
+        Page<ResortReport> reports =
+                resortReportRepository.findTodayReportsByResortId(
+                        resort.getId(),
+                        ResortReportStatus.NORMAL,
+                        today.atStartOfDay(),
+                        today.plusDays(1).atStartOfDay(),
+                        PageRequest.of(0, limit));
+        return PublicSnowReportResponse.of(
+                resort, today, reports.getTotalElements(), reports.getContent());
+    }
+
+    /** 리조트 코드를 ID로 바꾼다. 파트너 작성(IKA-234)이 쓴다. 대상이 아닌 리조트는 createReport와 같은 오류다. */
+    public Long requireServiceResortId(String resortCode) {
+        return resortRepository
+                .findByCode(resortCode)
+                .filter(Resort::isServiceTarget)
+                .map(Resort::getId)
+                .orElseThrow(() -> new CustomException(ErrorCode.RESORT_NOT_FOUND));
+    }
+
     @Transactional
     public void deleteReport(Long reportId, CustomUserDetails userDetails) {
         Member member = requireMember(userDetails);
@@ -139,7 +200,7 @@ public class ResortReportService {
                         .findByIdWithAuthor(reportId)
                         .filter(candidate -> !candidate.isDeleted())
                         .orElseThrow(() -> new CustomException(ErrorCode.RESORT_REPORT_NOT_FOUND));
-        if (!report.getAuthor().getId().equals(member.getId()) && !isAdmin(userDetails)) {
+        if (!report.isWrittenBy(member.getId()) && !isAdmin(userDetails)) {
             throw new CustomException(ErrorCode.ACCESS_DENIED);
         }
         report.softDelete(LocalDateTime.now(clock.withZone(KST_ZONE)));
@@ -202,7 +263,7 @@ public class ResortReportService {
             return false;
         }
         Member member = userDetails.getMember();
-        return report.getAuthor().getId().equals(member.getId()) || isAdmin(userDetails);
+        return report.isWrittenBy(member.getId()) || isAdmin(userDetails);
     }
 
     private boolean isAdmin(CustomUserDetails userDetails) {

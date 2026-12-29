@@ -5,7 +5,7 @@
 .header-notification-button { position: relative; display: grid; width: 36px; height: 36px; place-items: center; color: #64748b; cursor: pointer; transition: color .16s ease, var(--press); }
 .header-notification-button:hover, .header-notification-button:focus-visible { color: #0369a1; }
 .header-notification-button .material-symbols-outlined { font-size: 20px; line-height: 1; }
-.header-notification-badge { position: absolute; top: 3px; right: 1px; min-width: 16px; height: 16px; border-radius: 999px; background: #ef4444; padding: 0 4px; color: #fff; font-size: 10px; font-weight: 700; line-height: 16px; text-align: center; box-sizing: border-box; }
+.header-notification-badge { position: absolute; top: 3px; right: 1px; min-width: 16px; height: 16px; border-radius: 999px; background: #ef4444; padding: 0 4px; color: #fff; font-size: 12px; font-weight: 700; line-height: 16px; text-align: center; box-sizing: border-box; }
 .header-notification-dropdown { position: absolute; z-index: 80; top: calc(100% + 8px); right: -44px; width: min(340px, calc(100vw - 32px)); border: 1px solid var(--snow-border); border-radius: 8px; background: var(--snow-canvas); box-shadow: 0 8px 24px rgba(0,0,0,.12); overflow: hidden; }
 .notification-dropdown-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--snow-border); padding: 10px 14px; }
 .notification-dropdown-head strong { color: var(--snow-ink); font-size: 14px; }
@@ -24,7 +24,7 @@
 .notification-item.unread:hover, .notification-item.unread:focus-visible { background: var(--snow-surface-mid); }
 .notification-item-title { font-size: 13px; font-weight: 600; line-height: 1.4; }
 .notification-item-preview { overflow: hidden; color: var(--snow-ink-soft); font-size: 12px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
-.notification-item-time { color: var(--snow-muted); font-size: 11px; }
+.notification-item-time { color: var(--snow-muted); font-size: 12px; }
 .notification-empty { margin: 0; padding: 24px 14px; color: var(--snow-muted); font-size: 13px; text-align: center; }
 .notification-error { margin: 0; padding: 12px 14px; color: #dc2626; font-size: 13px; }
 

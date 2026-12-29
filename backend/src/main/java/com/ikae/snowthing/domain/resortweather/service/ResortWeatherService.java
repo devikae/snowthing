@@ -111,6 +111,15 @@ public class ResortWeatherService {
         return Optional.of(ResortWeatherResponse.of(resortCode, loaded));
     }
 
+    /** 저장된 값만 읽는다. 없거나 오래됐어도 외부를 부르지 않아 요청 스레드에서 기다리는 일이 없다. */
+    public Optional<ResortWeatherResponse> getStoredWeather(String resortCode) {
+        requireActiveResort(resortCode);
+        WeatherSnapshot snapshot = store.get(WeatherSnapshotStore.key(resortCode));
+        return isUsable(snapshot, clock.instant())
+                ? Optional.of(ResortWeatherResponse.of(resortCode, snapshot))
+                : Optional.empty();
+    }
+
     /**
      * 잠금을 잡은 뒤 부른다. 기다리는 동안 다른 서버가 받아 두었으면(미리 갱신은 8분 미만의 값, 요청 수집은 쓸 수 있는 값) 그 값을 돌려주고 외부를 부르지 않는다.
      * 그새 실패가 기록됐어도 5분 동안은 다시 부르지 않는다.

@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -66,6 +67,24 @@ public class SearchOutboxRepository {
                         "ids",
                         events.stream().map(ClaimedEvent::eventId).toList()));
         return events;
+    }
+
+    /** 아직 끝나지 않은 이벤트 하나. 끝났거나 없으면 비어 있다. */
+    public Optional<ClaimedEvent> findPending(long eventId, int attempt) {
+        return jdbc
+                .query(
+                        "SELECT event_id, source_type, source_id, source_version"
+                                + " FROM search_outbox WHERE event_id = ? AND status = 'PENDING'",
+                        (rs, rowNum) ->
+                                new ClaimedEvent(
+                                        rs.getLong("event_id"),
+                                        SearchSourceType.valueOf(rs.getString("source_type")),
+                                        rs.getLong("source_id"),
+                                        rs.getLong("source_version"),
+                                        attempt),
+                        eventId)
+                .stream()
+                .findFirst();
     }
 
     /** 색인 반영과 같은 트랜잭션에서 부른다. 이미 다른 처리기가 끝낸 이벤트면 0을 돌려준다. */

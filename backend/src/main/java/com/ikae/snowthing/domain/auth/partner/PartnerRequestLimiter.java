@@ -1,7 +1,11 @@
 package com.ikae.snowthing.domain.auth.partner;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -28,6 +32,8 @@ public class PartnerRequestLimiter {
     static final int PER_MEMBER = 20;
     static final int TOKEN_PER_IP = 60;
     static final int TOKEN_PER_CLIENT = 300;
+    static final int WRITE_PER_CLIENT = 120;
+    static final int WRITE_PER_SUBJECT = 6;
     static final Duration WINDOW = Duration.ofMinutes(1);
 
     private final SharedRequestLimiter sharedLimiter;
@@ -62,6 +68,29 @@ public class PartnerRequestLimiter {
     /** 비밀값을 확인한 클라이언트의 교환 한도. */
     public void checkClient(String clientId) {
         acquire(List.of(limit("partner-token:client:" + clientId, TOKEN_PER_CLIENT)));
+    }
+
+    /**
+     * 파트너가 회원 대신 쓰는 요청(IKA-234). 비밀값을 확인한 뒤에 부른다. 회원 한 명이 분당 6회, 파트너 전체가 분당 120회다. 회원별 하루 한도와 웹과 같은
+     * 쓰기 한도는 각 기능 서비스가 따로 센다.
+     */
+    public void checkWrite(String clientId, String subject) {
+        acquire(
+                List.of(
+                        limit("partner-write:client:" + clientId, WRITE_PER_CLIENT),
+                        limit(subjectBudgetKey(clientId, subject), WRITE_PER_SUBJECT)));
+    }
+
+    /** budget_key는 VARCHAR(100)이다. 클라이언트 ID(50자)와 가명 ID(64자)를 그대로 붙이면 넘칠 수 있어 해시한다. */
+    static String subjectBudgetKey(String clientId, String subject) {
+        try {
+            byte[] digest =
+                    MessageDigest.getInstance("SHA-256")
+                            .digest((clientId + ":" + subject).getBytes(StandardCharsets.UTF_8));
+            return "partner-write:subject:" + HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is not available", e);
+        }
     }
 
     private void acquire(List<SharedRequestLimiter.Limit> limits) {

@@ -116,6 +116,39 @@ public class SearchOutboxProcessor {
         return done;
     }
 
+    /**
+     * SQS로 받은 이벤트 하나를 처리한다. 이미 끝난 이벤트면 아무것도 하지 않는다. 큐 메시지는 최소 한 번 오므로 같은 이벤트가 다시 올 수 있다.
+     *
+     * @param receiveCount 큐가 이 메시지를 준 횟수. 최대 시도 횟수에 닿으면 FAILED로 남긴다
+     * @return 메시지를 지워도 되면 true. false면 큐가 다시 준다
+     */
+    public boolean processDelivered(long eventId, int receiveCount) {
+        Optional<ClaimedEvent> pending = outbox.findPending(eventId, receiveCount);
+        if (pending.isEmpty()) {
+            return true;
+        }
+        ClaimedEvent event = pending.get();
+        try {
+            tx.executeWithoutResult(status -> apply(event));
+        } catch (RuntimeException failure) {
+            boolean permanent = receiveCount >= maxAttempts;
+            String errorCode = errorCode(failure);
+            if (permanent) {
+                tx.executeWithoutResult(
+                        status -> outbox.markFailed(eventId, LocalDateTime.now(clock), errorCode));
+            }
+            log.warn(
+                    "search queue event {}: eventId={}, receiveCount={}, error={}",
+                    permanent ? "failed" : "deferred",
+                    eventId,
+                    receiveCount,
+                    errorCode);
+            return permanent;
+        }
+        embeddings.refreshMissing(true);
+        return true;
+    }
+
     private void apply(ClaimedEvent event) {
         LocalDateTime now = LocalDateTime.now(clock);
         if (event.sourceType() == SearchSourceType.POST) {

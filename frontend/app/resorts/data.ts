@@ -1,6 +1,7 @@
 import "server-only";
 
 import { API_V1_URL } from "../lib/api";
+import type { ResortOperationBoard } from "../lib/resortOperation";
 import type { SeasonOpenings } from "../lib/seasonOpening";
 import { getResortCameras } from "../resort-cam/data";
 import { resortSlug, type ResortCameraGroup } from "../resort-cam/types";
@@ -82,6 +83,12 @@ const REPORT_LIST_SIZE = 100;
 const CARPOOL_LIST_SIZE = 100;
 
 export const getOpenings = () => cachedJson<SeasonOpenings>("/public/season-openings", 5 * MINUTE);
+
+/** 리프트와 슬로프 운행 상태(IKA-233). 관리자가 바꾼 값이 1~2분 안에 보이게 1분만 보관한다. 실패하면 null. */
+export async function getOperations(): Promise<ResortOperationBoard | null> {
+  const board = await cachedJson<ResortOperationBoard>("/public/resort-operations", MINUTE);
+  return Array.isArray(board?.resorts) ? board : null;
+}
 
 export const getWeather = (resortCode: string) =>
   cachedJson<ResortWeather>(`/resort-cams/${encodeURIComponent(resortCode)}/weather`, 2 * MINUTE);

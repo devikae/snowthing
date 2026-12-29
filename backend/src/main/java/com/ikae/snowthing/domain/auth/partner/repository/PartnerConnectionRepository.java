@@ -116,6 +116,27 @@ public class PartnerConnectionRepository {
                 connectionId);
     }
 
+    /** 파트너가 준 가명 ID로 연결 중인 회원을 찾는다(IKA-234). subject는 utf8mb4_bin이라 대소문자까지 같아야 한다. */
+    public Optional<SubjectConnection> findActiveBySubject(String clientId, String subject) {
+        return jdbc
+                .query(
+                        "SELECT member_id, scope FROM partner_connection"
+                                + " WHERE client_id = ? AND subject = ? AND revoked_at IS NULL",
+                        (rs, rowNum) ->
+                                new SubjectConnection(
+                                        rs.getLong("member_id"), rs.getString("scope")),
+                        clientId,
+                        subject)
+                .stream()
+                .findFirst();
+    }
+
+    public record SubjectConnection(long memberId, String scope) {
+        public boolean allows(String item) {
+            return scope != null && java.util.Arrays.asList(scope.split(" ")).contains(item);
+        }
+    }
+
     public record ActiveConnection(
             long id, String clientId, String subject, LocalDateTime consentedAt) {}
 }

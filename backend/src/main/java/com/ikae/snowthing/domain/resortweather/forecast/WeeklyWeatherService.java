@@ -119,6 +119,13 @@ public class WeeklyWeatherService {
         this.lock = lock;
     }
 
+    /** 저장된 값만 읽는다. 없거나 오래됐어도 외부를 부르지 않는다. */
+    public Optional<WeeklyWeatherResponse> getStoredWeeklyWeather() {
+        Instant now = clock.instant();
+        Snapshot current = snapshot();
+        return isUsable(current, now) ? Optional.of(response(current, now)) : Optional.empty();
+    }
+
     /** 보여 줄 값이 없으면 빈 값. */
     public Optional<WeeklyWeatherResponse> getWeeklyWeather() {
         Instant now = clock.instant();

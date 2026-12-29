@@ -442,45 +442,90 @@ class DmMailOutboxIntegrationTest {
         }
 
         @Test
-        @DisplayName("타임아웃 A: 수락 전에 끊겨도 앱은 구분할 수 없어 UNKNOWN이고, 자동 재발송은 0회다 (수락 0건)")
-        void timeoutBeforeAcceptIsUnknown() {
+        @DisplayName("타임아웃 A: 수락 전에 끊기면 쿨다운 뒤 다시 보내 결국 한 통이 간다 (요청 2, 수락 1)")
+        void timeoutBeforeAcceptIsResent() {
             DmMailTestConfig.FAKE_SES.reset(Mode.DROP_BEFORE_ACCEPT);
             sendDm(alice, receiver, "타임아웃 A");
             LocalDateTime t0 = now();
 
             processor.processBatch(t0);
-            processor.processBatch(t0.plusHours(1));
 
-            assertThat(single().get("status")).isEqualTo("UNKNOWN");
+            assertThat(single().get("status")).isEqualTo("RETRY_WAIT");
             assertThat((String) single().get("last_error_code")).startsWith("NO_RESPONSE_");
             assertThat(DmMailTestConfig.FAKE_SES.requests()).isEqualTo(1);
             assertThat(DmMailTestConfig.FAKE_SES.accepted()).isZero();
+
+            DmMailTestConfig.FAKE_SES.reset(Mode.ACCEPT);
+            processor.processBatch(t0.plusMinutes(9));
+            assertThat(DmMailTestConfig.FAKE_SES.requests()).isZero();
+            processor.processBatch(t0.plusMinutes(11));
+
+            assertThat(single().get("status")).isEqualTo("ACCEPTED");
+            assertThat(DmMailTestConfig.FAKE_SES.accepted()).isEqualTo(1);
         }
 
         @Test
-        @DisplayName("타임아웃 B: 수락 후 응답이 사라져도 UNKNOWN이고, 자동 재발송은 0회다 (수락 1건)")
-        void timeoutAfterAcceptIsUnknown() {
+        @DisplayName("타임아웃 B: 수락 후 응답이 사라지면 같은 메일이 한 통 더 간다 (최소 한 번의 대가, 수락 2)")
+        void timeoutAfterAcceptIsDuplicated() {
             DmMailTestConfig.FAKE_SES.reset(Mode.ACCEPT_THEN_HANG);
             sendDm(alice, receiver, "타임아웃 B");
+            LocalDateTime t0 = now();
+
+            processor.processBatch(t0);
+            assertThat(DmMailTestConfig.FAKE_SES.accepted()).isEqualTo(1);
+            assertThat(single().get("status")).isEqualTo("RETRY_WAIT");
+
+            DmMailTestConfig.FAKE_SES.reset(Mode.ACCEPT);
+            processor.processBatch(t0.plusMinutes(11));
+
+            assertThat(single().get("status")).isEqualTo("ACCEPTED");
+            assertThat(DmMailTestConfig.FAKE_SES.accepted()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("결과를 모르는 메일도 다시 보내기 전에 쪽지를 읽었으면 보내지 않는다")
+        void unknownIsNotResentAfterRead() {
+            DmMailTestConfig.FAKE_SES.reset(Mode.ACCEPT_THEN_HANG);
+            sendDm(alice, receiver, "읽은 쪽지");
+            LocalDateTime t0 = now();
+            processor.processBatch(t0);
+            jdbc.update(
+                    "UPDATE direct_message SET read_at = ? WHERE receiver_id = ?",
+                    t0.plusMinutes(1),
+                    receiver.getId());
+
+            DmMailTestConfig.FAKE_SES.reset(Mode.ACCEPT);
+            processor.processBatch(t0.plusMinutes(11));
+
+            assertThat(single().get("skip_reason")).isEqualTo("ALREADY_READ");
+            assertThat(DmMailTestConfig.FAKE_SES.requests()).isZero();
+        }
+
+        @Test
+        @DisplayName("500은 다시 보내지만 SDK 재시도는 꺼져 한 번 시도에 요청은 정확히 한 번 나간다")
+        void serverErrorIsRetriedByOutboxNotBySdk() {
+            DmMailTestConfig.FAKE_SES.reset(Mode.SERVER_ERROR);
+            sendDm(alice, receiver, "500");
+
+            processor.processBatch(now());
+
+            assertThat(single().get("status")).isEqualTo("RETRY_WAIT");
+            assertThat(DmMailTestConfig.FAKE_SES.requests()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("결과를 모르는 채 재시도 한도를 다 쓰면 UNKNOWN으로 남고 더 보내지 않는다")
+        void unknownExhaustedStops() {
+            DmMailTestConfig.FAKE_SES.reset(Mode.SERVER_ERROR);
+            sendDm(alice, receiver, "한도");
+            jdbc.update("UPDATE dm_mail_outbox SET attempts = 4");
             LocalDateTime t0 = now();
 
             processor.processBatch(t0);
             processor.processBatch(t0.plusHours(1));
 
             assertThat(single().get("status")).isEqualTo("UNKNOWN");
-            assertThat(DmMailTestConfig.FAKE_SES.requests()).isEqualTo(1);
-            assertThat(DmMailTestConfig.FAKE_SES.accepted()).isEqualTo(1);
-        }
-
-        @Test
-        @DisplayName("500은 처리 중 실패인지 알 수 없어 UNKNOWN이고, SDK 재시도가 꺼져 요청은 정확히 한 번 나간다")
-        void serverErrorIsUnknownAndNotRetriedBySdk() {
-            DmMailTestConfig.FAKE_SES.reset(Mode.SERVER_ERROR);
-            sendDm(alice, receiver, "500");
-
-            processor.processBatch(now());
-
-            assertThat(single().get("status")).isEqualTo("UNKNOWN");
+            assertThat((String) single().get("last_error_code")).startsWith("RETRY_EXHAUSTED_");
             assertThat(DmMailTestConfig.FAKE_SES.requests()).isEqualTo(1);
         }
 
@@ -489,6 +534,7 @@ class DmMailOutboxIntegrationTest {
         void adminSummary() throws Exception {
             DmMailTestConfig.FAKE_SES.reset(Mode.SERVER_ERROR);
             sendDm(alice, receiver, "UNKNOWN이 될 쪽지");
+            jdbc.update("UPDATE dm_mail_outbox SET attempts = 4");
             processor.processBatch(now());
             Member other = member("pending", true);
             settings.update(other.getId(), true);
@@ -528,14 +574,16 @@ class DmMailOutboxIntegrationTest {
     class Claiming {
 
         @Test
-        @DisplayName("lease가 끝난 PROCESSING은 UNKNOWN이 되고, 늦게 돌아온 워커의 결과 기록은 영향 행 0으로 거부된다")
-        void expiredLeaseBecomesUnknownAndStaleWriteIsRejected() {
+        @DisplayName("워커가 멈춰 lease가 끝나면 다시 보내고, 늦게 돌아온 워커의 결과 기록은 영향 행 0으로 거부된다")
+        void expiredLeaseIsResentAndStaleWriteIsRejected() {
             sendDm(alice, receiver, "멈춘 워커");
             LocalDateTime t0 = now();
             List<Long> ids =
                     transactions.execute(
                             status -> {
+                                outbox.ensureRecipientState(receiver.getId());
                                 outbox.lockRecipient(receiver.getId());
+                                outbox.setLastAttempt(receiver.getId(), t0);
                                 return outbox
                                         .claim(
                                                 receiver.getId(),
@@ -550,14 +598,20 @@ class DmMailOutboxIntegrationTest {
 
             processor.processBatch(t0.plusSeconds(61));
 
-            assertThat(single().get("status")).isEqualTo("UNKNOWN");
+            assertThat(single().get("status")).isEqualTo("RETRY_WAIT");
             assertThat(single().get("last_error_code")).isEqualTo("LEASE_EXPIRED");
             int changed =
                     transactions.execute(
                             status -> outbox.markAccepted(ids, "dead-worker", "late", now()));
             assertThat(changed).isZero();
-            assertThat(single().get("status")).isEqualTo("UNKNOWN");
+            assertThat(single().get("status")).isEqualTo("RETRY_WAIT");
             assertThat(DmMailTestConfig.FAKE_SES.requests()).isZero();
+
+            processor.processBatch(t0.plusMinutes(11));
+
+            assertThat(single().get("status")).isEqualTo("ACCEPTED");
+            assertThat(single().get("attempts")).isEqualTo(2);
+            assertThat(DmMailTestConfig.FAKE_SES.accepted()).isEqualTo(1);
         }
 
         @Test

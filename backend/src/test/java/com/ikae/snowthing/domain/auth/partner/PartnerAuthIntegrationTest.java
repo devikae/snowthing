@@ -223,14 +223,23 @@ class PartnerAuthIntegrationTest {
         return query(location).get("request");
     }
 
+    /** 지금 동의 화면처럼 보여 준 항목을 함께 보낸다. */
     private String approve(String requestId) throws Exception {
-        MvcResult result =
-                mockMvc.perform(
-                                post("/api/v1/auth/partner/requests/{id}/approve", requestId)
-                                        .with(user(new CustomUserDetails(member)))
-                                        .with(csrf()))
-                        .andExpect(status().isOk())
-                        .andReturn();
+        return approve(
+                requestId,
+                objectMapper.writeValueAsString(Map.of("scope", PartnerAuthService.SCOPE)));
+    }
+
+    /** body가 null이면 IKA-234 전 화면처럼 본문 없이 보낸다. */
+    private String approve(String requestId, String body) throws Exception {
+        var request =
+                post("/api/v1/auth/partner/requests/{id}/approve", requestId)
+                        .with(user(new CustomUserDetails(member)))
+                        .with(csrf());
+        if (body != null) {
+            request.contentType(MediaType.APPLICATION_JSON).content(body);
+        }
+        MvcResult result = mockMvc.perform(request).andExpect(status().isOk()).andReturn();
         return objectMapper
                 .readTree(result.getResponse().getContentAsString())
                 .get("redirectUrl")
@@ -294,6 +303,27 @@ class PartnerAuthIntegrationTest {
                                 String.class,
                                 member.getId()))
                 .isEqualTo(PartnerAuthService.SCOPE);
+    }
+
+    @Test
+    @DisplayName("새 항목을 보여 주지 않은 동의 화면(본문 없음, 다른 항목)의 동의는 예전 항목만 남긴다")
+    void approve_FromOldScreen_KeepsLegacyScope() throws Exception {
+        approve(startRequest(), null);
+        assertThat(storedScope()).isEqualTo(PartnerAuthService.LEGACY_SCOPE);
+
+        approve(startRequest(), objectMapper.writeValueAsString(Map.of("scope", "nickname")));
+        assertThat(storedScope()).isEqualTo(PartnerAuthService.LEGACY_SCOPE);
+
+        // 새 화면에서 다시 동의하면 설질 제보 올리기가 더해진다.
+        approve(startRequest());
+        assertThat(storedScope()).isEqualTo(PartnerAuthService.SCOPE);
+    }
+
+    private String storedScope() {
+        return jdbc.queryForObject(
+                "SELECT scope FROM partner_connection WHERE member_id = ?",
+                String.class,
+                member.getId());
     }
 
     @Test

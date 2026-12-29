@@ -21,4 +21,9 @@ public interface EmbeddingProvider {
      * @param texts 1개 이상
      */
     EmbeddingResult embed(List<String> texts);
+
+    /** 검색 질문 하나. 사용자가 기다리는 호출이라 구현이 더 짧은 제한 시간이나 질문용 형식을 쓸 수 있다. */
+    default EmbeddingResult embedQuery(String query) {
+        return embed(List.of(query));
+    }
 }
