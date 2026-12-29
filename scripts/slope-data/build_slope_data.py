@@ -665,8 +665,10 @@ def build_map(code, slopes, official_only=False, country="KR", with_terrain=True
         "height": round(height, 1),
         "ways": ways_out,
     }
+    frame = terrain.Frame(projection_k(raw), c, s, offset[0], offset[1])
+    # 위도, 경도 내보내기(export_geo.py)가 맵 좌표를 되돌릴 때 쓴다. main은 맵 파일에 쓰기 전에 뺀다.
+    map_json["_frame"] = frame
     if with_terrain and ways_out:
-        frame = terrain.Frame(projection_k(raw), c, s, offset[0], offset[1])
         add_terrain(map_json, frame, country, code)
         map_json["facilities"] = facilities.build_facilities(
             code, country, load_manual_raw(code), frame, map_json["width"], map_json["height"], map_json["ways"]
@@ -729,6 +731,7 @@ def main():
         )
         matched, slope_lines = match if match else ({}, {})
         if map_json:
+            map_json.pop("_frame", None)
             mesh = map_json.pop("_mesh", None)
             if mesh:
                 staged_meshes[f"{code.lower().replace('_', '-')}.bin"] = mesh
