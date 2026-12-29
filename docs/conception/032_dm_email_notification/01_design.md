@@ -125,7 +125,7 @@ last_attempt_at      DATETIME(6) NULL
    outbox INSERT가 실패하면 쪽지도 롤백한다.
 
 [폴링 시작] 워커 (1초 간격)
-   a. lease가 지난 PROCESSING 행 → UNKNOWN (자동 재발송 없음)
+   a. lease가 지난 PROCESSING 행 → RETRY_WAIT (쿨다운 뒤 다시 보냄. 5번을 다 썼으면 UNKNOWN)
    b. PENDING 또는 RETRY_WAIT이고 due_at <= now인 행이 있는 받는 사람을 최대 5명 고른다
    c. 받는 사람 한 명씩 아래 2~4를 차례로 한다
 
@@ -152,7 +152,7 @@ last_attempt_at      DATETIME(6) NULL
 - 2와 4를 짧게 나누는 이유: SES 호출 동안 DB 커넥션과 행 잠금을 쥐고 있으면 SES가 느려질 때 쪽지 API까지 커넥션을 기다리게 된다.
 - 선점 커밋 뒤에는 행 잠금이 풀린다. 그 뒤 소유권은 `status`, `claim_token`, `lease_until`로 판단한다.
 - 조건부 갱신(CAS)은 늦은 DB 기록만 막는다. 이미 시작한 SES 호출은 취소하지 못한다.
-- 받는 사람을 한꺼번에 선점하지 않고 한 명씩 선점, 발송, 기록한다. 여러 명을 먼저 잡고 차례로 보내면 뒤쪽 작업의 lease가 앞 작업의 SES 호출을 기다리는 동안 줄어들어, 호출하기도 전에 끝나 UNKNOWN이 될 수 있다. 한 명씩이면 lease 60초는 SES 호출 한 번(전체 5초)만 감당하면 된다.
+- 받는 사람을 한꺼번에 선점하지 않고 한 명씩 선점, 발송, 기록한다. 여러 명을 먼저 잡고 차례로 보내면 뒤쪽 작업의 lease가 앞 작업의 SES 호출을 기다리는 동안 줄어들어, 호출하기도 전에 끝날 수 있다. 한 명씩이면 lease 60초는 SES 호출 한 번(전체 5초)만 감당하면 된다.
 - 메일이 나가지 않았음이 확실한 경우(SKIPPED만 있음, RETRY_WAIT, FAILED 영구 거절, 발송 준비 실패)에는 `last_attempt_at`을 선점 전 값으로 되돌린다. 재시도가 쿨다운에 막히지 않게 하기 위해서다. 되돌릴 때도 선점 때 쓴 값과 같을 때만 바꾼다.
 - SES를 부르기 전 단계(대상 조회, 문구 생성)에서 예외가 나면 메일은 나가지 않았으므로 RETRY_WAIT로 돌린다.
 - DB URL에 `useAffectedRows=true`가 있어 영향 행 수가 실제로 바뀐 행 기준이다.
@@ -166,7 +166,8 @@ flowchart TD
   I -->|SES 200| A["ACCEPTED 수락"]
   I -->|미수락 확인, 재시도 가능| R["RETRY_WAIT 재시도 대기"]
   R -->|due_at 도래, 다시 선점| I
-  I -->|타임아웃, 500대, lease 만료| U["UNKNOWN 자동 재발송 없음"]
+  I -->|타임아웃, 500대, lease 만료| R
+  I -->|불명인 채 한도 소진| U["UNKNOWN 운영자 확인"]
   I -->|영구 거절, 재시도 한도 소진| F["FAILED 실패"]
   I -->|발송 직전 확인 실패| S["SKIPPED 발송 제외"]
 ```
@@ -181,14 +182,14 @@ RETRY_WAIT 행은 선점 대상에 PENDING과 함께 포함한다. `skip_reason`
 | 연결 거부, DNS 실패 | 요청이 나가지 않았음이 확실함 | RETRY_WAIT |
 | 429 TooManyRequests | 공급자가 명시적으로 나중에 하라고 거절함 | RETRY_WAIT |
 | 400대 거절 (주소 거부, 계정 정지, 설정 오류) | 다시 보내도 같은 결과 | FAILED |
-| 응답 타임아웃, 500대 | 수락했는지 알 수 없음 | UNKNOWN |
-| PROCESSING인데 lease 만료 | 호출 전후 어디서 멈췄는지 모름 | UNKNOWN |
+| 응답 타임아웃, 500대 | 수락했는지 알 수 없음 | RETRY_WAIT, 10분 뒤 재발송. 5번째면 UNKNOWN |
+| PROCESSING인데 lease 만료 | 호출 전후 어디서 멈췄는지 모름 | RETRY_WAIT, 쿨다운 뒤 재발송. 5번째면 UNKNOWN |
 | 쪽지 롤백 | outbox도 롤백 | 행 없음 |
 | 커밋 후 워커 시작 전 재시작 | DB에 행이 남음 | 재기동 후 처리 |
 
 - 재시도는 최대 5회다. 백오프는 30초부터 두 배씩, 상한 10분이고, 백오프 값의 절반에서 전체 사이를 무작위로 고른다(equal jitter). full jitter는 0에 가까운 대기가 나올 수 있어 쓰지 않았다. 24시간 기한이 재시도보다 우선한다.
-- 연결 단계 실패로 보는 예외는 원인 사슬에 `ConnectException`, `UnknownHostException`, `NoRouteToHostException`, `ConnectTimeoutException`이 있는 경우다. 그 밖에 응답을 받지 못한 예외는 모두 UNKNOWN이다.
-- 500대를 재시도하지 않는 이유와 누락 대신 중복을 피한 근거는 ADR에 둔다.
+- 연결 단계 실패로 보는 예외는 원인 사슬에 `ConnectException`, `UnknownHostException`, `NoRouteToHostException`, `ConnectTimeoutException`이 있는 경우다. 그 밖에 응답을 받지 못한 예외는 모두 결과 불명으로 본다.
+- 누락 대신 드문 중복을 받아들인 근거는 ADR의 "변경: 최소 한 번 전달"에 둔다.
 - 예외 이름만으로 미수락을 단정하지 않는다. 연결 단계 실패와 응답 대기 중 실패를 구분한다.
 - UNKNOWN과 FAILED는 운영자가 근거를 확인해 정리한다. 상태 정리와 외부 재발송은 별도 결정이다.
 
@@ -254,9 +255,9 @@ PUT /api/v1/members/me/notification-settings
 | 상태 | SES 200 | ACCEPTED, 묶인 행에 같은 MessageId |
 | | 연결 거부, 429 | RETRY_WAIT, attempts 증가, due_at 백오프 |
 | | 400 | FAILED |
-| | 타임아웃 A (수락 전 끊김) | UNKNOWN, 수락 0건, 자동 재발송 0회 |
-| | 타임아웃 B (수락 후 응답 유실) | UNKNOWN, 수락 1건, 자동 재발송 0회 |
-| | lease 만료 | UNKNOWN |
+| | 타임아웃 A (수락 전 끊김) | 쿨다운 뒤 재발송, 수락 1건 |
+| | 타임아웃 B (수락 후 응답 유실) | 쿨다운 뒤 재발송, 수락 2건(중복 1) |
+| | lease 만료 | 쿨다운 뒤 재발송 |
 | | 24시간 경과 | SKIPPED(EXPIRED) |
 | SDK | 429, 500 응답 | 가짜 SES가 받은 요청 정확히 1번 |
 | 경합 | 워커 두 개 동시 선점 | 받는 사람마다 한 워커만, 묶음이 쪼개지지 않음 |

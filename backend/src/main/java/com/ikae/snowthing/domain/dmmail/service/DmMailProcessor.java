@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.IntFunction;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -84,9 +85,9 @@ public class DmMailProcessor {
         if (!sender.enabled()) {
             return 0;
         }
-        int expired = tx.execute(status -> outbox.expireLeases(now));
+        int expired = tx.execute(status -> outbox.expireLeases(now, properties.maxAttempts()));
         if (expired > 0) {
-            log.warn("dm mail lease expired, moved to UNKNOWN: count={}", expired);
+            log.warn("dm mail lease expired, will retry: count={}", expired);
         }
         List<Long> recipients =
                 tx.execute(status -> outbox.findDueRecipients(now, properties.recipientsPerPoll()));
@@ -222,12 +223,10 @@ public class DmMailProcessor {
             mailMayHaveGone = true;
             log.info("dm mail accepted: recipientId={}, events={}", claim.recipientId(), sendIds);
         } else if (result instanceof DmMailResult.Unknown unknown) {
-            changed +=
-                    outbox.markFinal(
-                            sendIds, claim.token(), DmMailStatus.UNKNOWN, unknown.code(), now);
+            changed += recordUnknown(claim, sendRows, unknown.code(), now);
             mailMayHaveGone = true;
             log.warn(
-                    "dm mail outcome unknown, not retrying: recipientId={}, events={}, code={}",
+                    "dm mail outcome unknown, will retry: recipientId={}, events={}, code={}",
                     claim.recipientId(),
                     sendIds,
                     unknown.code());
@@ -258,6 +257,26 @@ public class DmMailProcessor {
     }
 
     private int recordNotSent(Claim claim, List<ClaimedRow> rows, String code, LocalDateTime now) {
+        return retryOrFinish(
+                claim, rows, code, DmMailStatus.FAILED, attempt -> now.plus(backoff(attempt)), now);
+    }
+
+    /**
+     * 나갔는지 알 수 없는 메일은 다시 보낸다(최소 한 번, IKA-237). 이미 나갔다면 같은 메일이 한 통 더 갈 수 있다. 쿨다운이 끝난 뒤에 보내므로 그 사이
+     * 쪽지를 읽었으면 발송 직전 확인에서 빠진다. 시도 횟수를 다 쓰면 UNKNOWN으로 남겨 운영자가 확인한다.
+     */
+    private int recordUnknown(Claim claim, List<ClaimedRow> rows, String code, LocalDateTime now) {
+        LocalDateTime cooldownEnds = now.plus(properties.cooldown());
+        return retryOrFinish(claim, rows, code, DmMailStatus.UNKNOWN, attempt -> cooldownEnds, now);
+    }
+
+    private int retryOrFinish(
+            Claim claim,
+            List<ClaimedRow> rows,
+            String code,
+            DmMailStatus exhaustedStatus,
+            IntFunction<LocalDateTime> dueAt,
+            LocalDateTime now) {
         List<Long> exhausted = new ArrayList<>();
         int changed = 0;
         for (ClaimedRow row : rows) {
@@ -268,7 +287,7 @@ public class DmMailProcessor {
                         outbox.markRetry(
                                 List.of(row.eventId()),
                                 claim.token(),
-                                now.plus(backoff(row.attempt())),
+                                dueAt.apply(row.attempt()),
                                 code,
                                 now);
             }
@@ -278,7 +297,7 @@ public class DmMailProcessor {
                     outbox.markFinal(
                             exhausted,
                             claim.token(),
-                            DmMailStatus.FAILED,
+                            exhaustedStatus,
                             "RETRY_EXHAUSTED_" + code,
                             now);
         }
