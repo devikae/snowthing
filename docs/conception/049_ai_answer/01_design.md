@@ -16,7 +16,7 @@
 | 키워드와 의미 검색을 합친 하이브리드 검색, 색인 Outbox의 SQS 전달 경로 | 별도 벡터 DB, 재정렬, 에이전트 방식, 답변 화면 |
 | 라이브톡 봇의 시간 제한과 대체 응답, 질문 30개 자동 채점 | 운영에서 기능 켜기 |
 
-첫 단계는 관리자만 쓴다. 답변 기능과 의미 검색은 기본 꺼짐이다. 색인 전달은 SQS가 기본이고, 운영도 2026-12-29부터 SQS를 쓴다. 의미 검색이 꺼져 있으면 키워드만으로 답한다.
+첫 단계는 관리자만 쓴다. 답변 기능과 의미 검색은 기본 꺼짐이다. 색인 전달은 SQS가 기본이다. 2026-12-29부터 운영에서도 SQS로 전달하고, 답변은 관리자 전용으로 켜 두었다. 의미 검색이 꺼져 있으면 키워드만으로 답한다.
 
 ## 2. 요청 흐름
 
@@ -164,7 +164,7 @@ flowchart LR
 | `SNOWTHING_AI_ANSWER_DAILY_BUDGET_MICRO_USD` | 500000 (0.5달러) |
 | `SNOWTHING_AI_ANSWER_PRIMARY_BASE_URL`, `_MODEL`, `_API_KEY`, `_REASONING_EFFORT` | Gemini OpenAI 호환 주소, `gemini-3.5-flash-lite`, 빈 값, `minimal` |
 | `SNOWTHING_AI_ANSWER_SECONDARY_BASE_URL`, `_MODEL`, `_API_KEY` | DeepSeek 주소, `deepseek-flash`, 빈 값. thinking은 끈다 |
-| `SNOWTHING_SEARCH_INDEXER_TRANSPORT` | sqs. `compose.prod.yml` 기본값은 db이고, 운영은 `prod.env`에서 sqs로 켠다(2026-12-29) |
+| `SNOWTHING_SEARCH_INDEXER_TRANSPORT` | sqs. `compose.prod.yml`의 기본값은 db이고 운영은 `prod.env`에서 sqs로 바꿨다 |
 | `SNOWTHING_SEARCH_QUEUE_URL`, `SNOWTHING_SEARCH_SQS_ENDPOINT` | 로컬 ElasticMQ 주소. `compose.prod.yml`은 빈 값 |
 | `SNOWTHING_AI_ANSWER_MIN_SIMILARITY` | 0.5. 실제 모델로 다시 정한다 |
 | `SNOWTHING_SEARCH_SEMANTIC_ENABLED`, `_PROVIDER` | false, none. 켤 때는 true, http |
@@ -177,7 +177,7 @@ flowchart LR
 ## 10. 켜기 전에 정할 것
 
 - Gemini 무료 등급은 입력이 제품 개선에 쓰인다. 실제 회원 글을 보내려면 유료 등급을 쓰고, 개인정보처리방침에 국외 이전을 적어야 한다.
-- 운영 SQS는 2026-12-29에 켰다. 큐 `snowthing-search-index`(가시성 30초, 롱 폴링 20초, 보관 14일, 6번 받으면 DLQ)와 `snowthing-search-index-dlq`를 만들고 EC2 역할에 이 큐만 쓰는 권한을 줬다. 되돌리려면 `prod.env`의 `SNOWTHING_SEARCH_INDEXER_TRANSPORT`를 db로 바꾸고 백엔드를 다시 만든다. DLQ 경보는 아직 없다.
+- 운영은 2026-12-29에 관리자 전용으로 켰다. 지금 키는 무료 등급이라 위 조건을 갖추기 전에는 `PUBLIC` 질문을 쓰지 않는다. 코드가 막지는 않는다.
 
 ## 11. 나중에 할 일
 
