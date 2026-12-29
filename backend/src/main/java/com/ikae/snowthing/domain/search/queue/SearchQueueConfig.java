@@ -21,7 +21,7 @@ import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.SqsClientBuilder;
 
 /**
- * transport가 sqs일 때만 릴레이와 소비자를 만든다. 기본값 db에서는 빈이 하나도 생기지 않고 지금 폴링 처리기가 돈다. 색인을 끈 서버({@code
+ * 색인 이벤트를 SQS로 보내는 릴레이와 받는 소비자를 만든다(기본값 sqs). transport가 db면 만들지 않고 폴링 처리기가 돈다. 색인을 끈 서버({@code
  * indexer.enabled=false})에서는 transport와 관계없이 만들지 않는다.
  */
 @Configuration
@@ -30,7 +30,10 @@ import software.amazon.awssdk.services.sqs.SqsClientBuilder;
         name = "snowthing.search.indexer.enabled",
         havingValue = "true",
         matchIfMissing = true)
-@ConditionalOnProperty(name = "snowthing.search.indexer.transport", havingValue = "sqs")
+@ConditionalOnProperty(
+        name = "snowthing.search.indexer.transport",
+        havingValue = "sqs",
+        matchIfMissing = true)
 public class SearchQueueConfig {
 
     /** 롱 폴링은 최대 20초를 기다리므로 그보다 길게 둔다. */

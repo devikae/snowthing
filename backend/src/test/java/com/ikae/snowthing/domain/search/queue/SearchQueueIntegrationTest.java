@@ -301,7 +301,7 @@ class SearchQueueIntegrationTest {
     }
 
     @Test
-    @DisplayName("기본값 db에서는 큐 빈이 없고, sqs면 기존 폴링 처리기가 빠진다")
+    @DisplayName("기본은 SQS 경로만 만들고, db면 폴링 처리기만 만든다")
     void transportSelectsOnePath() {
         ApplicationContextRunner runner =
                 new ApplicationContextRunner()
@@ -313,14 +313,15 @@ class SearchQueueIntegrationTest {
                         .withUserConfiguration(
                                 SearchQueueConfig.class, SearchOutboxScheduler.class);
 
-        runner.run(
-                context ->
-                        assertThat(context)
-                                .hasSingleBean(SearchOutboxScheduler.class)
-                                .doesNotHaveBean(SearchQueueRelay.class)
-                                .doesNotHaveBean(SearchQueueConsumer.class));
+        runner.withPropertyValues("snowthing.search.indexer.transport=db")
+                .run(
+                        context ->
+                                assertThat(context)
+                                        .hasSingleBean(SearchOutboxScheduler.class)
+                                        .doesNotHaveBean(SearchQueueRelay.class)
+                                        .doesNotHaveBean(SearchQueueConsumer.class));
+        // transport를 적지 않으면 sqs다.
         runner.withPropertyValues(
-                        "snowthing.search.indexer.transport=sqs",
                         "snowthing.search.queue.queue-url=" + properties.queueUrl(),
                         "snowthing.search.queue.sqs-endpoint=" + endpoint())
                 .run(
@@ -330,17 +331,14 @@ class SearchQueueIntegrationTest {
                                         .hasSingleBean(SearchQueueRelay.class)
                                         .hasSingleBean(SearchQueueConsumer.class)
                                         .hasSingleBean(SearchEmbeddingRefresher.class));
-        runner.withPropertyValues(
-                        "snowthing.search.indexer.transport=sqs",
-                        "snowthing.search.indexer.enabled=false")
+        runner.withPropertyValues("snowthing.search.indexer.enabled=false")
                 .run(
                         context ->
                                 assertThat(context)
                                         .hasNotFailed()
                                         .doesNotHaveBean(SearchQueueRelay.class)
                                         .doesNotHaveBean(SearchQueueConsumer.class));
-        runner.withPropertyValues("snowthing.search.indexer.transport=sqs")
-                .run(context -> assertThat(context).hasFailed());
+        runner.run(context -> assertThat(context).hasFailed());
     }
 
     private SearchQueueRelay relay(SqsClient client, Clock clock) {

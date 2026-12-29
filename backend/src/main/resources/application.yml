@@ -193,12 +193,12 @@ snowthing:
       max-attempts: 5
       retry-base-delay-ms: 1000
       retry-max-delay-ms: 600000
-      # IKA-236 색인 이벤트 전달 방식. db(폴링 처리기가 바로 색인) | sqs(릴레이가 큐로 보내고 소비자가 색인).
-      transport: ${SNOWTHING_SEARCH_INDEXER_TRANSPORT:db}
-    # transport=sqs일 때만 쓴다. endpoint는 로컬 ElasticMQ용이고 운영은 비운다.
+      # IKA-236 색인 이벤트 전달 방식. sqs(릴레이가 큐로 보내고 소비자가 색인, 기본) | db(폴링 처리기가 바로 색인).
+      transport: ${SNOWTHING_SEARCH_INDEXER_TRANSPORT:sqs}
+    # transport=sqs일 때만 쓴다. 기본값은 로컬 ElasticMQ다. 운영은 compose.prod.yml이 큐 주소를 넣고 endpoint를 비운다(실제 SQS).
     queue:
-      queue-url: ${SNOWTHING_SEARCH_QUEUE_URL:}
-      sqs-endpoint: ${SNOWTHING_SEARCH_SQS_ENDPOINT:}
+      queue-url: ${SNOWTHING_SEARCH_QUEUE_URL:http://localhost:9324/000000000000/snowthing-search-index}
+      sqs-endpoint: ${SNOWTHING_SEARCH_SQS_ENDPOINT:http://localhost:9324}
     reconcile:
       enabled: ${SNOWTHING_SEARCH_RECONCILE_ENABLED:true}
       cron: "0 30 4 * * *"

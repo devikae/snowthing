@@ -5,7 +5,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * 검색 색인 이벤트를 SQS로 보내고 받는 설정 (IKA-236). {@code snowthing.search.indexer.transport=sqs}일 때만 쓴다.
+ * 검색 색인 이벤트를 SQS로 보내고 받는 설정 (IKA-236). {@code snowthing.search.indexer.transport=sqs}(기본값)일 때 쓴다.
  *
  * @param queueUrl 큐 주소. transport가 sqs인데 비어 있으면 시작이 실패한다
  * @param sqsEndpoint 비어 있으면 실제 SQS. 로컬과 테스트에서 ElasticMQ 주소를 넣는다

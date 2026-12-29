@@ -8,8 +8,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * outbox 폴링. 여러 인스턴스가 동시에 돌아도 SKIP LOCKED와 lease로 같은 이벤트를 동시에 처리하지 않는다. {@code
- * snowthing.search.indexer.enabled=false}면 빈을 만들지 않는다(테스트는 끄고 처리기를 직접 부른다).
+ * outbox 폴링. {@code snowthing.search.indexer.transport=db}일 때만 돈다(기본은 sqs). 여러 인스턴스가 동시에 돌아도 SKIP
+ * LOCKED와 lease로 같은 이벤트를 동시에 처리하지 않는다. {@code snowthing.search.indexer.enabled=false}면 빈을 만들지
+ * 않는다(테스트는 끄고 처리기를 직접 부른다).
  */
 @Slf4j
 @Component
@@ -18,10 +19,7 @@ import lombok.extern.slf4j.Slf4j;
         name = "snowthing.search.indexer.enabled",
         havingValue = "true",
         matchIfMissing = true)
-@ConditionalOnProperty(
-        name = "snowthing.search.indexer.transport",
-        havingValue = "db",
-        matchIfMissing = true)
+@ConditionalOnProperty(name = "snowthing.search.indexer.transport", havingValue = "db")
 public class SearchOutboxScheduler {
 
     /** 한 번 깨어났을 때 연속으로 처리할 최대 배치 수. 밀린 이벤트를 비우되 스케줄러 스레드를 오래 잡지 않게 한다. */

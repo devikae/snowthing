@@ -16,7 +16,7 @@
 | 키워드와 의미 검색을 합친 하이브리드 검색, 색인 Outbox의 SQS 전달 경로 | 별도 벡터 DB, 재정렬, 에이전트 방식, 답변 화면 |
 | 질문 30개 자동 채점 | 운영에서 기능 켜기 |
 
-첫 단계는 관리자만 쓴다. 기능, 의미 검색, SQS 경로는 모두 기본 꺼짐이다. 의미 검색이 꺼져 있으면 키워드만으로 답한다.
+첫 단계는 관리자만 쓴다. 답변 기능과 의미 검색은 기본 꺼짐이다. 색인 전달은 SQS가 기본이고, 운영은 큐를 만들 때까지 DB 폴링으로 둔다. 의미 검색이 꺼져 있으면 키워드만으로 답한다.
 
 ## 2. 요청 흐름
 
@@ -135,7 +135,7 @@ sequenceDiagram
 
 ## 8. 색인 전달: Outbox와 SQS
 
-`snowthing.search.indexer.transport` = `db`(기본) 또는 `sqs`.
+`snowthing.search.indexer.transport` = `sqs`(기본) 또는 `db`(폴링). 로컬은 `docker compose up -d`로 뜨는 ElasticMQ를 쓴다.
 
 ```mermaid
 flowchart LR
@@ -163,9 +163,8 @@ flowchart LR
 | `SNOWTHING_AI_ANSWER_DAILY_BUDGET_MICRO_USD` | 500000 (0.5달러) |
 | `SNOWTHING_AI_ANSWER_PRIMARY_BASE_URL`, `_MODEL`, `_API_KEY`, `_REASONING_EFFORT` | Gemini OpenAI 호환 주소, `gemini-3.5-flash-lite`, 빈 값, `minimal` |
 | `SNOWTHING_AI_ANSWER_SECONDARY_BASE_URL`, `_MODEL`, `_API_KEY` | DeepSeek 주소, `deepseek-flash`, 빈 값. thinking은 끈다 |
-| `SNOWTHING_SEARCH_INDEXER_TRANSPORT` | db |
-| `SNOWTHING_SEARCH_QUEUE_URL`, `SNOWTHING_SEARCH_SQS_ENDPOINT` | 빈 값 |
-
+| `SNOWTHING_SEARCH_INDEXER_TRANSPORT` | sqs. `compose.prod.yml`은 큐를 만들 때까지 db |
+| `SNOWTHING_SEARCH_QUEUE_URL`, `SNOWTHING_SEARCH_SQS_ENDPOINT` | 로컬 ElasticMQ 주소. `compose.prod.yml`은 빈 값 |
 | `SNOWTHING_AI_ANSWER_MIN_SIMILARITY` | 0.5. 실제 모델로 다시 정한다 |
 | `SNOWTHING_SEARCH_SEMANTIC_ENABLED`, `_PROVIDER` | false, none. 켤 때는 true, http |
 | `SNOWTHING_SEARCH_EMBEDDING_BASE_URL`, `_API_KEY`, `_MODEL`, `_DIMENSION` | 빈 값, 0 |
@@ -177,7 +176,7 @@ flowchart LR
 ## 10. 켜기 전에 정할 것
 
 - Gemini 무료 등급은 입력이 제품 개선에 쓰인다. 실제 회원 글을 보내려면 유료 등급을 쓰고, 개인정보처리방침에 국외 이전을 적어야 한다.
-- 운영 SQS 큐와 DLQ, EC2 역할 권한은 아직 만들지 않았다.
+- 운영 SQS 큐와 DLQ, EC2 역할 권한은 아직 만들지 않았다. 만든 뒤 `prod.env`에 `SNOWTHING_SEARCH_QUEUE_URL`과 `SNOWTHING_SEARCH_INDEXER_TRANSPORT=sqs`를 함께 넣는다.
 
 ## 11. 나중에 할 일
 

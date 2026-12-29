@@ -239,7 +239,7 @@ snowthing/
 
 ### 로컬 DB
 ```bash
-docker compose up -d             # 로컬 MySQL 8.0
+docker compose up -d             # 로컬 MySQL 8.0 + ElasticMQ(검색 색인 큐, 127.0.0.1:9324)
 ```
 
 ### 포인트 서비스 (로컬)
@@ -247,7 +247,7 @@ docker compose up -d             # 로컬 MySQL 8.0
 ```bash
 SNOWTHING_POINT_DB_PASSWORD=로컬비밀번호 scripts/local-point-db.sh   # snowthing_point(+_test), 계정, 마이그레이션
 docker compose --profile msa up -d --build   # MySQL + ElasticMQ(127.0.0.1:9324) + point-service(127.0.0.1:8081)
-docker compose --profile msa stop elasticmq point-service
+docker compose --profile msa stop point-service
 cd point-service && ./gradlew spotlessCheck test   # SNOWTHING_POINT_TEST_DB_URL, _USERNAME, _PASSWORD 필요
 ```
 
