@@ -38,6 +38,17 @@ final class TestTokens {
         return claims;
     }
 
+    /** 주간 랭킹 조회 토큰(IKA-232). sub는 회원 번호가 아니라 "rankings"다. */
+    static Map<String, Object> rankingClaims(long issuedAt) {
+        Map<String, Object> claims = claims("rankings", issuedAt);
+        claims.put("scopes", List.of("rankings:read"));
+        return claims;
+    }
+
+    static String validRankings(long issuedAt) {
+        return sign(SECRET, header(), rankingClaims(issuedAt));
+    }
+
     static String valid(String memberId, long issuedAt) {
         return sign(SECRET, header(), claims(memberId, issuedAt));
     }

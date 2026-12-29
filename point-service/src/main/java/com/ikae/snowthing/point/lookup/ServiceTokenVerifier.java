@@ -34,6 +34,11 @@ public class ServiceTokenVerifier {
     static final String ISSUER = "snowthing-backend";
     static final String AUDIENCE = "snowthing-point";
     static final String READ_SCOPE = "points:read";
+
+    /** 주간 랭킹 조회(IKA-232). 특정 회원이 아니라 랭킹 전체를 읽으므로 sub는 회원 번호가 아니라 이 고정 값이다. */
+    static final String RANKINGS_SCOPE = "rankings:read";
+
+    static final String RANKINGS_SUBJECT = "rankings";
     static final Duration MAX_LIFETIME = Duration.ofSeconds(60);
     static final long CLOCK_SKEW_SECONDS = 5L;
     private static final int MINIMUM_SECRET_BYTES = 32;
@@ -66,7 +71,20 @@ public class ServiceTokenVerifier {
      * @param memberId 요청 경로의 회원 번호(문자열 그대로)
      */
     public boolean allows(String token, String memberId) {
-        if (secret == null || token == null || memberId == null) {
+        return verify(token, READ_SCOPE, memberId);
+    }
+
+    /**
+     * 토큰이 주간 랭킹을 읽을 수 있는지 본다(IKA-232). scope는 rankings:read, sub는 "rankings"여야 한다. 잔액
+     * 토큰(points:read, sub는 회원 번호)으로는 랭킹을 읽을 수 없고, 랭킹 토큰으로는 잔액을 읽을 수 없다(sub가 회원 번호와 같을 수 없다).
+     */
+    public boolean allowsRankings(String token) {
+        return verify(token, RANKINGS_SCOPE, RANKINGS_SUBJECT);
+    }
+
+    /** 서명, 형식, 발급자, 대상, 수명은 모든 토큰에 같게 보고, scope와 sub만 호출마다 다르다. */
+    private boolean verify(String token, String requiredScope, String expectedSubject) {
+        if (secret == null || token == null || expectedSubject == null) {
             return false;
         }
         try {
@@ -89,8 +107,8 @@ public class ServiceTokenVerifier {
                     && ISSUER.equals(claims.get("iss"))
                     && AUDIENCE.equals(claims.get("aud"))
                     && claims.get("scopes") instanceof List<?> scopes
-                    && scopes.contains(READ_SCOPE)
-                    && memberId.equals(claims.get("sub"))
+                    && scopes.contains(requiredScope)
+                    && expectedSubject.equals(claims.get("sub"))
                     && claims.get("jti") instanceof String jti
                     && !jti.isBlank()
                     && issuedAt > 0

@@ -43,6 +43,21 @@ public class PointOutboxRepository {
             long commentId,
             int payloadVersion,
             LocalDateTime now) {
+        insertIfAbsent(eventId, eventType, memberId, commentId, payloadVersion, now, now);
+    }
+
+    /**
+     * 사건 시각과 쓰는 시각이 다를 때 쓴다(IKA-232 출석 적립은 요청 시각을 잡아 두고 별도 스레드에서 쓴다). 트랜잭션 없이 불러도 된다. 문장 하나라 자동
+     * 커밋으로 끝난다.
+     */
+    public void insertIfAbsent(
+            String eventId,
+            String eventType,
+            long memberId,
+            long commentId,
+            int payloadVersion,
+            LocalDateTime occurredAt,
+            LocalDateTime now) {
         jdbc.update(
                 "INSERT INTO point_outbox (event_id, event_type, member_id, comment_id, occurred_at,"
                         + " payload_version, status, attempts, due_at, created_at, updated_at)"
@@ -52,7 +67,7 @@ public class PointOutboxRepository {
                 eventType,
                 memberId,
                 commentId,
-                now,
+                occurredAt,
                 payloadVersion,
                 now,
                 now,

@@ -80,6 +80,8 @@ services:
       # IKA-132 내 포인트 조회. 비밀값은 point-service와 같은 값이다. 비어 있으면 조회만 꺼지고(available: false) 기동은 막지 않는다.
       - SNOWTHING_POINT_SERVICE_BASE_URL=${SNOWTHING_POINT_SERVICE_BASE_URL:-http://point-service:8081}
       - SNOWTHING_POINT_SERVICE_TOKEN_SECRET=${SNOWTHING_POINT_SERVICE_TOKEN_SECRET:-}
+      # IKA-232 하루 첫 로그인 10포인트 적재. 기본 꺼짐. point-service를 DAILY_LOGIN을 아는 버전으로 먼저 배포한 뒤 켠다.
+      - SNOWTHING_POINT_ATTENDANCE_ENABLED=${SNOWTHING_POINT_ATTENDANCE_ENABLED:-false}
       # IKA-131 point_outbox를 SQS로 보내는 릴레이. 기본 꺼짐. 큐 주소가 비어 있으면 켜도 보내지 않는다.
       - SNOWTHING_POINT_RELAY_ENABLED=${SNOWTHING_POINT_RELAY_ENABLED:-false}
       - SNOWTHING_POINT_QUEUE_URL=${SNOWTHING_POINT_QUEUE_URL:-}
@@ -170,7 +172,7 @@ services:
     volumes:
       - /var/log/snowthing-chat:/var/log/snowthing-chat
       - /opt/snowthing-ai:/etc/snowthing-ai:ro
-    # 4GB 서버 기준 몫. 백엔드 2GB + point-service 384MB(MSA 전환 뒤) + mcp-bot 256MB + redis 160MB(IKA-133) = 약 2.8GB를 제한으로 묶고,
+    # 4GB 서버 기준 몫. 백엔드 2GB + point-service 512MB(랭킹의 레디스 클라이언트 포함) + mcp-bot 256MB + redis 160MB(IKA-133) = 약 2.9GB를 제한으로 묶고,
     # 나머지 약 1.2GB를 frontend(제한 없음, 보통 수백 MB), 호스트 nginx, OS와 에이전트, 페이지 캐시에 남긴다.
     # 제한이 없으면 백엔드 힙 밖 메모리가 늘 때 다른 프로세스가 커널 OOM에 걸릴 수 있다. 제한이 있으면 백엔드만 종료되고 restart 정책으로 다시 뜬다.
     # 2GB 서버에서는 이 값으로 띄우지 않는다(인스턴스 크기를 바꾼 뒤에 머지한다).
@@ -258,11 +260,17 @@ services:
       - SNOWTHING_POINT_CONSUMER_ENABLED=${SNOWTHING_POINT_CONSUMER_ENABLED:-false}
       # 비어 있으면 실제 SQS. 로컬 ElasticMQ 주소를 넣을 때만 쓴다.
       - SNOWTHING_POINT_SQS_ENDPOINT=${SNOWTHING_POINT_SQS_ENDPOINT:-}
+      # IKA-232 주간 포인트 랭킹(Redis 정렬 집합). 기본 꺼짐. 꺼져 있거나 Redis가 안 되면 조회는 DB 집계로 답하고, 적립은 Redis와 상관없이 된다.
+      # Redis는 백엔드와 같은 redis 서비스다. 랭킹 키는 point:ranking:weekly:로 시작해 백엔드 키와 겹치지 않는다.
+      - SNOWTHING_POINT_RANKING_ENABLED=${SNOWTHING_POINT_RANKING_ENABLED:-false}
+      - SNOWTHING_REDIS_HOST=${SNOWTHING_REDIS_HOST:-redis}
+      - SNOWTHING_REDIS_PORT=${SNOWTHING_REDIS_PORT:-6379}
+      - SNOWTHING_REDIS_PASSWORD=${SNOWTHING_REDIS_PASSWORD:-}
       # AWS SDK가 그대로 읽는 리전. 배포 셸의 AWS_REGION과 섞이지 않게 compose 쪽 이름을 따로 둔다.
       - AWS_REGION=${SNOWTHING_POINT_AWS_REGION:-ap-northeast-2}
-      # 힙 상한은 컨테이너 제한(384MB)의 50%, 약 192MB다. 나머지는 메타스페이스, 코드 캐시, 스레드 스택 몫이다.
+      # 힙 상한은 컨테이너 제한(512MB)의 37.5%, 약 192MB다. 나머지는 메타스페이스, 코드 캐시, 스레드 스택, 레디스 클라이언트 몫이다.
       # 힙이 차면 멈춘 채 남지 않고 종료되어 restart 정책으로 다시 뜬다.
-      - JAVA_TOOL_OPTIONS=-XX:+ExitOnOutOfMemoryError -XX:MaxRAMPercentage=50.0
+      - JAVA_TOOL_OPTIONS=-XX:+ExitOnOutOfMemoryError -XX:MaxRAMPercentage=37.5
       - TZ=Asia/Seoul
     # 실행 이미지(eclipse-temurin jammy)에 curl이 있다. 배포 스크립트도 같은 주소를 본다.
     healthcheck:
@@ -279,7 +287,7 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    mem_limit: 384m
+    mem_limit: 512m
     cpus: 1.00
 
   # 속도 제한 저장소(IKA-133). 나중에 리프레시 토큰도 여기에 둔다. 설계: docs/conception/041_redis_rate_limit/01_design.md

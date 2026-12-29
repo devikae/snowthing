@@ -42,6 +42,7 @@ public class ApiTokenAuthenticationFilter extends OncePerRequestFilter {
             List.of(
                     new AllowedRoute(HttpMethod.GET, "^/api/v1/admin/search/evidence$"),
                     new AllowedRoute(HttpMethod.GET, "^/api/v1/admin/search/evidence/[^/]+$"),
+                    new AllowedRoute(HttpMethod.GET, "^/api/v1/admin/points/rankings/weekly$"),
                     new AllowedRoute(HttpMethod.POST, "^/api/v1/answer-drafts$"),
                     new AllowedRoute(HttpMethod.GET, "^/api/v1/answer-drafts/[0-9a-fA-F-]{36}$"));
 
