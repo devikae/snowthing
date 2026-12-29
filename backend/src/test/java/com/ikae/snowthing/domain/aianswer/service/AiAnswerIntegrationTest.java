@@ -291,6 +291,28 @@ class AiAnswerIntegrationTest extends AiAnswerTestBase {
         assertThat(spent()).isGreaterThan(success.usage().costMicroUsd());
     }
 
+    @Test
+    @DisplayName("회원의 하루 토큰이 모자라면 LLM을 부르지 않고 검색 결과를 주며, 다른 회원은 그대로 쓴다")
+    void stopsAtMemberTokens() {
+        indexedPost(writer, TITLE, BODY);
+        redis.opsForValue().set(budget.memberTokenKey(other.getId()), "39999");
+
+        AiAnswerResponse blocked = ask(other, QUESTION, "PUBLIC");
+
+        assertThat(blocked.reason()).isEqualTo(Reason.MEMBER_TOKENS_EXCEEDED);
+        assertThat(blocked.sources()).isNotEmpty();
+        assertThat(PRIMARY.calls()).isZero();
+        assertThat(spent()).isZero();
+
+        AiAnswerResponse allowed = ask(writer, QUESTION, "PUBLIC");
+        assertThat(allowed.status()).isEqualTo(Status.ANSWERED);
+        assertThat(redis.opsForValue().get(budget.memberTokenKey(writer.getId())))
+                .isEqualTo(
+                        String.valueOf(
+                                allowed.usage().promptTokens()
+                                        + allowed.usage().completionTokens()));
+    }
+
     // 장애
 
     @Test

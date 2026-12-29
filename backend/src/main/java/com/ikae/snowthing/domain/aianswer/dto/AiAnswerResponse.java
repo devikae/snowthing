@@ -26,6 +26,7 @@ public record AiAnswerResponse(
         NOT_ANSWERABLE,
         TIMEOUT,
         BUSY,
+        MEMBER_TOKENS_EXCEEDED,
         BUDGET_EXCEEDED,
         BUDGET_UNAVAILABLE,
         PROVIDER_FAILED

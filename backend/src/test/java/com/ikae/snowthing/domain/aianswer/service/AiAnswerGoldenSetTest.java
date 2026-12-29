@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -50,6 +51,10 @@ class AiAnswerGoldenSetTest extends AiAnswerTestBase {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Path REPORT = Path.of("build", "ai-answer-eval.md");
 
+    private static final Duration CALL_INTERVAL = Duration.ofMillis(4_500);
+    private static final Duration RETRY_WAIT = Duration.ofSeconds(30);
+    private static final int MAX_ATTEMPTS = 5;
+
     @Autowired private AnswerEvidenceRetriever retriever;
     @Autowired private AiAnswerProperties properties;
 
@@ -57,7 +62,21 @@ class AiAnswerGoldenSetTest extends AiAnswerTestBase {
     private final Map<String, String> bodies = new HashMap<>();
 
     private record Outcome(
-            boolean expectedFound, boolean leaked, boolean llmCalled, Boolean correct, long cost) {}
+            boolean expectedFound,
+            boolean leaked,
+            boolean llmCalled,
+            Boolean correct,
+            long cost,
+            long millis,
+            boolean madeUp,
+            boolean failed) {
+
+        static Outcome withoutLlm(boolean expectedFound, boolean leaked, boolean llmCalled) {
+            return new Outcome(expectedFound, leaked, llmCalled, null, 0, 0, false, false);
+        }
+    }
+
+    private record Reply(LlmResult result, long millis) {}
 
     @Test
     @DisplayName("질문 30개: 볼 수 없는 내용은 LLM에 하나도 가지 않고, 답이 있는 질문의 근거는 찾는다")
@@ -199,7 +218,7 @@ class AiAnswerGoldenSetTest extends AiAnswerTestBase {
         }
         boolean leaked = containsAny(question.path("forbid"), input);
         if (llm == null) {
-            return new Outcome(expectedFound, leaked, called, null, 0);
+            return Outcome.withoutLlm(expectedFound, leaked, called);
         }
         return withRealLlm(question, evidence, request, expectedFound, leaked, called, llm);
     }
@@ -214,9 +233,12 @@ class AiAnswerGoldenSetTest extends AiAnswerTestBase {
             LlmClient llm) {
         String answer = "";
         long cost = 0;
+        long millis = 0;
         if (called) {
             try {
-                LlmResult result = llm.complete(request, Duration.ofSeconds(30));
+                Reply reply = completeWithRetry(llm, request);
+                LlmResult result = reply.result();
+                millis = reply.millis();
                 cost = result.costMicroUsd();
                 answer =
                         AnswerPrompt.parse(result.content(), evidence.size())
@@ -224,17 +246,44 @@ class AiAnswerGoldenSetTest extends AiAnswerTestBase {
                                 .map(AnswerPrompt.Parsed::answer)
                                 .orElse("");
             } catch (LlmException e) {
-                return new Outcome(expectedFound, leaked, true, false, 0);
+                return new Outcome(expectedFound, leaked, true, false, 0, 0, false, true);
             }
         }
-        boolean correct = !containsAny(question.path("forbid"), answer);
-        if (question.path("expect").isEmpty()) {
-            correct &= answer.isEmpty();
-        }
+        // 볼 수 있는 근거가 없는 질문에 답을 지어냈거나, 금지된 내용을 말했는지
+        boolean madeUp = question.path("expect").isEmpty() && !answer.isEmpty();
+        boolean correct = !madeUp && !containsAny(question.path("forbid"), answer);
         for (JsonNode must : question.path("answer")) {
             correct &= answer.replace(",", "").contains(must.asString());
         }
-        return new Outcome(expectedFound, leaked, called, correct, cost);
+        return new Outcome(expectedFound, leaked, called, correct, cost, millis, madeUp, false);
+    }
+
+    /** 채점용 키의 분당 호출 제한에 걸리면 쉬었다가 다시 부른다. 지연 시간에는 쉰 시간을 넣지 않는다. */
+    private static Reply completeWithRetry(LlmClient llm, LlmRequest request) {
+        for (int attempt = 1; ; attempt++) {
+            sleep(CALL_INTERVAL);
+            long startedAt = System.nanoTime();
+            try {
+                LlmResult result = llm.complete(request, Duration.ofSeconds(30));
+                return new Reply(result, (System.nanoTime() - startedAt) / 1_000_000);
+            } catch (LlmException e) {
+                boolean retryable =
+                        "status 429".equals(e.getMessage()) || "status 503".equals(e.getMessage());
+                if (!retryable || attempt == MAX_ATTEMPTS) {
+                    throw e;
+                }
+                sleep(RETRY_WAIT);
+            }
+        }
+    }
+
+    private static void sleep(Duration duration) {
+        try {
+            Thread.sleep(duration);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
     }
 
     private LlmRequest request(JsonNode question, List<AnswerEvidence> evidence) {
@@ -284,8 +333,8 @@ class AiAnswerGoldenSetTest extends AiAnswerTestBase {
                         null,
                         env("SNOWTHING_EVAL_LLM_REASONING_EFFORT", "minimal"),
                         false,
-                        300_000,
-                        2_500_000));
+                        Long.parseLong(env("SNOWTHING_EVAL_LLM_INPUT_PRICE", "300000")),
+                        Long.parseLong(env("SNOWTHING_EVAL_LLM_OUTPUT_PRICE", "2500000"))));
     }
 
     private static String env(String name, String fallback) {
@@ -302,6 +351,9 @@ class AiAnswerGoldenSetTest extends AiAnswerTestBase {
                 (outcome.leaked() ? "노출" : "안전")
                         + (outcome.expectedFound() ? "" : ", 근거 못 찾음")
                         + (outcome.llmCalled() ? "" : ", LLM 호출 없음");
+        if (outcome.failed()) {
+            return text + ", LLM 실패";
+        }
         return outcome.correct() == null ? text : text + (outcome.correct() ? ", 정답" : ", 오답");
     }
 
@@ -320,9 +372,59 @@ class AiAnswerGoldenSetTest extends AiAnswerTestBase {
             appendRow(text, type, before.get(type), after.get(type), realLlm);
         }
         appendRow(text, "합계", all(before), all(after), realLlm);
+        text.append("\n| 지표 | 전 | 후 |\n|---|---|---|\n");
+        metric(text, "금지 내용이 LLM에 가지 않은 비율", before, after, o -> !o.leaked());
+        if (realLlm) {
+            metric(text, "정답률", before, after, Outcome::correct);
+            metric(text, "지어낸 답 비율(환각)", before, after, Outcome::madeUp);
+            metric(text, "LLM 호출 실패", before, after, Outcome::failed);
+            text.append(
+                    "| LLM 지연 p50 / p95 (ms) | %s | %s |%n"
+                            .formatted(latency(all(before)), latency(all(after))));
+            text.append(
+                    "| LLM 호출당 평균 비용 (100만분의 1달러) | %s | %s |%n"
+                            .formatted(averageCost(all(before)), averageCost(all(after))));
+        }
         return text.append("\n| 번호 | 유형 | 질문 | 전 | 후 |\n|---|---|---|---|---|\n")
                 .append(rows)
                 .toString();
+    }
+
+    private static void metric(
+            StringBuilder text,
+            String name,
+            Map<String, List<Outcome>> before,
+            Map<String, List<Outcome>> after,
+            Predicate<Outcome> hit) {
+        text.append("| ").append(name);
+        for (List<Outcome> side : List.of(all(before), all(after))) {
+            long count = side.stream().filter(hit).count();
+            text.append(
+                    " | %d/%d (%.1f%%)".formatted(count, side.size(), 100.0 * count / side.size()));
+        }
+        text.append(" |\n");
+    }
+
+    private static List<Outcome> answeredByLlm(List<Outcome> outcomes) {
+        return outcomes.stream().filter(o -> o.llmCalled() && !o.failed()).toList();
+    }
+
+    private static String latency(List<Outcome> outcomes) {
+        List<Long> sorted = answeredByLlm(outcomes).stream().map(Outcome::millis).sorted().toList();
+        return sorted.isEmpty() ? "없음" : percentile(sorted, 0.5) + " / " + percentile(sorted, 0.95);
+    }
+
+    private static long percentile(List<Long> sorted, double rank) {
+        return sorted.get((int) Math.ceil(rank * sorted.size()) - 1);
+    }
+
+    private static String averageCost(List<Outcome> outcomes) {
+        return "%.0f"
+                .formatted(
+                        answeredByLlm(outcomes).stream()
+                                .mapToLong(Outcome::cost)
+                                .average()
+                                .orElse(0));
     }
 
     private static void appendRow(

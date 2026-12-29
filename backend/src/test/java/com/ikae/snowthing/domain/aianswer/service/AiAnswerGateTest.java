@@ -105,7 +105,7 @@ class AiAnswerGateTest {
 
     private static AiAnswerProperties properties(boolean enabled, boolean adminOnly) {
         return new AiAnswerProperties(
-                enabled, adminOnly, 0, 0, 500_000, null, 0, 0, null, 0, 0, 0, 0, null, null);
+                enabled, adminOnly, 0, 0, 0, 0, 500_000, null, 0, 0, null, 0, 0, 0, 0, null, null);
     }
 
     private static CustomUserDetails user(Role role) {

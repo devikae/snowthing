@@ -24,8 +24,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * OpenAI 호환 {@code POST {baseUrl}/chat/completions} 호출. Gemini와 DeepSeek이 같은 형식을 받아 주소, 모델, 키만 바꿔
- * 쓴다.
+ * OpenAI 호환 {@code POST {baseUrl}/chat/completions} 호출. Gemini, DeepSeek, OpenAI가 거의 같은 형식을 받아 주소,
+ * 모델, 키만 바꿔 쓴다.
  *
  * <p>{@code HttpRequest.timeout}은 응답 헤더까지만 잰다. 본문을 조금씩 흘려보내는 서버에 스레드가 묶이지 않도록 본문을 다 받을 때까지를 직접 재고,
  * 넘으면 요청을 취소한다. 리디렉션은 따라가지 않는다(키가 다른 호스트로 가지 않게).
@@ -33,11 +33,9 @@ import tools.jackson.databind.json.JsonMapper;
 public class HttpLlmClient implements LlmClient {
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
+    private static final String OPENAI_HOST = "api.openai.com";
     private static final long MILLION = 1_000_000L;
     private static final JsonMapper JSON = JsonMapper.builder().build();
-
-    /** 메시지 틀에 붙는 토큰 여유분. */
-    private static final int MESSAGE_OVERHEAD_TOKENS = 32;
 
     private final String name;
     private final Provider provider;
@@ -102,7 +100,7 @@ public class HttpLlmClient implements LlmClient {
         return parse(request, response.body());
     }
 
-    private String body(LlmRequest request) {
+    String body(LlmRequest request) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", provider.model());
         body.put(
@@ -110,8 +108,13 @@ public class HttpLlmClient implements LlmClient {
                 List.of(
                         Map.of("role", "system", "content", request.system()),
                         Map.of("role", "user", "content", request.user())));
-        body.put("max_tokens", request.maxOutputTokens());
-        body.put("temperature", 0);
+        if (OPENAI_HOST.equals(uri.getHost())) {
+            // OpenAI 추론 모델은 max_tokens와 temperature를 받지 않는다.
+            body.put("max_completion_tokens", request.maxOutputTokens());
+        } else {
+            body.put("max_tokens", request.maxOutputTokens());
+            body.put("temperature", 0);
+        }
         if (provider.reasoningEffort() != null && !provider.reasoningEffort().isBlank()) {
             body.put("reasoning_effort", provider.reasoningEffort().strip());
         }
@@ -146,14 +149,9 @@ public class HttpLlmClient implements LlmClient {
                 name, content.asString(), prompt, completion, cost(prompt, completion));
     }
 
-    /** 토큰 하나는 적어도 1바이트라서 UTF-8 바이트 수가 입력 토큰 수의 상한이다. */
     @Override
     public long maxCostMicroUsd(LlmRequest request) {
-        long inputTokens =
-                (long) request.system().getBytes(StandardCharsets.UTF_8).length
-                        + request.user().getBytes(StandardCharsets.UTF_8).length
-                        + MESSAGE_OVERHEAD_TOKENS;
-        return cost(inputTokens, request.maxOutputTokens());
+        return cost(request.maxInputTokens(), request.maxOutputTokens());
     }
 
     private long cost(long inputTokens, long outputTokens) {

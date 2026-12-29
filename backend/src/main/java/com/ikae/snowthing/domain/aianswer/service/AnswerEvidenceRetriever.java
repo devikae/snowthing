@@ -8,11 +8,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Component;
 
 import com.ikae.snowthing.domain.aianswer.config.AiAnswerProperties;
 import com.ikae.snowthing.domain.aianswer.dto.AiAnswerScope;
+import com.ikae.snowthing.domain.aianswer.service.LiveResortEvidence.Lookup;
 import com.ikae.snowthing.domain.search.dto.EvidenceDetailResponse;
 import com.ikae.snowthing.domain.search.dto.EvidenceSearchCondition;
 import com.ikae.snowthing.domain.search.dto.EvidenceSearchItemResponse;
@@ -47,13 +49,19 @@ public class AnswerEvidenceRetriever {
     private final EvidenceService evidenceService;
     private final AiAnswerProperties properties;
     private final SemanticSearchSupport semantic;
+    private final LiveResortEvidence live;
 
     /** 의미 검색이 켜져 있어 {@link #retrieveHybrid}를 쓸 수 있는지. */
     boolean hybridEnabled() {
         return semantic.enabled();
     }
 
-    /** 키워드 검색. DB만 쓰므로 요청 스레드에서 불러도 된다. */
+    /** 날씨나 슬로프를 물어 지금 값을 외부에서 받아 와야 할 수 있는지. 내 글 범위에서는 쓰지 않는다. */
+    boolean asksLive(String question, AiAnswerScope scope) {
+        return scope == AiAnswerScope.PUBLIC && live.asks(question);
+    }
+
+    /** 키워드 검색과 저장된 날씨, 슬로프 값. DB와 캐시만 쓰므로 요청 스레드에서 불러도 된다. */
     List<AnswerEvidence> retrieve(String question, AiAnswerScope scope, long memberId) {
         int candidates = candidates();
         List<EvidenceSearchItemResponse> items =
@@ -64,7 +72,8 @@ public class AnswerEvidenceRetriever {
                                         new EvidenceSearchCondition(
                                                 question, candidates, null, null, null))
                                 .items();
-        return select(items, Map.of(), question, scope, memberId);
+        return withLive(
+                question, scope, Lookup.STORED, select(items, Map.of(), question, scope, memberId));
     }
 
     /**
@@ -76,7 +85,42 @@ public class AnswerEvidenceRetriever {
         HybridItems found =
                 evidenceService.searchHybrid(
                         question, scope == AiAnswerScope.MINE ? memberId : null, candidates());
-        return select(found.items(), found.similarities(), question, scope, memberId);
+        return withLive(
+                question,
+                scope,
+                Lookup.MAY_FETCH,
+                select(found.items(), found.similarities(), question, scope, memberId));
+    }
+
+    /** 의미 검색 없이 LLM을 부르기 직전. 글은 다시 확인하고, 날씨와 슬로프는 없으면 받아 온다. AI 전용 스레드에서만 부른다. */
+    List<AnswerEvidence> refresh(
+            String question, AiAnswerScope scope, List<AnswerEvidence> evidence) {
+        List<AnswerEvidence> posts =
+                evidence.stream().filter(e -> !LiveResortEvidence.isLive(e.evidenceId())).toList();
+        return withLive(question, scope, Lookup.MAY_FETCH, recheck(posts));
+    }
+
+    /** 날씨와 슬로프를 앞에 두고 합쳐서 근거 수 상한을 지킨다. */
+    private List<AnswerEvidence> withLive(
+            String question, AiAnswerScope scope, Lookup lookup, List<AnswerEvidence> posts) {
+        if (!asksLive(question, scope)) {
+            return posts;
+        }
+        return Stream.concat(
+                        live.find(question, lookup).stream()
+                                .map(
+                                        e ->
+                                                new AnswerEvidence(
+                                                        e.evidenceId(),
+                                                        e.hash(),
+                                                        e.title(),
+                                                        e.url(),
+                                                        cut(
+                                                                e.text(),
+                                                                properties.maxEvidenceChars()))),
+                        posts.stream())
+                .limit(properties.maxEvidence())
+                .toList();
     }
 
     /** LLM을 부르기 직전에 다시 본다. 찾은 뒤 기다리는 사이에 수정, 삭제, 숨김된 근거를 뺀다. */
@@ -123,6 +167,9 @@ public class AnswerEvidenceRetriever {
 
     /** 근거 원문이 저장할 때와 같으면 현재 내용을 돌려준다. 수정, 삭제, 숨김이면 비어 있다. */
     Optional<AnswerEvidence> findUnchanged(String evidenceId, String hash) {
+        if (LiveResortEvidence.isLive(evidenceId)) {
+            return live.current(evidenceId).filter(e -> hash == null || hash.equals(e.hash()));
+        }
         try {
             AnswerEvidence current = toEvidence(evidenceService.getEvidence(evidenceId, null));
             return hash == null || hash.equals(current.hash())

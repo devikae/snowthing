@@ -1,21 +1,31 @@
 package com.ikae.snowthing.domain.chat.bot;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.net.URI;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpStatus;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.ResourceAccessException;
 
+import com.ikae.snowthing.domain.aianswer.service.PublicKeywordSearch;
+import com.ikae.snowthing.domain.chat.dto.ChatErrorResponse;
 import com.ikae.snowthing.domain.chat.dto.ChatMessageResponse;
 import com.ikae.snowthing.domain.chat.service.ChatService;
 import com.ikae.snowthing.domain.member.entity.Member;
@@ -34,6 +44,7 @@ class BotMentionServiceTest {
     private com.ikae.snowthing.global.security.SharedRequestLimiter sharedLimiter;
     private SimpMessagingTemplate messagingTemplate;
     private BotProperties properties;
+    private PublicKeywordSearch keywordSearch;
 
     @BeforeEach
     void setUp() {
@@ -46,6 +57,7 @@ class BotMentionServiceTest {
                 .thenReturn(
                         new com.ikae.snowthing.global.security.SharedRequestLimiter.Decision(
                                 true, 0));
+        keywordSearch = mock(PublicKeywordSearch.class);
         messagingTemplate = mock(SimpMessagingTemplate.class);
         properties =
                 new BotProperties(
@@ -64,7 +76,8 @@ class BotMentionServiceTest {
                         chatService,
                         messagingTemplate,
                         Runnable::run,
-                        sharedLimiter);
+                        sharedLimiter,
+                        keywordSearch);
 
         Member member =
                 Member.builder()
@@ -131,7 +144,8 @@ class BotMentionServiceTest {
                         task -> {
                             throw new java.util.concurrent.RejectedExecutionException();
                         },
-                        sharedLimiter);
+                        sharedLimiter,
+                        keywordSearch);
         service.submit(
                 new ChatMessageResponse("queued", null, "GENERAL", "@bot test", "now"),
                 userDetails);
@@ -174,5 +188,56 @@ class BotMentionServiceTest {
         service.submit(second, userDetails);
 
         verify(gateway, times(1)).answer(any());
+    }
+
+    @Test
+    @DisplayName("봇이 시간 초과로 실패하면 LLM 없이 찾은 글 제목을 올리고, 연락처가 든 제목은 뺀다")
+    void fallsBackToSearchResults() {
+        when(gateway.answer(any())).thenThrow(new ResourceAccessException("timeout"));
+        when(keywordSearch.search("최근 매물 알려줘"))
+                .thenReturn(List.of("데크 팝니다", "문의 010-1234-5678", "부츠 팝니다"));
+
+        service.submit(mention(), userDetails);
+
+        verify(chatService)
+                .createBotMessage("GENERAL", BotMentionService.FALLBACK_PREFIX + "데크 팝니다 / 부츠 팝니다");
+        verify(messagingTemplate, never()).convertAndSendToUser(any(), any(), any(Object.class));
+    }
+
+    @Test
+    @DisplayName("찾은 글도 없으면 물어본 사람에게만 알린다")
+    void notifiesRequesterWhenNothingFound() {
+        when(gateway.answer(any())).thenThrow(new ResourceAccessException("timeout"));
+        when(keywordSearch.search(any())).thenReturn(List.of());
+
+        service.submit(mention(), userDetails);
+
+        verify(chatService, never()).createBotMessage(any(), any());
+        assertThat(requesterError()).isEqualTo("CHAT_014");
+    }
+
+    @Test
+    @DisplayName("유해성 검사에 걸린 질문은 검색 결과로도 답하지 않는다")
+    void rejectedQuestionHasNoFallback() {
+        when(gateway.answer(any()))
+                .thenThrow(new HttpClientErrorException(HttpStatus.UNPROCESSABLE_ENTITY));
+
+        service.submit(mention(), userDetails);
+
+        verify(keywordSearch, never()).search(any());
+        verify(chatService, never()).createBotMessage(any(), any());
+        assertThat(requesterError()).isEqualTo("CHAT_013");
+    }
+
+    private static ChatMessageResponse mention() {
+        return new ChatMessageResponse("m", null, "GENERAL", "@bot 최근 매물 알려줘", "now");
+    }
+
+    private String requesterError() {
+        ArgumentCaptor<Object> error = ArgumentCaptor.forClass(Object.class);
+        verify(messagingTemplate)
+                .convertAndSendToUser(
+                        eq(userDetails.getUsername()), eq("/queue/errors"), error.capture());
+        return ((ChatErrorResponse) error.getValue()).code();
     }
 }

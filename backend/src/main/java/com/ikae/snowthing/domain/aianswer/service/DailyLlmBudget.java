@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * 서비스 전체의 하루 LLM 비용 상한. 단위는 100만분의 1달러, 날짜는 KST다.
+ * 서비스 전체의 하루 LLM 비용 상한과 회원별 하루 토큰 상한. 비용 단위는 100만분의 1달러, 날짜는 KST다.
  *
  * <p>쓴 뒤에 더하면 동시에 온 요청이 모두 "아직 남았다"고 보고 상한을 넘는다. 그래서 호출 전에 최대 비용을 먼저 더하고, 끝나면 남은 만큼 뺀다. INCRBY는 더한
  * 뒤의 값을 돌려주므로 요청마다 자기 몫까지 더한 합계를 보고 판단한다.
@@ -37,6 +37,7 @@ public class DailyLlmBudget {
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     private static final String KEY_PREFIX = "snowthing:ai-answer:budget:";
+    private static final String TOKEN_KEY_PREFIX = "snowthing:ai-answer:tokens:";
     private static final Duration KEY_TTL = Duration.ofDays(2);
 
     private final StringRedisTemplate redis;
@@ -47,16 +48,31 @@ public class DailyLlmBudget {
         return KEY_PREFIX + LocalDate.now(clock.withZone(KST));
     }
 
+    String memberTokenKey(long memberId) {
+        return TOKEN_KEY_PREFIX + memberId + ":" + LocalDate.now(clock.withZone(KST));
+    }
+
     /** 상한을 확인할 수 없으면(Redis 장애) UNAVAILABLE이다. 호출한 쪽은 LLM을 부르지 않는다. */
     Reservation reserve(long amount) {
-        String key = todayKey();
+        return reserve(todayKey(), amount, properties.dailyBudgetMicroUsd());
+    }
+
+    /** 회원 한 명의 하루 토큰 상한. 비용과 같은 방식으로 최대 토큰을 먼저 더하고 끝나면 남은 만큼 뺀다. */
+    Reservation reserveTokens(long memberId, boolean admin, long tokens) {
+        return reserve(
+                memberTokenKey(memberId),
+                tokens,
+                admin ? properties.adminDailyTokens() : properties.memberDailyTokens());
+    }
+
+    private Reservation reserve(String key, long amount, long limit) {
         try {
             Long total = redis.opsForValue().increment(key, amount);
             redis.expire(key, KEY_TTL);
             if (total == null) {
                 return new Reservation(Decision.UNAVAILABLE, key, 0);
             }
-            if (total > properties.dailyBudgetMicroUsd()) {
+            if (total > limit) {
                 redis.opsForValue().decrement(key, amount);
                 return new Reservation(Decision.EXCEEDED, key, 0);
             }

@@ -11,6 +11,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param adminOnly true면 관리자만 쓸 수 있다
  * @param memberDailyLimit 일반 회원 하루 질문 수
  * @param adminDailyLimit 관리자 하루 질문 수
+ * @param memberDailyTokens 일반 회원이 하루에 쓸 수 있는 입력과 출력 토큰 합계
+ * @param adminDailyTokens 관리자 하루 토큰 합계
  * @param dailyBudgetMicroUsd 서비스 전체 하루 예산. 100만분의 1달러 단위
  * @param totalTimeout 제출부터 응답까지의 상한. 대기와 2차 제공자를 포함한다
  * @param poolSize LLM 호출 전용 스레드 수
@@ -30,6 +32,8 @@ public record AiAnswerProperties(
         boolean adminOnly,
         int memberDailyLimit,
         int adminDailyLimit,
+        long memberDailyTokens,
+        long adminDailyTokens,
         long dailyBudgetMicroUsd,
         Duration totalTimeout,
         int poolSize,
@@ -45,6 +49,8 @@ public record AiAnswerProperties(
     public AiAnswerProperties {
         memberDailyLimit = memberDailyLimit > 0 ? memberDailyLimit : 10;
         adminDailyLimit = adminDailyLimit > 0 ? adminDailyLimit : 50;
+        memberDailyTokens = memberDailyTokens > 0 ? memberDailyTokens : 40_000;
+        adminDailyTokens = adminDailyTokens > 0 ? adminDailyTokens : 200_000;
         totalTimeout = totalTimeout != null ? totalTimeout : Duration.ofSeconds(8);
         poolSize = poolSize > 0 ? poolSize : 8;
         queueCapacity = queueCapacity > 0 ? queueCapacity : 16;

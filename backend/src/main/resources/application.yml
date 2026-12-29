@@ -242,6 +242,9 @@ snowthing:
     admin-only: ${SNOWTHING_AI_ANSWER_ADMIN_ONLY:true}
     member-daily-limit: 10
     admin-daily-limit: 50
+    # 입력과 출력 토큰 합계. 한 번에 쓸 수 있는 최대치를 먼저 예약하고, 끝나면 남은 만큼 돌려준다.
+    member-daily-tokens: 40000
+    admin-daily-tokens: 200000
     daily-budget-micro-usd: ${SNOWTHING_AI_ANSWER_DAILY_BUDGET_MICRO_USD:500000}
     total-timeout: 8s
     pool-size: 8
@@ -258,8 +261,8 @@ snowthing:
       api-key: ${SNOWTHING_AI_ANSWER_PRIMARY_API_KEY:}
       timeout: 5s
       reasoning-effort: ${SNOWTHING_AI_ANSWER_PRIMARY_REASONING_EFFORT:minimal}
-      input-micro-usd-per-million: 300000
-      output-micro-usd-per-million: 2500000
+      input-micro-usd-per-million: ${SNOWTHING_AI_ANSWER_PRIMARY_INPUT_PRICE:300000}
+      output-micro-usd-per-million: ${SNOWTHING_AI_ANSWER_PRIMARY_OUTPUT_PRICE:2500000}
     secondary:
       base-url: ${SNOWTHING_AI_ANSWER_SECONDARY_BASE_URL:https://api.deepseek.com}
       model: ${SNOWTHING_AI_ANSWER_SECONDARY_MODEL:deepseek-flash}
@@ -267,8 +270,8 @@ snowthing:
       timeout: 5s
       disable-thinking: true
       # 피크 시간 가격이다. 그 밖의 시간은 절반이라 예산을 적게 잡는 일은 없다.
-      input-micro-usd-per-million: 300000
-      output-micro-usd-per-million: 1200000
+      input-micro-usd-per-million: ${SNOWTHING_AI_ANSWER_SECONDARY_INPUT_PRICE:300000}
+      output-micro-usd-per-million: ${SNOWTHING_AI_ANSWER_SECONDARY_OUTPUT_PRICE:1200000}
   # IKA-80 AI 자동 검열. 기본 꺼짐. 켜면 글, 댓글, 장터, 카풀, 설질 제보를 쓰고 고칠 때 대기열에 넣고 1분마다 판정한다.
   # 2단계(OpenAI Moderation API)는 따로 켠다. 이용자 글이 국외(미국)로 가므로 개인정보처리방침을 고친 뒤 켠다. 키가 비어 있으면 규칙만 돈다.
   # IKA-122 비회원과 이 시간 안의 새 회원이 쓴 글, 댓글에 연락처가 있으면 금칙어처럼 보류한다.

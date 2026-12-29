@@ -108,6 +108,9 @@ public enum ErrorCode {
     CHAT_BOT_BUDGET_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "CHAT_010", "봇의 전체 호출 한도에 도달했습니다."),
     CHAT_BOT_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "CHAT_011", "봇 호출 한도를 확인할 수 없습니다."),
     CHAT_BOT_BUSY(HttpStatus.SERVICE_UNAVAILABLE, "CHAT_012", "봇의 대기 요청이 많습니다."),
+    CHAT_BOT_REJECTED(HttpStatus.UNPROCESSABLE_ENTITY, "CHAT_013", "봇이 답할 수 없는 질문입니다."),
+    CHAT_BOT_FAILED(
+            HttpStatus.BAD_GATEWAY, "CHAT_014", "지금은 봇이 답하지 못했고 비슷한 글도 찾지 못했습니다. 잠시 뒤 다시 물어봐 주세요."),
     DUPLICATE_EMAIL(HttpStatus.BAD_REQUEST, "MEMBER_002", "이미 사용 중인 이메일입니다."),
     DUPLICATE_NICKNAME(HttpStatus.BAD_REQUEST, "MEMBER_003", "이미 사용 중인 닉네임입니다."),
     RESERVED_NICKNAME(HttpStatus.BAD_REQUEST, "MEMBER_020", "사용할 수 없는 닉네임입니다."),

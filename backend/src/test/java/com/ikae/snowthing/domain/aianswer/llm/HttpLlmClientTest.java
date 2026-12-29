@@ -56,6 +56,19 @@ class HttpLlmClientTest {
     }
 
     @Test
+    @DisplayName("OpenAI에는 max_completion_tokens를 보내고 temperature는 보내지 않는다")
+    void sendsOpenAiFormat() {
+        String openAi =
+                new HttpLlmClient(
+                                "primary", provider("https://api.openai.com/v1", "minimal", false))
+                        .body(REQUEST);
+
+        assertThat(openAi)
+                .contains("\"max_completion_tokens\":400", "\"reasoning_effort\":\"minimal\"")
+                .doesNotContain("max_tokens", "temperature");
+    }
+
+    @Test
     @DisplayName("사용량이 없는 응답은 최대 비용으로 본다")
     void missingUsageCostsMaximum() {
         server.usage(null);

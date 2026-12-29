@@ -54,7 +54,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 public class AiAnswerService {
 
-    static final String CANNOT_CONFIRM = "눈팅 글에서 확인할 수 없는 내용이에요.";
+    static final String CANNOT_CONFIRM = "눈팅에서 확인할 수 없는 내용이에요.";
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
     private static final int EXCERPT_CHARS = 200;
@@ -125,11 +125,13 @@ public class AiAnswerService {
         }
 
         List<AnswerEvidence> evidence = retriever.retrieve(question, scope, memberId);
-        // 의미 검색이 켜져 있으면 글자가 하나도 안 겹쳐도 찾을 수 있으므로 여기서 끝내지 않는다.
-        if (evidence.isEmpty() && !retriever.hybridEnabled()) {
+        // 의미 검색은 글자가 안 겹쳐도 찾을 수 있고, 날씨는 저장된 값이 없으면 받아 올 수 있어 여기서 끝내지 않는다.
+        if (evidence.isEmpty()
+                && !retriever.hybridEnabled()
+                && !retriever.asksLive(question, scope)) {
             return CompletableFuture.completedFuture(noResult(null));
         }
-        Query query = new Query(question, scope, memberId, evidence, cacheKey);
+        Query query = new Query(question, scope, memberId, admin, evidence, cacheKey);
         return shareable ? submitOnce(query) : submit(query, new CompletableFuture<>());
     }
 
@@ -141,6 +143,7 @@ public class AiAnswerService {
             String question,
             AiAnswerScope scope,
             long memberId,
+            boolean admin,
             List<AnswerEvidence> keyword,
             String cacheKey) {}
 
@@ -208,8 +211,19 @@ public class AiAnswerService {
             if (result.isDone() || remaining(deadline).compareTo(MIN_CALL_TIME) < 0) {
                 return searchOnly(evidence, Reason.TIMEOUT, spent);
             }
+            Reservation tokens =
+                    budget.reserveTokens(query.memberId(), query.admin(), llmRequest.maxTokens());
+            if (tokens.decision() != Decision.RESERVED) {
+                return searchOnly(
+                        evidence,
+                        tokens.decision() == Decision.EXCEEDED
+                                ? Reason.MEMBER_TOKENS_EXCEEDED
+                                : Reason.BUDGET_UNAVAILABLE,
+                        spent);
+            }
             Reservation reservation = budget.reserve(client.maxCostMicroUsd(llmRequest));
             if (reservation.decision() != Decision.RESERVED) {
+                budget.settle(tokens, 0);
                 return searchOnly(
                         evidence,
                         reservation.decision() == Decision.EXCEEDED
@@ -221,6 +235,7 @@ public class AiAnswerService {
             Duration remaining = remaining(deadline);
             if (remaining.compareTo(MIN_CALL_TIME) < 0) {
                 budget.settle(reservation, 0);
+                budget.settle(tokens, 0);
                 return searchOnly(evidence, Reason.TIMEOUT, spent);
             }
             long startedAt = System.nanoTime();
@@ -232,6 +247,7 @@ public class AiAnswerService {
             } catch (LlmException e) {
                 if (!e.maybeCharged()) {
                     budget.settle(reservation, 0);
+                    budget.settle(tokens, 0);
                 }
                 log.warn(
                         "ai answer provider failed: provider={}, reason={}, durationMs={}",
@@ -242,6 +258,11 @@ public class AiAnswerService {
                 continue;
             }
             budget.settle(reservation, llm.costMicroUsd());
+            long usedTokens = llm.promptTokens() + llm.completionTokens();
+            if (usedTokens > 0) {
+                // 제공자가 사용량을 주지 않으면 예약한 최대치를 그대로 둔다.
+                budget.settle(tokens, usedTokens);
+            }
             log.info(
                     "ai answer provider done: provider={}, promptTokens={}, completionTokens={},"
                             + " costMicroUsd={}, durationMs={}",
@@ -288,7 +309,9 @@ public class AiAnswerService {
                 log.warn("ai answer hybrid search failed, using keyword: {}", e.getErrorCode());
             }
         }
-        return retriever.recheck(query.keyword());
+        return retriever.asksLive(query.question(), query.scope())
+                ? retriever.refresh(query.question(), query.scope(), query.keyword())
+                : retriever.recheck(query.keyword());
     }
 
     private static List<AnswerEvidence> citedBy(Parsed parsed, List<AnswerEvidence> evidence) {
