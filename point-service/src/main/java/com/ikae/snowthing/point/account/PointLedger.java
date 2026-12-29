@@ -6,6 +6,8 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,18 +19,32 @@ import org.springframework.transaction.annotation.Transactional;
  * 드라이버의 useAffectedRows=true에 기댄다(application.yml의 hikari data-source-properties).
  *
  * <p>잠금 순서는 언제나 history, daily, account다. 교착이나 잠금 대기 초과로 롤백되면 메시지가 지워지지 않아 다시 오고, 처음부터 다시 판정한다.
+ *
+ * <p>잔액이 실제로 오르면(ACCRUED) {@link PointAccruedEvent}를 트랜잭션 안에서 발행한다. 주간 랭킹은 커밋 뒤에만 받는다(IKA-232).
  */
 @Service
 public class PointLedger {
 
     static final int COMMENT_POINTS = 10;
     static final int DAILY_CAP = 100;
+
+    /** 하루 첫 로그인 점수(IKA-232). 댓글 하루 상한(100점)에 세지 않는다(ADR-4702). */
+    static final int DAILY_LOGIN_POINTS = 10;
+
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
     private final JdbcClient jdbc;
+    private final ApplicationEventPublisher events;
 
-    public PointLedger(JdbcClient jdbc) {
+    @Autowired
+    public PointLedger(JdbcClient jdbc, ApplicationEventPublisher events) {
         this.jdbc = jdbc;
+        this.events = events;
+    }
+
+    /** 이벤트를 받을 곳이 없는 테스트용. 랭킹 반영 없이 적립만 한다. */
+    public PointLedger(JdbcClient jdbc) {
+        this(jdbc, event -> {});
     }
 
     @Transactional
@@ -111,6 +127,67 @@ public class PointLedger {
                 .param("amount", COMMENT_POINTS)
                 .param("now", now)
                 .update();
+        events.publishEvent(
+                new PointAccruedEvent(request.memberId(), COMMENT_POINTS, request.occurredAt()));
         return AccrualOutcome.ACCRUED;
+    }
+
+    /**
+     * 하루 첫 로그인 적립 (IKA-232, ADR-4702). 하루 한 번은 eventId가 회원과 날짜에서 정해지는 이름이라 point_history.event_id
+     * UNIQUE가 지킨다. 댓글 하루 상한 표(point_daily_accrual)는 건드리지 않는다. 그 표는 댓글 점수만 센다.
+     *
+     * <p>잠금 순서는 댓글과 같은 history, account다(daily를 건너뛸 뿐 순서를 뒤집지 않는다).
+     */
+    @Transactional
+    public AccrualOutcome accrueDailyLogin(LoginAccrual request) {
+        Objects.requireNonNull(request, "request");
+        LocalDateTime occurredAt =
+                request.occurredAt()
+                        .atZoneSameInstant(KST)
+                        .toLocalDateTime()
+                        .truncatedTo(ChronoUnit.MICROS);
+        LocalDate loginDate = occurredAt.toLocalDate();
+        LocalDateTime now = LocalDateTime.now(KST).truncatedTo(ChronoUnit.MICROS);
+
+        // source_id는 출석 날짜(yyyyMMdd 숫자)다. 근거가 댓글이 아니라 그날이기 때문이다.
+        int inserted =
+                jdbc.sql(
+                                """
+                                INSERT INTO point_history (event_id, member_id, reason, amount, source_type, source_id,
+                                                           accrual_date, occurred_at, created_at)
+                                VALUES (:eventId, :memberId, 'DAILY_LOGIN', :amount, 'LOGIN', :sourceId,
+                                        :accrualDate, :occurredAt, :now)
+                                ON DUPLICATE KEY UPDATE event_id = event_id
+                                """)
+                        .param("eventId", request.eventId().toString())
+                        .param("memberId", request.memberId())
+                        .param("amount", DAILY_LOGIN_POINTS)
+                        .param("sourceId", sourceId(loginDate))
+                        .param("accrualDate", loginDate)
+                        .param("occurredAt", occurredAt)
+                        .param("now", now)
+                        .update();
+        if (inserted == 0) {
+            return AccrualOutcome.DUPLICATE;
+        }
+        jdbc.sql(
+                        """
+                        INSERT INTO point_account (member_id, balance, created_at, updated_at)
+                        VALUES (:memberId, :amount, :now, :now) AS new
+                        ON DUPLICATE KEY UPDATE balance = point_account.balance + new.balance,
+                                                updated_at = new.updated_at
+                        """)
+                .param("memberId", request.memberId())
+                .param("amount", DAILY_LOGIN_POINTS)
+                .param("now", now)
+                .update();
+        events.publishEvent(
+                new PointAccruedEvent(
+                        request.memberId(), DAILY_LOGIN_POINTS, request.occurredAt()));
+        return AccrualOutcome.ACCRUED;
+    }
+
+    private static long sourceId(LocalDate date) {
+        return date.getYear() * 10_000L + date.getMonthValue() * 100L + date.getDayOfMonth();
     }
 }

@@ -10,6 +10,16 @@ spring:
       # 동시성 테스트가 여러 트랜잭션을 함께 돌리도록 운영보다 크게 둔다.
       maximum-pool-size: 20
 
+  # 랭킹 레디스 테스트(IKA-232). 백엔드 테스트와 같은 변수를 읽는다. CI는 워크플로가 같은 비밀번호로 레디스를 띄운다.
+  # 시간 제한은 운영(200ms)보다 넉넉히 둔다. 테스트 PC가 바쁠 때 DB로 넘어가 레디스 검증이 흐려지지 않게 한다.
+  data:
+    redis:
+      host: ${SNOWTHING_TEST_REDIS_HOST:localhost}
+      port: ${SNOWTHING_TEST_REDIS_PORT:6379}
+      password: ${SNOWTHING_TEST_REDIS_PASSWORD:snowthing_redis_local}
+      timeout: 2s
+      connect-timeout: 2s
+
   # 엔티티에서 표를 만들지 않고 운영과 같은 마이그레이션 파일을 그대로 적용한다. 파일은 두 번 실행해도 안전해야 한다(IF NOT EXISTS).
   # 경로는 Gradle 테스트 작업 폴더(point-service/) 기준이다.
   sql:

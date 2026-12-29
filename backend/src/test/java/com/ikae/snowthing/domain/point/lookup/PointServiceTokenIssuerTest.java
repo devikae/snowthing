@@ -23,6 +23,11 @@ class PointServiceTokenIssuerTest {
             "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9"
                     + ".eyJpc3MiOiJzbm93dGhpbmctYmFja2VuZCIsImF1ZCI6InNub3d0aGluZy1wb2ludCIsInN1YiI6IjEzMiIsImlhdCI6MTc5NjM0MjQwMCwiZXhwIjoxNzk2MzQyNDYwLCJqdGkiOiIwMDAwMDAwMC0wMDAwLTQwMDAtODAwMC0wMDAwMDAwMDAxMzIiLCJzY29wZXMiOlsicG9pbnRzOnJlYWQiXX0"
                     + ".oVG2qnFKKXtLbuzXhAv5C9ApTT4owuSEGBQulVITwUk";
+    // point-service ServiceTokenVerifierTest.Rankings와 같은 값이다(IKA-232).
+    static final String RANKINGS_CONTRACT_TOKEN =
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9"
+                    + ".eyJpc3MiOiJzbm93dGhpbmctYmFja2VuZCIsImF1ZCI6InNub3d0aGluZy1wb2ludCIsInN1YiI6InJhbmtpbmdzIiwiaWF0IjoxNzk2MzQyNDAwLCJleHAiOjE3OTYzNDI0NjAsImp0aSI6IjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDIzMiIsInNjb3BlcyI6WyJyYW5raW5nczpyZWFkIl19"
+                    + ".c9irL7lTHlqLyS2SP6VmpPbMRaDYNG2awh1nUDi0ryY";
     private static final Instant ISSUED_AT = Instant.parse("2026-12-04T00:00:00Z");
 
     @Test
@@ -37,6 +42,29 @@ class PointServiceTokenIssuerTest {
 
         assertThat(issuer.isConfigured()).isTrue();
         assertThat(issuer.issue(132L)).isEqualTo(CONTRACT_TOKEN);
+    }
+
+    @Test
+    @DisplayName("랭킹 토큰도 고정 시각과 jti로 발급하면 point-service 계약 테스트의 토큰과 같다")
+    void rankingTokenMatchesPointServiceContract() {
+        PointServiceTokenIssuer issuer =
+                new PointServiceTokenIssuer(
+                        CONTRACT_SECRET,
+                        new ObjectMapper(),
+                        Clock.fixed(ISSUED_AT, ZoneOffset.UTC),
+                        () -> "00000000-0000-4000-8000-000000000232");
+
+        assertThat(issuer.issueRankingRead()).isEqualTo(RANKINGS_CONTRACT_TOKEN);
+    }
+
+    @Test
+    @DisplayName("비밀값이 없으면 랭킹 토큰도 발급하지 않는다")
+    void rankingTokenNeedsSecret() {
+        PointServiceTokenIssuer issuer =
+                new PointServiceTokenIssuer(
+                        new PointLookupProperties("http://127.0.0.1:8081", ""), new ObjectMapper());
+
+        assertThatThrownBy(issuer::issueRankingRead).isInstanceOf(IllegalStateException.class);
     }
 
     @Test

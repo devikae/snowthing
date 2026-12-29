@@ -2,6 +2,7 @@ package com.ikae.snowthing.domain.point.service;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -30,7 +31,11 @@ import com.ikae.snowthing.domain.point.repository.PointOutboxRepository;
 public class PointOutboxWriter {
 
     public static final String COMMENT_CREATED = "COMMENT_CREATED";
+    public static final String DAILY_LOGIN = "DAILY_LOGIN";
     public static final int PAYLOAD_VERSION = 1;
+
+    /** 출석 적립 행의 comment_id. 컬럼이 NOT NULL이라 마이그레이션 없이 0을 넣는다. 메시지 본문에는 넣지 않는다. */
+    static final long NO_COMMENT = 0L;
 
     /**
      * occurredAt은 소비자가 KST 날짜로 하루 상한을 셀 때 쓰므로 JVM 기본 시간대에 기대지 않는다. 운영 컨테이너는 TZ=Asia/Seoul이지만 CI 같은
@@ -67,6 +72,35 @@ public class PointOutboxWriter {
                 comment.getId(),
                 PAYLOAD_VERSION,
                 LocalDateTime.now(clock.withZone(KST)).truncatedTo(ChronoUnit.MICROS));
+    }
+
+    /**
+     * 하루 첫 로그인 적립 요청을 쓴다 (IKA-232). 요청 스레드가 아니라 DailyLoginPointRecorder의 작업 스레드에서 부른다. 트랜잭션 없이 문장
+     * 하나로 자동 커밋한다. 같은 회원, 같은 KST 날짜면 eventId가 같아서 서버가 여러 대여도 행은 하나다.
+     *
+     * @param occurredAt 요청을 받은 KST 시각. 날짜가 eventId를 정하므로 쓰는 시각이 아니라 받은 시각을 넘긴다
+     */
+    public void dailyLogin(long memberId, LocalDateTime occurredAt) {
+        LocalDateTime truncated = occurredAt.truncatedTo(ChronoUnit.MICROS);
+        outbox.insertIfAbsent(
+                dailyLoginEventId(memberId, truncated.toLocalDate()),
+                DAILY_LOGIN,
+                memberId,
+                NO_COMMENT,
+                PAYLOAD_VERSION,
+                truncated,
+                LocalDateTime.now(clock.withZone(KST)).truncatedTo(ChronoUnit.MICROS));
+    }
+
+    /**
+     * 같은 회원의 같은 KST 날짜 출석은 늘 같은 ID다. point-service LoginAccrual.eventIdFor와 같은 계산이고, 다르면
+     * point-service가 INVALID_EVENT_ID로 거른다. 계약 값은 두 앱 테스트에 같이 있다.
+     */
+    public static String dailyLoginEventId(long memberId, LocalDate kstDate) {
+        return UUID.nameUUIDFromBytes(
+                        (DAILY_LOGIN + ":" + memberId + ":" + kstDate)
+                                .getBytes(StandardCharsets.UTF_8))
+                .toString();
     }
 
     /** 같은 댓글의 적립 사건은 항상 같은 ID가 된다. 무작위 UUID면 다시 공개될 때마다 새 사건이 되어 두 번 적립된다. */
