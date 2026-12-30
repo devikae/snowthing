@@ -12,6 +12,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.ikae.snowthing.domain.aianswer.llm.LlmRequest;
 import com.ikae.snowthing.domain.aianswer.service.AnswerPrompt.Parsed;
+import com.ikae.snowthing.domain.search.dto.PostOwnership;
 import com.ikae.snowthing.global.util.SensitiveTextMasker;
 
 class AnswerPromptTest {
@@ -69,6 +70,22 @@ class AnswerPromptTest {
         assertThat(request.user())
                 .contains("[이메일]", "[전화번호]")
                 .doesNotContain("rider@example.com", "1234-5678");
+    }
+
+    @Test
+    @DisplayName("내 글 범위의 근거에만 질문한 사람과의 관계를 적는다")
+    void tellsWhoOwnsTheEvidence() {
+        AnswerEvidence post = new AnswerEvidence("P:1:1", "h", "제목", "/u", "본문");
+
+        assertThat(userOf(post.ownedAs(PostOwnership.WRITTEN)))
+                .contains("\"owner\":\"질문한 사람이 쓴 글\"");
+        assertThat(userOf(post.ownedAs(PostOwnership.SCRAPPED)))
+                .contains("\"owner\":\"질문한 사람이 스크랩한 글\"");
+        assertThat(userOf(post)).doesNotContain("owner");
+    }
+
+    private static String userOf(AnswerEvidence evidence) {
+        return AnswerPrompt.build("질문", List.of(evidence), 400).user();
     }
 
     @ParameterizedTest

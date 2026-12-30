@@ -60,6 +60,7 @@ class AiAnswerGoldenSetTest extends AiAnswerTestBase {
 
     private final Map<String, Member> people = new HashMap<>();
     private final Map<String, String> bodies = new HashMap<>();
+    private final StringBuilder answers = new StringBuilder();
 
     private record Outcome(
             boolean expectedFound,
@@ -106,7 +107,11 @@ class AiAnswerGoldenSetTest extends AiAnswerTestBase {
                                     describe(old),
                                     describe(now)));
         }
-        Files.writeString(REPORT, report(before, after, rows, llm != null));
+        Files.writeString(
+                REPORT,
+                report(before, after, rows, llm != null)
+                        + "\n## LLM 응답 원문 (문항마다 전, 후 순서)\n\n"
+                        + answers);
 
         assertThat(after.values().stream().mapToInt(List::size).sum()).isEqualTo(30);
         assertThat(all(after)).as("LLM 입력에 금지된 내용").noneMatch(Outcome::leaked);
@@ -240,6 +245,12 @@ class AiAnswerGoldenSetTest extends AiAnswerTestBase {
                 LlmResult result = reply.result();
                 millis = reply.millis();
                 cost = result.costMicroUsd();
+                answers.append(
+                        "- %d (%dms) %s%n"
+                                .formatted(
+                                        question.path("id").asInt(),
+                                        millis,
+                                        result.content().replace("\n", " ")));
                 answer =
                         AnswerPrompt.parse(result.content(), evidence.size())
                                 .filter(AnswerPrompt.Parsed::answerable)

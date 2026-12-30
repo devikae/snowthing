@@ -253,7 +253,7 @@ snowthing:
     max-evidence: 5
     max-evidence-chars: 600
     # 의미 검색이 켜져 있을 때만 쓴다. 모델마다 범위가 달라 실제 모델로 잰 뒤 다시 정한다.
-    min-similarity: ${SNOWTHING_AI_ANSWER_MIN_SIMILARITY:0.5}
+    min-similarity: ${SNOWTHING_AI_ANSWER_MIN_SIMILARITY:0.70}
     max-output-tokens: 400
     primary:
       base-url: ${SNOWTHING_AI_ANSWER_PRIMARY_BASE_URL:https://generativelanguage.googleapis.com/v1beta/openai}
