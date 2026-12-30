@@ -14,6 +14,8 @@ import java.util.Optional;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import com.ikae.snowthing.domain.search.dto.PostOwnership;
+
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -66,17 +68,22 @@ public class SearchSourceRepository {
                 .findFirst();
     }
 
-    /** 회원이 쓴 글이거나 스크랩한 글인지. */
-    public boolean isOwnedPost(String publicId, long memberId) {
-        Integer count =
-                jdbc.queryForObject(
-                        "SELECT COUNT(*) FROM post p WHERE p.public_id = ? AND "
+    /** 회원이 쓴 글인지 스크랩한 글인지. 둘 다 아니면 비어 있다. */
+    public Optional<PostOwnership> findPostOwnership(String publicId, long memberId) {
+        return jdbc
+                .query(
+                        "SELECT p.member_id = ? AS written FROM post p WHERE p.public_id = ? AND "
                                 + SearchVisibilitySql.POST_OWNED,
-                        Integer.class,
+                        (rs, rowNum) ->
+                                rs.getBoolean("written")
+                                        ? PostOwnership.WRITTEN
+                                        : PostOwnership.SCRAPPED,
+                        memberId,
                         publicId,
                         memberId,
-                        memberId);
-        return count != null && count > 0;
+                        memberId)
+                .stream()
+                .findFirst();
     }
 
     public List<CommentSource> findVisibleComments() {

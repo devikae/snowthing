@@ -166,7 +166,7 @@ flowchart LR
 | `SNOWTHING_AI_ANSWER_SECONDARY_BASE_URL`, `_MODEL`, `_API_KEY` | DeepSeek 주소, `deepseek-flash`, 빈 값. thinking은 끈다 |
 | `SNOWTHING_SEARCH_INDEXER_TRANSPORT` | sqs. `compose.prod.yml`의 기본값은 db이고 운영은 `prod.env`에서 sqs로 바꿨다 |
 | `SNOWTHING_SEARCH_QUEUE_URL`, `SNOWTHING_SEARCH_SQS_ENDPOINT` | 로컬 ElasticMQ 주소. `compose.prod.yml`은 빈 값 |
-| `SNOWTHING_AI_ANSWER_MIN_SIMILARITY` | 0.5. 실제 모델로 다시 정한다 |
+| `SNOWTHING_AI_ANSWER_MIN_SIMILARITY` | 0.70. `gemini-embedding-2` 기준이라 모델을 바꾸면 다시 정한다 |
 | `SNOWTHING_SEARCH_SEMANTIC_ENABLED`, `_PROVIDER` | false, none. 켤 때는 true, http |
 | `SNOWTHING_SEARCH_EMBEDDING_BASE_URL`, `_API_KEY`, `_MODEL`, `_DIMENSION` | 빈 값, 0 |
 | `SNOWTHING_SEARCH_EMBEDDING_QUERY_PREFIX`, `_DOCUMENT_PREFIX` | 빈 값. 질문과 글을 구분해 받는 모델에만 쓴다 |

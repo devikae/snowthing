@@ -15,6 +15,7 @@ import com.ikae.snowthing.domain.search.dto.EvidenceDetailResponse;
 import com.ikae.snowthing.domain.search.dto.EvidenceSearchCondition;
 import com.ikae.snowthing.domain.search.dto.EvidenceSearchItemResponse;
 import com.ikae.snowthing.domain.search.dto.EvidenceSearchResponse;
+import com.ikae.snowthing.domain.search.dto.PostOwnership;
 import com.ikae.snowthing.domain.search.dto.SearchMode;
 import com.ikae.snowthing.domain.search.dto.SearchUsage;
 import com.ikae.snowthing.domain.search.entity.SearchDocument;
@@ -105,8 +106,8 @@ public class EvidenceService {
     public record HybridItems(
             List<EvidenceSearchItemResponse> items, Map<String, Double> similarities) {}
 
-    public boolean isOwned(String postPublicId, long memberId) {
-        return sources.isOwnedPost(postPublicId, memberId);
+    public Optional<PostOwnership> findOwnership(String postPublicId, long memberId) {
+        return sources.findPostOwnership(postPublicId, memberId);
     }
 
     private List<EvidenceSearchRow> keywordRows(EvidenceSearchCondition condition, int limit) {

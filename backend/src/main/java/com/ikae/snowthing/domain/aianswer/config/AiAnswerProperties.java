@@ -57,7 +57,7 @@ public record AiAnswerProperties(
         cacheTtl = cacheTtl != null ? cacheTtl : Duration.ofMinutes(10);
         maxEvidence = maxEvidence > 0 ? maxEvidence : 5;
         maxEvidenceChars = maxEvidenceChars > 0 ? maxEvidenceChars : 600;
-        minSimilarity = minSimilarity > 0 ? minSimilarity : 0.5;
+        minSimilarity = minSimilarity > 0 ? minSimilarity : 0.70;
         maxOutputTokens = maxOutputTokens > 0 ? maxOutputTokens : 400;
     }
 

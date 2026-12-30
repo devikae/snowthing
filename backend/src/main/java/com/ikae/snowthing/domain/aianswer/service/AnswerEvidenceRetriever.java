@@ -18,6 +18,7 @@ import com.ikae.snowthing.domain.aianswer.service.LiveResortEvidence.Lookup;
 import com.ikae.snowthing.domain.search.dto.EvidenceDetailResponse;
 import com.ikae.snowthing.domain.search.dto.EvidenceSearchCondition;
 import com.ikae.snowthing.domain.search.dto.EvidenceSearchItemResponse;
+import com.ikae.snowthing.domain.search.dto.PostOwnership;
 import com.ikae.snowthing.domain.search.entity.SearchSourceType;
 import com.ikae.snowthing.domain.search.semantic.SemanticSearchSupport;
 import com.ikae.snowthing.domain.search.service.EvidenceService;
@@ -149,10 +150,15 @@ public class AnswerEvidenceRetriever {
             if (result.size() == properties.maxEvidence()) {
                 break;
             }
-            if (scope == AiAnswerScope.MINE
-                    && !evidenceService.isOwned(item.postPublicId(), memberId)) {
-                continue;
+            PostOwnership ownership = null;
+            if (scope == AiAnswerScope.MINE) {
+                ownership =
+                        evidenceService.findOwnership(item.postPublicId(), memberId).orElse(null);
+                if (ownership == null) {
+                    continue;
+                }
             }
+            PostOwnership owned = ownership;
             readCurrent(item)
                     .filter(evidence -> seen.add(evidence.evidenceId()))
                     .filter(
@@ -160,7 +166,7 @@ public class AnswerEvidenceRetriever {
                                     similarities.getOrDefault(item.evidenceId(), 0.0)
                                                     >= properties.minSimilarity()
                                             || overlap(questionGrams, evidence) >= MIN_OVERLAP)
-                    .ifPresent(result::add);
+                    .ifPresent(evidence -> result.add(evidence.ownedAs(owned)));
         }
         return result;
     }

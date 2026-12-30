@@ -94,7 +94,9 @@ class AiAnswerIntegrationTest extends AiAnswerTestBase {
         AiAnswerResponse mine = ask(other, QUESTION, "MINE");
 
         assertThat(mine.status()).isEqualTo(Status.ANSWERED);
-        assertThat(PRIMARY.sentText()).contains("BBB", "CCC").doesNotContain("AAA");
+        assertThat(PRIMARY.sentText())
+                .contains("BBB", "CCC", "질문한 사람이 쓴 글", "질문한 사람이 스크랩한 글")
+                .doesNotContain("AAA");
 
         PRIMARY.reset();
         AiAnswerResponse none = ask(admin, QUESTION, "MINE");
