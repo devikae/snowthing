@@ -7,6 +7,7 @@ import { Fragment, use, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Footer, TopNav } from "../../components/SiteChrome";
 import { CommentProfileAvatar } from "../../components/CommentProfileAvatar";
+import { AvatarCardTrigger } from "../../components/AvatarCardPopup";
 import { AuthorMenu } from "../../components/AuthorMenu";
 import { MarketMessageButton } from "../../components/MarketMessageButton";
 import { API_ENDPOINTS } from "../../lib/api";
@@ -345,7 +346,7 @@ export default function MarketDetailClient({ params }: { params: Promise<{ publi
             <h1>{listing.title}</h1>
             <strong className="market-detail-price">{listing.free ? "무료 나눔" : `${listing.price.toLocaleString()}원`}{listing.negotiable && <small>가격 협의 가능</small>}</strong>
             <dl><div><dt>상품 상태</dt><dd>{PRODUCT_CONDITION_LABELS[listing.productCondition]}</dd></div><div><dt>거래 방식</dt><dd>{transactionLabels[listing.transactionMethod]}</dd></div><div><dt>등록일</dt><dd>{formatDate(listing.createdAt)}</dd></div><div><dt>조회 / 댓글</dt><dd>{listing.viewCount} / {listing.commentCount}</dd></div></dl>
-            <div className="market-seller"><CommentProfileAvatar className="market-seller-avatar" nickname={listing.seller.nickname} profileImageUrl={listing.seller.profileImageUrl} size={36} /><div><small>판매자</small><AuthorMenu publicId={listing.seller.publicId} nickname={listing.seller.nickname} /></div></div>
+            <div className="market-seller"><AvatarCardTrigger publicId={listing.seller.publicId} nickname={listing.seller.nickname} profileImageUrl={listing.seller.profileImageUrl}><CommentProfileAvatar className="market-seller-avatar" nickname={listing.seller.nickname} profileImageUrl={listing.seller.profileImageUrl} size={36} /></AvatarCardTrigger><div><small>판매자</small><AuthorMenu publicId={listing.seller.publicId} nickname={listing.seller.nickname} /></div></div>
             {listing.contact && <div className="market-contact"><small>판매자 연락처</small><strong>{listing.contact}</strong><button type="button" onClick={() => void copyContact(listing.contact ?? "")}>복사</button>{copyNotice && <small role="status">{copyNotice}</small>}</div>}
             <MarketMessageButton seller={listing.seller} listing={{ publicId, title: listing.title }} />
             {(canEdit || listing.canDelete || adminActions.length > 0) && <div className="market-owner-tools">{canEdit && <><select value={listing.tradeStatus} onChange={(event) => void changeTradeStatus(event.target.value)}><option value="ON_SALE">판매 중</option><option value="RESERVED">예약 중</option><option value="SOLD">판매 완료</option></select><Link href={`/market/${publicId}/edit`}>수정</Link></>}{adminActions.map((action) => <button type="button" key={action.status} onClick={() => void changeModeration(action)} disabled={moderating}>{action.label}</button>)}{listing.canDelete && <button type="button" onClick={() => void deleteListing()} disabled={deleting}>{deleting ? "삭제 중" : "삭제"}</button>}</div>}
@@ -378,5 +379,5 @@ export default function MarketDetailClient({ params }: { params: Promise<{ publi
 
 function MarketCommentAvatar({ item }: { item: CommentItem }) {
   const nickname = item.writer?.nickname ?? "탈퇴한 회원";
-  return <CommentProfileAvatar nickname={nickname} profileImageUrl={item.writer?.profileImageUrl} />;
+  return <AvatarCardTrigger publicId={item.isDeleted ? null : item.writer?.publicId} nickname={nickname} profileImageUrl={item.writer?.profileImageUrl}><CommentProfileAvatar nickname={nickname} profileImageUrl={item.writer?.profileImageUrl} /></AvatarCardTrigger>;
 }

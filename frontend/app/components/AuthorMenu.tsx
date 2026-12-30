@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { blockMember, composeMessageHref, fetchViewerPublicId } from "../lib/messageApi";
+import { AvatarCardPopup } from "./AvatarCardPopup";
 import styles from "./messages.module.css";
 import { errorText } from "../lib/errorText";
 import { confirm, toast } from "../lib/feedback";
@@ -22,6 +23,7 @@ export function AuthorMenu({ publicId, nickname, className }: AuthorMenuProps) {
   const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [cardOpen, setCardOpen] = useState(false);
   const menuRef = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
@@ -71,6 +73,9 @@ export function AuthorMenu({ publicId, nickname, className }: AuthorMenuProps) {
     <details ref={menuRef} className={styles.authorMenu}>
       <summary aria-label={`${nickname} 회원 메뉴`}><strong className={className}>{nickname}</strong></summary>
       <div className={styles.authorMenuList} role="menu">
+        <button type="button" role="menuitem" onClick={() => { menuRef.current?.removeAttribute("open"); setCardOpen(true); }}>
+          아바타 보기
+        </button>
         <Link role="menuitem" href={composeMessageHref({ publicId, nickname })} onClick={() => menuRef.current?.removeAttribute("open")}>
           쪽지 보내기
         </Link>
@@ -79,6 +84,7 @@ export function AuthorMenu({ publicId, nickname, className }: AuthorMenuProps) {
         </button>
         {error && <p className={styles.authorMenuNote} role="alert">{error}</p>}
       </div>
+      {cardOpen && <AvatarCardPopup publicId={publicId} nickname={nickname} onClose={() => setCardOpen(false)} />}
     </details>
   );
 }

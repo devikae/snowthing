@@ -26,6 +26,7 @@ import { toast } from "./lib/feedback";
 import { categoryLabel, findBoard, type Board } from "./lib/boards";
 import { useBoards } from "./components/BoardsProvider";
 import { track } from "./lib/analytics";
+import { AvatarCardTrigger } from "./components/AvatarCardPopup";
 
 // 홈 탭 키는 "all" 또는 게시판 코드다 (IKA-114). 탭은 관리자가 홈 탭에 켠 게시판을 순서대로 보인다.
 type HomeFeedKey = string;
@@ -563,7 +564,7 @@ export default function HomePageClient({ initial }: { initial: HomeInitialData }
                     <strong className="snow-report-content" title={report.content}>
                       {report.content}
                     </strong>
-                    <span className="snow-report-author">{report.authorNickname}</span>
+                    <AvatarCardTrigger publicId={report.authorPublicId} nickname={report.authorNickname}><span className="snow-report-author">{report.authorNickname}</span></AvatarCardTrigger>
                     <time className="snow-report-time">{formatReportTime(report.createdAt)}</time>
                   </article>
                 );

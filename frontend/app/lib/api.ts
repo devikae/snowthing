@@ -46,6 +46,10 @@ export const API_ENDPOINTS = {
     me: `${API_V1_URL}/members/me`,
     signup: `${API_V1_URL}/members`,
     emailAvailability: `${API_V1_URL}/members/email-availability`,
+    avatarWardrobe: `${API_V1_URL}/members/me/avatar/wardrobe`,
+    avatar: `${API_V1_URL}/members/me/avatar`,
+    avatarAsProfile: `${API_V1_URL}/members/me/avatar/profile`,
+    avatarCard: (publicId: string) => `${API_V1_URL}/members/${encodeURIComponent(publicId)}/avatar-card`,
   },
   images: {
     profileUpload: `${API_V1_URL}/images/profile`,
@@ -226,6 +230,7 @@ export interface ResortReportItem {
   resortName: string;
   resortCode: string;
   authorNickname: string;
+  authorPublicId?: string | null;
   content: string;
   createdAt: string;
   canDelete: boolean;
